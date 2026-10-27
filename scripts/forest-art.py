@@ -18,7 +18,7 @@ def oval(x,y,rx,ry,fill='none',stroke='ink',width=.8,opacity=1):
 def group(name, body, transform='', pivot='0 0'):
     return f'<g id="{name}" data-part="{name}" data-pivot="{pivot}" transform="{transform}">{body}</g>'
 def save(name,box,groups,title):
-    OUT.joinpath(name+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="{box}" stroke-linecap="round" stroke-linejoin="round"><title>{title}</title><desc>Original forest ink drawing. Editable SVG rig; upper-left light, charcoal paper, muted ink and violet.</desc>{groups}</svg>')
+    OUT.joinpath(name+'.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="{box}" stroke-linecap="round" stroke-linejoin="round"><title>{title}</title><desc>Original forest ink drawing. Editable SVG rig; upper-left light, charcoal paper, muted ink and violet.</desc>{groups}</svg>'.replace('><', '>\n<'))
 
 # BEAR. Heavy shoulder wedge, small rounded ears, broad rump, short feet.
 body=p('M-22 -6 C-27 -21 -20 -35 -8 -38 C4 -43 17 -36 27 -39 C37 -49 53 -46 62 -35 L69 -21 Q71 -10 64 -3 L59 0 L57 5 L51 3 Q38 13 20 10 L16 12 L12 9 Q-2 12 -12 8 L-16 9 L-16 5 Q-23 2 -22 -6Z','paper',width=1.15)
@@ -43,7 +43,11 @@ eye=oval(8,-7,2.2,2.1,'ink','none')+oval(7.3,-7.8,.6,.6,'paper','none')+p('M4 -1
 squeeze=p('M4 -7 Q8 -11 12 -7 M5 -5 Q8 -3 11 -5',width=.9)
 paw=oval(0,0,3.6,2,'none','ink',.7)
 for x,y in [(-3,-3.2),(-1.2,-4.4),(1,-4.6),(3,-3.8),(4.3,-2.3)]: paw+=oval(x,y,.65,.85,'none','ink',.55)
-bear=group('hind-far',leg,'translate(5 1)')+group('fore-far',fore,'translate(51 -1)')+group('body',body)+group('hind-near',leg)+group('fore-near',fore,'translate(52 0)')+group('ear-far',ear,'translate(70 -49)')+group('head',head,'translate(70 -27)')+group('ear-near',ear,'translate(60 -47)')+group('eye',eye,'translate(70 -27)')+group('squeezed-eye',squeeze,'translate(70 -27)')+group('paw',paw,'translate(-30 30)')
+upper=p('M-8 -8 Q-13 0 -9 7 Q-8 14 -4 15 Q3 16 5 8 L6 -7','paper',width=1)+p('M-7 0 L-4 6 M-3 -2 L0 4 M1 -2 L3 2 M-6 9 L-3 12',width=.6)
+shin=p('M-6 -3 Q-8 2 -5 7 Q-9 11 -5 14 Q2 16 12 12 Q15 9 8 8 L5 5 L5 -3','paper',width=.95)+p('M-4 10 L-4 14 M0 11 L0 15 M4 11 L4 14 M-5 1 L-2 5',width=.6)
+fupper=p('M-9 -10 Q-13 -2 -9 7 Q-6 15 -1 14 Q5 14 7 6 L7 -8','paper',width=1)+p('M-7 -2 L-4 4 M-3 -3 L0 3 M1 -4 L4 1 M-5 8 L-2 11',width=.6)
+bear=group('hind-upper-far',upper,'translate(5 1)')+group('hind-shin-far',shin,'translate(5 12)')+group('fore-upper-far',fupper,'translate(51 -1)')+group('fore-shin-far',shin,'translate(51 10)')+group('body',body)+group('hind-upper',upper)+group('hind-shin',shin,'translate(0 11)')+group('fore-upper',fupper,'translate(52 0)')+group('fore-shin',shin,'translate(52 11)')+group('ear-far',ear,'translate(70 -49)')+group('head',head,'translate(70 -27)')+group('ear-near',ear,'translate(60 -47)')+group('eye',eye,'translate(70 -27)')+group('squeezed-eye',squeeze,'translate(70 -27)')+group('paw',paw,'translate(-30 30)')
+
 # Hide the alternative eye and print in the editable default pose only.
 bear=bear.replace('id="squeezed-eye"','style="display:none" id="squeezed-eye"').replace('id="paw"','style="display:none" id="paw"')
 save('bear','-38 -66 155 100',bear,'Bramble, the clearing bear. Layered pacing and back-scratch rig.')
@@ -60,9 +64,9 @@ save('fox','-74 -42 138 76',fox,'Vixen. Diagonal trot, brush, stockings, profile
 
 # DEER. Long folded hocks, pear chest, soft narrow face, separate neck and ears.
 db=p('M-30 -5 Q-30 -17 -20 -19 Q-4 -18 12 -21 Q24 -23 30 -10 Q34 1 24 8 Q14 15 0 10 Q-14 12 -25 6Z','paper',width=.95)+p('M-26 -9 Q-25 -16 -18 -16 M-22 3 L-18 -2 M-18 5 L-14 0 M-14 6 L-10 1 M-10 7 L-6 2 M-6 7 L-2 2 M-2 7 L2 2 M18 5 Q23 1 24 -5',width=.6)
-dl=p('M-4 -5 L4 -4 L3 20 L-2 28 L0 52 L4 54 L3 57 L-3 57 L-5 53 L-7 26 L-2 18Z','paper',width=.75)+p('M-4 50 L0 50 M-3 53 L2 54 M-4 24 L0 25',width=.65)
-dh=p('M-5 -6 L4 -5 L8 16 L-2 29 L-4 52 L1 54 L0 57 L-6 57 L-8 53 L-8 27 L0 16Z','paper',width=.75)+p('M-7 50 L-3 50 M-6 53 L-1 54 M-5 27 L-1 29',width=.65)
-dn=p('M-11 8 Q-8 -13 -2 -25 L4 -41 L14 -36 Q4 -21 7 -6 L11 4 Q2 14 -11 8Z','paper',width=.95)+p('M-6 -2 L-1 -9 M-5 -7 L0 -14 M-3 -13 L2 -20 M0 -20 L4 -26',width=.6)
+dl=p('M4 -4 L3 20 L-2 28 L0 52 L4 54 L3 57 L-3 57 L-5 53 L-7 26 L-2 18 L-4 -5','paper',width=.75)+p('M-4 50 L0 50 M-3 53 L2 54 M-4 24 L0 25',width=.65)
+dh=p('M4 -5 L8 16 L-2 29 L-4 52 L1 54 L0 57 L-6 57 L-8 53 L-8 27 L0 16 L-5 -6','paper',width=.75)+p('M-7 50 L-3 50 M-6 53 L-1 54 M-5 27 L-1 29',width=.65)
+dn=p('M-11 8 Q-8 -13 -2 -25 L4 -41 L14 -36 Q4 -21 7 -6 L11 4','paper',width=.95)+p('M-6 -2 L-1 -9 M-5 -7 L0 -14 M-3 -13 L2 -20 M0 -20 L4 -26',width=.6)
 dhead=p('M-8 -7 Q-2 -13 8 -7 L22 4 Q25 9 19 10 Q9 9 3 6 L-6 6 Q-10 2 -8 -7Z','paper',width=.85)+p('M2 1 L8 5 M12 5 L19 7 M-6 -3 L-3 -5',width=.6)+oval(4,-3,2,1.7,'ink','none')+oval(3.4,-3.7,.6,.5,'paper','none')+p('M21 3 Q26 5 23 8 L20 7Z','violet',width=.5)
 de=p('M0 0 Q-14 -3 -14 -17 Q-2 -17 4 -3Z','paper',width=.8)+p('M-2 -3 L-10 -12',width=.65)
 dt=p('M0 0 Q-12 -4 -11 3 L-5 9 L2 5','paper',width=.8)
@@ -107,9 +111,11 @@ fern=p('M0 0 Q7 -24 23 -54',width=.8)
 for j in range(9):
  t=(j+1)/11; x=23*t*t; y=-54*t; size=15*(1-t)+2
  for side in [-1,1]:
-  endx=x+side*size; endy=y-size*.75
+  endx=x+side*size*(.9+.1*cos(j*2)); endy=y-size*(.62+.13*sin(j*3+side))
   fern+=p(f'M{x:.2f} {y:.2f}Q{endx:.2f} {y+2:.2f} {endx:.2f} {endy:.2f}Q{x:.2f} {y-6:.2f} {x:.2f} {y:.2f}Z','paper',width=.55)
   fern+=p(f'M{x:.2f} {y:.2f}L{endx:.2f} {endy:.2f}',width=.35)
+  if j<6:
+   fern+=p(f'M{x+(endx-x)*.45:.2f} {y+(endy-y)*.45:.2f}l{side*2:.2f} -3',width=.35)
 fern+=p('M23 -54 Q33 -63 31 -54 Q30 -51 27 -53','none','violet',.6)
 puddle=p('M-49 0 Q-57 -4 -40 -7 L-29 -6 Q-17 -12 1 -8 Q13 -10 25 -6 Q48 -7 51 -2 Q57 2 39 3 L23 4 Q10 9 -9 5 Q-27 8 -33 3 Q-49 4 -49 0Z','none','ink',.7)+p('M-37 -2 L-19 -2 M-13 1 L10 1 M17 -3 L34 -3 M24 1 L42 1 M-8 4 L5 4','none','violet',.6)
 pebble=p('M-7 0 Q-9 -5 -4 -6 Q2 -9 7 -3 L9 0Z','paper',width=.65)+p('M-4 -4 L1 -6 M1 -2 L5 -3',width=.45)

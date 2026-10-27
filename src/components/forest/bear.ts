@@ -195,12 +195,14 @@ export class Bear {
   private leg(ctx: CanvasRenderingContext2D, name: string, x: number, y: number,
     phase: number, walking: boolean, rear: number, ink: string, alpha: number) {
     const swing = walking ? Math.sin(phase) : 0;
+    const family = name.startsWith('hind') ? 'hind' : 'fore';
+    const bend = walking ? Math.max(0, Math.sin(phase - .6)) * -.75 : rear * .95;
     ctx.save(); ctx.translate(x, y);
-    ctx.rotate(rear > .02 ? -.9 * rear : swing * .28);
-    // The planted half of the stride stays long; the recovering paw lifts.
-    ctx.scale(1, walking ? 1 - Math.max(0, swing) * .17 : 1);
+    ctx.rotate(rear > .02 ? -.9 * rear : swing * .32);
     ctx.globalAlpha = alpha;
-    paint(ctx, art.bear.part(name), this.pal, ink);
+    paint(ctx, art.bear.part(family === 'hind' ? 'hind-upper' : 'fore-upper'), this.pal, ink);
+    ctx.translate(0, 11); ctx.rotate(bend);
+    paint(ctx, art.bear.part(family === 'hind' ? 'hind-shin' : 'fore-shin'), this.pal, ink);
     ctx.restore();
   }
 }

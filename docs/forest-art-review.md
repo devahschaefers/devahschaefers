@@ -25,3 +25,11 @@ Captures: `/tmp/art-forest/round-3/`. Every viewport has a home, article, walkin
 Branch contours now come directly from `branch.svg`. Cached numeric commands are batched by depth while the existing wind still rotates each branch. Falling leaves use the same oak and beech parts as the canopy. Forest TypeScript passes a scoped strict check. Browser captures report no page errors.
 
 The three details still worth changing are the deer's closed neck seam, the fern's repetitive leaflet outlines, and the bear's recovering feet, which could bend more naturally. The owl changes yaw with the pointer and closes its lids during a blink. Its perch still follows its branch.
+
+## Round 4
+
+Captures: `/tmp/art-forest/round-4/`. The bear now has separate upper-leg and paw groups with a recovering knee bend. The deer's neck joins its chest without a closed collar line. Fern leaflets vary in length and angle, with smaller secondary veins.
+
+Both bear triggers work. ClientRouter keeps one forest and the active bear between pages. Visibility changes stop and resume the loop. A reduced-motion bear is visible and its canvas pixels remain unchanged. A phone resize produces a 780px bitmap for a 390px viewport at DPR 2, with no horizontal overflow. Night and rain article captures remain readable.
+
+The last three refinements are paired paw prints that match the wider rig, a named reduced-motion resting state, and fewer Canvas calls for leaf outlines. The dev toolbar intermittently reloads optimized modules; the final round will use the built site. Headless DPR 2 timing is slow for both the original and new forest, so it is not evidence of a hardware-browser frame rate.
