@@ -99,7 +99,15 @@ export class Particles {
     this.acc += rate * dt;
     while (this.acc >= 1 && F.ln > 0) {
       this.acc -= 1;
-      const j = Math.floor(Math.random() * F.ln);
+      let j = Math.floor(Math.random() * F.ln);
+      if (shakeTotal > 0.05) {
+        // a shaken tree sheds its own leaves: resample until we hit one
+        for (let k = 0; k < 12; k++) {
+          const tr = F.tree[F.lBranch[j]];
+          if (tr >= 0 && F.shake[tr] > 0.05) break;
+          j = Math.floor(Math.random() * F.ln);
+        }
+      }
       const petal = season === 'spring' && Math.random() < 0.7;
       this.spawn(petal ? 1 : 0, F.lX[j], F.lY[j]);
     }

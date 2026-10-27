@@ -8,10 +8,10 @@
 //
 // Draw order, back to front: sky → sunbeams → trunks (static layer) →
 // branches and leaves → dapples → puddles → falling things and rain → owl,
-// woodpecker, fireflies, butterflies → mist → grass → the column scrim →
-// deer, fox, bear. Everything above the scrim is dimmed where it passes
-// behind the text; the three ground actors stay crisp but live in the bottom
-// strip and are translucent.
+// woodpecker, fireflies, butterflies → mist → grass → deer and fox → the
+// column scrim → the bear. Everything under the scrim is dimmed where it
+// passes behind the text; only the bear (which you summoned) walks in front
+// of it, translucent and hugging the bottom edge.
 
 import { Bear } from './bear';
 import { Creatures } from './creatures';
@@ -185,7 +185,7 @@ export class Scene {
       time('mist', () => light.drawMist(ctx, world, t));
       time('ground', () => flora.drawGround(ctx, ink, 1));
       time('scrim', () => { ctx.fillStyle = this.scrim; ctx.fillRect(this.scrimX, 0, this.scrimW, H); });
-      time('actors', () => { creatures.drawActors(ctx, ink, 1, px, py, t); bear.draw(ctx, pal.inkSoft, px, py, t); });
+      time('actors', () => { creatures.drawActors(ctx, ink, 1, px, py, t); bear.draw(ctx, pal.inkSoft, px, py, t, 1 / 60); });
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
@@ -222,8 +222,11 @@ export class Scene {
     this.draw();
   };
 
+  private lastDt = 1 / 60;
+
   private step(dt: number) {
     this.t += dt;
+    this.lastDt = dt;
     const { t, world } = this;
     world.update(dt, t);
     this.flora.simulate(t, dt, world.wind, this.px, this.py);
@@ -264,11 +267,11 @@ export class Scene {
     creatures.drawMid(ctx, ink, lm, world, t, px, py);
     light.drawMist(ctx, world, t);
     flora.drawGround(ctx, ink, lm);
+    creatures.drawActors(ctx, ink, lm, px, py, t);
 
     ctx.fillStyle = this.scrim;
     ctx.fillRect(this.scrimX, 0, this.scrimW, H);
 
-    creatures.drawActors(ctx, ink, lm, px, py, t);
-    bear.draw(ctx, pal.inkSoft, px, py, t);
+    bear.draw(ctx, pal.inkSoft, px, py, t, this.lastDt);
   }
 }

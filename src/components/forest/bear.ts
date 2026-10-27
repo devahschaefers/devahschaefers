@@ -33,6 +33,12 @@ export class Bear {
   private earTwitch = 0;
   private nextTwitch = 0;
   private nextAuto = 900 + Math.random() * 900;
+  // paw prints left in the grass, fading
+  private pawX = new Float32Array(10);
+  private pawY = new Float32Array(10);
+  private pawAge = new Float32Array(10).fill(9);
+  private pawN = 0;
+  private lastStride = 0;
 
   constructor(private flora: Flora, private pal: Palette) {}
 
@@ -72,6 +78,7 @@ export class Bear {
       case S.Walk:
         this.x += speed * dt;
         this.phase += (speed / (17 * u)) * dt;
+        this.stamp(L.H);
         // the hind hip stops a body-length short of the trunk so the back lands on it
         if (this.x >= this.scratchX - 30 * u) { this.state = S.Turn; this.timer = 0; }
         break;
@@ -103,12 +110,47 @@ export class Bear {
       case S.WalkOut:
         this.x += speed * dt;
         this.phase += (speed / (17 * u)) * dt;
+        this.stamp(L.H);
         if (this.x > L.W + 90 * u) this.state = S.Idle;
         break;
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, ink: string, px: number, py: number, t: number) {
+  /** Each half-stride a paw lands; leave a print there. */
+  private stamp(H: number) {
+    const stride = Math.floor(this.phase / Math.PI);
+    if (stride === this.lastStride) return;
+    this.lastStride = stride;
+    const u = this.flora.L.u;
+    const i = this.pawN++ % 10;
+    this.pawX[i] = this.x + (stride % 2 ? 32 : 2) * u;
+    this.pawY[i] = H - 1;
+    this.pawAge[i] = 0;
+  }
+
+  private drawPaws(ctx: CanvasRenderingContext2D, ink: string, dt: number) {
+    const u = this.flora.L.u;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < 10; i++) {
+      if (this.pawAge[i] >= 5) continue;
+      this.pawAge[i] += dt;
+      const a = Math.max(0, 1 - this.pawAge[i] / 5) * 0.45;
+      ctx.globalAlpha = a;
+      const x = this.pawX[i], y = this.pawY[i];
+      ctx.beginPath();
+      ctx.ellipse(x, y, 2.3 * u, 1.3 * u, 0, 0, TAU);
+      for (let k = -1; k <= 1; k++) {
+        ctx.moveTo(x + k * 1.7 * u + 0.6 * u, y - 2.3 * u + Math.abs(k) * 0.4 * u);
+        ctx.arc(x + k * 1.7 * u, y - 2.3 * u + Math.abs(k) * 0.4 * u, 0.6 * u, 0, TAU);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, ink: string, px: number, py: number, t: number, dt: number) {
+    this.drawPaws(ctx, ink, dt);
     if (this.state === S.Idle) return;
     const L = this.flora.L, u = L.u, pal = this.pal;
     const ground = L.H - 1;
@@ -129,15 +171,15 @@ export class Bear {
     ctx.scale(sx === 0 ? 0.001 : sx, 1);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.93;
+    ctx.globalAlpha = 0.84;
 
     const limb = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, w: number, near: boolean) => {
       ctx.beginPath();
       ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
-      ctx.strokeStyle = ink; ctx.lineWidth = w + 2.2; ctx.globalAlpha = near ? 0.93 : 0.6; ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = w + 2.2; ctx.globalAlpha = near ? 0.84 : 0.55; ctx.stroke();
       ctx.strokeStyle = pal.bg; ctx.lineWidth = w; ctx.globalAlpha = 1; ctx.stroke();
       // paw
-      ctx.fillStyle = pal.bg; ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.globalAlpha = near ? 0.93 : 0.6;
+      ctx.fillStyle = pal.bg; ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.globalAlpha = near ? 0.84 : 0.55;
       ctx.beginPath();
       ctx.ellipse(x2 + 1.5 * u, y2, 3.6 * u, 2.2 * u, 0, 0, TAU);
       ctx.fill(); ctx.stroke();
@@ -185,7 +227,7 @@ export class Bear {
     ctx.fillStyle = pal.bg;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1.25;
-    ctx.globalAlpha = 0.93;
+    ctx.globalAlpha = 0.84;
     ctx.beginPath();
     ctx.moveTo(-0.48 * BL, 0.05 * BH);
     ctx.bezierCurveTo(-0.58 * BL, -0.5 * BH, -0.25 * BL, -0.6 * BH, 0.02 * BL, -0.52 * BH);
@@ -211,7 +253,7 @@ export class Bear {
     }
     ctx.stroke();
     // tail nub
-    ctx.globalAlpha = 0.93;
+    ctx.globalAlpha = 0.84;
     ctx.beginPath();
     ctx.arc(-0.5 * BL, -0.08 * BH, 0.09 * BH, 0, TAU);
     ctx.fill();
@@ -236,7 +278,7 @@ export class Bear {
     ctx.fillStyle = pal.bg;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1.25;
-    ctx.globalAlpha = 0.93;
+    ctx.globalAlpha = 0.84;
     // ears (far one first)
     const earTw = this.earTwitch;
     for (const [ex, ey, near] of [[-0.55, -0.72, 0], [0.3, -0.85, 1]] as const) {
@@ -250,7 +292,7 @@ export class Bear {
       ctx.ellipse(ex * HR, ey * HR + 0.03 * HR, 0.16 * HR, 0.16 * HR * sq, 0, 0, TAU);
       ctx.fill();
       ctx.fillStyle = pal.bg;
-      ctx.globalAlpha = 0.93;
+      ctx.globalAlpha = 0.84;
     }
     // skull
     ctx.beginPath();

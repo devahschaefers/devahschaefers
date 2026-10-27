@@ -256,11 +256,12 @@ export class Creatures {
     if (this.deerState === 0) {
       if (twilight > 0.15 && t > this.deerNext) { this.startDeer(); this.deerNext = t + 200 + Math.random() * 160; }
     } else {
-      const full = 70 * u;
+      const ds = this.deerScale();
+      const full = 7 * ds;
       const gutter = this.deerSide < 0 ? L.colL : L.W - L.colR;
-      const stand = Math.min(gutter - 4 * u, full + 20 * u);
+      const stand = Math.min(gutter - 4, full + 1.5 * ds);
       if (this.deerState === 1) {
-        this.deerX += 26 * u * dt;
+        this.deerX += 3.2 * ds * dt;
         this.deerPhase += 3.2 * dt;
         if (this.deerX >= stand) { this.deerState = 2; this.deerTimer = 10 + Math.random() * 10; this.deerDipNext = 1 + Math.random() * 2; }
       } else if (this.deerState === 2) {
@@ -276,9 +277,9 @@ export class Creatures {
         if (this.deerTimer <= 0 || twilight < 0.05) { this.deerState = 3; this.deerDir = -this.deerDir; }
       } else {
         this.deerDip += (0 - this.deerDip) * Math.min(1, dt * 3);
-        this.deerX -= 30 * u * dt;
+        this.deerX -= 3.6 * ds * dt;
         this.deerPhase += 3.4 * dt;
-        if (this.deerX < -full - 30 * u) this.deerState = 0;
+        if (this.deerX < -full - 3 * ds) this.deerState = 0;
       }
     }
   }
@@ -576,7 +577,15 @@ export class Creatures {
     ctx.globalAlpha = 1;
   }
 
-  /** Fox and deer — ground actors drawn over the scrim. */
+  /** Deer size follows the gutter: a narrow gutter reads as a deer further off. */
+  private deerScale(): number {
+    const L = this.flora.L;
+    const gutter = this.deerSide < 0 ? L.colL : L.W - L.colR;
+    return clamp(gutter / 8.5, 5, 8.2 * L.u);
+  }
+
+  /** Fox and deer — ground actors. Drawn under the column scrim so they pass
+   *  behind the text at low contrast rather than over it. */
   drawActors(ctx: CanvasRenderingContext2D, ink: string, alpha: number, px: number, py: number, t: number) {
     const L = this.flora.L, u = L.u, pal = this.pal;
     const ground = L.H - 1;
@@ -585,100 +594,111 @@ export class Creatures {
 
     // ── Deer
     if (this.deerState !== 0) {
-      const s = 10 * u; // body unit
+      const s = this.deerScale();
       const edgeX = this.deerSide < 0 ? 0 : L.W;
-      // the deer faces `deerDir`; its nose is `deerX` inside the frame while standing
       const facingIn = this.deerDir === -this.deerSide;
-      const noseX = edgeX + this.deerSide * -this.deerX;
-      // body centre sits behind the nose along -dir
-      const cx = noseX - this.deerDir * (facingIn ? 5.2 * s : -1.6 * s);
-      const cy = ground - 4.6 * s;
+      const noseX = edgeX - this.deerSide * this.deerX;
+      // nose is ~5.6s ahead of the body centre when facing in
+      const cx = noseX - this.deerDir * (facingIn ? 5.0 * s : -1.2 * s);
+      const cy = ground - 5.6 * s;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(this.deerDir, 1);
       ctx.strokeStyle = ink;
       ctx.fillStyle = pal.bg;
       ctx.lineWidth = 1.05;
-      ctx.globalAlpha = alpha * 0.85;
       const walking = this.deerState !== 2;
       const ph = this.deerPhase;
-      // legs: far pair first, slimmer and fainter
+      // Slender legs with a hock on the hind pair
       const leg = (hx: number, hy: number, phase: number, hind: boolean, near: boolean) => {
-        const sw = walking ? Math.sin(phase) * 0.35 : 0;
-        const bend = walking ? Math.max(0, Math.sin(phase - 0.9)) * 0.7 : 0.08;
-        const l1 = 2.1 * s, l2 = 2.5 * s;
-        const a1 = sw + (hind ? -0.25 : 0.05);
-        const a2 = a1 + (hind ? -bend : bend) * (hind ? -1 : 1) + (hind ? 0.45 : -0.1);
+        const sw = walking ? Math.sin(phase) * 0.3 : 0;
+        const bend = walking ? Math.max(0, Math.sin(phase - 0.9)) * 0.6 : 0;
+        const l1 = 2.2 * s, l2 = 2.7 * s;
+        const a1 = sw + (hind ? -0.4 : 0.04);
+        const a2 = a1 + (hind ? 0.6 + bend * 0.5 : -0.04 - bend);
         const kx = hx + Math.sin(a1) * l1, ky = hy + Math.cos(a1) * l1;
-        const fx = kx + Math.sin(a2) * l2, fy = Math.min(ground, ky + Math.cos(a2) * l2);
+        const fx = kx + Math.sin(a2) * l2, fy = Math.min(ground - cy, ky + Math.cos(a2) * l2);
         ctx.globalAlpha = alpha * (near ? 0.85 : 0.5);
         ctx.beginPath();
         ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
-        ctx.moveTo(fx - 0.25 * s, fy); ctx.lineTo(fx + 0.25 * s, fy);
+        ctx.moveTo(fx - 0.2 * s, fy); ctx.lineTo(fx + 0.22 * s, fy);
         ctx.stroke();
       };
-      leg(-1.6 * s, 0.9 * s, ph + Math.PI, true, false);
-      leg(1.5 * s, 0.9 * s, ph + 0.4, false, false);
-      // body
+      leg(-1.6 * s, 0.5 * s, ph + Math.PI, true, false);
+      leg(1.5 * s, 0.6 * s, ph + 0.4, false, false);
+      // slim body: a long back, deeper through the chest than the flank
       ctx.globalAlpha = alpha * 0.85;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 2.6 * s, 1.35 * s, -0.08, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      // belly hatch + tail
-      ctx.globalAlpha = alpha * 0.4;
-      ctx.beginPath();
-      for (let k = 0; k < 5; k++) { ctx.moveTo((-1.4 + k * 0.6) * s, 1.0 * s); ctx.lineTo((-1.25 + k * 0.6) * s, 1.3 * s); }
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(-2.5 * s, -0.5 * s);
-      ctx.quadraticCurveTo(-3.1 * s, -0.4 * s + Math.sin(t * 9) * 0.1 * s, -2.9 * s, 0.3 * s);
-      ctx.stroke();
-      leg(-1.3 * s, 1.0 * s, ph, true, true);
-      leg(1.8 * s, 1.0 * s, ph + Math.PI + 0.4, false, true);
-      // neck and head: dip rotates the neck down to graze
-      const dip = this.deerDip;
-      const neckA = lerp(-1.15, -0.1, dip); // from the shoulder, radians from +x
-      const nl = 3.4 * s;
-      const sx = 2.0 * s, sy = -0.7 * s;
-      const hx = sx + Math.cos(neckA) * nl, hy = sy + Math.sin(neckA) * nl;
-      ctx.beginPath();
-      ctx.moveTo(sx - 0.5 * s, sy + 0.2 * s);
-      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.4 - 0.5 * s, sy + Math.sin(neckA) * nl * 0.5, hx - 0.35 * s, hy + 0.25 * s);
-      ctx.lineTo(hx + 0.35 * s, hy - 0.1 * s);
-      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.5 + 0.55 * s, sy + Math.sin(neckA) * nl * 0.5, sx + 0.6 * s, sy - 0.3 * s);
-      ctx.fill();
-      ctx.stroke();
-      // head
-      ctx.save();
-      ctx.translate(hx, hy);
-      ctx.rotate(lerp(0.1, 0.9, dip));
-      ctx.beginPath();
-      ctx.moveTo(-0.5 * s, -0.5 * s);
-      ctx.quadraticCurveTo(0.9 * s, -0.5 * s, 1.5 * s, 0.15 * s);
-      ctx.quadraticCurveTo(0.9 * s, 0.55 * s, -0.4 * s, 0.6 * s);
+      ctx.moveTo(-2.4 * s, -0.5 * s);
+      ctx.bezierCurveTo(-2.2 * s, -1.15 * s, -0.8 * s, -1.05 * s, 0.6 * s, -0.95 * s);
+      ctx.bezierCurveTo(1.5 * s, -0.9 * s, 2.3 * s, -0.8 * s, 2.3 * s, 0.0);
+      ctx.bezierCurveTo(2.3 * s, 0.75 * s, 1.0 * s, 0.95 * s, -0.4 * s, 0.9 * s);
+      ctx.bezierCurveTo(-1.7 * s, 0.85 * s, -2.5 * s, 0.4 * s, -2.4 * s, -0.5 * s);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // ears (one flicks)
-      const flick = this.deerEar;
+      ctx.globalAlpha = alpha * 0.4;
       ctx.beginPath();
-      ctx.moveTo(-0.2 * s, -0.5 * s);
-      ctx.quadraticCurveTo(-0.9 * s, -1.6 * s + flick * 0.3 * s, -0.1 * s, -1.4 * s + flick * 0.2 * s);
-      ctx.lineTo(0.05 * s, -0.6 * s);
-      ctx.moveTo(-0.5 * s, -0.4 * s);
-      ctx.quadraticCurveTo(-1.5 * s, -1.0 * s, -1.0 * s, -0.05 * s);
+      for (let k = 0; k < 6; k++) { ctx.moveTo((-1.5 + k * 0.6) * s, 0.5 * s); ctx.lineTo((-1.35 + k * 0.6) * s, 0.8 * s); }
+      ctx.stroke();
+      // tail: short, flicks
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-2.35 * s, -0.55 * s);
+      ctx.quadraticCurveTo(-2.9 * s, (-0.35 + this.deerEar * 0.3) * s, -2.65 * s, 0.2 * s);
+      ctx.stroke();
+      leg(-1.3 * s, 0.6 * s, ph, true, true);
+      leg(1.8 * s, 0.7 * s, ph + Math.PI + 0.4, false, true);
+      // neck: thick at the chest, slim under the head; rotates down to graze
+      const dip = this.deerDip;
+      const neckA = lerp(-1.3, 0.0, dip);
+      const nl = 3.1 * s;
+      const sx = 1.8 * s, sy = -0.5 * s;
+      const hx = sx + Math.cos(neckA) * nl, hy = sy + Math.sin(neckA) * nl;
+      const nx = -Math.sin(neckA), ny = Math.cos(neckA); // neck normal
+      ctx.beginPath();
+      ctx.moveTo(sx - nx * 0.7 * s - 0.3 * s, sy - ny * 0.7 * s + 0.2 * s);
+      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.5 - nx * 0.4 * s, sy + Math.sin(neckA) * nl * 0.5 - ny * 0.4 * s, hx - nx * 0.3 * s, hy - ny * 0.3 * s);
+      ctx.lineTo(hx + nx * 0.3 * s, hy + ny * 0.3 * s);
+      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.5 + nx * 0.55 * s, sy + Math.sin(neckA) * nl * 0.5 + ny * 0.55 * s, sx + nx * 0.75 * s + 0.4 * s, sy + ny * 0.75 * s);
       ctx.fill();
       ctx.stroke();
-      // eye and nose
+      // head: a small rounded wedge with a soft muzzle
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(lerp(0.3, 1.2, dip));
+      ctx.beginPath();
+      ctx.moveTo(-0.55 * s, -0.45 * s);
+      ctx.bezierCurveTo(0.3 * s, -0.75 * s, 1.1 * s, -0.5 * s, 1.5 * s, 0.0);
+      ctx.bezierCurveTo(1.6 * s, 0.35 * s, 1.2 * s, 0.55 * s, 0.7 * s, 0.55 * s);
+      ctx.bezierCurveTo(0.1 * s, 0.6 * s, -0.5 * s, 0.4 * s, -0.55 * s, -0.45 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // ears: two leaf shapes, the near one flicks
+      const flick = this.deerEar;
+      const ear = (bx: number, by: number, tx: number, ty: number, w: number) => {
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx + (tx - bx) * 0.5 - w, by + (ty - by) * 0.5, tx, ty);
+        ctx.quadraticCurveTo(bx + (tx - bx) * 0.5 + w, by + (ty - by) * 0.5, bx, by);
+        ctx.fill();
+        ctx.stroke();
+      };
+      ear(-0.45 * s, -0.35 * s, -1.25 * s, -1.0 * s, 0.25 * s);
+      ear(-0.1 * s, -0.5 * s, (-0.55 + flick * 0.3) * s, (-1.55 + flick * 0.15) * s, 0.3 * s);
+      // big eye with a glint, violet nose
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.arc(0.3 * s, -0.12 * s, 0.1 * s, 0, TAU);
+      ctx.ellipse(0.25 * s, -0.12 * s, 0.17 * s, 0.14 * s, 0.2, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = pal.text;
+      ctx.beginPath();
+      ctx.arc(0.3 * s, -0.17 * s, 0.045 * s, 0, TAU);
       ctx.fill();
       ctx.fillStyle = pal.violet;
       ctx.beginPath();
-      ctx.arc(1.4 * s, 0.12 * s, 0.11 * s, 0, TAU);
+      ctx.ellipse(1.42 * s, 0.05 * s, 0.14 * s, 0.11 * s, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
       ctx.restore();
@@ -686,14 +706,14 @@ export class Creatures {
 
     // ── Fox
     if (this.foxState !== 0) {
-      const s = 9 * u;
+      const s = 10.5 * u;
       const x = this.foxX, dir = this.foxDir;
       const trot = this.foxState === 1;
       const ph = this.foxPhase;
-      const bob = trot ? Math.abs(Math.sin(ph)) * 0.25 * s : 0;
+      const bob = trot ? Math.abs(Math.sin(ph)) * 0.22 * s : 0;
       const g = this.foxGlance;
       ctx.save();
-      ctx.translate(x, ground - 2.1 * s - bob);
+      ctx.translate(x, ground - 2.0 * s - bob);
       ctx.scale(dir, 1);
       ctx.strokeStyle = ink;
       ctx.fillStyle = pal.bg;
@@ -701,79 +721,111 @@ export class Creatures {
       const leg = (hx: number, hy: number, phase: number, near: boolean) => {
         const sw = trot ? Math.sin(phase) * 0.55 : 0.02;
         const bend = trot ? Math.max(0, Math.sin(phase - 0.7)) * 0.9 : 0.1;
-        const l1 = 1.0 * s, l2 = 1.15 * s;
+        const l1 = 0.95 * s, l2 = 1.1 * s;
         const kx = hx + Math.sin(sw) * l1, ky = hy + Math.cos(sw) * l1;
         const a2 = sw - bend;
-        const fx = kx + Math.sin(a2) * l2, fy = Math.min(2.1 * s + bob, ky + Math.cos(a2) * l2);
+        const fx = kx + Math.sin(a2) * l2, fy = Math.min(2.0 * s + bob, ky + Math.cos(a2) * l2);
         ctx.globalAlpha = alpha * (near ? 0.88 : 0.5);
         ctx.beginPath();
         ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.lineTo(fx + 0.3 * s, fy);
         ctx.stroke();
       };
-      // tail: bushy, drawn as two curves meeting at the tip, swishing
-      const sw = Math.sin(t * 3.5) * 0.25 + (trot ? Math.sin(ph) * 0.1 : 0);
+      // tail: big and bushy, swishing; a pale tip
+      const sw = Math.sin(t * 3.5) * 0.3 + (trot ? Math.sin(ph) * 0.12 : 0);
       ctx.globalAlpha = alpha * 0.88;
       ctx.beginPath();
-      ctx.moveTo(-1.6 * s, -0.1 * s);
-      ctx.bezierCurveTo(-2.6 * s, -0.4 * s, -3.6 * s, (-0.2 + sw) * s, -4.3 * s, (-1.1 + sw * 2) * s);
-      ctx.bezierCurveTo(-3.9 * s, (0.4 + sw) * s, -2.8 * s, 0.9 * s, -1.5 * s, 0.6 * s);
+      ctx.moveTo(-1.5 * s, -0.35 * s);
+      ctx.bezierCurveTo(-2.6 * s, -0.9 * s, -3.8 * s, (-0.5 + sw) * s, -4.4 * s, (-1.4 + sw * 2) * s);
+      ctx.bezierCurveTo(-4.1 * s, (0.2 + sw * 1.5) * s, -3.0 * s, 0.95 * s, -1.4 * s, 0.55 * s);
       ctx.fill();
       ctx.stroke();
-      // tail tip marks
       ctx.globalAlpha = alpha * 0.45;
       ctx.beginPath();
-      ctx.moveTo(-3.6 * s, (-0.6 + sw * 1.5) * s); ctx.lineTo(-3.9 * s, (-0.2 + sw * 1.5) * s);
-      ctx.moveTo(-3.3 * s, (-0.3 + sw) * s); ctx.lineTo(-3.5 * s, (0.1 + sw) * s);
+      for (let k = 0; k < 4; k++) {
+        const f = -2.2 - k * 0.45;
+        ctx.moveTo(f * s, (-0.55 + sw * (k + 1) * 0.3) * s);
+        ctx.lineTo((f - 0.25) * s, (0.1 + sw * (k + 1) * 0.3) * s);
+      }
       ctx.stroke();
-      leg(-1.0 * s, 0.5 * s, ph + Math.PI, false);
-      leg(1.1 * s, 0.5 * s, ph + 0.3, false);
+      ctx.strokeStyle = pal.text;
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(-4.0 * s, (-0.9 + sw * 1.8) * s);
+      ctx.lineTo(-4.25 * s, (-1.2 + sw * 1.9) * s);
+      ctx.stroke();
+      ctx.strokeStyle = ink;
+      leg(-0.95 * s, 0.4 * s, ph + Math.PI, false);
+      leg(1.05 * s, 0.4 * s, ph + 0.3, false);
       // body
       ctx.globalAlpha = alpha * 0.88;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 1.9 * s, 0.85 * s, 0, 0, TAU);
+      ctx.ellipse(0, 0, 1.8 * s, 0.78 * s, -0.05, 0, TAU);
       ctx.fill();
       ctx.stroke();
       ctx.globalAlpha = alpha * 0.4;
       ctx.beginPath();
-      for (let k = 0; k < 4; k++) { ctx.moveTo((-1.0 + k * 0.55) * s, 0.55 * s); ctx.lineTo((-0.85 + k * 0.55) * s, 0.8 * s); }
+      for (let k = 0; k < 4; k++) { ctx.moveTo((-0.9 + k * 0.5) * s, 0.5 * s); ctx.lineTo((-0.75 + k * 0.5) * s, 0.72 * s); }
       ctx.stroke();
-      leg(-0.8 * s, 0.55 * s, ph, true);
-      leg(1.3 * s, 0.55 * s, ph + Math.PI + 0.3, true);
-      // head: turns toward the viewer when glancing (snout shortens, far eye appears)
+      leg(-0.75 * s, 0.45 * s, ph, true);
+      leg(1.25 * s, 0.45 * s, ph + Math.PI + 0.3, true);
+      // head: profile while trotting; turns to face the visitor for the glance
       ctx.globalAlpha = alpha * 0.88;
       ctx.save();
-      ctx.translate(1.9 * s, -0.55 * s);
-      ctx.rotate(-0.15 + g * 0.25 * Math.sin(t * 2));
-      const snout = 1 - g * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(-0.6 * s, -0.55 * s);
-      ctx.quadraticCurveTo((0.4 + 1.0 * snout) * s, -0.5 * s, (0.3 + 1.1 * snout) * s, 0.25 * s);
-      ctx.quadraticCurveTo(0.2 * s, 0.7 * s, -0.6 * s, 0.5 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // ears
-      ctx.beginPath();
-      ctx.moveTo(-0.45 * s, -0.5 * s); ctx.lineTo(-0.35 * s, -1.4 * s); ctx.lineTo(0.15 * s, -0.55 * s);
-      ctx.moveTo((-0.1 - g * 0.5) * s, -0.5 * s); ctx.lineTo((0.1 - g * 0.9) * s, -1.3 * s); ctx.lineTo((0.5 - g * 0.5) * s, -0.5 * s);
-      ctx.fill();
-      ctx.stroke();
-      // eyes: near eye always, far eye fades in on the glance; pupils track the cursor
-      ctx.fillStyle = ink;
-      const eyes = g > 0.05 ? 2 : 1;
-      for (let e = 0; e < eyes; e++) {
-        const ex = e === 0 ? 0.15 * s : (-0.25) * s;
-        const ey = -0.1 * s;
-        ctx.globalAlpha = alpha * (e === 0 ? 0.9 : 0.9 * g);
+      ctx.translate(1.85 * s, -0.75 * s);
+      ctx.rotate(g * 0.18);
+      const turn = Math.abs(Math.cos(g * Math.PI));
+      ctx.scale(Math.max(0.12, turn), 1);
+      if (g < 0.5) {
+        // profile: skull, long snout, two tall ears
         ctx.beginPath();
-        ctx.ellipse(ex, ey, 0.11 * s, 0.14 * s, 0, 0, TAU);
+        ctx.moveTo(-0.55 * s, -0.45 * s);
+        ctx.bezierCurveTo(0.2 * s, -0.75 * s, 0.8 * s, -0.45 * s, 1.45 * s, 0.12 * s);
+        ctx.bezierCurveTo(0.9 * s, 0.4 * s, 0.2 * s, 0.6 * s, -0.5 * s, 0.45 * s);
+        ctx.bezierCurveTo(-0.8 * s, 0.2 * s, -0.8 * s, -0.2 * s, -0.55 * s, -0.45 * s);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-0.55 * s, -0.3 * s); ctx.lineTo(-0.5 * s, -1.3 * s); ctx.lineTo(0.05 * s, -0.45 * s);
+        ctx.moveTo(-0.15 * s, -0.45 * s); ctx.lineTo(0.05 * s, -1.25 * s); ctx.lineTo(0.5 * s, -0.4 * s);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.ellipse(0.2 * s, -0.12 * s, 0.13 * s, 0.1 * s, 0.3, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = pal.violet;
+        ctx.beginPath();
+        ctx.arc(1.42 * s, 0.1 * s, 0.13 * s, 0, TAU);
+        ctx.fill();
+      } else {
+        // frontal: round face, two big ears, two eyes, nose in the middle
+        ctx.beginPath();
+        ctx.moveTo(-0.8 * s, -0.35 * s);
+        ctx.quadraticCurveTo(-0.85 * s, 0.65 * s, 0, 0.8 * s);
+        ctx.quadraticCurveTo(0.85 * s, 0.65 * s, 0.8 * s, -0.35 * s);
+        ctx.quadraticCurveTo(0, -0.75 * s, -0.8 * s, -0.35 * s);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-0.8 * s, -0.3 * s); ctx.lineTo(-1.05 * s, -1.35 * s); ctx.lineTo(-0.15 * s, -0.7 * s);
+        ctx.moveTo(0.8 * s, -0.3 * s); ctx.lineTo(1.05 * s, -1.35 * s); ctx.lineTo(0.15 * s, -0.7 * s);
+        ctx.fill(); ctx.stroke();
+        // cheek fur
+        ctx.beginPath();
+        ctx.moveTo(-0.75 * s, 0.25 * s); ctx.lineTo(-1.0 * s, 0.45 * s);
+        ctx.moveTo(0.75 * s, 0.25 * s); ctx.lineTo(1.0 * s, 0.45 * s);
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        for (const e of [-1, 1]) {
+          let dx = 0, dy = 0;
+          if (px > -1000) { dx = clamp((px - x) / L.W, -1, 1) * dir * 0.05 * s; dy = clamp((py - (ground - 2.7 * s)) / L.H, -1, 1) * 0.05 * s; }
+          ctx.beginPath();
+          ctx.ellipse(e * 0.28 * s + dx, -0.12 * s + dy, 0.1 * s, 0.13 * s, 0, 0, TAU);
+          ctx.fill();
+        }
+        ctx.fillStyle = pal.violet;
+        ctx.beginPath();
+        ctx.arc(0, 0.3 * s, 0.13 * s, 0, TAU);
         ctx.fill();
       }
-      ctx.fillStyle = pal.violet;
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.beginPath();
-      ctx.arc((0.3 + 1.05 * snout) * s, 0.2 * s, 0.13 * s, 0, TAU);
-      ctx.fill();
       ctx.restore();
       ctx.restore();
     }
