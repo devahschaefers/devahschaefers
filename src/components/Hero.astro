@@ -24,9 +24,6 @@ const name = 'Devah';
         <br>
 
       </div>
-      <p>
-          I like to build <span class="role-rotator" data-role-rotator><span class="role-word">software.</span></span>
-      </p>
       <!-- <p>
         My work spans LLM-powered agents, applied ML research on EEG data for
         brain-computer interfaces, high-volume data pipelines, and full-stack
@@ -48,27 +45,10 @@ const name = 'Devah';
   // Respect reduced-motion for every decorative JS effect
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Generation token: every (re)init bumps it, and the long-running rotator
-  // loops bail out as soon as their captured token goes stale. Without this,
-  // module scripts don't re-run on view-transition navigations, so the rotator
-  // would keep mutating a detached node forever after you leave home — and the
-  // greeting / "go bears" handlers would never re-attach to the swapped DOM.
-  let generation = 0;
-  let rotatorInterval: number | undefined;
-
-  function stopHero() {
-    generation++;
-    if (rotatorInterval !== undefined) {
-      clearInterval(rotatorInterval);
-      rotatorInterval = undefined;
-    }
-  }
-
+  // Module scripts don't re-run on view-transition navigations, so initHero
+  // is re-run on every page-load to bind the greeting / "go bears" handlers
+  // to the freshly swapped DOM.
   function initHero() {
-    // Invalidate any rotator loop/interval still running from a prior page.
-    stopHero();
-    const gen = generation;
-
     // ── Time-aware greeting ──
     // Returning visitors (last seen more than half a day ago, per the stamp
     // Touches.astro writes) get a "welcome back"; everyone else gets a
@@ -121,53 +101,9 @@ const name = 'Devah';
         }
       });
     }
-
-    // ── Rotating role word — typewriter rhythm ──
-    const host = document.querySelector<HTMLElement>('[data-role-rotator] .role-word');
-    if (!host) return;
-
-    const words = ['LLM agents.', 'EEG models.', 'data tooling.', 'AI systems.', 'data infrastructure.'];
-
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-    // If reduced motion, just cycle a simple swap every 4s with no typing
-    if (reduceMotion) {
-      let i = 0;
-      rotatorInterval = window.setInterval(() => {
-        i = (i + 1) % words.length;
-        host.textContent = words[i];
-      }, 4000);
-      return;
-    }
-
-    let i = 0;
-    (async function cycle() {
-      // Initial pause so visitors read the first word
-      await sleep(2400);
-      while (gen === generation) {
-        const current = host.textContent ?? '';
-        const next = words[(i + 1) % words.length];
-
-        // Erase
-        for (let j = current.length; j >= 0 && gen === generation; j--) {
-          host.textContent = current.slice(0, j);
-          await sleep(32);
-        }
-        if (gen !== generation) break;
-        await sleep(120);
-        // Type
-        for (let j = 0; j <= next.length && gen === generation; j++) {
-          host.textContent = next.slice(0, j);
-          await sleep(55);
-        }
-        i = (i + 1) % words.length;
-        await sleep(2400);
-      }
-    })();
   }
 
   document.addEventListener('astro:page-load', initHero);
-  document.addEventListener('astro:before-swap', stopHero);
 </script>
 
 <style>
@@ -247,31 +183,6 @@ const name = 'Devah';
     font-weight: inherit;
   }
 
-  /* Rotating role word in hero body */
-  .role-rotator {
-    display: inline-block;
-    position: relative;
-    color: var(--color-text-secondary);
-    font-style: italic;
-    font-weight: inherit;
-    white-space: nowrap;
-  }
-
-  .role-rotator::after {
-    content: "";
-    display: inline-block;
-    width: 2px;
-    height: 0.95em;
-    margin-left: 2px;
-    vertical-align: -0.1em;
-    background-color: var(--color-pop);
-    animation: caretBlink 1s steps(1) infinite;
-  }
-
-  @keyframes caretBlink {
-    50% { opacity: 0; }
-  }
-
   /* "go bears!" click target */
   .go-bears {
     position: relative;
@@ -309,7 +220,6 @@ const name = 'Devah';
   /* Reduced motion — kill the decorative animations */
   @media (prefers-reduced-motion: reduce) {
     .wave-letter { animation: none !important; transform: none !important; }
-    .role-rotator::after { animation: none; }
     .go-bears :global(.bear-pop) { animation: none; display: none; }
   }
 </style>
