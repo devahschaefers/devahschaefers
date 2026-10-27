@@ -169,4 +169,8 @@
     from { transform: translateX(-2em) scaleX(-1); }
     to   { transform: translateX(calc(100vw + 2em)) scaleX(-1); }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bear-walk { display: none; }
+  }
 </style>
