@@ -38,6 +38,13 @@ export class Scene {
   private scrimX = 0;
   private scrimW = 0;
   private reading = false;
+  // the trail (Nav.astro): fingerpost in the gutter or plank at the top
+  private trailMode: 'post' | 'plank' | 'none' = 'none';
+  private plankPerchX = 0;
+  private plankPerchY = 0;
+  private plankScroll = 0;
+  private lastInkIdx = -1;
+  private lastLm = -1;
 
   private px = -9999;
   private py = -9999;
@@ -54,6 +61,7 @@ export class Scene {
     this.ctx = canvas.getContext('2d', { alpha: true })!;
     this.measure();
     this.build();
+    this.syncTrail(false);
   }
 
   set overrides(o: Overrides) {
@@ -91,7 +99,9 @@ export class Scene {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     const [colL, colR] = this.column();
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640 };
+    const { mode, postX } = this.trail();
+    this.trailMode = mode;
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1 };
     this.pal = readPalette();
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
@@ -127,10 +137,58 @@ export class Scene {
     this.L.colL = colL; this.L.colR = colR;
   }
 
+  /** Where the nav is and what it is. */
+  private trail(): { mode: 'post' | 'plank' | 'none'; postX: number } {
+    const nav = document.querySelector<HTMLElement>('[data-trail]');
+    if (!nav) return { mode: 'none', postX: -1 };
+    const fixed = getComputedStyle(nav).position === 'fixed';
+    if (!fixed) return { mode: 'plank', postX: -1 };
+    const post = nav.querySelector<HTMLElement>('[data-post]');
+    const r = post?.getBoundingClientRect();
+    return { mode: 'post', postX: r ? r.left + r.width / 2 : -1 };
+  }
+
+  /**
+   * Seat the owl on the active board (or the plank above the active word)
+   * and aim the key beam at the hero. `hop` when the scene persisted across
+   * a navigation, so the owl jumps to the board you chose.
+   */
+  private syncTrail(hop: boolean) {
+    let mode = this.trail().mode;
+    if (mode !== this.trailMode) { this.build(); mode = this.trailMode; }
+    const perch = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]');
+    const r = perch?.getBoundingClientRect();
+    if (!r || mode === 'none' || (mode === 'plank' && this.reduce)) {
+      this.creatures.clearPerch();
+    } else if (mode === 'post') {
+      this.creatures.setPerch(r.left, r.top, hop);
+    } else {
+      this.plankPerchX = r.left; this.plankPerchY = r.top; this.plankScroll = window.scrollY;
+      this.creatures.setPerch(r.left, r.top, hop);
+    }
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    if (hero) {
+      const h = hero.getBoundingClientRect();
+      this.light.focus(h.left + h.width * 0.5, h.top + h.height * 0.45);
+    } else {
+      this.light.focus(NaN, 0);
+    }
+    this.creatures.climb(this.scrollProgress());
+  }
+
+  /** 0..1 through a page that is long enough to be read, else 0. */
+  private scrollProgress(): number {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - doc.clientHeight;
+    if (max <= 0 || doc.scrollHeight < doc.clientHeight * 1.4) return 0;
+    return clamp(doc.scrollTop / max, 0, 1);
+  }
+
   /** After a client-side navigation the column may differ; re-measure cheaply. */
   pageLoad() {
     if (this.measure()) this.build();
     else this.rescrim();
+    this.syncTrail(true);
     if (this.reduce) this.still();
   }
 
@@ -139,9 +197,13 @@ export class Scene {
     this.resizeTimer = window.setTimeout(() => {
       if (this.measure()) this.build();
       else this.rescrim();
+      this.syncTrail(false);
       if (this.reduce) this.still();
     }, 160);
   }
+
+  /** Board hover: the woodpecker answers with a few taps. */
+  peck() { this.creatures.peck(); }
 
   // ── input ────────────────────────────────────────────────────────────────
 
@@ -236,8 +298,26 @@ export class Scene {
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
     this.particles.update(dt, t, world, shake);
+    if (this.trailMode === 'plank') {
+      // The plank scrolls with the page; the owl rides it.
+      this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - window.scrollY, false);
+    }
+    this.creatures.climb(this.scrollProgress());
     this.creatures.update(dt, t, world, this.px, this.py);
     this.bear.update(dt, t);
+  }
+
+  /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
+  private shareInk(nightIdx: number, lm: number) {
+    const root = document.documentElement.style;
+    if (nightIdx !== this.lastInkIdx) {
+      this.lastInkIdx = nightIdx;
+      root.setProperty('--forest-ink', this.pal.nightInk[nightIdx]);
+    }
+    if (Math.abs(lm - this.lastLm) > 0.03) {
+      this.lastLm = lm;
+      root.setProperty('--forest-lm', lm.toFixed(2));
+    }
   }
 
   /** Reduced motion: settle the scene and paint a single frame. */
@@ -254,6 +334,7 @@ export class Scene {
     const nightIdx = Math.round((1 - world.daylight) * 8);
     const ink = pal.nightInk[nightIdx];
     const lm = 0.72 + 0.28 * world.daylight;
+    this.shareInk(nightIdx, lm);
 
     light.drawSky(ctx, world, t);
     light.drawBeams(ctx, world, t);

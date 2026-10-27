@@ -41,11 +41,16 @@ const faviconVersion = Math.trunc(
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col max-w-[53rem] mx-4 sm:mx-6 pt-4 lg:mx-auto">
+  <!-- The page is a clearing. Below lg the body is the whole clearing with
+       the plank nav in flow at the top; from lg the forest takes the gutters,
+       the fingerpost stands fixed in the left one, and `.clearing` (main)
+       keeps a minimum left gutter so there is always ground for it. -->
+  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+    <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
     <Nav current={current} />
-    <main class:list={["min-w-0 w-full max-w-[48rem] mx-auto flex flex-col px-2 md:px-4 pb-8", centered ? "pt-8 flex-1 justify-center" : "pt-0"]}>
+    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
   </body>

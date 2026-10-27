@@ -1,0 +1,81 @@
+---
+// End-of-article sign-off that reads as plain text. The arrow is a fern
+// fiddlehead: on hover it uncurls, drawing itself out along the stem, which
+// is the forest's way of pointing back up. Falls back to an arrow glyph
+// until the drawing exists.
+import { inkPart } from './forestInk';
+
+const fern = inkPart('fiddlehead.svg', 'fiddlehead');
+---
+
+<a href="#" class="back-to-top" data-back-to-top>
+  {fern ? (
+    <svg class="fiddlehead" viewBox={fern.viewBox} aria-hidden="true" set:html={fern.inner} />
+  ) : (
+    <span class="back-to-top-arrow" aria-hidden="true">↑</span>
+  )}
+  back to top
+</a>
+
+<style>
+  .back-to-top {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.45rem;
+    margin-top: 2.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .back-to-top:hover {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .fiddlehead {
+    display: block;
+    width: 1.1rem;
+    height: 1.3rem;
+    overflow: visible;
+    color: var(--forest-ink, var(--color-text-muted));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: color 0.15s ease;
+  }
+
+  .fiddlehead :global(path) {
+    stroke-width: calc(1px / var(--zoom));
+  }
+
+  /* The first path is the stem and coil, with pathLength="100". Drawn in
+     full at rest; on hover it draws again from the stem up, as if uncurling. */
+  .back-to-top:hover .fiddlehead { color: var(--color-pop); }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .back-to-top:hover .fiddlehead :global(path:first-child) {
+      stroke-dasharray: 100;
+      animation: uncurl 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes uncurl {
+    from { stroke-dashoffset: 100; }
+    to   { stroke-dashoffset: 0; }
+  }
+
+  .back-to-top-arrow {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .back-to-top:hover .back-to-top-arrow {
+    color: var(--color-pop);
+    transform: translateY(-3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .back-to-top:hover .back-to-top-arrow { transform: none; }
+  }
+</style>

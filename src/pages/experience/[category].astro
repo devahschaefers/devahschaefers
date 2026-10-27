@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
+import LeafRule from '../../components/LeafRule.astro';
 import { categories } from '../../data/experience';
 import { groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
@@ -42,6 +43,7 @@ const { cat, posts } = Astro.props;
       >
         {cat.tagline}
       </p>
+      <LeafRule class="work-page-rule" />
     </header>
 
     <div class="work-page-center">

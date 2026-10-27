@@ -58,6 +58,9 @@ export class Light {
   private shootX = 0;
   private shootY = 0;
   private hazeGrad: CanvasGradient;
+  /** where the key sunbeam should land (the hero copy), screen px, or NaN */
+  private focusX = NaN;
+  private focusY = 0;
 
   constructor(private L: Layout, private pal: Palette, ctx: CanvasRenderingContext2D) {
     this.beamWarm = beamSprite(pal.textRGB);
@@ -157,6 +160,9 @@ export class Light {
     ctx.globalAlpha = 1;
   }
 
+  /** Aim the key beam at a point on the page (or NaN to let it wander). */
+  focus(x: number, y: number) { this.focusX = x; this.focusY = y; }
+
   /** Sunbeams by day (angle tracks the hour), a cool moonbeam by night. */
   drawBeams(ctx: CanvasRenderingContext2D, w: World, t: number) {
     const { L } = this;
@@ -166,6 +172,20 @@ export class Light {
     if (day > 0.02) {
       const n = 2 + Math.floor(L.W / 520);
       const lean = w.sunLean;
+      // The key beam: one wider, brighter shaft that falls on the hero copy,
+      // so the words sit in the light instead of beside it.
+      if (!Number.isNaN(this.focusX)) {
+        const depth = this.focusY + 30;
+        const x = this.focusX + depth * Math.sin(lean);
+        const wd = (110 + 40 * noise1(t * 0.05)) * (0.8 + 0.3 * L.u);
+        const flick = 0.7 + 0.3 * noise1(t * 0.2 + 11);
+        ctx.globalAlpha = day * flick * 0.13;
+        ctx.save();
+        ctx.translate(x, -30);
+        ctx.rotate(lean);
+        ctx.drawImage(this.beamWarm, -wd / 2, 0, wd, len);
+        ctx.restore();
+      }
       for (let i = 0; i < n; i++) {
         const f = (i + 0.5) / n;
         const x = L.W * f + snoise1(i * 3.7) * 60 - lean * 80;

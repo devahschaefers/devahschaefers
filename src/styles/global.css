@@ -102,6 +102,65 @@ textarea {
   }
 }
 
+/* ── The Clearing ──────────────────────────────────────
+   `main` is the clearing between the trees. Below lg it is the whole body
+   width. From lg the forest takes the gutters: the column is 36rem (about 64
+   characters of mono at 15px, comfortable for the long posts), centred on
+   wide screens, and never closer than 8.5rem to the left edge so the
+   fingerpost (Nav.astro) always has ground to stand on. The right gutter
+   gives way first; the trail comes in from the left. */
+
+.clearing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  padding-inline: 0.5rem;
+  padding-bottom: 2rem;
+}
+
+.clearing--top { padding-top: 1rem; }
+
+.clearing--centered {
+  flex: 1;
+  justify-content: center;
+  padding-top: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .clearing { padding-inline: 1rem; }
+}
+
+@media (min-width: 1024px) {
+  .clearing {
+    width: min(36rem, 100% - 8.5rem - 3rem);
+    margin-left: max(8.5rem, 50% - 18rem);
+    padding-inline: 1.25rem;
+  }
+
+  .clearing--top { padding-top: 4rem; }
+}
+
+/* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: 0.5rem;
+  z-index: 60;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  text-decoration: none;
+  outline: 2px solid var(--color-pop);
+  transform: translateY(-300%);
+}
+
+.skip:focus-visible { transform: none; }
+
+#main:focus { outline: none; }
+
 /* ── Internal Links ───────────────────────────────────
    For links that navigate within the site: back-navigation,
    category nav, and other in-site links.                   */
@@ -291,43 +350,8 @@ textarea {
   background-color: color-mix(in oklch, var(--color-pop) 7%, transparent);
 }
 
-/* ── Back To Top ───────────────────────────────────────
-   End-of-article sign-off that reads as plain text. The arrow lifts a touch
-   on hover to hint at the direction of travel. */
-
-.back-to-top {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  margin-top: 2.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.back-to-top::before {
-  content: "↑";
-  display: inline-block;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.back-to-top:hover {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.back-to-top:hover::before {
-  color: var(--color-pop);
-  transform: translateY(-3px);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal > * {
     animation: none;
-  }
-
-  .back-to-top:hover::before {
-    transform: none;
   }
 }

@@ -1,8 +1,14 @@
 ---
+// The sign-off: four ways to reach me, resting on a fallen log at the edge
+// of the clearing. The log is the forest's drawing (public/worlds/forest/
+// log.svg) inlined so it scrolls with the page and takes the night's ink.
+import { inkPart } from './forestInk';
+
+const log = inkPart('log.svg', 'log');
 ---
 
-<footer class="mb-12">
-  <div class="flex items-center justify-center gap-0.5 mt-2">
+<footer class="mb-12 perch-log">
+  <div class="flex items-center justify-center gap-0.5 mt-2 relative z-[1]">
     <a
       href="mailto:devah.schaefers@gmail.com"
       class="social-link"
@@ -48,6 +54,11 @@
       </svg>
     </a>
   </div>
+  {log && (
+    <div class="log" aria-hidden="true">
+      <svg viewBox={log.viewBox} set:html={log.inner} />
+    </div>
+  )}
   <!-- Inline whisper, not a toast: reserved line under the icons so nothing
        shifts when it appears. aria-live so screen readers hear the copy. -->
   <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
@@ -90,6 +101,29 @@
 </script>
 
 <style>
+  .log {
+    display: flex;
+    justify-content: center;
+    margin: -0.55rem auto 0;
+    width: min(100%, 17rem);
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+    pointer-events: none;
+  }
+
+  .log svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .log :global(path) {
+    stroke-width: calc(1px / var(--zoom));
+  }
+
   .social-link {
     --lift: 0px;
     padding: 0.35rem;

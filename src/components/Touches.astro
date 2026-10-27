@@ -1,12 +1,10 @@
 ---
-// Site-wide "little things": a scroll-progress hairline on long pages, a
-// tab title that asks you back when you switch away, a last-visit stamp the
-// Hero greeting reads. Nothing here is UI — no buttons, no boxes — just
-// quiet reactions to how you browse. (The "bears" easter egg lives in the
-// forest now: see Forest.astro.)
+// Site-wide "little things": a tab title that asks you back when you switch
+// away, a last-visit stamp the Hero greeting reads, the back-to-top scroll.
+// Nothing here is UI — no buttons, no boxes — just quiet reactions to how
+// you browse. (The "bears" easter egg lives in the forest, and reading
+// progress is the woodpecker climbing its trunk: see Forest.astro.)
 ---
-
-<div class="scroll-hair" data-scroll-hair aria-hidden="true"></div>
 
 <script>
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,30 +32,6 @@
     if (document.hidden) restoreTitle = document.title;
   });
 
-  // ── Scroll-progress hairline ──
-  // A 1px accent line pinned to the very top, scaleX = how far you've read.
-  // Only shows once the page is meaningfully taller than the viewport and
-  // you've actually started scrolling, so short pages never see it.
-  let hair: HTMLElement | null = null;
-  let ticking = false;
-
-  function paintHair() {
-    ticking = false;
-    if (!hair) return;
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - doc.clientHeight;
-    const longEnough = doc.scrollHeight > doc.clientHeight * 1.4;
-    const progress = max > 0 ? Math.min(1, doc.scrollTop / max) : 0;
-    hair.style.transform = `scaleX(${progress})`;
-    hair.classList.toggle('is-on', longEnough && progress > 0.015);
-  }
-
-  function onScroll() {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(paintHair);
-  }
-
   // ── Last-visit stamp ──
   // Written after the Hero has had a chance to read it (page-load fires
   // after component scripts on the same tick, so defer with a macrotask).
@@ -83,48 +57,15 @@
   }
 
   function init() {
-    hair = document.querySelector<HTMLElement>('[data-scroll-hair]');
     document.addEventListener('click', onBackToTop);
-    paintHair();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
     stampVisit();
   }
 
   function teardown() {
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('resize', onScroll);
     document.removeEventListener('click', onBackToTop);
-    hair = null;
   }
 
   document.addEventListener('astro:page-load', init);
   document.addEventListener('astro:before-swap', teardown);
 </script>
 
-<style>
-  .scroll-hair {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    background: var(--color-pop);
-    transform: scaleX(0);
-    transform-origin: left;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 50;
-    transition: opacity 0.4s ease;
-  }
-
-  .scroll-hair.is-on {
-    opacity: 0.8;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .scroll-hair {
-      transition: none;
-    }
-  }
-</style>

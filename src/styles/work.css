@@ -43,6 +43,11 @@
   margin-top: 1.5rem;
 }
 
+.work-page-rule {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+
 .work-page-kicker {
   display: inline-flex;
   align-items: baseline;

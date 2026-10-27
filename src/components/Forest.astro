@@ -100,6 +100,7 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVisibility);
     document.addEventListener('forest:bear', () => scene?.summonBear());
+    document.addEventListener('forest:peck', () => scene?.peck());
     window.addEventListener('resize', onResize);
   }
 

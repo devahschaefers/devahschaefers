@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
+import LeafRule from '../../components/LeafRule.astro';
+import BackToTop from '../../components/BackToTop.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -26,7 +28,7 @@ const { Content } = await render(post);
         ← Back to blogs
       </a>
 
-      <div class="flex flex-col items-start gap-1 mt-6 mb-3">
+      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
         {post.data.context && (
           <div
             transition:name={`blog-post-context-${slug}`}
@@ -42,13 +44,14 @@ const { Content } = await render(post);
           {post.data.title}
         </h1>
       </div>
+      <LeafRule />
     </div>
 
     <div class="work-post work-copy">
       <Content />
     </div>
 
-    <a href="#" class="back-to-top" data-back-to-top>back to top</a>
+    <BackToTop />
   </article>
 
   <Contact />

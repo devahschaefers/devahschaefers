@@ -24,6 +24,19 @@ export class Creatures {
   private owlHoot = -5;
   owlX = 0;
   owlY = 0;
+  // A perch given by the page (the fingerpost board or the phone plank)
+  // instead of a branch, and the hop between two such perches.
+  private perchSet = false;
+  private perchX = 0;
+  private perchY = 0;
+  private hopX0 = 0;
+  private hopY0 = 0;
+  private hopT = -1;
+  private hopDur = 0.5;
+  private hopH = 0;
+  private owlSquash = 1;
+  // reading progress the woodpecker climbs by
+  private climbP = 0;
   // woodpecker
   private peckNext = 14;
   private peckT = -1;
@@ -109,6 +122,43 @@ export class Creatures {
   summonFox() { if (this.foxState === 0) this.startFox(); }
   summonDeer() { if (this.deerState === 0) this.startDeer(); }
 
+  /**
+   * Put the owl on a perch the page chose (screen px, the point its feet
+   * stand on). With `hop` it jumps there from where it is; without, it is
+   * simply there (first paint, resize, or the plank scrolling under it).
+   */
+  setPerch(x: number, y: number, hop: boolean) {
+    const u = this.flora.L.u;
+    const was = this.perchSet;
+    this.perchSet = true;
+    const moved = Math.abs(x - this.perchX) > 0.5 || Math.abs(y - this.perchY) > 0.5;
+    this.perchX = x; this.perchY = y;
+    if (!was || !hop) {
+      if (this.hopT < 0) { this.owlX = x; this.owlY = y; }
+      return;
+    }
+    if (!moved) return;
+    this.hopX0 = this.owlX; this.hopY0 = this.owlY;
+    const d = Math.hypot(x - this.hopX0, y - this.hopY0);
+    this.hopDur = clamp(0.32 + d / 600, 0.36, 0.7);
+    this.hopH = (18 + d * 0.12) * u;
+    this.hopT = 0;
+  }
+
+  /** Back to the branch (no nav on the page, or reduced motion on a phone). */
+  clearPerch() { this.perchSet = false; this.hopT = -1; }
+
+  /** A short burst of taps now, if the woodpecker is not already busy. */
+  peck() {
+    if (this.peckT >= 0) return;
+    this.peckT = 0;
+    this.peckN = 3;
+    this.peckLast = -1;
+  }
+
+  /** How far down the page the reader is, 0..1; the woodpecker climbs with it. */
+  climb(progress: number) { this.climbP = clamp(progress, 0, 1); }
+
   private startFox() {
     const L = this.flora.L;
     this.foxState = 1;
@@ -154,11 +204,35 @@ export class Creatures {
   update(dt: number, t: number, w: World, px: number, py: number) {
     const F = this.flora, L = F.L, u = L.u;
 
-    // ── Owl: perch position follows the branch; head turns toward the cursor
-    if (F.perch >= 0) {
+    // ── Owl: on the board the page gave it (hopping between boards when
+    // you change page), else its perch follows the branch
+    if (this.perchSet) {
+      if (this.hopT >= 0) {
+        this.hopT += dt;
+        const f = clamp(this.hopT / this.hopDur, 0, 1);
+        const e = f * f * (3 - 2 * f);
+        this.owlX = this.hopX0 + (this.perchX - this.hopX0) * e;
+        this.owlY = this.hopY0 + (this.perchY - this.hopY0) * e - Math.sin(f * Math.PI) * this.hopH;
+        // crouch, stretch through the air, land soft
+        this.owlSquash = f < 0.14 ? 1 - 0.14 * Math.sin((f / 0.14) * Math.PI)
+          : f > 0.84 ? 1 - 0.1 * Math.sin(((f - 0.84) / 0.16) * Math.PI)
+          : 1 + 0.07 * Math.sin(((f - 0.14) / 0.7) * Math.PI);
+        if (f >= 1) { this.hopT = -1; this.owlSquash = 1; }
+      } else {
+        this.owlX = this.perchX; this.owlY = this.perchY; this.owlSquash = 1;
+      }
+    } else if (F.perch >= 0) {
       const tmp = this.tmp;
       F.pointOn(F.perch, F.perchT, tmp, 0);
       this.owlX = tmp[0]; this.owlY = tmp[1];
+      this.owlSquash = 1;
+    }
+
+    // ── Woodpecker climbs the trunk as you read, in little hitches
+    {
+      const target = F.peckBase - (F.peckBase - L.H * 0.17) * this.climbP;
+      const diff = target - F.peckY;
+      if (Math.abs(diff) > 2) F.peckY += Math.sign(diff) * Math.min(Math.abs(diff), (40 + Math.abs(diff) * 1.5) * u * dt);
     }
     const hasPointer = px > -1000;
     const yawTarget = hasPointer ? clamp((px - this.owlX) / (L.W * 0.35), -1, 1) : snoise1(t * 0.15) * 0.4;
@@ -335,11 +409,12 @@ export class Creatures {
       }
     }
 
-    if (F.perch >= 0) {
-      const scale = u * .68, yaw = this.owlYaw;
+    if (this.perchSet || F.perch >= 0) {
+      const scale = u * (this.perchSet ? .5 : .68), yaw = this.owlYaw;
       const age = t - this.owlHoot;
       const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
-      ctx.save(); ctx.translate(this.owlX, this.owlY); ctx.scale(scale, scale);
+      const sq = this.owlSquash;
+      ctx.save(); ctx.translate(this.owlX, this.owlY); ctx.scale(scale * (1 + (1 - sq) * .6), scale * sq);
       ctx.globalAlpha = alpha * .98;
       place(ctx, art.owl.part('body'), pal, ink, 0, 0, 0, puff, 1);
       ctx.translate(yaw * 3, -48); ctx.rotate(yaw * .065);

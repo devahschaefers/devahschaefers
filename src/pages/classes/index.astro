@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
+import LeafRule from '../../components/LeafRule.astro';
+import SeasonMark from '../../components/SeasonMark.astro';
 import { semesters } from '../../data/classes';
 
 function getSemesterOrder(id: string): number {
@@ -22,11 +24,18 @@ function getActiveSemesterId(): string {
 
 const activeId = getActiveSemesterId();
 const activeOrder = getSemesterOrder(activeId);
+
+function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
+  if (id === 'highschool') return 'highschool';
+  const s = id.split('-')[0];
+  return s === 'spring' || s === 'summer' ? s : 'fall';
+}
 ---
 
 <Layout title="Devah Schaefers — Classes" current="classes">
   <section>
     <h1 class="section-heading section-heading--accent">Classes</h1>
+    <LeafRule />
 
     <div class="timeline">
       {semesters.map((sem) => {
@@ -35,7 +44,7 @@ const activeOrder = getSemesterOrder(activeId);
         const isFuture = order > activeOrder;
         return (
           <div class:list={["tl-semester", { "tl-semester--future": isFuture, "tl-semester--highschool": sem.id === 'highschool' }]}>
-            <div class:list={["tl-dot", { "tl-dot--active": isActive, "tl-dot--future": isFuture }]} />
+            <SeasonMark season={seasonOf(sem.id)} class:list={["tl-mark", { "tl-mark--active": isActive, "tl-mark--future": isFuture }]} />
             <h2 class="tl-label">{sem.label}</h2>
 
             <div class="tl-courses">
@@ -182,50 +191,25 @@ const activeOrder = getSemesterOrder(activeId);
     );
   }
 
-  /* Dot */
-  .tl-dot {
+  /* Season mark: the semester's leaf sits on the trail line, stem on the
+     line, drawn in the forest's ink. Replaces the violet dot. */
+  :global(.tl-mark) {
     position: absolute;
-    left: -1.75rem;
-    top: 5px;
-    width: 9px;
-    height: 9px;
-    border-radius: 9999px;
-    background: var(--color-pop);
-    box-shadow: 0 0 0 3px var(--color-bg);
-    cursor: pointer;
+    left: calc(-1.75rem - 0.55rem);
+    top: -0.05rem;
+    width: 1.45rem;
+    height: 1.25rem;
     z-index: 1;
   }
 
-  /* Dot hover ripple */
-  .tl-dot::after {
-    content: '';
-    position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
-    border: 2px solid var(--color-pop);
-    opacity: 0;
-    scale: 0.5;
-    pointer-events: none;
+  :global(.tl-mark--future) {
+    opacity: 0.45;
   }
 
-  .tl-dot:hover::after {
-    animation: ripple 0.6s ease-out;
-  }
-
-  /* Active dot heartbeat */
-  .tl-dot--active {
-    animation: heartbeat 2s ease-in-out infinite;
-  }
-
-  /* Future dot: hollow */
-  .tl-dot--future {
-    background: transparent;
-    border: 1.5px solid var(--color-text-muted);
-    box-shadow: 0 0 0 3px var(--color-bg);
-  }
-
-  .tl-dot--future::after {
-    border-color: var(--color-text-muted);
+  /* Active semester: the leaf breathes */
+  :global(.tl-mark--active) {
+    animation: breathe 2.6s ease-in-out infinite;
+    transform-origin: 30% 70%;
   }
 
   .tl-label {
@@ -289,15 +273,7 @@ const activeOrder = getSemesterOrder(activeId);
     color: color-mix(in oklch, var(--color-text-secondary) 50%, transparent);
   }
 
-  /* High school: pre-Berkeley coursework, desaturated accent + italic body font */
-  .tl-semester--highschool .tl-dot {
-    background: oklch(from var(--color-accent) 0.7117 0.0587 h);
-  }
-
-  .tl-semester--highschool .tl-dot::after {
-    border-color: oklch(from var(--color-accent) 0.7117 0.0587 h);
-  }
-
+  /* High school: pre-Berkeley coursework, italic */
   .tl-semester--highschool .tl-label {
     font-family: var(--font-body);
     font-style: italic;
@@ -324,13 +300,12 @@ const activeOrder = getSemesterOrder(activeId);
     background-color: transparent;
   }
 
-  @keyframes ripple {
-    0% { scale: 0.5; opacity: 1; }
-    100% { scale: 3; opacity: 0; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.12) rotate(-4deg); }
   }
 
-  @keyframes heartbeat {
-    0%, 100% { scale: 1; box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 transparent; }
-    50% { scale: 1.1; box-shadow: 0 0 0 4px var(--color-bg), 0 0 16px 4px color-mix(in oklch, var(--color-pop) 60%, transparent); }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.tl-mark--active) { animation: none; }
   }
 </style>

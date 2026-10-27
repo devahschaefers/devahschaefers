@@ -1,6 +1,8 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Contact from '../../../components/Contact.astro';
+import LeafRule from '../../../components/LeafRule.astro';
+import BackToTop from '../../../components/BackToTop.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -102,6 +104,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
           {post.data.title}
         </h1>
       )}
+      <LeafRule />
     </header>
 
     {Content && (
@@ -126,7 +129,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       </div>
     )}
 
-    <a href="#" class="back-to-top" data-back-to-top>back to top</a>
+    <BackToTop />
 
     <div class="work-page-related">
       {post.data.categories

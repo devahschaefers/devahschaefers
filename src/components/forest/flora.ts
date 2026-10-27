@@ -22,6 +22,8 @@ export interface Layout {
   /** page zoom; used to scale scenery so it keeps proportion with the type */
   u: number;
   mobile: boolean;
+  /** centre line of the fingerpost in screen px, or -1 when the nav is a plank */
+  postX: number;
 }
 
 export interface Trunk {
@@ -105,9 +107,10 @@ export class Flora {
   perch = -1;
   perchT = 0.68;
   perchSide = 1;
-  /** trunk the woodpecker clings to */
+  /** trunk the woodpecker clings to, where it started, and where it is now */
   peckTrunk = 0;
   peckY = 0;
+  peckBase = 0;
 
   constructor(L: Layout, seed: number) {
     this.L = L;
@@ -162,10 +165,15 @@ export class Flora {
     const inwardRoots: number[] = [];
     for (const side of [-1, 1]) {
       const gutter = side < 0 ? L.colL : W - L.colR;
-      const count = mobile ? 1 : clamp(Math.floor(gutter / 85), 1, 3);
+      // With the fingerpost standing in the left gutter, its left-pointing
+      // boards reach about 70u px past the post. Trees keep outside that band
+      // when there is room; on a narrow laptop the one tree stands behind it.
+      const post = side < 0 && L.postX > 0;
+      const band = post ? L.postX - 70 * u : gutter;
+      const count = mobile ? 1 : post && band < 60 ? 1 : clamp(Math.floor(band / 85), 1, 3);
       for (let i = 0; i < count; i++) {
         const frac = count === 1 ? 0.42 : 0.18 + (i / (count - 1)) * 0.62;
-        const inset = mobile ? 9 : Math.max(20, gutter * frac);
+        const inset = mobile ? 9 : post ? (band < 60 ? 22 : Math.max(20, band * frac)) : Math.max(20, gutter * frac);
         const x = side < 0 ? inset : W - inset;
         const w0 = (mobile ? 16 : 25 + 10 * u) * (0.85 + rng() * 0.3) * (i === 0 ? 1 : 0.8);
         const lean = (rng() - 0.5) * 26;
@@ -223,12 +231,16 @@ export class Flora {
     }
     this.perch = best;
     if (best >= 0) this.perchSide = rootX[best] < W / 2 ? 1 : -1;
-    // ── Woodpecker on a trunk on the side away from the owl
-    const peckSide = this.perchSide;
-    let pt = trunks.findIndex((t) => t.side === peckSide);
+    // On the fingerpost the owl sits on the left, so the woodpecker takes the
+    // right. It clings to the innermost trunk on its side (the last one added
+    // per side is nearest the clearing), where the reader can watch it climb.
+    const peckSide = L.postX > 0 ? 1 : this.perchSide;
+    let pt = -1;
+    for (let i = 0; i < trunks.length; i++) if (trunks[i].side === peckSide) pt = i;
     if (pt < 0) pt = 0;
     this.peckTrunk = pt;
-    this.peckY = H * (0.52 + rng() * 0.1);
+    this.peckY = H * (0.56 + rng() * 0.1);
+    this.peckBase = this.peckY;
 
     this.n = parent.length;
     this.parent = Int32Array.from(parent); this.at = Float32Array.from(at);
