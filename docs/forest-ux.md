@@ -186,3 +186,31 @@ If a round shows any of these not earning its place it goes.
   not the token alone.
 - Phone: no horizontal overflow, plank fits 390 with the owl above it.
 - `bun run build` passes.
+
+## Rounds
+
+Captures live under `/tmp/ux-forest/` (`before/`, `r1/` … ). Each round:
+screenshot, name the three things that feel least "one", fix, repeat.
+
+### Round 1 (`r1/`)
+
+Fingerpost, 36rem clearing, owl on the active board, woodpecker climbing. The
+three: the per-board arrow SVGs leaked onto the phone plank (a `.trail svg`
+specificity slip), the owl had no headroom above a board when the board two
+pitches up was on the same side, and the page titles were bare violet words.
+
+### Round 2 (`r2/`)
+
+Pitch 3em and a smaller owl, plank fixed, leaf rule under titles, blog rows
+as title over context. The three: the leaf rule was too airy and the leaf too
+small to read as a leaf, the post header had a hole between the back link
+and the title, and the classes dots were still UI.
+
+### Round 3 (`r3/`)
+
+Leaf rule tightened, season marks on the classes trail, back-to-top and the
+contact log wired to inline the drawings when they land. Behaviour checks in
+`hop.mjs`: the owl lands within 1px of the Blogs perch after a client-side
+navigation (`hop-mid.png` catches it mid-air), the phone owl moves with the
+plank under scroll, three tabs from load focus Work (skip link, Home, Work),
+no horizontal overflow at 390, no page errors.
