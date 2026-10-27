@@ -253,3 +253,81 @@ textarea {
   color: var(--color-pop);
   margin-bottom: 0.75rem;
 }
+
+/* ── Content Reveal ────────────────────────────────────
+   Direct children of a `.reveal` container fade/rise in one after another
+   on arrival — both on a hard load and after a view-transition swap, since
+   the swapped-in nodes are fresh and start their CSS animation from scratch.
+   Elements carrying a `transition:name` are lifted out of normal rendering
+   during the swap, so they still morph cleanly while their siblings settle.
+   `backwards` fill means no transform lingers once the entrance is done
+   (a lingering transform would turn the container into a containing block
+   for the absolutely-positioned role summaries on the category page). */
+
+.reveal > * {
+  animation: reveal-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--reveal-base, 0ms) + var(--reveal-i, 0) * 70ms);
+}
+
+.reveal > :nth-child(1) { --reveal-i: 0; }
+.reveal > :nth-child(2) { --reveal-i: 1; }
+.reveal > :nth-child(3) { --reveal-i: 2; }
+.reveal > :nth-child(4) { --reveal-i: 3; }
+.reveal > :nth-child(5) { --reveal-i: 4; }
+.reveal > :nth-child(6) { --reveal-i: 5; }
+.reveal > :nth-child(n + 7) { --reveal-i: 6; }
+
+@keyframes reveal-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Row Tint ──────────────────────────────────────────
+   Linked rows (work list, home Work categories) pick up a whisper of violet
+   behind them on hover, so the arrow nudge isn't the only thing that moves. */
+
+.work-row--linked:hover,
+.link-internal--arrow:hover {
+  background-color: color-mix(in oklch, var(--color-pop) 7%, transparent);
+}
+
+/* ── Back To Top ───────────────────────────────────────
+   End-of-article sign-off that reads as plain text. The arrow lifts a touch
+   on hover to hint at the direction of travel. */
+
+.back-to-top {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-top: 2.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.back-to-top::before {
+  content: "↑";
+  display: inline-block;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.back-to-top:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.back-to-top:hover::before {
+  color: var(--color-pop);
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal > * {
+    animation: none;
+  }
+
+  .back-to-top:hover::before {
+    transform: none;
+  }
+}
