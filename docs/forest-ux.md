@@ -235,13 +235,14 @@ States:
 | sliding nav ink (view-transition morph) | retire, replaced by the owl hop | the owl moving to the board you chose is the same idea in the world's language |
 | copy-email whisper | keep, now under the log | |
 | tab title | keep | |
-| scroll hairline | retire, replaced by the woodpecker climbing | a 1px violet bar is chrome; a woodpecker working its way up the trunk as you read is the same signal |
+| scroll hairline | retire, replaced by the woodpecker climbing and the scroll gust | a 1px violet bar is chrome; a woodpecker working its way up the trunk as you read, and the canopy stirring when you scroll, are the same signal in the world's language |
 | greetings | keep | |
 | signature replay | unused on any page; left as is | |
 | back-to-top | replace arrow with a fiddlehead that uncurls | |
 | "go bears!" paw pop + bear summon | keep | |
 | bear triggers, reduced-motion still, persist, one rAF | keep | |
 | owl watches cursor, blinks, hoots on click | keep, on its new perch | |
+| column scrim behind the copy | retire, replaced by the sheet | a darkened band is not a surface; the hung paper is |
 | woodpecker taps on a timer | keep, plus tap on board hover | |
 | classes typewriter and stagger | keep | |
 
@@ -290,3 +291,56 @@ contact log wired to inline the drawings when they land. Behaviour checks in
 navigation (`hop-mid.png` catches it mid-air), the phone owl moves with the
 plank under scroll, three tabs from load focus Work (skip link, Home, Work),
 no horizontal overflow at 390, no page errors.
+
+### Rounds 4 to 7 (`r4/` … `r7/`, plus `r7-night/`, `r7-rm/`, `r7-tablet/`)
+
+Round 4 was the wide, night and reduced-motion check of the column design,
+and the owner correction landed on top of it: the column failed rule 3.
+Round 5 built the sheet and the front canvas and removed the scrim; the
+sheet's middle piece rendered at its intrinsic height (an absolutely
+positioned SVG ignores `bottom` with `height: auto`), so only the top and
+bottom were paper. Round 6 fixed that and tidied the "(go bears!)" wrap,
+the role rows (role over context), the classes trail inside the paper, the
+post header gap, and moved the fingerpost in so its right-hand tips touch
+the torn edge. Round 7 made the tears real (generated jagged runs with the
+odd deep notch), dropped the hero's stray bottom margin so the home note is
+sized to its five lines, and checked 2000 px, night, reduced motion and a
+tablet. The last change was letting the reduced-motion still frame repaint
+on scroll so the phone owl rides the plank there too.
+
+The ruler test on the final captures: every sheet has a butterfly, a
+falling leaf or a firefly over it, the fingerpost's Work and Classes tips
+overlap its left edge, the strings leave its top into the canopy, and the
+grass under the column is painted in front of its foot. The bear walks in
+front of the paragraph you are reading.
+
+## Final state
+
+- Nav: fingerpost (lg+) / plank (below lg), real links, `aria-current`,
+  skip link first in the body, visible violet focus ring, owl on the active
+  board, woodpecker taps on hover.
+- Copy: on the sheet, every page type. Paper `oklch(26.6% 0.0105 285.6)`;
+  muted ink lifted to `oklch(67.5% 0.0105 78.2)` on paper.
+- Contrast on paper, measured in the browser: text 12.47:1, secondary
+  6.36:1, muted 5.19:1, violet 5.21:1.
+- World: back canvas (sky, beams, trunks, branches, leaves, dapples,
+  puddles, mist, gutter grass, owl, woodpecker, fox, deer) and front canvas
+  (column grass, bear and prints, falling leaves, rain, fireflies,
+  butterflies) on one rAF loop; `--forest-ink` / `--forest-lm` shared with
+  the DOM wood and ornaments.
+- Checks (`/tmp/ux-forest/hop.mjs`): owl lands on the new board after a
+  client-side navigation, phone owl moves with the plank, tab order is skip
+  link then Home then Work, no horizontal overflow at 390, no page errors.
+- `bun run build` passes, 28 pages.
+
+## What I would still change
+
+- The classes trail could use its own drawn line (a dotted path) instead of
+  the CSS border it inherited; it is the one straight CSS line left on the
+  site besides the related-links divider on category pages.
+- The home note is centred in the clearing; a slight lean, a few degrees,
+  would hang more naturally, but rotated text blurs under the site zoom.
+- A hardware-browser profile of the two-canvas scene on a phone; headless
+  timings on this host are not evidence either way.
+- The owl's hop has no wings because owl.svg has none; a wing part would
+  let it flap for the longer jumps.

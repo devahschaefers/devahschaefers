@@ -21,6 +21,11 @@ const {
   centered = false,
 } = Astro.props;
 
+// The page is a clearing. Below lg the body is the whole clearing with the
+// plank nav in flow at the top; from lg the forest takes the gutters, the
+// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
+// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
+// that holds each page's copy hangs inside main.
 const faviconVersion = Math.trunc(
   statSync(resolve(process.cwd(), 'public/favicon.svg')).mtimeMs,
 );
@@ -41,10 +46,6 @@ const faviconVersion = Math.trunc(
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <!-- The page is a clearing. Below lg the body is the whole clearing with
-       the plank nav in flow at the top; from lg the forest takes the gutters,
-       the fingerpost stands fixed in the left one, and `.clearing` (main)
-       keeps a minimum left gutter so there is always ground for it. -->
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
     <a href="#main" class="skip">Skip to content</a>
     <Forest />

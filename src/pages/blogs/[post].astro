@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
+import Sheet from '../../components/Sheet.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -22,9 +23,10 @@ const { Content } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <article class="pb-10 reveal">
+  <Sheet>
+  <article class="reveal">
     <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-6">
+      <a href="/blogs" class="link-internal mb-2">
         ← Back to blogs
       </a>
 
@@ -53,6 +55,7 @@ const { Content } = await render(post);
 
     <BackToTop />
   </article>
+  </Sheet>
 
   <Contact />
 </Layout>

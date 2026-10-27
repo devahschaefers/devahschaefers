@@ -3,6 +3,7 @@ import Layout from '../../../layouts/Layout.astro';
 import Contact from '../../../components/Contact.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
+import Sheet from '../../../components/Sheet.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -35,6 +36,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
+  <Sheet>
   <article
     class="work-page reveal"
     data-work-reader
@@ -143,6 +145,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         ))}
     </div>
   </article>
+  </Sheet>
 
   <Contact />
 

@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
+import Sheet from '../../components/Sheet.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -17,7 +18,8 @@ const posts = workPosts
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
 >
-  <section class="pb-10 reveal">
+  <Sheet>
+  <section class="reveal">
     <div class="mb-8">
       <h1 class="section-heading section-heading--accent">Blogs</h1>
       <LeafRule />
@@ -54,6 +56,7 @@ const posts = workPosts
       })}
     </div>
   </section>
+  </Sheet>
 
   <Contact />
 </Layout>

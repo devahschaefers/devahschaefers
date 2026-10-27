@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import SeasonMark from '../../components/SeasonMark.astro';
+import Sheet from '../../components/Sheet.astro';
 import { semesters } from '../../data/classes';
 
 function getSemesterOrder(id: string): number {
@@ -33,6 +34,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 ---
 
 <Layout title="Devah Schaefers — Classes" current="classes">
+  <Sheet>
   <section>
     <h1 class="section-heading section-heading--accent">Classes</h1>
     <LeafRule />
@@ -68,6 +70,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
       })}
     </div>
   </section>
+  </Sheet>
 
   <Contact />
 </Layout>
@@ -149,6 +152,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 <style>
   .timeline {
     position: relative;
+    margin-left: 1.1rem;
     padding-left: 1.75rem;
   }
 
@@ -195,10 +199,10 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
      line, drawn in the forest's ink. Replaces the violet dot. */
   :global(.tl-mark) {
     position: absolute;
-    left: calc(-1.75rem - 0.55rem);
-    top: -0.05rem;
-    width: 1.45rem;
-    height: 1.25rem;
+    left: calc(-1.75rem - 0.3rem);
+    top: 0;
+    width: 1.3rem;
+    height: 1.15rem;
     z-index: 1;
   }
 

@@ -89,6 +89,8 @@ export class Flora {
   gX!: Float32Array;
   gH!: Float32Array;
   gN!: Uint8Array;
+  /** 1 for tufts under the column, which the front layer paints over the sheet */
+  gFront!: Uint8Array;
   gPhase!: Float32Array;
   gLean!: Float32Array;
   gLeanV!: Float32Array;
@@ -261,11 +263,12 @@ export class Flora {
 
     // ── Grass tufts along the bottom, thinner under the text column
     const spacing = mobile ? 23 : 22;
-    const gX: number[] = [], gH: number[] = [], gN: number[] = [], gPhase: number[] = [];
+    const gX: number[] = [], gH: number[] = [], gN: number[] = [], gPhase: number[] = [], gFront: number[] = [];
     const hScale = 0.8 + 0.4 * u;
     for (let x = 4; x < W; x += spacing) {
       const inCol = x > L.colL && x < L.colR;
       if (inCol && rng() < 0.22) continue;
+      gFront.push(inCol ? 1 : 0);
       gX.push(x + rng() * spacing * 0.8);
       gH.push((11 + rng() * 15) * hScale * (inCol ? 0.8 : 1));
       gN.push(4 + Math.floor(rng() * 4));
@@ -273,6 +276,7 @@ export class Flora {
     }
     this.gn = gX.length;
     this.gX = Float32Array.from(gX); this.gH = Float32Array.from(gH); this.gN = Uint8Array.from(gN);
+    this.gFront = Uint8Array.from(gFront);
     this.gPhase = Float32Array.from(gPhase); this.gLean = new Float32Array(this.gn); this.gLeanV = new Float32Array(this.gn);
 
     // ── Ferns, mostly in the gutters
@@ -463,13 +467,17 @@ export class Flora {
     ctx.globalAlpha = 1;
   }
 
-  drawGround(ctx: CanvasRenderingContext2D, ink: string, alpha: number) {
+  /** Grass (the gutter tufts, or with `front` the ones under the column), ferns and pebbles. */
+  drawGround(ctx: CanvasRenderingContext2D, ink: string, alpha: number, front = false) {
     const H = this.L.H;
+    const want = front ? 1 : 0;
     ctx.globalAlpha = alpha * .8;
     for (let i = 0; i < this.gn; i++) {
+      if (this.gFront[i] !== want) continue;
       place(ctx, art.plants.part('grass'), this.barkPalette, ink,
         this.gX[i], H + 1, this.gLean[i] * .5, this.gH[i] / 32);
     }
+    if (front) { ctx.globalAlpha = 1; return; }
     ctx.globalAlpha = alpha * .92;
     for (let i = 0; i < this.fn; i++) {
       place(ctx, art.plants.part('fern'), this.barkPalette, ink,

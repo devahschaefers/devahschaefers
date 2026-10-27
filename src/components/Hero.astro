@@ -2,7 +2,7 @@
 const name = 'Devah';
 ---
 
-<section class="mb-8 fade-in" id="hero" data-hero>
+<section class="fade-in" id="hero" data-hero>
   <div class="flex flex-col items-center">
     <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
       <h1 class="hero-heading mb-4 text-text text-center">
@@ -17,7 +17,7 @@ const name = 'Devah';
       <div>
         I'm an undergraduate @
         <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
-        (<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>) studying
+        <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
         <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
         and
         <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
@@ -112,10 +112,6 @@ const name = 'Devah';
 </script>
 
 <style>
-  #hero {
-    margin-bottom: 2rem;
-  }
-
   #hero .leading-relaxed {
     max-width: 42rem;
     color: var(--color-text-secondary);

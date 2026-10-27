@@ -113,19 +113,20 @@ textarea {
 .clearing {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
   width: 100%;
   padding-inline: 0.5rem;
-  padding-bottom: 2rem;
+  padding-bottom: 0.75rem;
 }
 
-.clearing--top { padding-top: 1rem; }
+.clearing--top { padding-top: 0; }
 
-.clearing--centered {
-  flex: 1;
-  justify-content: center;
-  padding-top: 1.5rem;
-}
+/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
+   and on the footer split the free space, so the log still rests on the
+   floor. */
+.clearing--centered > .sheet { margin-top: auto; }
+.clearing--centered > .sheet + * { margin-top: auto; }
 
 @media (min-width: 768px) {
   .clearing { padding-inline: 1rem; }
@@ -138,7 +139,7 @@ textarea {
     padding-inline: 1.25rem;
   }
 
-  .clearing--top { padding-top: 4rem; }
+  .clearing--top { padding-top: 0; }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

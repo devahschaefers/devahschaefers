@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
+import Sheet from '../../components/Sheet.astro';
 import { categories } from '../../data/experience';
 import { groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
@@ -25,6 +26,7 @@ const { cat, posts } = Astro.props;
 
 <Layout title={`Devah Schaefers — ${cat.label} Experience`} description={cat.tagline} current="experience" centered>
 
+  <Sheet>
   <section class="work-page reveal">
     <a href="/experience" class="link-internal">
       ← Back to work
@@ -62,7 +64,7 @@ const { cat, posts } = Astro.props;
                   class="work-row-title--transition"
                 >
                   {exp.role}
-                  <span class="work-row-context"> @ {exp.company} · {exp.dates}</span>
+                  <span class="work-row-description">{exp.company} · {exp.dates}</span>
                 </span>
               </span>
               {exp.summary && (
@@ -107,6 +109,7 @@ const { cat, posts } = Astro.props;
       ))}
     </div>
   </section>
+  </Sheet>
 
   <Contact />
 </Layout>

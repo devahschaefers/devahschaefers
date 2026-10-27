@@ -23,6 +23,13 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
   <script type="application/json" data-forest-art set:html={artData}></script>
   <canvas class="forest-canvas" data-forest-canvas></canvas>
 </div>
+{/* The near layer: what passes in front of the page (falling leaves, rain,
+    fireflies, butterflies, the grass under the sheet, the bear). Same loop,
+    same clock; it is what lets the world continue across the copy instead
+    of stopping at its edge. */}
+<div class="forest forest--front" data-forest-front transition:persist="forest-front" aria-hidden="true">
+  <canvas class="forest-canvas" data-forest-front-canvas></canvas>
+</div>
 
 <script>
   import { Scene } from './forest/scene';
@@ -93,6 +100,13 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
 
   function onResize() { scene?.resize(); }
 
+  let scrollTick = false;
+  function onScroll() {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => { scrollTick = false; scene?.scrolled(); });
+  }
+
   function bindOnce() {
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
@@ -102,12 +116,14 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     document.addEventListener('forest:bear', () => scene?.summonBear());
     document.addEventListener('forest:peck', () => scene?.peck());
     window.addEventListener('resize', onResize);
+    if (reduceMotion) window.addEventListener('scroll', onScroll, { passive: true });
   }
 
   function init() {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
-    if (!canvas) return;
-    if (scene && scene.canvas === canvas) {
+    const front = document.querySelector<HTMLCanvasElement>('[data-forest-front-canvas]');
+    if (!canvas || !front) return;
+    if (scene && scene.canvas === canvas && scene.front === front) {
       // Persisted across the swap: the loop never stopped, just re-measure
       // the column for the new page.
       scene.pageLoad();
@@ -115,7 +131,7 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     }
     if (!scene) { bindOnce(); readQuery(); }
     scene?.stop();
-    scene = new Scene(canvas, reduceMotion);
+    scene = new Scene(canvas, front, reduceMotion);
     scene.overrides = { ...overrides };
     installHooks();
     if (!document.hidden) scene.start();
@@ -134,6 +150,10 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     /* Keeps the page content legible if the canvas ever paints a hot pixel:
        nothing in here is ever brighter than the ink tokens. */
     contain: strict;
+  }
+
+  .forest--front {
+    z-index: 20;
   }
 
   .forest-canvas {

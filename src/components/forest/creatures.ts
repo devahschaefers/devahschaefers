@@ -380,9 +380,9 @@ export class Creatures {
     }
   }
 
-  /** The residents keep their original motion; their marks come from SVG. */
-  drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
-    const F = this.flora, L = F.L, u = L.u, pal = this.pal;
+  /** What flies: fireflies by night, butterflies by day. Painted in front of the page. */
+  drawAir(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number) {
+    const u = this.flora.L.u, pal = this.pal;
     const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
     for (let i = 0; i < FF && night > .01; i++) {
       const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
@@ -409,8 +409,14 @@ export class Creatures {
       }
     }
 
+    ctx.globalAlpha = 1;
+  }
+
+  /** The residents keep their original motion; their marks come from SVG. */
+  drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
+    const F = this.flora, L = F.L, u = L.u, pal = this.pal;
     if (this.perchSet || F.perch >= 0) {
-      const scale = u * (this.perchSet ? .5 : .68), yaw = this.owlYaw;
+      const scale = this.perchSet ? Math.max(.58, u * .5) : u * .68, yaw = this.owlYaw;
       const age = t - this.owlHoot;
       const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
       const sq = this.owlSquash;

@@ -75,6 +75,19 @@ export class Wind {
     return this.base * this.mult + 0.22 * noise1(t * 0.45 + x * 0.0025) + g;
   }
 
+  /**
+   * Stir the air now: scrolling the page is moving through the clearing, so
+   * the canopy sways and leaves let go in front of the reader. The front is
+   * started part-way across so the whole page feels it at once.
+   */
+  stir(t: number, amp: number) {
+    if (t - this.gustStart < 0.9 && this.gustAmp >= amp) return;
+    this.gustStart = t - 0.7;
+    this.gustDur = 1.5 + amp * 0.6;
+    this.gustAmp = amp;
+    this.nextGust = Math.max(this.nextGust, t + this.gustDur + 4);
+  }
+
   /** The gust envelope alone (0..1-ish) — used to pace leaf fall. */
   gust(t: number): number {
     const tau = t - this.gustStart;

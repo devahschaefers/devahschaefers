@@ -7,14 +7,16 @@
 // to scale the creatures so they stay in proportion with the type.
 //
 // SVG artwork is cached as paths and numeric pen commands. The light,
-// weather and creatures share this loop. A stronger column scrim protects
-// article text; the bear stays above the home clearing's softer scrim.
+// weather and creatures share this loop. Two canvases: the forest behind the
+// page, and a near layer in front of it (falling leaves, rain, fireflies,
+// butterflies, the grass under the sheet, the bear), so the world continues
+// across the copy instead of stopping at the edge of the paper.
 
 import { Bear } from './bear';
 import { Creatures } from './creatures';
 import { Flora, type Layout } from './flora';
 import { Light } from './light';
-import { readPalette, rgba, type Palette } from './palette';
+import { readPalette, type Palette } from './palette';
 import { Particles } from './particles';
 import { clamp } from './rng';
 import { World, type Overrides } from './world';
@@ -22,6 +24,7 @@ import { World, type Overrides } from './world';
 export class Scene {
   readonly world = new World();
   private ctx: CanvasRenderingContext2D;
+  private fctx: CanvasRenderingContext2D;
   private staticLayer = document.createElement('canvas');
   private dpr = 1;
   private W = 0;
@@ -34,10 +37,8 @@ export class Scene {
   private particles!: Particles;
   private creatures!: Creatures;
   private bear!: Bear;
-  private scrim!: CanvasGradient;
-  private scrimX = 0;
-  private scrimW = 0;
-  private reading = false;
+  private lastScrollY = 0;
+  private scrollV = 0;
   // the trail (Nav.astro): fingerpost in the gutter or plank at the top
   private trailMode: 'post' | 'plank' | 'none' = 'none';
   private plankPerchX = 0;
@@ -57,8 +58,9 @@ export class Scene {
   private half = false;
   private odd = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly reduce: boolean) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly front: HTMLCanvasElement, readonly reduce: boolean) {
     this.ctx = canvas.getContext('2d', { alpha: true })!;
+    this.fctx = front.getContext('2d', { alpha: true })!;
     this.measure();
     this.build();
     this.syncTrail(false);
@@ -92,11 +94,14 @@ export class Scene {
   }
 
   private build() {
-    const { canvas, ctx, W, H } = this;
+    const { canvas, ctx, front, fctx, W, H } = this;
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * this.dpr);
     canvas.height = Math.round(H * this.dpr);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    front.width = canvas.width;
+    front.height = canvas.height;
+    fctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     const [colL, colR] = this.column();
     const { mode, postX } = this.trail();
@@ -115,25 +120,12 @@ export class Scene {
     sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.flora.drawStatic(sctx, this.pal);
 
-    this.rescrim();
+    this.recolumn();
   }
 
-  /** Soft darkening behind the text column; feathered so it has no edge. */
-  private rescrim() {
+  /** The column may move between pages (note vs. sheet); creatures home by it. */
+  private recolumn() {
     const [colL, colR] = this.column();
-    this.reading = !!document.querySelector('main article');
-    const feather = this.W < 640 ? 12 : 30;
-    const wide = (colR - colL) / this.W;
-    const a = this.reading ? .9 : wide > .85 ? .58 : .52;
-    this.scrimX = colL - feather;
-    this.scrimW = colR - colL + feather * 2;
-    const g = this.ctx.createLinearGradient(this.scrimX, 0, this.scrimX + this.scrimW, 0);
-    const f = feather / this.scrimW;
-    g.addColorStop(0, rgba(this.pal.bgRGB, 0));
-    g.addColorStop(f, rgba(this.pal.bgRGB, a));
-    g.addColorStop(1 - f, rgba(this.pal.bgRGB, a));
-    g.addColorStop(1, rgba(this.pal.bgRGB, 0));
-    this.scrim = g;
     this.L.colL = colL; this.L.colR = colR;
   }
 
@@ -158,7 +150,7 @@ export class Scene {
     if (mode !== this.trailMode) { this.build(); mode = this.trailMode; }
     const perch = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]');
     const r = perch?.getBoundingClientRect();
-    if (!r || mode === 'none' || (mode === 'plank' && this.reduce)) {
+    if (!r || mode === 'none') {
       this.creatures.clearPerch();
     } else if (mode === 'post') {
       this.creatures.setPerch(r.left, r.top, hop);
@@ -187,7 +179,8 @@ export class Scene {
   /** After a client-side navigation the column may differ; re-measure cheaply. */
   pageLoad() {
     if (this.measure()) this.build();
-    else this.rescrim();
+    else this.recolumn();
+    this.lastScrollY = window.scrollY;
     this.syncTrail(true);
     if (this.reduce) this.still();
   }
@@ -196,7 +189,7 @@ export class Scene {
     window.clearTimeout(this.resizeTimer);
     this.resizeTimer = window.setTimeout(() => {
       if (this.measure()) this.build();
-      else this.rescrim();
+      else this.recolumn();
       this.syncTrail(false);
       if (this.reduce) this.still();
     }, 160);
@@ -204,6 +197,17 @@ export class Scene {
 
   /** Board hover: the woodpecker answers with a few taps. */
   peck() { this.creatures.peck(); }
+
+  /**
+   * Reduced motion on a phone: the still frame has the owl on the plank, and
+   * the plank scrolls, so repaint (no simulation step) as the page moves.
+   */
+  scrolled() {
+    if (!this.reduce || this.trailMode !== 'plank') return;
+    this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - window.scrollY, false);
+    this.creatures.update(0, this.t, this.world, this.px, this.py);
+    this.draw();
+  }
 
   // ── input ────────────────────────────────────────────────────────────────
 
@@ -244,12 +248,11 @@ export class Scene {
       time('branches', () => flora.drawBranches(ctx, ink, 0.9));
       time('leaves', () => flora.drawLeaves(ctx, ink, pal.violet, 1, world.season));
       time('dapples', () => light.drawDapples(ctx, world, t));
-      time('particles', () => { particles.drawDripsAndRipples(ctx, pal, this.u); particles.drawFalling(ctx, pal, ink, 1); particles.drawRain(ctx, pal, world, t); });
-      time('creatures', () => creatures.drawMid(ctx, ink, 1, world, t, px, py));
+      time('particles', () => { particles.drawDripsAndRipples(ctx, pal, this.u); particles.drawFalling(this.fctx, pal, ink, 1); particles.drawRain(this.fctx, pal, world, t); });
+      time('creatures', () => { creatures.drawMid(ctx, ink, 1, world, t, px, py); creatures.drawAir(this.fctx, ink, 1, world, t); });
       time('mist', () => light.drawMist(ctx, world, t));
-      time('ground', () => flora.drawGround(ctx, ink, 1));
-      time('scrim', () => { ctx.fillStyle = this.scrim; ctx.fillRect(this.scrimX, 0, this.scrimW, H); });
-      time('actors', () => { creatures.drawActors(ctx, ink, 1, px, py, t); bear.draw(ctx, pal.inkSoft, px, py, t, 1 / 60); });
+      time('ground', () => { flora.drawGround(ctx, ink, 1); flora.drawGround(this.fctx, ink, 1, true); });
+      time('actors', () => { creatures.drawActors(ctx, ink, 1, px, py, t); bear.draw(this.fctx, pal.inkSoft, px, py, t, 1 / 60); });
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
@@ -293,6 +296,12 @@ export class Scene {
     this.t += dt;
     this.lastDt = dt;
     const { t, world } = this;
+    // Scrolling is moving through the clearing: fast scrolls stir the wind.
+    const sy = window.scrollY;
+    const v = Math.abs(sy - this.lastScrollY) / Math.max(dt, 1 / 120);
+    this.lastScrollY = sy;
+    this.scrollV += (v - this.scrollV) * Math.min(1, dt * 6);
+    if (this.scrollV > 700) world.wind.stir(t, clamp(this.scrollV / 2200, 0.5, 1.5));
     world.update(dt, t);
     this.flora.simulate(t, dt, world.wind, this.px, this.py);
     let shake = 0;
@@ -323,14 +332,16 @@ export class Scene {
   /** Reduced motion: settle the scene and paint a single frame. */
   private still() {
     this.t = 4;
+    this.lastScrollY = window.scrollY;
     for (let i = 0; i < 12; i++) this.step(1 / 30);
     for (let i = 0; i < 8; i++) this.particles.shower(Math.random() * this.W, Math.random() * this.H * 0.7, 1, this.world.season === 'winter' ? 2 : 0);
     this.draw();
   }
 
   private draw() {
-    const { ctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
+    const { ctx, fctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
     ctx.clearRect(0, 0, W, H);
+    fctx.clearRect(0, 0, W, H);
     const nightIdx = Math.round((1 - world.daylight) * 8);
     const ink = pal.nightInk[nightIdx];
     const lm = 0.72 + 0.28 * world.daylight;
@@ -346,16 +357,17 @@ export class Scene {
     light.drawDapples(ctx, world, t);
     flora.drawPuddles(ctx, ink, world.wet * lm);
     particles.drawDripsAndRipples(ctx, pal, this.u);
-    particles.drawFalling(ctx, pal, ink, lm);
-    particles.drawRain(ctx, pal, world, t);
     creatures.drawMid(ctx, ink, lm, world, t, px, py);
     light.drawMist(ctx, world, t);
     flora.drawGround(ctx, ink, lm);
     creatures.drawActors(ctx, ink, lm, px, py, t);
 
-    if (this.reading) bear.draw(ctx, pal.ink, px, py, t, this.lastDt);
-    ctx.fillStyle = this.scrim;
-    ctx.fillRect(this.scrimX, 0, this.scrimW, H);
-    if (!this.reading) bear.draw(ctx, pal.ink, px, py, t, this.lastDt);
+    // In front of the page: the grass under the sheet, the bear, what falls
+    // and what flies.
+    flora.drawGround(fctx, ink, lm, true);
+    bear.draw(fctx, pal.ink, px, py, t, this.lastDt);
+    particles.drawFalling(fctx, pal, ink, lm);
+    particles.drawRain(fctx, pal, world, t);
+    creatures.drawAir(fctx, ink, lm, world, t);
   }
 }

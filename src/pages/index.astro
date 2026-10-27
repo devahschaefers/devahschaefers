@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import Contact from '../components/Contact.astro';
+import Sheet from '../components/Sheet.astro';
 ---
 
 <Layout current="home" centered>
@@ -9,7 +10,9 @@ import Contact from '../components/Contact.astro';
       for the centered layout while letting .reveal stagger the footer in
       just after the hero's own fade. */}
   <div class="reveal contents">
-    <Hero />
+    <Sheet note>
+      <Hero />
+    </Sheet>
     <Contact />
   </div>
 </Layout>
