@@ -164,7 +164,10 @@ export class Scene {
     if (y > this.H - 40 * this.u && this.world.wet > 0.1) this.particles.ripple(x, this.H - 3);
   }
 
-  summonBear() { this.bear.trigger(); }
+  summonBear() {
+    if (this.reduce) { this.bear.rest(); this.draw(); }
+    else this.bear.trigger();
+  }
 
   /** Dev only: ms per stage over 20 frames, plus object counts. */
   profile() {
@@ -189,6 +192,7 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
+  inspect() { return { bear: this.bear.inspect(), running: this.running, time: this.t }; }
   summonFox() { this.creatures.summonFox(); }
   summonDeer() { this.creatures.summonDeer(); }
 

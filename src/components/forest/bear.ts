@@ -11,7 +11,8 @@
 // stroke under an ink stroke, so overlapping parts read as clean inked
 // shapes rather than a tangle of lines.
 
-import { TAU, clamp, lerp } from './rng';
+import { clamp } from './rng';
+import { art, paint, place } from './art';
 import type { Flora } from './flora';
 import type { Palette } from './palette';
 
@@ -42,6 +43,11 @@ export class Bear {
 
   constructor(private flora: Flora, private pal: Palette) {}
 
+  inspect() {
+    return { state: ['idle', 'walk', 'turn', 'rear', 'scratch', 'drop', 'turn-back', 'walk-out'][this.state],
+      x: this.x, rear: this.rear, phase: this.phase, scratchX: this.scratchX };
+  }
+
   get active() { return this.state !== S.Idle; }
 
   trigger() {
@@ -51,6 +57,7 @@ export class Bear {
     this.dir = 1;
     this.x = -40 * u;
     this.phase = 0;
+    this.lastStride = 0;
     this.rear = 0;
     this.turn = 0;
     const ti = F.trunkNear(L.W, 1);
@@ -66,6 +73,7 @@ export class Bear {
 
   update(dt: number, t: number) {
     const L = this.flora.L, u = L.u;
+    for (let i = 0; i < 10; i++) this.pawAge[i] += dt;
     if (this.state === S.Idle) {
       if (t > this.nextAuto) { this.trigger(); this.nextAuto = t + 900 + Math.random() * 1200; }
       return;
@@ -128,227 +136,71 @@ export class Bear {
     this.pawAge[i] = 0;
   }
 
-  private drawPaws(ctx: CanvasRenderingContext2D, ink: string, dt: number) {
-    const u = this.flora.L.u;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 0.9;
+  private drawPaws(ctx: CanvasRenderingContext2D, ink: string) {
     for (let i = 0; i < 10; i++) {
       if (this.pawAge[i] >= 5) continue;
-      this.pawAge[i] += dt;
-      const a = Math.max(0, 1 - this.pawAge[i] / 5) * 0.45;
-      ctx.globalAlpha = a;
-      const x = this.pawX[i], y = this.pawY[i];
-      ctx.beginPath();
-      ctx.ellipse(x, y, 2.3 * u, 1.3 * u, 0, 0, TAU);
-      for (let k = -1; k <= 1; k++) {
-        ctx.moveTo(x + k * 1.7 * u + 0.6 * u, y - 2.3 * u + Math.abs(k) * 0.4 * u);
-        ctx.arc(x + k * 1.7 * u, y - 2.3 * u + Math.abs(k) * 0.4 * u, 0.6 * u, 0, TAU);
-      }
-      ctx.stroke();
+      ctx.globalAlpha = (1 - this.pawAge[i] / 5) * .5;
+      place(ctx, art.bear.part('paw'), this.pal, ink,
+        this.pawX[i], this.pawY[i] - 3 * this.flora.L.u, 0, this.flora.L.u);
     }
     ctx.globalAlpha = 1;
   }
 
-  draw(ctx: CanvasRenderingContext2D, ink: string, px: number, py: number, t: number, dt: number) {
-    this.drawPaws(ctx, ink, dt);
+  /** A summoned reduced-motion bear is a visible planted pose, with no loop. */
+  rest() {
+    this.trigger();
+    this.x = Math.max(50, this.flora.L.colL * .6);
+    this.state = S.Scratch;
+    this.rear = 0;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, ink: string, px: number, py: number, t: number, _dt: number) {
+    this.drawPaws(ctx, ink);
     if (this.state === S.Idle) return;
-    const L = this.flora.L, u = L.u, pal = this.pal;
-    const ground = L.H - 1;
-    const BL = 50 * u, BH = 28 * u, LEG = 20 * u, HR = 12.5 * u;
+    const L = this.flora.L, s = L.u * .94;
     const walking = this.state === S.Walk || this.state === S.WalkOut;
-    const scratching = this.state === S.Scratch;
+    const scratch = this.state === S.Scratch && this.rear > .5;
     const ph = this.phase;
-    // squash-flip on the turn
-    const flip = this.turn > 0 ? Math.cos(this.turn * Math.PI) : 1;
-    const sx = this.dir * flip;
-    const shimmy = scratching ? Math.sin(t * 9) : 0;
-
-    const hipX = this.x;
-    const hipY = ground - LEG - (walking ? Math.abs(Math.sin(ph * 1)) * 1.2 * u : 0) - (scratching ? (shimmy + 1) * 2.2 * u : 0);
-
+    const shimmy = scratch ? Math.sin(t * 9) : 0;
+    const flip = this.turn ? Math.cos(this.turn * Math.PI) : 1;
+    const bob = walking ? Math.cos(ph * 2) * 1.1 : 0;
     ctx.save();
-    ctx.translate(hipX, hipY);
-    ctx.scale(sx === 0 ? 0.001 : sx, 1);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.84;
+    ctx.translate(this.x, L.H - 26 * s - 3 - bob * s - (shimmy + (scratch ? 1 : 0)) * 2 * s);
+    ctx.scale(this.dir * flip * s, s);
+    ctx.globalAlpha = .94;
 
-    const limb = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, w: number, near: boolean) => {
-      ctx.beginPath();
-      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
-      ctx.strokeStyle = ink; ctx.lineWidth = w + 2.2; ctx.globalAlpha = near ? 0.84 : 0.55; ctx.stroke();
-      ctx.strokeStyle = pal.bg; ctx.lineWidth = w; ctx.globalAlpha = 1; ctx.stroke();
-      // paw
-      ctx.fillStyle = pal.bg; ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.globalAlpha = near ? 0.84 : 0.55;
-      ctx.beginPath();
-      ctx.ellipse(x2 + 1.5 * u, y2, 3.6 * u, 2.2 * u, 0, 0, TAU);
-      ctx.fill(); ctx.stroke();
-    };
+    // Same-side feet move together. Hind limbs stay beneath the hip on rearing.
+    this.leg(ctx, 'hind-far', 4, 0, ph + Math.PI, walking, 0, ink, .62);
+    ctx.save(); ctx.rotate(-1.24 * this.rear);
+    this.leg(ctx, 'fore-far', 50, -2, ph + Math.PI + .2, walking, this.rear, ink, .62);
+    paint(ctx, art.bear.part('body'), this.pal, ink);
+    this.leg(ctx, 'fore-near', 51, 0, ph + .2, walking, this.rear, ink, .94);
 
-    // A walking leg: upper segment swings, lower bends on the forward swing.
-    const legPts = (hx: number, hy: number, phase: number, out: number[]) => {
-      const sw = walking ? Math.sin(phase) * 0.5 : 0;
-      const bend = walking ? Math.max(0, Math.sin(phase - 0.6)) * 0.8 : 0;
-      const l1 = LEG * 0.5, l2 = LEG * 0.55;
-      const kx = hx + Math.sin(sw) * l1, ky = hy + Math.cos(sw) * l1;
-      const a2 = sw - bend;
-      out[0] = kx; out[1] = ky;
-      out[2] = kx + Math.sin(a2) * l2; out[3] = Math.min(ground - hipY, ky + Math.cos(a2) * l2);
-    };
-    const p = this.tmp;
-    const legW = 7.5 * u;
-
-    // Hind legs stay planted on the ground while rearing: drawn unrotated.
-    const rear = this.rear;
-    legPts(0, 0, ph + Math.PI + 0.35, p);
-    limb(0, 0, p[0], p[1], p[2], p[3], legW, false);
-    if (rear < 0.02) {
-      legPts(BL * 0.64, 0, ph + Math.PI, p);
-      limb(BL * 0.64, 0, p[0], p[1], p[2], p[3], legW, false);
-    }
-
-    // Everything from the hips up rotates about the hind hip when rearing.
-    ctx.save();
-    ctx.rotate(-1.25 * rear);
-    const cx = BL * 0.32, cy = -BH * 0.2; // body centre relative to hind hip
-
-    // front far leg (dangles when reared)
-    if (rear >= 0.02) {
-      const a = lerp(0, 1.1, rear), b = lerp(0, -1.9, rear);
-      const kx = BL * 0.64 + Math.sin(a) * LEG * 0.5, ky = Math.cos(a) * LEG * 0.5;
-      limb(BL * 0.64, 0, kx, ky, kx + Math.sin(a + b) * LEG * 0.5, ky + Math.cos(a + b) * LEG * 0.5, legW, false);
-    }
-
-    // body
-    const bob = walking ? Math.sin(ph * 2) * 0.6 * u : 0;
-    ctx.save();
-    ctx.translate(cx, cy + bob);
-    ctx.rotate(walking ? Math.sin(ph * 2 + 1) * 0.02 : scratching ? shimmy * 0.03 : 0);
-    ctx.fillStyle = pal.bg;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.25;
-    ctx.globalAlpha = 0.84;
-    ctx.beginPath();
-    ctx.moveTo(-0.48 * BL, 0.05 * BH);
-    ctx.bezierCurveTo(-0.58 * BL, -0.5 * BH, -0.25 * BL, -0.6 * BH, 0.02 * BL, -0.52 * BH);
-    ctx.bezierCurveTo(0.22 * BL, -0.66 * BH, 0.46 * BL, -0.5 * BH, 0.52 * BL, -0.15 * BH);
-    ctx.bezierCurveTo(0.58 * BL, 0.15 * BH, 0.46 * BL, 0.5 * BH, 0.2 * BL, 0.52 * BH);
-    ctx.bezierCurveTo(-0.1 * BL, 0.62 * BH, -0.42 * BL, 0.52 * BH, -0.48 * BL, 0.05 * BH);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // fur ticks along the back and belly
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const f = -0.38 + k * 0.15;
-      ctx.moveTo(f * BL, -0.48 * BH + Math.abs(f) * 0.2 * BH);
-      ctx.lineTo((f - 0.05) * BL, -0.36 * BH + Math.abs(f) * 0.2 * BH);
-    }
-    for (let k = 0; k < 4; k++) {
-      const f = -0.3 + k * 0.17;
-      ctx.moveTo(f * BL, 0.5 * BH - Math.abs(f) * 0.15 * BH);
-      ctx.lineTo((f - 0.05) * BL, 0.36 * BH - Math.abs(f) * 0.15 * BH);
-    }
-    ctx.stroke();
-    // tail nub
-    ctx.globalAlpha = 0.84;
-    ctx.beginPath();
-    ctx.arc(-0.5 * BL, -0.08 * BH, 0.09 * BH, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // front near leg
-    if (rear < 0.02) {
-      legPts(BL * 0.64, 0, ph + 0.35, p);
-      limb(BL * 0.64, 0, p[0], p[1], p[2], p[3], legW, true);
-    } else {
-      const a = lerp(0, 1.3, rear), b = lerp(0, -2.1, rear);
-      const kx = BL * 0.6 + Math.sin(a) * LEG * 0.5, ky = Math.cos(a) * LEG * 0.5;
-      limb(BL * 0.6, 0, kx, ky, kx + Math.sin(a + b) * LEG * 0.5, ky + Math.cos(a + b) * LEG * 0.5, legW, true);
-    }
-
-    // head
-    const hx = cx + 0.5 * BL + 0.25 * HR, hy = cy - 0.42 * BH - 0.25 * HR + bob * 1.4;
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate((walking ? Math.sin(ph * 2 + 0.5) * 0.05 : 0) + (scratching ? -0.35 + shimmy * 0.04 : 0));
-    ctx.fillStyle = pal.bg;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.25;
-    ctx.globalAlpha = 0.84;
-    // ears (far one first)
-    const earTw = this.earTwitch;
-    for (const [ex, ey, near] of [[-0.55, -0.72, 0], [0.3, -0.85, 1]] as const) {
-      const sq = near ? 1 - 0.35 * Math.sin(earTw * Math.PI) : 1;
-      ctx.beginPath();
-      ctx.ellipse(ex * HR, ey * HR, 0.34 * HR, 0.34 * HR * sq, 0, 0, TAU);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = pal.violet;
-      ctx.globalAlpha = 0.5;
-      ctx.beginPath();
-      ctx.ellipse(ex * HR, ey * HR + 0.03 * HR, 0.16 * HR, 0.16 * HR * sq, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = pal.bg;
-      ctx.globalAlpha = 0.84;
-    }
-    // skull
-    ctx.beginPath();
-    ctx.ellipse(0, 0, HR, HR * 0.92, 0, 0, TAU);
-    ctx.fill(); ctx.stroke();
-    // snout
-    ctx.beginPath();
-    ctx.ellipse(0.72 * HR, 0.22 * HR, 0.5 * HR, 0.36 * HR, 0.1, 0, TAU);
-    ctx.fill(); ctx.stroke();
-    // nose
-    ctx.fillStyle = pal.violet;
-    ctx.beginPath();
-    ctx.ellipse(1.1 * HR, 0.1 * HR, 0.17 * HR, 0.13 * HR, 0, 0, TAU);
-    ctx.fill();
-    // mouth
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(1.02 * HR, 0.3 * HR);
-    ctx.quadraticCurveTo(0.9 * HR, 0.52 * HR, 0.68 * HR, 0.42 * HR);
-    ctx.stroke();
-    // eye: tracks the cursor; squeezes shut with bliss while scratching
-    const ex0 = 0.28 * HR, ey0 = -0.12 * HR;
-    if (scratching) {
-      ctx.beginPath();
-      ctx.arc(ex0, ey0 + 0.05 * HR, 0.14 * HR, Math.PI + 0.3, TAU - 0.3);
-      ctx.stroke();
-    } else {
-      let dx = 0, dy = 0;
-      if (px > -1000) {
-        // cursor into local space (undo the flip)
-        const wx = (px - hipX) * sx, wy = py - hipY;
-        const ddx = wx - (hx + ex0), ddy = wy - (hy + ey0);
-        const d = Math.hypot(ddx, ddy) || 1;
-        const k = clamp(d / (200 * u), 0, 1) * 0.06 * HR;
-        dx = (ddx / d) * k; dy = (ddy / d) * k;
-      }
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(ex0 + dx, ey0 + dy, 0.1 * HR, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = pal.text;
-      ctx.beginPath();
-      ctx.arc(ex0 + dx - 0.035 * HR, ey0 + dy - 0.035 * HR, 0.03 * HR, 0, TAU);
-      ctx.fill();
-      // brow
-      ctx.beginPath();
-      ctx.arc(ex0, ey0 - 0.1 * HR, 0.18 * HR, Math.PI + 0.5, TAU - 0.6);
-      ctx.stroke();
-    }
-    ctx.restore(); // head
-    ctx.restore(); // rotated upper body
-
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    // Counter-bob the head. The chin lifts and both lids squeeze during a rub.
+    ctx.save(); ctx.translate(69, -27 - bob * .55);
+    ctx.rotate(scratch ? -.18 + shimmy * .035 : walking ? Math.sin(ph * 2 + .7) * .045 : 0);
+    place(ctx, art.bear.part('ear-far'), this.pal, ink, 1, -21, -.1);
+    paint(ctx, art.bear.part('head'), this.pal, ink);
+    place(ctx, art.bear.part('ear-near'), this.pal, ink, -10, -20,
+      -.1 + Math.sin(this.earTwitch * Math.PI) * .25);
+    if (scratch) paint(ctx, art.bear.part('squeezed-eye'), this.pal, ink);
+    else place(ctx, art.bear.part('eye'), this.pal, ink,
+      px > -1000 ? clamp((px - this.x) / L.W, -1, 1) * this.dir * .7 : 0,
+      py > -1000 ? clamp((py - L.H) / L.H, -1, 1) * .6 : 0);
+    ctx.restore(); ctx.restore();
+    this.leg(ctx, 'hind-near', 0, 0, ph, walking, 0, ink, .94);
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 
-  private tmp = [0, 0, 0, 0];
+  private leg(ctx: CanvasRenderingContext2D, name: string, x: number, y: number,
+    phase: number, walking: boolean, rear: number, ink: string, alpha: number) {
+    const swing = walking ? Math.sin(phase) : 0;
+    ctx.save(); ctx.translate(x, y);
+    ctx.rotate(rear > .02 ? -.9 * rear : swing * .28);
+    // The planted half of the stride stays long; the recovering paw lifts.
+    ctx.scale(1, walking ? 1 - Math.max(0, swing) * .17 : 1);
+    ctx.globalAlpha = alpha;
+    paint(ctx, art.bear.part(name), this.pal, ink);
+    ctx.restore();
+  }
 }

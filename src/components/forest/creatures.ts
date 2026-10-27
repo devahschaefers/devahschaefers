@@ -3,7 +3,8 @@
 // fox that trots through every few minutes, and a deer at dawn and dusk.
 // Each is a tiny state machine plus a pen drawing in local coordinates.
 
-import { TAU, clamp, lerp, noise1, snoise1 } from './rng';
+import { clamp, snoise1 } from './rng';
+import { art, paint, place } from './art';
 import type { Flora } from './flora';
 import type { Palette } from './palette';
 import type { Particles } from './particles';
@@ -301,534 +302,133 @@ export class Creatures {
     }
   }
 
-  /** Owl, woodpecker, fireflies, butterflies — drawn under the column scrim. */
+  /** The residents keep their original motion; their marks come from SVG. */
   drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
     const F = this.flora, L = F.L, u = L.u, pal = this.pal;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // ── Fireflies
-    const night = clamp((0.45 - w.daylight) / 0.35, 0, 1) * (1 - w.rain);
-    if (night > 0.01) {
-      ctx.fillStyle = pal.violet;
-      for (let i = 0; i < FF; i++) {
-        const p = 0.5 + 0.5 * Math.sin(t * (1.1 + (i % 5) * 0.25) + this.ffph[i] * 3);
-        const a = p * p * p * night;
-        if (a < 0.02) continue;
-        const x = this.ffx[i], y = this.ffy[i];
-        const r = (7 + 5 * p) * u;
-        ctx.globalAlpha = a * 0.6;
-        ctx.drawImage(this.glow, x - r, y - r, r * 2, r * 2);
-        ctx.globalAlpha = a;
-        ctx.beginPath();
-        ctx.arc(x, y, 1.1 * u, 0, TAU);
-        ctx.fill();
-      }
+    const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
+    for (let i = 0; i < FF && night > .01; i++) {
+      const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
+      const a = pulse * pulse * pulse * night;
+      if (a < .02) continue;
+      const x = this.ffx[i], y = this.ffy[i], r = (7 + 5 * pulse) * u;
+      ctx.globalAlpha = a * .38;
+      ctx.drawImage(this.glow, x - r, y - r, r * 2, r * 2);
+      ctx.globalAlpha = a * .9;
+      place(ctx, art.firefly.part('body'), pal, ink, x, y, Math.sin(t + i) * .3, .42 * u);
     }
 
-    // ── Butterflies
-    const day = clamp((w.daylight - 0.45) / 0.3, 0, 1) * (1 - w.rain);
-    if (day > 0.01 && w.season !== 'winter') {
-      const n = w.season === 'autumn' ? 2 : BF;
-      ctx.strokeStyle = pal.violet;
-      ctx.fillStyle = pal.violet;
-      ctx.lineWidth = 0.9;
-      const s = 5.5 * u;
-      for (let i = 0; i < n; i++) {
-        const flap = Math.cos(t * 16 + this.bfph[i] * 4);
-        const dir = this.bftx[i] > this.bfx[i] ? 1 : -1;
-        ctx.save();
-        ctx.translate(this.bfx[i], this.bfy[i]);
-        ctx.rotate(dir * 0.35 + Math.sin(t * 2 + this.bfph[i]) * 0.2);
-        ctx.globalAlpha = alpha * day * 0.85;
-        ctx.beginPath();
-        ctx.moveTo(0, -s * 0.5);
-        ctx.lineTo(0, s * 0.5);
-        ctx.stroke();
-        for (const side of [-1, 1]) {
-          const sx = side * (0.25 + 0.75 * Math.abs(flap));
-          ctx.save();
-          ctx.scale(sx, 1);
-          ctx.beginPath();
-          ctx.moveTo(0, -s * 0.2);
-          ctx.quadraticCurveTo(s * 1.4, -s * 1.3, s * 1.2, -s * 0.1);
-          ctx.quadraticCurveTo(s * 1.1, s * 0.9, 0, s * 0.3);
-          ctx.globalAlpha = alpha * day * 0.14;
-          ctx.fill();
-          ctx.globalAlpha = alpha * day * 0.85;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(s * 0.75, -s * 0.45, s * 0.14, 0, TAU);
-          ctx.fill();
-          ctx.restore();
-        }
+    const day = clamp((w.daylight - .45) / .3, 0, 1) * (1 - w.rain);
+    if (day > .01 && w.season !== 'winter') {
+      for (let i = 0; i < (w.season === 'autumn' ? 2 : BF); i++) {
+        const flap = .15 + .85 * Math.abs(Math.cos(t * 16 + this.bfph[i] * 4));
+        ctx.save(); ctx.translate(this.bfx[i], this.bfy[i]);
+        ctx.rotate(Math.sin(t * 2 + this.bfph[i]) * .3); ctx.scale(.65 * u, .65 * u);
+        ctx.globalAlpha = alpha * day * .9;
+        place(ctx, art.butterfly.part('wing-left'), pal, ink, 0, 0, 0, -flap, 1);
+        place(ctx, art.butterfly.part('wing-right'), pal, ink, 0, 0, 0, flap, 1);
+        paint(ctx, art.butterfly.part('body'), pal, ink);
         ctx.restore();
       }
     }
 
-    // ── Owl
     if (F.perch >= 0) {
-      const s = 11 * u;
-      const x = this.owlX, y = this.owlY;
-      const yaw = this.owlYaw * F.perchSide;
-      const hootAge = t - this.owlHoot;
-      const puff = hootAge < 0.6 ? 1 + 0.12 * Math.sin((hootAge / 0.6) * Math.PI) : 1;
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = pal.bg;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = alpha * 0.9;
-      // body
-      ctx.beginPath();
-      ctx.ellipse(x, y - 1.25 * s, 0.82 * s * puff, 1.2 * s * puff, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      // breast chevrons
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.beginPath();
-      for (let r = 0; r < 3; r++) {
-        for (let c = -1; c <= 1; c++) {
-          const cx = x + c * 0.36 * s + (r % 2) * 0.18 * s, cy = y - 1.5 * s + r * 0.42 * s;
-          ctx.moveTo(cx - 0.14 * s, cy - 0.1 * s);
-          ctx.lineTo(cx, cy + 0.06 * s);
-          ctx.lineTo(cx + 0.14 * s, cy - 0.1 * s);
-        }
+      const scale = u * .68, yaw = this.owlYaw;
+      const age = t - this.owlHoot;
+      const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
+      ctx.save(); ctx.translate(this.owlX, this.owlY); ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha * .98;
+      place(ctx, art.owl.part('body'), pal, ink, 0, 0, 0, puff, 1);
+      ctx.translate(yaw * 3, -48); ctx.rotate(yaw * .065);
+      ctx.scale(1 - Math.abs(yaw) * .12, 1);
+      paint(ctx, art.owl.part('head'), pal, ink);
+      const open = Math.max(.055, 1 - this.owlBlink);
+      const dx = px > -1000 ? clamp((px - this.owlX) / (L.W * .35), -1, 1) * 1.3 : yaw;
+      const dy = py > -1000 ? clamp((py - this.owlY) / (L.H * .35), -1, 1) * 1.2 : 0;
+      for (let side = -1; side <= 1; side += 2) {
+        place(ctx, art.owl.part('eye'), pal, ink, side * 9 + yaw * 2, -1, 0, 1, open);
+        if (open > .18) place(ctx, art.owl.part('pupil'), pal, ink,
+          side * 9 + yaw * 2 + dx, -1 + dy * open, 0, 1, open);
       }
-      ctx.stroke();
-      // wing lines
-      ctx.globalAlpha = alpha * 0.7;
-      ctx.beginPath();
-      ctx.moveTo(x - 0.75 * s, y - 1.6 * s);
-      ctx.quadraticCurveTo(x - 0.55 * s, y - 0.9 * s, x - 0.35 * s, y - 0.25 * s);
-      ctx.moveTo(x + 0.75 * s, y - 1.6 * s);
-      ctx.quadraticCurveTo(x + 0.55 * s, y - 0.9 * s, x + 0.35 * s, y - 0.25 * s);
-      ctx.stroke();
-      // feet
-      ctx.beginPath();
-      for (const fx of [-0.3, 0.3]) {
-        for (const k of [-1, 0, 1]) {
-          ctx.moveTo(x + fx * s, y - 0.1 * s);
-          ctx.lineTo(x + fx * s + k * 0.14 * s, y + 0.2 * s);
-        }
+      if (age >= 0 && age < 1.1) {
+        ctx.globalAlpha = alpha * (1 - age / 1.1);
+        place(ctx, art.owl.part('hoot'), pal, ink, 27 + age * 12, 6, 0, 1 + age);
       }
-      ctx.stroke();
-      // head (turned by yaw: features slide, far ear tuft shrinks)
-      const hx = x + yaw * 0.12 * s, hy = y - 2.5 * s - Math.sin(t * 1.3) * 0.5;
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.beginPath();
-      ctx.ellipse(hx, hy, 0.8 * s, 0.72 * s, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      // ear tufts
-      ctx.beginPath();
-      for (const side of [-1, 1]) {
-        const k = 1 - 0.45 * Math.max(0, side * yaw);
-        const bx = hx + side * 0.55 * s, by = hy - 0.45 * s;
-        ctx.moveTo(bx - side * 0.2 * s, by + 0.1 * s);
-        ctx.lineTo(bx + side * 0.25 * s * k, by - 0.55 * s * k);
-        ctx.lineTo(bx + side * 0.05 * s, by + 0.2 * s);
-      }
-      ctx.stroke();
-      // facial disc
-      ctx.globalAlpha = alpha * 0.45;
-      ctx.beginPath();
-      ctx.arc(hx - 0.32 * s + yaw * 0.2 * s, hy + 0.05 * s, 0.36 * s, 0.6, Math.PI * 2 - 0.6);
-      ctx.moveTo(hx + 0.32 * s + yaw * 0.2 * s + 0.36 * s * Math.cos(Math.PI - 0.6), hy + 0.05 * s + 0.36 * s * Math.sin(Math.PI - 0.6));
-      ctx.arc(hx + 0.32 * s + yaw * 0.2 * s, hy + 0.05 * s, 0.36 * s, Math.PI + 0.6, Math.PI - 0.6);
-      ctx.stroke();
-      // eyes
-      const blink = this.owlBlink;
-      const er = 0.21 * s;
-      const glowN = clamp((0.5 - w.daylight) / 0.4, 0, 1);
-      for (const side of [-1, 1]) {
-        const ex = hx + (side * 0.3 + yaw * 0.2) * s, ey = hy + 0.05 * s;
-        const open = 1 - blink;
-        if (glowN > 0) {
-          ctx.globalAlpha = alpha * glowN * 0.35 * open;
-          ctx.drawImage(this.glow, ex - er * 2.2, ey - er * 2.2, er * 4.4, er * 4.4);
-        }
-        ctx.globalAlpha = alpha * 0.95;
-        ctx.strokeStyle = ink;
-        ctx.fillStyle = pal.bg;
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, er, Math.max(0.06 * s, er * open), 0, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-        if (open > 0.25) {
-          // pupil drifts toward the cursor
-          let dx = 0, dy = 0;
-          if (px > -1000) {
-            const ddx = px - ex, ddy = py - ey, d = Math.hypot(ddx, ddy) || 1;
-            dx = (ddx / d) * er * 0.4; dy = (ddy / d) * er * 0.3;
-          }
-          ctx.fillStyle = glowN > 0.5 ? pal.violet : ink;
-          ctx.beginPath();
-          ctx.arc(ex + dx, ey + dy, er * 0.42 * open, 0, TAU);
-          ctx.fill();
-          ctx.fillStyle = pal.text;
-          ctx.globalAlpha = alpha * 0.9;
-          ctx.beginPath();
-          ctx.arc(ex + dx - er * 0.15, ey + dy - er * 0.18, er * 0.12, 0, TAU);
-          ctx.fill();
-        }
-      }
-      // beak
-      ctx.strokeStyle = ink;
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.beginPath();
-      ctx.moveTo(hx + yaw * 0.2 * s - 0.08 * s, hy + 0.28 * s);
-      ctx.lineTo(hx + yaw * 0.2 * s, hy + 0.45 * s);
-      ctx.lineTo(hx + yaw * 0.2 * s + 0.08 * s, hy + 0.28 * s);
-      ctx.stroke();
-      // hoot: two little arcs ringing out
-      if (hootAge > 0 && hootAge < 1.1) {
-        const f = hootAge / 1.1;
-        ctx.globalAlpha = alpha * (1 - f) * 0.8;
-        ctx.beginPath();
-        const rr = (0.6 + f * 1.6) * s;
-        ctx.arc(hx + yaw * 0.2 * s, hy + 0.4 * s, rr, -0.5, 0.5);
-        ctx.arc(hx + yaw * 0.2 * s, hy + 0.4 * s, rr * 0.7, -0.4, 0.4);
-        ctx.stroke();
-      }
+      ctx.restore();
     }
 
-    // ── Woodpecker
-    {
-      const tr = F.trunks[F.peckTrunk];
-      const side = -tr.side; // clings to the side facing the clearing
-      const s = 6.5 * u;
-      const ty = F.peckY;
-      const tx = F.trunkXAt(tr, ty) + side * F.trunkWAt(tr, ty) * 0.5;
-      const idx = this.peckT >= 0 ? this.peckT / 0.085 : -1;
-      const tap = idx >= 0 && idx < this.peckN ? Math.pow(Math.sin((idx % 1) * Math.PI), 1.5) : 0;
-      const idle = snoise1(t * 0.6 + 3) * 0.08;
-      ctx.save();
-      ctx.translate(tx, ty);
-      ctx.scale(side, 1); // local +x points away from the trunk
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = pal.bg;
-      ctx.lineWidth = 0.95;
-      ctx.globalAlpha = alpha * 0.9;
-      // tail propped on the bark
-      ctx.beginPath();
-      ctx.moveTo(0.6 * s, 1.6 * s);
-      ctx.lineTo(0.1 * s, 3.2 * s);
-      ctx.moveTo(0.9 * s, 1.7 * s);
-      ctx.lineTo(0.5 * s, 3.3 * s);
-      ctx.stroke();
-      // body, leaning in toward the trunk
-      ctx.beginPath();
-      ctx.ellipse(0.9 * s, 0.3 * s, 0.75 * s, 1.5 * s, 0.35, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      // wing bars
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.beginPath();
-      for (let k = 0; k < 3; k++) {
-        ctx.moveTo(1.1 * s, (-0.4 + k * 0.5) * s);
-        ctx.lineTo(1.55 * s, (-0.1 + k * 0.5) * s);
-      }
-      ctx.stroke();
-      // feet
-      ctx.beginPath();
-      ctx.moveTo(0.4 * s, 1.3 * s); ctx.lineTo(0, 1.6 * s);
-      ctx.moveTo(0.5 * s, 1.6 * s); ctx.lineTo(0.05 * s, 2.0 * s);
-      ctx.stroke();
-      // head pivots at the shoulder; a tap is a quick nod into the trunk
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.translate(0.75 * s, -1.0 * s);
-      ctx.rotate(-(tap * 0.75 + idle) );
-      ctx.beginPath();
-      ctx.ellipse(0, -0.2 * s, 0.55 * s, 0.5 * s, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      // beak toward the trunk (local -x)
-      ctx.beginPath();
-      ctx.moveTo(-0.45 * s, -0.25 * s);
-      ctx.lineTo(-1.25 * s, -0.05 * s);
-      ctx.lineTo(-0.45 * s, 0.05 * s);
-      ctx.stroke();
-      // crest in violet
-      ctx.strokeStyle = pal.violet;
-      ctx.fillStyle = pal.violet;
-      ctx.beginPath();
-      ctx.moveTo(-0.2 * s, -0.6 * s);
-      ctx.lineTo(0.15 * s, -1.15 * s);
-      ctx.lineTo(0.4 * s, -0.55 * s);
-      ctx.globalAlpha = alpha * 0.35; ctx.fill();
-      ctx.globalAlpha = alpha * 0.9; ctx.stroke();
-      // eye
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(-0.15 * s, -0.3 * s, 0.09 * s, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-      // chips
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1;
-      for (let i = 0; i < CH; i++) {
-        if (this.chAge[i] >= 1) continue;
-        ctx.globalAlpha = alpha * (1 - this.chAge[i]) * 0.8;
-        ctx.beginPath();
-        ctx.moveTo(this.chX[i], this.chY[i]);
-        ctx.lineTo(this.chX[i] + 1.5 * u, this.chY[i] + 1 * u);
-        ctx.stroke();
-      }
+    const tr = F.trunks[F.peckTrunk];
+    const side = -tr.side;
+    const x = F.trunkXAt(tr, F.peckY) + side * F.trunkWAt(tr, F.peckY) * .5;
+    const idx = this.peckT >= 0 ? this.peckT / .085 : -1;
+    const tap = idx >= 0 && idx < this.peckN ? Math.pow(Math.sin((idx % 1) * Math.PI), 1.5) : 0;
+    ctx.save(); ctx.translate(x, F.peckY); ctx.scale(side * .7 * u, .7 * u);
+    ctx.globalAlpha = alpha * .95;
+    paint(ctx, art.pecker.part('body'), pal, ink);
+    place(ctx, art.pecker.part('head'), pal, ink, 3, -10, -tap * .55 - snoise1(t * .6 + 3) * .08);
+    ctx.restore();
+    ctx.strokeStyle = ink; ctx.lineWidth = .8;
+    for (let i = 0; i < CH; i++) {
+      if (this.chAge[i] >= 1) continue;
+      ctx.globalAlpha = alpha * (1 - this.chAge[i]) * .8;
+      ctx.beginPath(); ctx.moveTo(this.chX[i], this.chY[i]);
+      ctx.lineTo(this.chX[i] + 1.5 * u, this.chY[i] + u); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 
-  /** Deer size follows the gutter: a narrow gutter reads as a deer further off. */
   private deerScale(): number {
     const L = this.flora.L;
     const gutter = this.deerSide < 0 ? L.colL : L.W - L.colR;
     return clamp(gutter / 8.5, 5, 8.2 * L.u);
   }
 
-  /** Fox and deer — ground actors. Drawn under the column scrim so they pass
-   *  behind the text at low contrast rather than over it. */
-  drawActors(ctx: CanvasRenderingContext2D, ink: string, alpha: number, px: number, py: number, t: number) {
-    const L = this.flora.L, u = L.u, pal = this.pal;
-    const ground = L.H - 1;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // ── Deer
+  drawActors(ctx: CanvasRenderingContext2D, ink: string, alpha: number, _px: number, _py: number, t: number) {
+    const L = this.flora.L, pal = this.pal;
     if (this.deerState !== 0) {
-      const s = this.deerScale();
-      const edgeX = this.deerSide < 0 ? 0 : L.W;
-      const facingIn = this.deerDir === -this.deerSide;
-      const noseX = edgeX - this.deerSide * this.deerX;
-      // nose is ~5.6s ahead of the body centre when facing in
-      const cx = noseX - this.deerDir * (facingIn ? 5.0 * s : -1.2 * s);
-      const cy = ground - 5.6 * s;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(this.deerDir, 1);
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = pal.bg;
-      ctx.lineWidth = 1.05;
+      const ds = this.deerScale(), s = ds / 10;
+      const noseX = (this.deerSide < 0 ? 0 : L.W) - this.deerSide * this.deerX;
+      const cx = noseX - this.deerDir * (this.deerDir === -this.deerSide ? 5 * ds : -1.2 * ds);
+      ctx.save(); ctx.translate(cx, L.H - 61 * s - 2); ctx.scale(this.deerDir * s, s);
+      ctx.globalAlpha = alpha * .95;
       const walking = this.deerState !== 2;
       const ph = this.deerPhase;
-      // Slender legs with a hock on the hind pair
-      const leg = (hx: number, hy: number, phase: number, hind: boolean, near: boolean) => {
-        const sw = walking ? Math.sin(phase) * 0.3 : 0;
-        const bend = walking ? Math.max(0, Math.sin(phase - 0.9)) * 0.6 : 0;
-        const l1 = 2.2 * s, l2 = 2.7 * s;
-        const a1 = sw + (hind ? -0.4 : 0.04);
-        const a2 = a1 + (hind ? 0.6 + bend * 0.5 : -0.04 - bend);
-        const kx = hx + Math.sin(a1) * l1, ky = hy + Math.cos(a1) * l1;
-        const fx = kx + Math.sin(a2) * l2, fy = Math.min(ground - cy, ky + Math.cos(a2) * l2);
-        ctx.globalAlpha = alpha * (near ? 0.85 : 0.5);
-        ctx.beginPath();
-        ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
-        ctx.moveTo(fx - 0.2 * s, fy); ctx.lineTo(fx + 0.22 * s, fy);
-        ctx.stroke();
-      };
-      leg(-1.6 * s, 0.5 * s, ph + Math.PI, true, false);
-      leg(1.5 * s, 0.6 * s, ph + 0.4, false, false);
-      // slim body: a long back, deeper through the chest than the flank
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(-2.4 * s, -0.5 * s);
-      ctx.bezierCurveTo(-2.2 * s, -1.15 * s, -0.8 * s, -1.05 * s, 0.6 * s, -0.95 * s);
-      ctx.bezierCurveTo(1.5 * s, -0.9 * s, 2.3 * s, -0.8 * s, 2.3 * s, 0.0);
-      ctx.bezierCurveTo(2.3 * s, 0.75 * s, 1.0 * s, 0.95 * s, -0.4 * s, 0.9 * s);
-      ctx.bezierCurveTo(-1.7 * s, 0.85 * s, -2.5 * s, 0.4 * s, -2.4 * s, -0.5 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.4;
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) { ctx.moveTo((-1.5 + k * 0.6) * s, 0.5 * s); ctx.lineTo((-1.35 + k * 0.6) * s, 0.8 * s); }
-      ctx.stroke();
-      // tail: short, flicks
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.beginPath();
-      ctx.moveTo(-2.35 * s, -0.55 * s);
-      ctx.quadraticCurveTo(-2.9 * s, (-0.35 + this.deerEar * 0.3) * s, -2.65 * s, 0.2 * s);
-      ctx.stroke();
-      leg(-1.3 * s, 0.6 * s, ph, true, true);
-      leg(1.8 * s, 0.7 * s, ph + Math.PI + 0.4, false, true);
-      // neck: thick at the chest, slim under the head; rotates down to graze
-      const dip = this.deerDip;
-      const neckA = lerp(-1.3, 0.0, dip);
-      const nl = 3.1 * s;
-      const sx = 1.8 * s, sy = -0.5 * s;
-      const hx = sx + Math.cos(neckA) * nl, hy = sy + Math.sin(neckA) * nl;
-      const nx = -Math.sin(neckA), ny = Math.cos(neckA); // neck normal
-      ctx.beginPath();
-      ctx.moveTo(sx - nx * 0.7 * s - 0.3 * s, sy - ny * 0.7 * s + 0.2 * s);
-      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.5 - nx * 0.4 * s, sy + Math.sin(neckA) * nl * 0.5 - ny * 0.4 * s, hx - nx * 0.3 * s, hy - ny * 0.3 * s);
-      ctx.lineTo(hx + nx * 0.3 * s, hy + ny * 0.3 * s);
-      ctx.quadraticCurveTo(sx + Math.cos(neckA) * nl * 0.5 + nx * 0.55 * s, sy + Math.sin(neckA) * nl * 0.5 + ny * 0.55 * s, sx + nx * 0.75 * s + 0.4 * s, sy + ny * 0.75 * s);
-      ctx.fill();
-      ctx.stroke();
-      // head: a small rounded wedge with a soft muzzle
-      ctx.save();
-      ctx.translate(hx, hy);
-      ctx.rotate(lerp(0.3, 1.2, dip));
-      ctx.beginPath();
-      ctx.moveTo(-0.55 * s, -0.45 * s);
-      ctx.bezierCurveTo(0.3 * s, -0.75 * s, 1.1 * s, -0.5 * s, 1.5 * s, 0.0);
-      ctx.bezierCurveTo(1.6 * s, 0.35 * s, 1.2 * s, 0.55 * s, 0.7 * s, 0.55 * s);
-      ctx.bezierCurveTo(0.1 * s, 0.6 * s, -0.5 * s, 0.4 * s, -0.55 * s, -0.45 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // ears: two leaf shapes, the near one flicks
-      const flick = this.deerEar;
-      const ear = (bx: number, by: number, tx: number, ty: number, w: number) => {
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.quadraticCurveTo(bx + (tx - bx) * 0.5 - w, by + (ty - by) * 0.5, tx, ty);
-        ctx.quadraticCurveTo(bx + (tx - bx) * 0.5 + w, by + (ty - by) * 0.5, bx, by);
-        ctx.fill();
-        ctx.stroke();
-      };
-      ear(-0.45 * s, -0.35 * s, -1.25 * s, -1.0 * s, 0.25 * s);
-      ear(-0.1 * s, -0.5 * s, (-0.55 + flick * 0.3) * s, (-1.55 + flick * 0.15) * s, 0.3 * s);
-      // big eye with a glint, violet nose
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.ellipse(0.25 * s, -0.12 * s, 0.17 * s, 0.14 * s, 0.2, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = pal.text;
-      ctx.beginPath();
-      ctx.arc(0.3 * s, -0.17 * s, 0.045 * s, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = pal.violet;
-      ctx.beginPath();
-      ctx.ellipse(1.42 * s, 0.05 * s, 0.14 * s, 0.11 * s, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-      ctx.restore();
+      this.actorLeg(ctx, 'deer', 'hind-far', -22, 3, walking ? Math.sin(ph + Math.PI) * .19 : 0, ink, .6);
+      this.actorLeg(ctx, 'deer', 'fore-far', 20, 4, walking ? Math.sin(ph + .4) * .2 : 0, ink, .6);
+      place(ctx, art.deer.part('tail'), pal, ink, -29, -10, this.deerEar * .4);
+      paint(ctx, art.deer.part('body'), pal, ink);
+      this.actorLeg(ctx, 'deer', 'hind-near', -20, 4, walking ? Math.sin(ph) * .19 : 0, ink, 1);
+      this.actorLeg(ctx, 'deer', 'fore-near', 24, 4, walking ? Math.sin(ph + Math.PI + .4) * .2 : 0, ink, 1);
+      ctx.save(); ctx.translate(22, -12); ctx.rotate(this.deerDip * 1.55);
+      paint(ctx, art.deer.part('neck'), pal, ink);
+      ctx.translate(10, -41); ctx.rotate(this.deerDip * .15);
+      place(ctx, art.deer.part('ear-far'), pal, ink, -6, -5, -.2);
+      paint(ctx, art.deer.part('head'), pal, ink);
+      place(ctx, art.deer.part('ear-near'), pal, ink, 2, -7, .62 + this.deerEar * .4);
+      ctx.restore(); ctx.restore();
     }
-
-    // ── Fox
     if (this.foxState !== 0) {
-      const s = 10.5 * u;
-      const x = this.foxX, dir = this.foxDir;
-      const trot = this.foxState === 1;
-      const ph = this.foxPhase;
-      const bob = trot ? Math.abs(Math.sin(ph)) * 0.22 * s : 0;
+      const s = L.u * .67, trot = this.foxState === 1, ph = this.foxPhase;
+      const bob = trot ? Math.abs(Math.sin(ph)) * 2.5 : 0;
+      ctx.save(); ctx.translate(this.foxX, L.H - (28 + bob) * s - 2); ctx.scale(this.foxDir * s, s);
+      ctx.globalAlpha = alpha * .94;
+      place(ctx, art.fox.part('tail'), pal, ink, -25, 0, Math.sin(t * 3.5) * .07);
+      this.actorLeg(ctx, 'fox', 'hind-far', -17, 4, trot ? Math.sin(ph + Math.PI) * .45 : 0, ink, .6);
+      this.actorLeg(ctx, 'fox', 'fore-far', 21, 2, trot ? Math.sin(ph) * .45 : 0, ink, .6);
+      paint(ctx, art.fox.part('body'), pal, ink);
+      this.actorLeg(ctx, 'fox', 'hind-near', -15, 4, trot ? Math.sin(ph) * .45 : 0, ink, 1);
+      this.actorLeg(ctx, 'fox', 'fore-near', 23, 2, trot ? Math.sin(ph + Math.PI) * .45 : 0, ink, 1);
       const g = this.foxGlance;
-      ctx.save();
-      ctx.translate(x, ground - 2.0 * s - bob);
-      ctx.scale(dir, 1);
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = pal.bg;
-      ctx.lineWidth = 1.05;
-      const leg = (hx: number, hy: number, phase: number, near: boolean) => {
-        const sw = trot ? Math.sin(phase) * 0.55 : 0.02;
-        const bend = trot ? Math.max(0, Math.sin(phase - 0.7)) * 0.9 : 0.1;
-        const l1 = 0.95 * s, l2 = 1.1 * s;
-        const kx = hx + Math.sin(sw) * l1, ky = hy + Math.cos(sw) * l1;
-        const a2 = sw - bend;
-        const fx = kx + Math.sin(a2) * l2, fy = Math.min(2.0 * s + bob, ky + Math.cos(a2) * l2);
-        ctx.globalAlpha = alpha * (near ? 0.88 : 0.5);
-        ctx.beginPath();
-        ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.lineTo(fx + 0.3 * s, fy);
-        ctx.stroke();
-      };
-      // tail: big and bushy, swishing; a pale tip
-      const sw = Math.sin(t * 3.5) * 0.3 + (trot ? Math.sin(ph) * 0.12 : 0);
-      ctx.globalAlpha = alpha * 0.88;
-      ctx.beginPath();
-      ctx.moveTo(-1.5 * s, -0.35 * s);
-      ctx.bezierCurveTo(-2.6 * s, -0.9 * s, -3.8 * s, (-0.5 + sw) * s, -4.4 * s, (-1.4 + sw * 2) * s);
-      ctx.bezierCurveTo(-4.1 * s, (0.2 + sw * 1.5) * s, -3.0 * s, 0.95 * s, -1.4 * s, 0.55 * s);
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.45;
-      ctx.beginPath();
-      for (let k = 0; k < 4; k++) {
-        const f = -2.2 - k * 0.45;
-        ctx.moveTo(f * s, (-0.55 + sw * (k + 1) * 0.3) * s);
-        ctx.lineTo((f - 0.25) * s, (0.1 + sw * (k + 1) * 0.3) * s);
-      }
-      ctx.stroke();
-      ctx.strokeStyle = pal.text;
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(-4.0 * s, (-0.9 + sw * 1.8) * s);
-      ctx.lineTo(-4.25 * s, (-1.2 + sw * 1.9) * s);
-      ctx.stroke();
-      ctx.strokeStyle = ink;
-      leg(-0.95 * s, 0.4 * s, ph + Math.PI, false);
-      leg(1.05 * s, 0.4 * s, ph + 0.3, false);
-      // body
-      ctx.globalAlpha = alpha * 0.88;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 1.8 * s, 0.78 * s, -0.05, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.4;
-      ctx.beginPath();
-      for (let k = 0; k < 4; k++) { ctx.moveTo((-0.9 + k * 0.5) * s, 0.5 * s); ctx.lineTo((-0.75 + k * 0.5) * s, 0.72 * s); }
-      ctx.stroke();
-      leg(-0.75 * s, 0.45 * s, ph, true);
-      leg(1.25 * s, 0.45 * s, ph + Math.PI + 0.3, true);
-      // head: profile while trotting; turns to face the visitor for the glance
-      ctx.globalAlpha = alpha * 0.88;
-      ctx.save();
-      ctx.translate(1.85 * s, -0.75 * s);
-      ctx.rotate(g * 0.18);
-      const turn = Math.abs(Math.cos(g * Math.PI));
-      ctx.scale(Math.max(0.12, turn), 1);
-      if (g < 0.5) {
-        // profile: skull, long snout, two tall ears
-        ctx.beginPath();
-        ctx.moveTo(-0.55 * s, -0.45 * s);
-        ctx.bezierCurveTo(0.2 * s, -0.75 * s, 0.8 * s, -0.45 * s, 1.45 * s, 0.12 * s);
-        ctx.bezierCurveTo(0.9 * s, 0.4 * s, 0.2 * s, 0.6 * s, -0.5 * s, 0.45 * s);
-        ctx.bezierCurveTo(-0.8 * s, 0.2 * s, -0.8 * s, -0.2 * s, -0.55 * s, -0.45 * s);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-0.55 * s, -0.3 * s); ctx.lineTo(-0.5 * s, -1.3 * s); ctx.lineTo(0.05 * s, -0.45 * s);
-        ctx.moveTo(-0.15 * s, -0.45 * s); ctx.lineTo(0.05 * s, -1.25 * s); ctx.lineTo(0.5 * s, -0.4 * s);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = ink;
-        ctx.beginPath();
-        ctx.ellipse(0.2 * s, -0.12 * s, 0.13 * s, 0.1 * s, 0.3, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = pal.violet;
-        ctx.beginPath();
-        ctx.arc(1.42 * s, 0.1 * s, 0.13 * s, 0, TAU);
-        ctx.fill();
-      } else {
-        // frontal: round face, two big ears, two eyes, nose in the middle
-        ctx.beginPath();
-        ctx.moveTo(-0.8 * s, -0.35 * s);
-        ctx.quadraticCurveTo(-0.85 * s, 0.65 * s, 0, 0.8 * s);
-        ctx.quadraticCurveTo(0.85 * s, 0.65 * s, 0.8 * s, -0.35 * s);
-        ctx.quadraticCurveTo(0, -0.75 * s, -0.8 * s, -0.35 * s);
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-0.8 * s, -0.3 * s); ctx.lineTo(-1.05 * s, -1.35 * s); ctx.lineTo(-0.15 * s, -0.7 * s);
-        ctx.moveTo(0.8 * s, -0.3 * s); ctx.lineTo(1.05 * s, -1.35 * s); ctx.lineTo(0.15 * s, -0.7 * s);
-        ctx.fill(); ctx.stroke();
-        // cheek fur
-        ctx.beginPath();
-        ctx.moveTo(-0.75 * s, 0.25 * s); ctx.lineTo(-1.0 * s, 0.45 * s);
-        ctx.moveTo(0.75 * s, 0.25 * s); ctx.lineTo(1.0 * s, 0.45 * s);
-        ctx.stroke();
-        ctx.fillStyle = ink;
-        for (const e of [-1, 1]) {
-          let dx = 0, dy = 0;
-          if (px > -1000) { dx = clamp((px - x) / L.W, -1, 1) * dir * 0.05 * s; dy = clamp((py - (ground - 2.7 * s)) / L.H, -1, 1) * 0.05 * s; }
-          ctx.beginPath();
-          ctx.ellipse(e * 0.28 * s + dx, -0.12 * s + dy, 0.1 * s, 0.13 * s, 0, 0, TAU);
-          ctx.fill();
-        }
-        ctx.fillStyle = pal.violet;
-        ctx.beginPath();
-        ctx.arc(0, 0.3 * s, 0.13 * s, 0, TAU);
-        ctx.fill();
-      }
-      ctx.restore();
+      place(ctx, art.fox.part(g < .5 ? 'head' : 'front'), pal, ink,
+        29, -13 + bob * .3, g * .08, .6 + .4 * Math.abs(Math.cos(g * Math.PI)), 1);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  private actorLeg(ctx: CanvasRenderingContext2D, who: 'fox' | 'deer', part: string,
+    x: number, y: number, angle: number, ink: string, alpha: number) {
+    ctx.save(); ctx.globalAlpha *= alpha;
+    place(ctx, art[who].part(part), this.pal, ink, x, y, angle, 1, 1 - Math.max(0, angle) * .24);
+    ctx.restore();
   }
 }

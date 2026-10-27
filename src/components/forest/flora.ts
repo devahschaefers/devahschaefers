@@ -8,6 +8,7 @@
 // calls. Trunks don't sway, so their cross-hatching is painted once into a
 // static layer by `drawStatic`.
 
+import { art, paint, place, bough, type Part } from './art';
 import { clamp, lerp, mulberry32, noise1, snoise1, TAU } from './rng';
 import type { Palette } from './palette';
 import type { Season, Wind } from './world';
@@ -36,7 +37,7 @@ export interface Trunk {
   tree: number;
 }
 
-const MAX_DEPTH = 3;
+const MAX_DEPTH = 2;
 const WIDTHS = [2.9, 2.0, 1.35, 0.95];
 
 function angleTo(from: number, to: number): number {
@@ -118,7 +119,7 @@ export class Flora {
     const tree: number[] = [], rootX: number[] = [], rootY: number[] = [];
     const lBranch: number[] = [], lT: number[] = [], lAng: number[] = [], lSize: number[] = [];
     const lPhase: number[] = [], lViolet: number[] = [];
-    const leafScale = 0.85 + 0.35 * u;
+    const leafScale = 1.25 + 0.4 * u;
 
     const addBranch = (p: number, a: number, l: number, loc: number, d: number, tr: number, rx: number, ry: number) => {
       parent.push(p); at.push(a); len.push(l); local.push(loc); depth.push(d);
@@ -135,7 +136,7 @@ export class Flora {
     // children drift toward: up for tree limbs, down for drooping canopy.
     const grow = (idx: number, abs: number, l: number, d: number, tr: number, maxD: number, tropism: number) => {
       if (d >= 1) {
-        const count = 3 + Math.floor(rng() * 3);
+        const count = 2 + Math.floor(rng() * 2);
         for (let k = 0; k < count; k++) {
           const t = 0.2 + (k + rng()) / count * 0.8;
           const side = k % 2 === 0 ? 1 : -1;
@@ -166,11 +167,11 @@ export class Flora {
         const frac = count === 1 ? 0.42 : 0.18 + (i / (count - 1)) * 0.62;
         const inset = mobile ? 9 : Math.max(20, gutter * frac);
         const x = side < 0 ? inset : W - inset;
-        const w0 = (mobile ? 14 : 18 + 8 * u) * (0.85 + rng() * 0.3) * (i === 0 ? 1 : 0.8);
+        const w0 = (mobile ? 16 : 25 + 10 * u) * (0.85 + rng() * 0.3) * (i === 0 ? 1 : 0.8);
         const lean = (rng() - 0.5) * 26;
         const bow = (rng() - 0.5) * 30;
         const tr = trunks.length;
-        const trunk: Trunk = { x0: x, y0: H + 12, xc: x + lean * 0.5 + bow, x1: x + lean, y1: -50, w0, w1: w0 * 0.6, side, tree: tr };
+        const trunk: Trunk = { x0: x, y0: H + 12, xc: x + lean * 0.5, x1: x + lean, y1: -50, w0, w1: w0 * 0.6, side, tree: tr };
         trunks.push(trunk);
         const reach = (side < 0 ? L.colL - x : x - L.colR) + (mobile ? 6 : 18);
         const nB = mobile ? 4 : 5 + Math.floor(rng() * 3);
@@ -246,7 +247,7 @@ export class Flora {
     this.lX = new Float32Array(this.ln); this.lY = new Float32Array(this.ln); this.lA = new Float32Array(this.ln);
 
     // ── Grass tufts along the bottom, thinner under the text column
-    const spacing = mobile ? 16 : 14;
+    const spacing = mobile ? 23 : 22;
     const gX: number[] = [], gH: number[] = [], gN: number[] = [], gPhase: number[] = [];
     const hScale = 0.8 + 0.4 * u;
     for (let x = 4; x < W; x += spacing) {
@@ -271,7 +272,7 @@ export class Flora {
       if (gL > 40 && r < 0.4) x = 10 + rng() * (gL - 10);
       else if (gR > 40 && r < 0.8) x = W - gR + rng() * (gR - 10);
       else x = rng() * W;
-      fX.push(x); fH.push((20 + rng() * 20) * hScale); fDir.push(rng() < 0.5 ? -1 : 1); fPhase.push(rng() * 10);
+      fX.push(x); fH.push((28 + rng() * 25) * hScale); fDir.push(rng() < 0.5 ? -1 : 1); fPhase.push(rng() * 10);
     }
     this.fn = fX.length;
     this.fX = Float32Array.from(fX); this.fH = Float32Array.from(fH); this.fDir = Float32Array.from(fDir);
@@ -395,274 +396,75 @@ export class Flora {
     }
   }
 
+  private barkPalette!: Palette;
+  private branchArt: Part[] = [];
+
   // ── Drawing ─────────────────────────────────────────────────────────────
 
-  /** Trunks with their cross-hatching: painted once into the static layer. */
+  /** The Inkscape-verified trunk masters are cached at the viewport DPR. */
   drawStatic(ctx: CanvasRenderingContext2D, pal: Palette) {
-    const rng = mulberry32(991);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const tr of this.trunks) {
-      const Ltr = tr.y0 - tr.y1;
-      const segs = Math.ceil(Ltr / 10);
-      // centreline samples with tangent/normal
-      const cxs = new Float32Array(segs + 1), cys = new Float32Array(segs + 1);
-      const nxs = new Float32Array(segs + 1), nys = new Float32Array(segs + 1);
-      for (let s = 0; s <= segs; s++) {
-        const y = tr.y0 - (s / segs) * Ltr;
-        cxs[s] = this.trunkXAt(tr, y); cys[s] = y;
-      }
-      for (let s = 0; s <= segs; s++) {
-        const a = Math.max(0, s - 1), b = Math.min(segs, s + 1);
-        const dx = cxs[b] - cxs[a], dy = cys[b] - cys[a];
-        const l = Math.hypot(dx, dy) || 1;
-        nxs[s] = -dy / l; nys[s] = dx / l; // normal pointing roughly +x
-      }
-      // Half-width along the trunk: taper plus slow bulges plus pen wobble,
-      // so the two edges are never parallel rulers.
-      const halfW = (f: number, side: number) =>
-        lerp(tr.w0, tr.w1, f) * 0.5 +
-        snoise1(f * 5 + tr.tree * 17 + side * 3) * tr.w0 * 0.11 +
-        snoise1(f * 23 + tr.tree * 31 + side * 7) * 1.5;
-      const edge = (s: number, side: number) => {
-        const w = halfW(s / segs, side);
-        return [cxs[s] + nxs[s] * w * side, cys[s] + nys[s] * w * side];
-      };
-
-      // Fill the trunk with the page colour so branches behind read as behind
-      ctx.fillStyle = pal.bg;
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      for (let s = 0; s <= segs; s++) { const [x, y] = edge(s, -1); s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-      for (let s = segs; s >= 0; s--) { const [x, y] = edge(s, 1); ctx.lineTo(x, y); }
-      ctx.closePath();
-      ctx.fill();
-
-      // Two wobbly edges in the brighter ink
-      ctx.strokeStyle = pal.inkSoft;
-      ctx.globalAlpha = 0.9;
-      ctx.lineWidth = 1.3;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        for (let s = 0; s <= segs; s++) {
-          const [x, y] = edge(s, side);
-          s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      // Roots flaring at the base
-      ctx.strokeStyle = pal.ink;
-      ctx.globalAlpha = 0.8;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (let r = 0; r < 4; r++) {
-        const side = r % 2 === 0 ? -1 : 1;
-        const y0 = tr.y0 - 30 - rng() * 30;
-        const x0 = this.trunkXAt(tr, y0) + side * this.trunkWAt(tr, y0) * 0.5;
-        const spread = side * (tr.w0 * (0.7 + rng() * 1.1));
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(x0 + spread * 0.2, tr.y0 - 12, x0 + spread, tr.y0 - 12);
-      }
-      ctx.stroke();
-
-      // Cross-hatching: dense on the shaded outer side, sparse on the lit side
-      const outer = tr.side;
-      // Hatching comes in clusters of strokes with drifting length and slant,
-      // the way a pen shades: denser where the bark turns away from the light.
-      const hatch = (sideSign: number, cover: number, step: number, alpha: number, slant: number, seed: number) => {
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        for (let d = 6; d < Ltr; d += step * (0.7 + rng() * 0.7)) {
-          const f = d / Ltr;
-          const cluster = noise1(f * 9 + seed);
-          if (cluster < 0.3) continue; // gaps between clusters
-          const s = Math.min(segs, Math.round(f * segs));
-          const w = halfW(f, sideSign) * 2;
-          const ex = cxs[s] + nxs[s] * w * 0.5 * sideSign;
-          const ey = cys[s] + nys[s] * w * 0.5 * sideSign;
-          const span = w * (cover * (0.6 + cluster * 0.7) + 0.08 * snoise1(f * 31 + seed));
-          const sl = slant * (0.6 + rng() * 0.8);
-          const tx = -nys[s] * sl, ty = nxs[s] * sl; // along the trunk
-          ctx.moveTo(ex + (rng() - 0.5) * 1.2, ey + (rng() - 0.5) * 1.2);
-          ctx.lineTo(ex - nxs[s] * span * sideSign + tx, ey - nys[s] * span * sideSign + ty);
-        }
-        ctx.stroke();
-      };
-      ctx.lineWidth = 0.9;
-      hatch(outer, 0.5, 3.2, 0.62, 4.5, tr.tree * 3 + 1);
-      hatch(outer, 0.3, 5.5, 0.42, -4, tr.tree * 3 + 2);
-      hatch(-outer, 0.16, 6, 0.3, 3.5, tr.tree * 3 + 3);
-
-      // Bark: long broken lines following the grain, plus a knot or two
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      const grains = 6 + Math.floor(rng() * 4);
-      for (let k = 0; k < grains; k++) {
-        const off = (rng() - 0.5) * 0.7;
-        const s0 = Math.floor(rng() * segs * 0.8), s1 = Math.min(segs, s0 + 3 + Math.floor(rng() * 8));
-        for (let s = s0; s <= s1; s++) {
-          const w = lerp(tr.w0, tr.w1, s / segs);
-          const x = cxs[s] + nxs[s] * w * off + snoise1(s * 0.8 + k * 9) * 0.8;
-          const y = cys[s] + nys[s] * w * off;
-          s === s0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 0.6;
-      const knots = 1 + Math.floor(rng() * 2);
-      for (let k = 0; k < knots; k++) {
-        const s = Math.floor((0.2 + rng() * 0.6) * segs);
-        const w = lerp(tr.w0, tr.w1, s / segs);
-        const x = cxs[s] + nxs[s] * (rng() - 0.5) * w * 0.4;
-        const y = cys[s] + nys[s] * (rng() - 0.5) * w * 0.4;
-        const rx = w * 0.13, ry = rx * (1.6 + rng());
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx * 2.1, ry * 1.7, 0.2, -0.7, 2.5);
-        ctx.stroke();
-      }
+    this.barkPalette = pal;
+    this.branchArt = Array.from({ length: this.n }, (_, i) =>
+      bough(this.len[i], this.curve[i], WIDTHS[this.depth[i]] * .9));
+    for (let i = 0; i < this.trunks.length; i++) {
+      const tr = this.trunks[i], h = tr.y0 - tr.y1;
+      ctx.save();
+      ctx.translate(tr.x0, tr.y0);
+      ctx.transform(tr.w0 / 56, 0, -(tr.x1 - tr.x0) / 720, h / 720, 0, 0);
+      ctx.globalAlpha = .88;
+      paint(ctx, art.trunks[i % 3].part('trunk'), pal);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
   }
 
   drawBranches(ctx: CanvasRenderingContext2D, color: string, alpha: number) {
-    const { n, depth, bx, by, cx, cy, ex, ey } = this;
-    const wScale = 0.85 + 0.15 * this.L.u;
-    ctx.strokeStyle = color;
     ctx.globalAlpha = alpha;
-    for (let d = 0; d <= MAX_DEPTH; d++) {
-      ctx.lineWidth = WIDTHS[d] * wScale;
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        if (depth[i] !== d) continue;
-        ctx.moveTo(bx[i], by[i]);
-        ctx.quadraticCurveTo(cx[i], cy[i], ex[i], ey[i]);
-      }
-      ctx.stroke();
+    for (let i = 0; i < this.n; i++) {
+      place(ctx, this.branchArt[i], this.barkPalette, color, this.bx[i], this.by[i], this.ang[i]);
     }
     ctx.globalAlpha = 1;
   }
 
-  /**
-   * Leaves: little closed pen shapes. Two passes — plain ink and the ones
-   * that turn violet in the season (blossom in spring, colour in autumn).
-   * In winter most of the canopy is bare.
-   */
   drawLeaves(ctx: CanvasRenderingContext2D, ink: string, violet: string, alpha: number, season: Season) {
-    const { ln, lX, lY, lA, lSize, lPhase, lViolet } = this;
-    const violetShare = season === 'spring' ? 0.9 : season === 'autumn' ? 1 : season === 'summer' ? 0.25 : 0;
-    const keep = season === 'winter' ? 0.2 : 1;
-    ctx.lineWidth = 0.95;
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.beginPath();
-      for (let j = 0; j < ln; j++) {
-        const h = (lPhase[j] * 0.1) % 1;
-        if (h > keep) continue;
-        const isV = lViolet[j] === 1 && h < violetShare;
-        if ((pass === 1) !== isV) continue;
-        const x = lX[j], y = lY[j], a = lA[j], s = lSize[j];
-        const ca = Math.cos(a), sa = Math.sin(a);
-        const tx = x + ca * s, ty = y + sa * s;
-        const mx = (x + tx) * 0.5, my = (y + ty) * 0.5;
-        const px = -sa * s * 0.34, py = ca * s * 0.34;
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(mx + px, my + py, tx, ty);
-        ctx.quadraticCurveTo(mx - px, my - py, x, y);
-      }
-      const c = pass === 0 ? ink : violet;
-      ctx.fillStyle = c;
-      ctx.strokeStyle = c;
-      ctx.globalAlpha = alpha * (pass === 0 ? 0.1 : 0.16);
-      ctx.fill();
-      ctx.globalAlpha = alpha * (pass === 0 ? 0.75 : 0.85);
-      ctx.stroke();
+    const keep = season === 'winter' ? .16 : 1;
+    const colored = season === 'autumn' || season === 'spring';
+    for (let j = 0; j < this.ln; j++) {
+      if ((this.lPhase[j] * .1) % 1 > keep) continue;
+      const accent = this.lViolet[j] && (colored || j % 9 === 0);
+      ctx.globalAlpha = alpha * (accent ? .9 : .82);
+      place(ctx, art.plants.part(j % 5 === 0 ? 'oak' : 'leaf'), this.barkPalette,
+        accent ? violet : ink, this.lX[j], this.lY[j], this.lA[j], this.lSize[j] / 20);
     }
     ctx.globalAlpha = 1;
   }
 
   drawGround(ctx: CanvasRenderingContext2D, ink: string, alpha: number) {
     const H = this.L.H;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.05;
-    ctx.globalAlpha = alpha * 0.85;
-    ctx.beginPath();
+    ctx.globalAlpha = alpha * .8;
     for (let i = 0; i < this.gn; i++) {
-      const x = this.gX[i], h = this.gH[i], nb = this.gN[i], lean = this.gLean[i];
-      for (let b = 0; b < nb; b++) {
-        const f = (b + 0.5) / nb - 0.5;
-        const bh = h * (0.65 + 0.35 * Math.abs(Math.sin(i * 3.1 + b * 1.7)));
-        const bl = lean + f * 0.9;
-        const x0 = x + f * 5;
-        ctx.moveTo(x0, H + 1);
-        ctx.quadraticCurveTo(x0 + bl * bh * 0.25, H - bh * 0.55, x0 + bl * bh * 0.95, H - bh);
-      }
+      place(ctx, art.plants.part('grass'), this.barkPalette, ink,
+        this.gX[i], H + 1, this.gLean[i] * .5, this.gH[i] / 32);
     }
-    ctx.stroke();
-
-    // Ferns: a stem with paired pinnae that shorten toward the tip
-    ctx.globalAlpha = alpha * 0.8;
-    ctx.beginPath();
+    ctx.globalAlpha = alpha * .92;
     for (let i = 0; i < this.fn; i++) {
-      const x = this.fX[i], h = this.fH[i], dir = this.fDir[i], lean = this.fLean[i] + dir * 0.5;
-      const steps = 7;
-      let prevX = x, prevY = H + 1;
-      ctx.moveTo(x, H + 1);
-      for (let s = 1; s <= steps; s++) {
-        const f = s / steps;
-        const sx = x + lean * h * f * f * 1.1;
-        const sy = H - h * f;
-        ctx.lineTo(sx, sy);
-        if (s < steps) {
-          const pl = h * 0.32 * (1 - f * 0.8);
-          const tx = sx - prevX, ty = sy - prevY;
-          const tl = Math.hypot(tx, ty) || 1;
-          const ux = tx / tl, uy = ty / tl;
-          // pinnae angled 55° off the stem, both sides
-          for (const side of [-1, 1]) {
-            const c = Math.cos(0.95 * side), sn = Math.sin(0.95 * side);
-            const px = ux * c - uy * sn, py = ux * sn + uy * c;
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(sx + px * pl, sy + py * pl);
-          }
-          ctx.moveTo(sx, sy);
-        }
-        prevX = sx; prevY = sy;
-      }
+      place(ctx, art.plants.part('fern'), this.barkPalette, ink,
+        this.fX[i], H + 1, this.fLean[i], this.fDir[i] * this.fH[i] / 54, this.fH[i] / 54);
     }
-    ctx.stroke();
-
-    // Pebbles
-    ctx.globalAlpha = alpha * 0.45;
-    ctx.beginPath();
+    ctx.globalAlpha = alpha * .65;
     for (let i = 0; i < this.pebbles.length; i += 3) {
-      const x = this.pebbles[i], y = this.pebbles[i + 1], r = this.pebbles[i + 2];
-      ctx.moveTo(x - r, y);
-      ctx.quadraticCurveTo(x, y - r * 1.3, x + r, y);
+      place(ctx, art.plants.part('pebble'), this.barkPalette, ink,
+        this.pebbles[i], this.pebbles[i + 1], 0, this.pebbles[i + 2] / 7);
     }
-    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 
   drawPuddles(ctx: CanvasRenderingContext2D, ink: string, alpha: number) {
-    if (alpha <= 0.01) return;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 0.8;
-    ctx.globalAlpha = alpha * 0.55;
-    ctx.beginPath();
+    if (alpha < .01) return;
+    ctx.globalAlpha = alpha * .75;
     for (const p of this.puddles) {
-      ctx.moveTo(p.x + p.rx, p.y);
-      ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU);
-      // a couple of reflection ticks
-      ctx.moveTo(p.x - p.rx * 0.5, p.y - 0.5);
-      ctx.lineTo(p.x - p.rx * 0.15, p.y - 0.5);
-      ctx.moveTo(p.x + p.rx * 0.2, p.y + 0.8);
-      ctx.lineTo(p.x + p.rx * 0.55, p.y + 0.8);
+      place(ctx, art.plants.part('puddle'), this.barkPalette, ink,
+        p.x, p.y - 2, 0, p.rx / 50, p.ry / 6);
     }
-    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 }
