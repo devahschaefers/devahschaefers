@@ -40,6 +40,7 @@ export class Scene {
   private scrim!: CanvasGradient;
   private scrimX = 0;
   private scrimW = 0;
+  private reading = false;
 
   private px = -9999;
   private py = -9999;
@@ -113,9 +114,10 @@ export class Scene {
   /** Soft darkening behind the text column; feathered so it has no edge. */
   private rescrim() {
     const [colL, colR] = this.column();
-    const feather = 36;
+    this.reading = !!document.querySelector('main article');
+    const feather = this.W < 640 ? 12 : 30;
     const wide = (colR - colL) / this.W;
-    const a = wide > 0.85 ? 0.46 : 0.52;
+    const a = this.reading ? .9 : wide > .85 ? .58 : .52;
     this.scrimX = colL - feather;
     this.scrimW = colR - colL + feather * 2;
     const g = this.ctx.createLinearGradient(this.scrimX, 0, this.scrimX + this.scrimW, 0);
@@ -273,9 +275,9 @@ export class Scene {
     flora.drawGround(ctx, ink, lm);
     creatures.drawActors(ctx, ink, lm, px, py, t);
 
+    if (this.reading) bear.draw(ctx, pal.ink, px, py, t, this.lastDt);
     ctx.fillStyle = this.scrim;
     ctx.fillRect(this.scrimX, 0, this.scrimW, H);
-
-    bear.draw(ctx, pal.inkSoft, px, py, t, this.lastDt);
+    if (!this.reading) bear.draw(ctx, pal.ink, px, py, t, this.lastDt);
   }
 }

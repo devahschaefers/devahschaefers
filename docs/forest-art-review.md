@@ -9,3 +9,11 @@ Captures: `/tmp/art-forest/round-1/`. Home, the published EEG article, and the b
 The three weakest details were faint foliage strokes, closed outlines at the bear's leg joins, and a canopy that crowded phone navigation. The new SVG silhouettes, veined leaves, bark knots, and fern fronds establish the drawing style. The next round addresses those three details.
 
 The initial capture script used an unpublished article. Those images were replaced with `/blogs/neurotech-eeg` and checked for a 200 response. Baseline blog images were taken from the existing forest preview on port 4525 without changing that server.
+
+## Round 2
+
+Captures: `/tmp/art-forest/round-2/`. Foliage keeps a readable pen width at small scales, the bear's near legs have open shoulder joins, and phone canopy stems sit above navigation. Taller fern fronds now grow in the gutters. Article pages use a stronger column scrim, including over the bear, so illustrations remain quiet behind paragraphs.
+
+The three remaining weaknesses are dense branch forks, falling leaves that do not yet match the botanical plates, and animal walk poses that need closer inspection. Profiling also exposed expensive separate branch draws at DPR 2. The next round batches their vector commands while keeping every wind hinge.
+
+A shared Vite dependency cache caused one dev-toolbar fetch error during capture. This worktree now has its own `bun install --frozen-lockfile` dependencies. SVG text is embedded by Astro from the public masters. No dependencies or lockfile entries were added.

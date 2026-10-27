@@ -25,9 +25,15 @@ body=p('M-22 -6 C-27 -21 -20 -35 -8 -38 C4 -43 17 -36 27 -39 C37 -49 53 -46 62 -
 body+=p('M-20 -16 Q-20 -30 -8 -33 M-15 -12 Q-16 -20 -10 -24 M-11 -9 L-8 -16 M-7 -8 L-4 -14 M-3 -7 L0 -13 M2 -6 L5 -12 M7 -5 L10 -11 M12 -4 L15 -10 M17 -3 L20 -9 M22 -3 L25 -9 M27 -4 L30 -10 M32 -5 L35 -11 M37 -7 L40 -13 M42 -9 L45 -15 M47 -13 L50 -19 M51 -16 L54 -22 M55 -20 L58 -26',width=.65,opacity=.8)
 body+=p('M29 -37 Q35 -41 42 -41 M31 -34 L34 -38 M35 -33 L38 -37 M39 -32 L42 -36 M43 -30 L46 -35 M47 -28 L50 -33 M51 -26 L54 -31 M-9 1 L-3 5 M-4 -1 L3 4 M1 -2 L9 4 M7 -3 L15 3 M13 -4 L21 2 M19 -5 L27 1 M25 -6 L33 0 M31 -7 L38 -2',width=.58,opacity=.7)
 body+=p('M-22 -6 Q-28 -5 -26 0 Q-25 3 -21 2 M-8 -35 Q1 -38 9 -35 M17 -35 L21 -36',width=.7)
-leg=p('M-8 -7 Q-13 0 -9 9 L-7 18 Q-10 22 -8 25 Q-1 28 9 25 Q12 23 7 20 L4 17 L5 4 Q7 -5 4 -9Z','paper',width=1)
+for i in range(15):
+ x=-14+i*4.7; y=3+3*sin(i*.23)
+ body+=p(f'M{x:.2f} {y:.2f}q-2 -2 -3.5 -4.5',width=.45,opacity=.75)
+for i in range(8):
+ x=33+i*2.8; y=-34+i*1.8
+ body+=p(f'M{x:.2f} {y:.2f}q-2.5 3 -4 4',width=.48,opacity=.8)
+leg=p('M-8 -7 Q-13 0 -9 9 L-7 18 Q-10 22 -8 25 Q-1 28 9 25 Q12 23 7 20 L4 17 L5 4 Q7 -5 4 -9','paper',width=1)
 leg+=p('M-6 2 Q-8 9 -4 14 M-4 4 L-2 10 M0 3 L1 8 M-5 22 L-5 25 M-1 23 L-1 26 M3 23 L3 26 M-7 16 L-3 18',width=.65)
-fore=p('M-9 -10 Q-13 -2 -9 7 L-7 18 Q-8 22 -5 25 Q2 27 12 24 Q15 21 8 19 L6 16 L7 4 Q11 -7 6 -11Z','paper',width=1)
+fore=p('M-9 -10 Q-13 -2 -9 7 L-7 18 Q-8 22 -5 25 Q2 27 12 24 Q15 21 8 19 L6 16 L7 4 Q11 -7 6 -11','paper',width=1)
 fore+=p('M-7 -2 L-4 5 M-4 -4 L-1 2 M0 -5 L3 0 M-5 10 L-3 16 M-3 22 L-3 25 M1 22 L1 26 M5 22 L5 25',width=.65)
 head=p('M-14 -5 Q-17 -17 -8 -21 Q-2 -26 10 -19 Q16 -16 18 -9 L30 -5 Q36 -4 34 2 Q29 8 19 9 Q12 16 1 12 L-2 14 L-4 11 Q-14 9 -14 -5Z','paper',width=1.05)
 head+=p('M13 -7 Q17 -2 24 -1 M16 3 Q21 7 28 4 M17 7 Q20 10 24 8 M-10 -5 L-6 -10 M-11 -1 L-7 -5 M-10 3 L-6 0 M-6 6 L-2 2 M-2 8 L2 4 M2 9 L6 5 M-7 -16 L-4 -18 M-2 -19 L1 -20',width=.65)
@@ -118,7 +124,7 @@ save('branch','-2 -8 106 18',group('branch',branch),'Tapered ink bough with brok
 for variant in range(3):
  rng=random.Random(71+variant)
  silhouette='M-47 0 Q-29 -10 -27 -48 L-26 -119 Q-32 -182 -24 -226 L-24 -329 Q-29 -386 -21 -430 L-20 -552 Q-23 -630 -18 -720 L18 -720 Q16 -651 20 -601 L21 -492 Q26 -430 23 -373 L26 -277 Q23 -212 28 -162 L29 -55 Q29 -14 48 0 L27 -6 L19 -2 L11 -5 L-4 -1 L-17 -5Z'
- bark=p(silhouette,'paper',width=1.05)
+ bark=p(silhouette,'paper',width=1.4)
  hatch=''; cross=''
  for j in range(170):
   y=-10-j*4.12+rng.uniform(-1.2,1.2)
@@ -127,10 +133,10 @@ for variant in range(3):
   hatch+=f'M{start:.2f} {y:.2f}l{-span:.2f} {rng.uniform(5,10):.2f}'
   if j%3!=0 and sin(j*.15)>-.25:
    cross+=f'M{start-1:.2f} {y+7:.2f}l{-span*.8:.2f} {-rng.uniform(4,8):.2f}'
- bark+=p(hatch,width=.55,opacity=.85)+p(cross,width=.45,opacity=.65)
+ bark+=p(hatch,width=.8,opacity=.9)+p(cross,width=.6,opacity=.75)
  for k in range(14):
   x=rng.uniform(-19,13); y=-rng.uniform(30,690); ln=rng.uniform(35,120)
-  bark+=p(f'M{x:.2f} {y:.2f}q-5 {-ln*.3:.2f} -1 {-ln*.5:.2f}t-2 {-ln*.5:.2f}',width=.65,opacity=.75)
+  bark+=p(f'M{x:.2f} {y:.2f}q-5 {-ln*.3:.2f} -1 {-ln*.5:.2f}t-2 {-ln*.5:.2f}',width=.9,opacity=.85)
   if k%3==0:bark+=p(f'M{x+2:.2f} {y-9:.2f}l-3 -16m4 -4l-2 -10',width=.4)
  for x,y in [(-7,-180-variant*37),(4,-430+variant*21)]:
   bark+=p(f'M{x} {y-21}C{x-17} {y-8} {x-13} {y+21} {x} {y+26}C{x+15} {y+10} {x+11} {y-11} {x} {y-21}Z',width=.7)

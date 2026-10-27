@@ -169,7 +169,8 @@ export class Flora {
         const x = side < 0 ? inset : W - inset;
         const w0 = (mobile ? 16 : 25 + 10 * u) * (0.85 + rng() * 0.3) * (i === 0 ? 1 : 0.8);
         const lean = (rng() - 0.5) * 26;
-        const bow = (rng() - 0.5) * 30;
+        // Keep the seeded layout sequence stable.
+        rng();
         const tr = trunks.length;
         const trunk: Trunk = { x0: x, y0: H + 12, xc: x + lean * 0.5, x1: x + lean, y1: -50, w0, w1: w0 * 0.6, side, tree: tr };
         trunks.push(trunk);
@@ -205,7 +206,7 @@ export class Flora {
     for (let i = 0; i < nC; i++) {
       const x = ((i + 0.15 + rng() * 0.7) / nC) * W;
       const inCol = x > L.colL - 24 && x < L.colR + 24;
-      const y = -8 - rng() * 22;
+      const y = (mobile ? -27 : -8) - rng() * 22;
       const sign = x < W / 2 ? 1 : -1;
       const l = inCol ? 38 + rng() * 26 : 75 + rng() * 70;
       const abs = Math.PI / 2 + sign * (inCol ? 1.05 + rng() * 0.3 : 0.3 + rng() * 0.6);
@@ -271,7 +272,7 @@ export class Flora {
       const r = rng();
       if (gL > 40 && r < 0.4) x = 10 + rng() * (gL - 10);
       else if (gR > 40 && r < 0.8) x = W - gR + rng() * (gR - 10);
-      else x = rng() * W;
+      else x = i % 2 === 0 ? rng() * Math.max(10, gL - 8) : W - rng() * Math.max(10, gR - 8);
       fX.push(x); fH.push((28 + rng() * 25) * hScale); fDir.push(rng() < 0.5 ? -1 : 1); fPhase.push(rng() * 10);
     }
     this.fn = fX.length;

@@ -1,17 +1,5 @@
 // SVG is the source of truth. Parse once, retain Path2D geometry, then place
 // rig parts at the simulation's pivots. Nothing is rasterized before drawing.
-import bearSource from '../../../public/worlds/forest/bear.svg?raw';
-import foxSource from '../../../public/worlds/forest/fox.svg?raw';
-import deerSource from '../../../public/worlds/forest/deer.svg?raw';
-import owlSource from '../../../public/worlds/forest/owl.svg?raw';
-import peckerSource from '../../../public/worlds/forest/woodpecker.svg?raw';
-import butterflySource from '../../../public/worlds/forest/butterfly.svg?raw';
-import fireflySource from '../../../public/worlds/forest/firefly.svg?raw';
-import botanicalSource from '../../../public/worlds/forest/botanical.svg?raw';
-import branchSource from '../../../public/worlds/forest/branch.svg?raw';
-import trunk0 from '../../../public/worlds/forest/trunk-0.svg?raw';
-import trunk1 from '../../../public/worlds/forest/trunk-1.svg?raw';
-import trunk2 from '../../../public/worlds/forest/trunk-2.svg?raw';
 import type { Palette } from './palette';
 
 type Color = 'none' | 'paper' | 'ink' | 'violet';
@@ -35,16 +23,17 @@ class Drawing {
   }
   part(name: string) { return this.parts[name]; }
 }
+const source: Record<string, string> = JSON.parse(document.querySelector('[data-forest-art]')!.textContent!);
 export const art = {
-  bear: new Drawing(bearSource), fox: new Drawing(foxSource), deer: new Drawing(deerSource),
-  owl: new Drawing(owlSource), pecker: new Drawing(peckerSource),
-  butterfly: new Drawing(butterflySource), firefly: new Drawing(fireflySource),
-  plants: new Drawing(botanicalSource), branch: new Drawing(branchSource),
-  trunks: [new Drawing(trunk0), new Drawing(trunk1), new Drawing(trunk2)],
+  bear: new Drawing(source['bear']), fox: new Drawing(source['fox']), deer: new Drawing(source['deer']),
+  owl: new Drawing(source['owl']), pecker: new Drawing(source['woodpecker']),
+  butterfly: new Drawing(source['butterfly']), firefly: new Drawing(source['firefly']),
+  plants: new Drawing(source['botanical']), branch: new Drawing(source['branch']),
+  trunks: [new Drawing(source['trunk-0']), new Drawing(source['trunk-1']), new Drawing(source['trunk-2'])],
 };
 
 /** Paint one SVG group. Parent alpha and transforms are always preserved. */
-export function paint(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, ink = pal.ink) {
+export function paint(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, ink = pal.ink, weight = 1) {
   const alpha = ctx.globalAlpha;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let i = 0; i < part.length; i++) {
@@ -56,7 +45,7 @@ export function paint(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, i
     }
     if (mark.stroke !== 'none') {
       ctx.strokeStyle = mark.stroke === 'violet' ? pal.violet : ink;
-      ctx.lineWidth = mark.width;
+      ctx.lineWidth = mark.width * weight;
       ctx.stroke(mark.path);
     }
   }
@@ -66,7 +55,7 @@ export function paint(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, i
 export function place(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, ink: string,
   x: number, y: number, angle = 0, sx = 1, sy = sx) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(sx, sy);
-  paint(ctx, part, pal, ink); ctx.restore();
+  paint(ctx, part, pal, ink, Math.max(1, Math.min(1.65, 1 / Math.abs(sx)))); ctx.restore();
 }
 
 /** Bend the authored tapered bough to the branch's quadratic centerline once.
