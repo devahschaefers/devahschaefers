@@ -17,3 +17,11 @@ Captures: `/tmp/art-forest/round-2/`. Foliage keeps a readable pen width at smal
 The three remaining weaknesses are dense branch forks, falling leaves that do not yet match the botanical plates, and animal walk poses that need closer inspection. Profiling also exposed expensive separate branch draws at DPR 2. The next round batches their vector commands while keeping every wind hinge.
 
 A shared Vite dependency cache caused one dev-toolbar fetch error during capture. This worktree now has its own `bun install --frozen-lockfile` dependencies. SVG text is embedded by Astro from the public masters. No dependencies or lockfile entries were added.
+
+## Round 3
+
+Captures: `/tmp/art-forest/round-3/`. Every viewport has a home, article, walking bear, and scratching bear capture. Additional DPR 2 crops check the owl's eyes and the bear's fur. The fox and deer were summoned together at dusk.
+
+Branch contours now come directly from `branch.svg`. Cached numeric commands are batched by depth while the existing wind still rotates each branch. Falling leaves use the same oak and beech parts as the canopy. Forest TypeScript passes a scoped strict check. Browser captures report no page errors.
+
+The three details still worth changing are the deer's closed neck seam, the fern's repetitive leaflet outlines, and the bear's recovering feet, which could bend more naturally. The owl changes yaw with the pointer and closes its lids during a blink. Its perch still follows its branch.

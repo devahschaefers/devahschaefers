@@ -58,12 +58,43 @@ export function place(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, i
   paint(ctx, part, pal, ink, Math.max(1, Math.min(1.65, 1 / Math.abs(sx)))); ctx.restore();
 }
 
-/** Bend the authored tapered bough to the branch's quadratic centerline once.
- * The live wind rotates this cached contour, including every bark stroke. */
-export function bough(length: number, curve: number, width: number): Part {
-  const k = curve * length;
-  return [
-    { path: new Path2D(`M0 ${-width} Q${length / 2} ${k - width * .55} ${length} 0 Q${length / 2} ${k + width * .55} 0 ${width}Z`), fill:'paper', stroke:'ink', width:.7, alpha:1 },
-    { path: new Path2D(`M4 ${width * .25} Q${length * .32} ${k * .75} ${length * .7} ${k * .42}`), fill:'none', stroke:'ink', width:.45, alpha:.6 },
-  ];
+/** Commands from the SVG bough, retained as numbers for batched pen strokes. */
+const branchCommands = Array.from(new DOMParser().parseFromString(source.branch, 'image/svg+xml')
+  .querySelectorAll('path'), (path) => path.getAttribute('d')!.match(/[MLQZ]|-?\d*\.?\d+/g)!);
+export type BranchInk = readonly Float32Array[];
+
+export function bough(length: number, curve: number, width: number): BranchInk {
+  return branchCommands.map((tokens) => {
+    const points: number[] = [];
+    for (let i = 0; i < tokens.length;) {
+      const command = tokens[i++];
+      const op = command === 'M' ? 0 : command === 'L' ? 1 : command === 'Q' ? 2 : 3;
+      points.push(op);
+      const pairs = op === 3 ? 0 : op === 2 ? 2 : 1;
+      for (let j = 0; j < pairs; j++) {
+        const x = Number(tokens[i++]) / 100, y = Number(tokens[i++]);
+        const bend = (op === 2 && j === 0 ? 4 : 2) * curve * length * x * (1 - x);
+        points.push(x * length, y * width / 3 + bend);
+      }
+    }
+    return Float32Array.from(points);
+  });
+}
+
+/** Append a cached SVG part to the current path without allocating per frame. */
+export function appendBough(ctx: CanvasRenderingContext2D, p: Float32Array,
+  x: number, y: number, angle: number) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  for (let i = 0; i < p.length;) {
+    const op = p[i++];
+    if (op === 3) { ctx.closePath(); continue; }
+    const px = p[i++], py = p[i++];
+    if (op === 0) ctx.moveTo(x + px * c - py * s, y + px * s + py * c);
+    else if (op === 1) ctx.lineTo(x + px * c - py * s, y + px * s + py * c);
+    else {
+      const qx = p[i++], qy = p[i++];
+      ctx.quadraticCurveTo(x + px * c - py * s, y + px * s + py * c,
+        x + qx * c - qy * s, y + qx * s + qy * c);
+    }
+  }
 }

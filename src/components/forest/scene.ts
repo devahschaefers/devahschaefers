@@ -194,7 +194,7 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
-  inspect() { return { bear: this.bear.inspect(), running: this.running, time: this.t }; }
+  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t }; }
   summonFox() { this.creatures.summonFox(); }
   summonDeer() { this.creatures.summonDeer(); }
 

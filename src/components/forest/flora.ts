@@ -8,7 +8,7 @@
 // calls. Trunks don't sway, so their cross-hatching is painted once into a
 // static layer by `drawStatic`.
 
-import { art, paint, place, bough, type Part } from './art';
+import { art, paint, place, bough, appendBough, type BranchInk } from './art';
 import { clamp, lerp, mulberry32, noise1, snoise1, TAU } from './rng';
 import type { Palette } from './palette';
 import type { Season, Wind } from './world';
@@ -398,7 +398,7 @@ export class Flora {
   }
 
   private barkPalette!: Palette;
-  private branchArt: Part[] = [];
+  private branchArt: BranchInk[] = [];
 
   // ── Drawing ─────────────────────────────────────────────────────────────
 
@@ -419,9 +419,21 @@ export class Flora {
   }
 
   drawBranches(ctx: CanvasRenderingContext2D, color: string, alpha: number) {
-    ctx.globalAlpha = alpha;
-    for (let i = 0; i < this.n; i++) {
-      place(ctx, this.branchArt[i], this.barkPalette, color, this.bx[i], this.by[i], this.ang[i]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = color; ctx.fillStyle = this.barkPalette.bg;
+    // Draw each depth as one compound SVG contour. The wind still moves every
+    // hinge independently, but Canvas receives six strokes, not 918.
+    for (let d = 0; d <= MAX_DEPTH; d++) {
+      ctx.beginPath();
+      for (let i = 0; i < this.n; i++) {
+        if (this.depth[i] === d) appendBough(ctx, this.branchArt[i][0], this.bx[i], this.by[i], this.ang[i]);
+      }
+      ctx.globalAlpha = alpha; ctx.fill(); ctx.lineWidth = d === 0 ? .95 : .65; ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < this.n; i++) {
+        if (this.depth[i] === d) appendBough(ctx, this.branchArt[i][1], this.bx[i], this.by[i], this.ang[i]);
+      }
+      ctx.globalAlpha = alpha * .65; ctx.lineWidth = .5; ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }

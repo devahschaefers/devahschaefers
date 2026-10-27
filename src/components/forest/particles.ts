@@ -2,6 +2,7 @@
 // winter), rain, drips gathering on leaf tips, and the ripples they make in
 // the puddles. All fixed-size pools; nothing is allocated while running.
 
+import { art, place } from './art';
 import { TAU, snoise1 } from './rng';
 import type { Flora } from './flora';
 import type { Palette } from './palette';
@@ -173,40 +174,19 @@ export class Particles {
   }
 
   drawFalling(ctx: CanvasRenderingContext2D, pal: Palette, ink: string, alpha: number) {
-    ctx.lineWidth = 0.85;
-    // pass 0: ink leaves, 1: violet leaves/petals, 2: snow
-    for (let pass = 0; pass < 3; pass++) {
-      let any = false;
-      ctx.beginPath();
-      for (let i = 0; i < FN; i++) {
-        if (!this.falive[i]) continue;
-        const ty = this.ftype[i];
-        const p = ty === 2 ? 2 : this.fviolet[i] || ty === 1 ? 1 : 0;
-        if (p !== pass) continue;
-        any = true;
-        const x = this.fx[i], y = this.fy[i], s = this.fsz[i];
-        if (ty === 2) {
-          ctx.moveTo(x + s, y);
-          ctx.arc(x, y, s, 0, TAU);
-          continue;
-        }
-        const a = this.frot[i];
-        const ca = Math.cos(a), sa = Math.sin(a);
-        const sq = ty === 1 ? s * 0.7 : s;
-        const tx = x + ca * sq, ty2 = y + sa * sq;
-        const mx = (x + tx) * 0.5, my = (y + ty2) * 0.5;
-        const wdt = ty === 1 ? 0.5 : 0.34;
-        const px = -sa * sq * wdt, py = ca * sq * wdt;
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(mx + px, my + py, tx, ty2);
-        ctx.quadraticCurveTo(mx - px, my - py, x, y);
+    ctx.fillStyle = pal.text;
+    for (let i = 0; i < FN; i++) {
+      if (!this.falive[i]) continue;
+      const x = this.fx[i], y = this.fy[i], s = this.fsz[i];
+      if (this.ftype[i] === 2) {
+        ctx.globalAlpha = alpha * .5;
+        ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
+      } else {
+        ctx.globalAlpha = alpha * .78;
+        place(ctx, art.plants.part(i % 5 === 0 ? 'oak' : 'leaf'), pal,
+          this.fviolet[i] || this.ftype[i] === 1 ? pal.violet : ink,
+          x, y, this.frot[i], s / 20, s / 20 * (.55 + .45 * Math.abs(Math.sin(this.fph[i]))));
       }
-      if (!any) continue;
-      const c = pass === 2 ? pal.text : pass === 1 ? pal.violet : ink;
-      ctx.fillStyle = c; ctx.strokeStyle = c;
-      ctx.globalAlpha = alpha * (pass === 2 ? 0.5 : 0.14);
-      ctx.fill();
-      if (pass !== 2) { ctx.globalAlpha = alpha * 0.7; ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
   }

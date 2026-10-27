@@ -102,6 +102,10 @@ export class Creatures {
     }
   }
 
+  inspect() { return { owl: { x: this.owlX, y: this.owlY, yaw: this.owlYaw, blink: this.owlBlink },
+    fox: { state: this.foxState, x: this.foxX, phase: this.foxPhase },
+    deer: { state: this.deerState, x: this.deerX, dip: this.deerDip }, peck: this.peckT }; }
+
   summonFox() { if (this.foxState === 0) this.startFox(); }
   summonDeer() { if (this.deerState === 0) this.startDeer(); }
 
