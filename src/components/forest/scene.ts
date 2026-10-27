@@ -6,12 +6,9 @@
 // rect and never touch the CSS value. Zoom (rect / offsetWidth) is only used
 // to scale the creatures so they stay in proportion with the type.
 //
-// Draw order, back to front: sky → sunbeams → trunks (static layer) →
-// branches and leaves → dapples → puddles → falling things and rain → owl,
-// woodpecker, fireflies, butterflies → mist → grass → deer and fox → the
-// column scrim → the bear. Everything under the scrim is dimmed where it
-// passes behind the text; only the bear (which you summoned) walks in front
-// of it, translucent and hugging the bottom edge.
+// SVG artwork is cached as paths and numeric pen commands. The light,
+// weather and creatures share this loop. A stronger column scrim protects
+// article text; the bear stays above the home clearing's softer scrim.
 
 import { Bear } from './bear';
 import { Creatures } from './creatures';

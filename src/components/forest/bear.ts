@@ -6,17 +6,16 @@
 // trunk (which shivers and sheds leaves), drops back down and carries on out
 // of frame.
 //
-// Drawn in local coordinates with the hind hip at the origin and the bear
-// facing +x; a scale(dir, 1) flips it. Limbs are drawn as a bg-coloured
-// stroke under an ink stroke, so overlapping parts read as clean inked
-// shapes rather than a tangle of lines.
+// SVG groups use the hind hip as the origin, with +x facing forward.
+// Upper legs and paws have separate pivots; the upper body rotates around
+// the planted hip for the back scratch. Geometry lives in bear.svg.
 
 import { clamp } from './rng';
 import { art, paint, place } from './art';
 import type { Flora } from './flora';
 import type { Palette } from './palette';
 
-const enum S { Idle, Walk, Turn, Rear, Scratch, Drop, TurnBack, WalkOut }
+const enum S { Idle, Walk, Turn, Rear, Scratch, Drop, TurnBack, WalkOut, Rest }
 
 const ease = (x: number) => x * x * (3 - 2 * x);
 const backOut = (x: number) => { const c = 1.4; const t = x - 1; return 1 + t * t * ((c + 1) * t + c); };
@@ -44,7 +43,7 @@ export class Bear {
   constructor(private flora: Flora, private pal: Palette) {}
 
   inspect() {
-    return { state: ['idle', 'walk', 'turn', 'rear', 'scratch', 'drop', 'turn-back', 'walk-out'][this.state],
+    return { state: ['idle', 'walk', 'turn', 'rear', 'scratch', 'drop', 'turn-back', 'walk-out', 'rest'][this.state],
       x: this.x, rear: this.rear, phase: this.phase, scratchX: this.scratchX };
   }
 
@@ -130,10 +129,12 @@ export class Bear {
     if (stride === this.lastStride) return;
     this.lastStride = stride;
     const u = this.flora.L.u;
-    const i = this.pawN++ % 10;
-    this.pawX[i] = this.x + (stride % 2 ? 32 : 2) * u;
-    this.pawY[i] = H - 1;
-    this.pawAge[i] = 0;
+    for (let foot = 0; foot < 2; foot++) {
+      const i = this.pawN++ % 10;
+      this.pawX[i] = this.x + foot * 51 * .94 * u;
+      this.pawY[i] = H - 1 - (stride % 2) * 2 * u;
+      this.pawAge[i] = 0;
+    }
   }
 
   private drawPaws(ctx: CanvasRenderingContext2D, ink: string) {
@@ -150,7 +151,7 @@ export class Bear {
   rest() {
     this.trigger();
     this.x = Math.max(50, this.flora.L.colL * .6);
-    this.state = S.Scratch;
+    this.state = S.Rest;
     this.rear = 0;
   }
 

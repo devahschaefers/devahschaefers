@@ -144,7 +144,7 @@ export class Creatures {
   /** The owl hoots when clicked; returns true if (x,y) hit it. */
   click(x: number, y: number, t: number): boolean {
     const s = 11 * this.flora.L.u;
-    if (Math.abs(x - this.owlX) < s * 1.4 && y > this.owlY - s * 3.4 && y < this.owlY + s * 0.5) {
+    if (Math.abs(x - this.owlX) < s * 1.4 && y > this.owlY - s * 4.8 && y < this.owlY + s * 0.5) {
       this.owlHoot = t;
       return true;
     }
@@ -402,9 +402,9 @@ export class Creatures {
       paint(ctx, art.deer.part('body'), pal, ink);
       this.actorLeg(ctx, 'deer', 'hind-near', -20, 4, walking ? Math.sin(ph) * .19 : 0, ink, 1);
       this.actorLeg(ctx, 'deer', 'fore-near', 24, 4, walking ? Math.sin(ph + Math.PI + .4) * .2 : 0, ink, 1);
-      ctx.save(); ctx.translate(22, -12); ctx.rotate(this.deerDip * 1.55);
+      ctx.save(); ctx.translate(22, -12 + 18 * this.deerDip); ctx.rotate(this.deerDip * 2.35);
       paint(ctx, art.deer.part('neck'), pal, ink);
-      ctx.translate(10, -41); ctx.rotate(this.deerDip * .15);
+      ctx.translate(10, -41); ctx.rotate(-this.deerDip * 1.45);
       place(ctx, art.deer.part('ear-far'), pal, ink, -6, -5, -.2);
       paint(ctx, art.deer.part('head'), pal, ink);
       place(ctx, art.deer.part('ear-near'), pal, ink, 2, -7, .62 + this.deerEar * .4);
