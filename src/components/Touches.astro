@@ -1,8 +1,9 @@
 ---
 // Site-wide "little things": a scroll-progress hairline on long pages, a
 // tab title that asks you back when you switch away, a last-visit stamp the
-// Hero greeting reads, and one keyboard easter egg. Nothing here is UI — no
-// buttons, no boxes — just quiet reactions to how you browse.
+// Hero greeting reads. Nothing here is UI — no buttons, no boxes — just
+// quiet reactions to how you browse. (The "bears" easter egg lives in the
+// forest now: see Forest.astro.)
 ---
 
 <div class="scroll-hair" data-scroll-hair aria-hidden="true"></div>
@@ -57,28 +58,6 @@
     requestAnimationFrame(paintHair);
   }
 
-  // ── Keyboard easter egg: type "bears" ──
-  // A bear ambles across the bottom of the window. Typing into a field is
-  // ignored so the egg never hijacks real input.
-  const SECRET = 'bears';
-  let typed = '';
-
-  function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (e.key.length !== 1) return;
-    typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
-    if (typed !== SECRET) return;
-    typed = '';
-    if (reduceMotion) return;
-    const bear = document.createElement('span');
-    bear.className = 'bear-walk';
-    bear.textContent = '🐻';
-    bear.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(bear);
-    bear.addEventListener('animationend', () => bear.remove());
-  }
-
   // ── Last-visit stamp ──
   // Written after the Hero has had a chance to read it (page-load fires
   // after component scripts on the same tick, so defer with a macrotask).
@@ -109,14 +88,12 @@
     paintHair();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    document.addEventListener('keydown', onKey);
     stampVisit();
   }
 
   function teardown() {
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);
-    document.removeEventListener('keydown', onKey);
     document.removeEventListener('click', onBackToTop);
     hair = null;
   }
@@ -149,28 +126,5 @@
     .scroll-hair {
       transition: none;
     }
-  }
-</style>
-
-<style is:global>
-  /* Created at runtime by the easter egg, so it can't take the scope class. */
-  .bear-walk {
-    position: fixed;
-    bottom: 0.4rem;
-    left: 0;
-    font-size: 1.5rem;
-    line-height: 1;
-    pointer-events: none;
-    z-index: 50;
-    animation: bear-walk 5s linear forwards;
-  }
-
-  @keyframes bear-walk {
-    from { transform: translateX(-2em) scaleX(-1); }
-    to   { transform: translateX(calc(100vw + 2em)) scaleX(-1); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .bear-walk { display: none; }
   }
 </style>

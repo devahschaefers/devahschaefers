@@ -1,0 +1,135 @@
+---
+// The world behind the site: a forest clearing drawn in pen-and-ink. Tree
+// trunks rise up either gutter, a canopy fringes the top, grass and ferns run
+// along the bottom, and the content column is the clearing. It runs on the
+// real clock (sunbeams by day, moon and fireflies by night), rolls its own
+// weather, and is home to an owl, a woodpecker, a fox, a deer, butterflies,
+// and one bear.
+//
+// Mounted once in Layout.astro and persisted across view transitions, so the
+// scene — and whatever is walking through it — carries on between pages.
+// Nothing here is UI: no controls, pointer-events none, aria-hidden.
+---
+
+<div class="forest" data-forest transition:persist="forest" aria-hidden="true">
+  <canvas class="forest-canvas" data-forest-canvas></canvas>
+</div>
+
+<script>
+  import { Scene } from './forest/scene';
+  import type { Overrides, Season, WeatherKind } from './forest/world';
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let scene: Scene | null = null;
+
+  // Dev / screenshot hook, also reachable from the console:
+  //   forest.hour(21); forest.weather('rain'); forest.season('autumn'); forest.bear()
+  // or ?forest=hour:21,weather:rain,season:winter
+  const overrides: Overrides = {};
+  function readQuery() {
+    const q = new URLSearchParams(location.search).get('forest');
+    if (!q) return;
+    for (const part of q.split(',')) {
+      const [k, v] = part.split(':');
+      if (k === 'hour') overrides.hour = Number(v);
+      else if (k === 'season') overrides.season = v as Season;
+      else if (k === 'weather') overrides.weather = v as WeatherKind;
+    }
+  }
+
+  function installHooks() {
+    const apply = () => { if (scene) scene.overrides = { ...overrides }; };
+    (window as any).forest = {
+      hour: (h?: number) => { if (h === undefined) delete overrides.hour; else overrides.hour = h; apply(); },
+      season: (s?: Season) => { if (s === undefined) delete overrides.season; else overrides.season = s; apply(); },
+      weather: (w?: WeatherKind) => { if (w === undefined) delete overrides.weather; else overrides.weather = w; apply(); },
+      bear: () => scene?.summonBear(),
+      fox: () => scene?.summonFox(),
+      deer: () => scene?.summonDeer(),
+      profile: () => scene?.profile(),
+    };
+  }
+
+  // ── Pointer: grass parts, fireflies gather, the owl and bear look over
+  function onMove(e: PointerEvent) { scene?.pointer(e.clientX, e.clientY); }
+  function onLeave() { scene?.pointerGone(); }
+
+  // ── Click on empty page: shake a tree, hoot the owl
+  function onClick(e: MouseEvent) {
+    const t = e.target as HTMLElement | null;
+    if (t && t.closest('a, button, input, textarea, select, label, [role="button"]')) return;
+    scene?.click(e.clientX, e.clientY);
+  }
+
+  // ── "bears": the bear ambles through. Typing into a field never triggers it.
+  const SECRET = 'bears';
+  let typed = '';
+  function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
+    if (typed !== SECRET) return;
+    typed = '';
+    scene?.summonBear();
+  }
+
+  function onVisibility() {
+    if (!scene) return;
+    if (document.hidden) scene.stop();
+    else scene.start();
+  }
+
+  function onResize() { scene?.resize(); }
+
+  function bindOnce() {
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('forest:bear', () => scene?.summonBear());
+    window.addEventListener('resize', onResize);
+  }
+
+  function init() {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
+    if (!canvas) return;
+    if (scene && scene.canvas === canvas) {
+      // Persisted across the swap: the loop never stopped, just re-measure
+      // the column for the new page.
+      scene.pageLoad();
+      return;
+    }
+    if (!scene) { bindOnce(); readQuery(); }
+    scene?.stop();
+    scene = new Scene(canvas, reduceMotion);
+    scene.overrides = { ...overrides };
+    installHooks();
+    if (!document.hidden) scene.start();
+  }
+
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  .forest {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    /* Keeps the page content legible if the canvas ever paints a hot pixel:
+       nothing in here is ever brighter than the ink tokens. */
+    contain: strict;
+  }
+
+  .forest-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>

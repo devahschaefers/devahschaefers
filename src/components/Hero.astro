@@ -104,13 +104,18 @@ const name = 'Devah';
     // on swap; re-running simply binds the fresh element.
     const bearsEl = document.querySelector<HTMLElement>('[data-go-bears]');
     if (bearsEl) {
+      // Summons the forest's bear (see Forest.astro) and pops a little inked
+      // paw print out of the words so the click answers right where it was.
+      const PAW = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5" ry="4.2"/><circle cx="5.2" cy="10.5" r="2"/><circle cx="9" cy="6.5" r="2.1"/><circle cx="15" cy="6.5" r="2.1"/><circle cx="18.8" cy="10.5" r="2"/></svg>';
       const pop = () => {
+        document.dispatchEvent(new CustomEvent('forest:bear'));
         if (reduceMotion) return;
-        const bear = document.createElement('span');
-        bear.className = 'bear-pop';
-        bear.textContent = Math.random() < 0.15 ? '🐾' : '🐻';
-        bearsEl.appendChild(bear);
-        setTimeout(() => bear.remove(), 1200);
+        const paw = document.createElement('span');
+        paw.className = 'bear-pop';
+        paw.innerHTML = PAW;
+        paw.setAttribute('aria-hidden', 'true');
+        bearsEl.appendChild(paw);
+        setTimeout(() => paw.remove(), 1200);
       };
 
       bearsEl.addEventListener('click', pop);
@@ -293,7 +298,9 @@ const name = 'Devah';
     position: absolute;
     left: 50%;
     top: 0;
-    font-size: 1.3em;
+    font-size: 1.1em;
+    line-height: 1;
+    color: var(--color-pop);
     pointer-events: none;
     opacity: 0;
     transform: translate(-50%, 0);

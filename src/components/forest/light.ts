@@ -1,0 +1,239 @@
+// Light and air: sunbeams through the canopy, moon and stars, dappled light on
+// the ground, dawn mist, and the odd shooting star. Soft shapes are drawn from
+// small pre-rendered sprites (built once per palette) so a frame never
+// allocates a gradient.
+
+import { TAU, clamp, lerp, mulberry32, noise1, snoise1 } from './rng';
+import { rgba, type Palette, type RGB } from './palette';
+import type { Layout } from './flora';
+import type { World } from './world';
+
+function radialSprite(size: number, c: RGB, inner: number): HTMLCanvasElement {
+  const s = document.createElement('canvas');
+  s.width = s.height = size;
+  const g = s.getContext('2d')!;
+  const r = size / 2;
+  const grad = g.createRadialGradient(r, r, 0, r, r, r);
+  grad.addColorStop(0, rgba(c, inner));
+  grad.addColorStop(0.35, rgba(c, inner * 0.45));
+  grad.addColorStop(1, rgba(c, 0));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return s;
+}
+
+/** A tall soft-edged shaft: fades along its length and feathers at the sides. */
+function beamSprite(c: RGB): HTMLCanvasElement {
+  const w = 96, h = 512;
+  const s = document.createElement('canvas');
+  s.width = w; s.height = h;
+  const g = s.getContext('2d')!;
+  const img = g.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    const fy = y / h;
+    const ay = Math.pow(1 - fy, 1.6);
+    for (let x = 0; x < w; x++) {
+      const fx = x / w;
+      const ax = Math.sin(fx * Math.PI);
+      const i = (y * w + x) * 4;
+      d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b;
+      d[i + 3] = Math.round(255 * ax * ax * ay);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return s;
+}
+
+export class Light {
+  private beamWarm: HTMLCanvasElement;
+  private beamCool: HTMLCanvasElement;
+  private glowWarm: HTMLCanvasElement;
+  private glowViolet: HTMLCanvasElement;
+  private mist: HTMLCanvasElement;
+  private stars: Float32Array;
+  private dapples: Float32Array;
+  private shootAt = 20;
+  private shootStart = -10;
+  private shootX = 0;
+  private shootY = 0;
+  private hazeGrad: CanvasGradient;
+
+  constructor(private L: Layout, private pal: Palette, ctx: CanvasRenderingContext2D) {
+    this.beamWarm = beamSprite(pal.textRGB);
+    this.beamCool = beamSprite(pal.violetRGB);
+    this.glowWarm = radialSprite(64, pal.textRGB, 1);
+    this.glowViolet = radialSprite(64, pal.violetRGB, 1);
+    this.mist = radialSprite(128, pal.inkSoftRGB, 0.9);
+
+    const rng = mulberry32(4242);
+    const ns = 44;
+    this.stars = new Float32Array(ns * 3);
+    for (let i = 0; i < ns; i++) {
+      this.stars[i * 3] = rng() * L.W;
+      this.stars[i * 3 + 1] = rng() * L.H * 0.38;
+      this.stars[i * 3 + 2] = rng() * 10;
+    }
+    const nd = Math.floor(L.W / 140) + 4;
+    this.dapples = new Float32Array(nd * 4);
+    for (let i = 0; i < nd; i++) {
+      this.dapples[i * 4] = rng() * L.W;
+      this.dapples[i * 4 + 1] = L.H - 4 - rng() * 60 * L.u;
+      this.dapples[i * 4 + 2] = (26 + rng() * 40) * L.u;
+      this.dapples[i * 4 + 3] = rng() * 10;
+    }
+    this.hazeGrad = ctx.createLinearGradient(0, L.H * 0.6, 0, L.H);
+    this.hazeGrad.addColorStop(0, rgba(pal.inkSoftRGB, 0));
+    this.hazeGrad.addColorStop(1, rgba(pal.inkSoftRGB, 0.16));
+  }
+
+  /** Stars, moon and the occasional shooting star. Only at night. */
+  drawSky(ctx: CanvasRenderingContext2D, w: World, t: number) {
+    const night = 1 - w.daylight;
+    if (night < 0.03) return;
+    const { L, pal } = this;
+    const clear = 1 - w.rain * 0.9;
+
+    ctx.fillStyle = pal.text;
+    const st = this.stars;
+    for (let i = 0; i < st.length; i += 3) {
+      const tw = noise1(t * 1.6 + st[i + 2]);
+      ctx.globalAlpha = night * clear * (0.15 + 0.55 * tw * tw);
+      const s = i % 9 === 0 ? 1.6 : 1.1;
+      ctx.fillRect(st[i], st[i + 1], s, s);
+    }
+
+    // Moon: in the left gutter through the first half of the night, the
+    // right gutter in the second. Crescent waxes toward full across the month.
+    const left = w.moonX < 0.5;
+    const r = 9 + 6 * L.u;
+    const gutter = left ? L.colL : L.W - L.colR;
+    const mx = left ? Math.max(gutter * 0.5, r + 8) : Math.min(L.W - gutter * 0.5, L.W - r - 8);
+    const my = 34 + 26 * L.u + Math.abs(w.moonX - 0.5) * 2 * 30;
+    ctx.globalAlpha = night * clear * 0.22;
+    ctx.drawImage(this.glowViolet, mx - r * 4, my - r * 4, r * 8, r * 8);
+    ctx.strokeStyle = pal.inkSoft;
+    ctx.lineWidth = 1.1;
+    ctx.globalAlpha = night * clear * 0.85;
+    ctx.beginPath();
+    ctx.arc(mx, my, r, 0, TAU);
+    ctx.stroke();
+    // shadow hatch on the dark limb
+    const phase = (Date.now() / 86400000 / 29.53) % 1; // lunar-ish
+    const shade = Math.abs(phase - 0.5) * 2; // 0 full, 1 new
+    const dir = left ? -1 : 1;
+    ctx.globalAlpha = night * clear * 0.45;
+    ctx.beginPath();
+    const lines = Math.round(2 + shade * 7);
+    for (let i = 0; i < lines; i++) {
+      const f = (i + 0.5) / lines;
+      const yy = my - r + 2 * r * f;
+      const half = Math.sqrt(Math.max(0, r * r - (yy - my) * (yy - my)));
+      const span = half * (0.15 + 0.85 * shade);
+      ctx.moveTo(mx + dir * half, yy + 0.3);
+      ctx.lineTo(mx + dir * (half - span), yy - 0.3);
+    }
+    ctx.stroke();
+
+    // Shooting star through a gap in the canopy
+    if (t > this.shootAt) {
+      this.shootAt = t + 150 + Math.random() * 300;
+      this.shootStart = t;
+      this.shootX = L.W * (0.1 + Math.random() * 0.8);
+      this.shootY = 10 + Math.random() * L.H * 0.2;
+    }
+    const sp = (t - this.shootStart) / 0.7;
+    if (sp > 0 && sp < 1) {
+      const len = 70 * L.u;
+      const x = this.shootX + sp * len * 1.6, y = this.shootY + sp * len * 0.7;
+      ctx.strokeStyle = pal.text;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = night * clear * Math.sin(sp * Math.PI) * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x - len * 0.9, y - len * 0.4);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Sunbeams by day (angle tracks the hour), a cool moonbeam by night. */
+  drawBeams(ctx: CanvasRenderingContext2D, w: World, t: number) {
+    const { L } = this;
+    const clear = 1 - w.rain * 0.85;
+    const day = w.daylight * clear;
+    const len = L.H * 1.15;
+    if (day > 0.02) {
+      const n = 2 + Math.floor(L.W / 520);
+      const lean = w.sunLean;
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.5) / n;
+        const x = L.W * f + snoise1(i * 3.7) * 60 - lean * 80;
+        const wd = (34 + 40 * noise1(i * 9.1)) * (0.8 + 0.3 * L.u);
+        const flick = 0.55 + 0.45 * noise1(t * 0.25 + i * 4.3);
+        ctx.globalAlpha = day * flick * 0.11 * (0.7 + 0.6 * (1 - w.dawn * 0.5));
+        ctx.save();
+        ctx.translate(x, -30);
+        ctx.rotate(lean);
+        ctx.drawImage(this.beamWarm, -wd / 2, 0, wd, len);
+        ctx.restore();
+      }
+    }
+    const night = (1 - w.daylight) * clear;
+    if (night > 0.02) {
+      const left = w.moonX < 0.5;
+      const x = left ? L.colL * 0.5 + 40 : L.W - (L.W - L.colR) * 0.5 - 40;
+      ctx.globalAlpha = night * 0.05 * (0.6 + 0.4 * noise1(t * 0.2));
+      ctx.save();
+      ctx.translate(x, -10);
+      ctx.rotate(left ? 0.25 : -0.25);
+      ctx.drawImage(this.beamCool, -70 * L.u, 0, 140 * L.u, len);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Spots of light on the ground that swim as the canopy moves. */
+  drawDapples(ctx: CanvasRenderingContext2D, w: World, t: number) {
+    const clear = 1 - w.rain * 0.9;
+    const day = w.daylight * clear, night = (1 - w.daylight) * clear;
+    if (day < 0.02 && night < 0.02) return;
+    const d = this.dapples;
+    const sprite = day > night ? this.glowWarm : this.glowViolet;
+    const a = Math.max(day * 0.045, night * 0.035);
+    for (let i = 0; i < d.length; i += 4) {
+      const ph = d[i + 3];
+      const gust = w.wind.gust(t);
+      const x = d[i] + snoise1(t * 0.35 + ph) * 18 + gust * 9;
+      const rx = d[i + 2] * (0.8 + 0.2 * noise1(t * 0.5 + ph));
+      const ry = rx * 0.28;
+      ctx.globalAlpha = a * (0.5 + 0.5 * noise1(t * 0.4 + ph * 2));
+      ctx.drawImage(sprite, x - rx, d[i + 1] - ry, rx * 2, ry * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Low mist at dawn and after rain: drifting pads plus a thin ground haze. */
+  drawMist(ctx: CanvasRenderingContext2D, w: World, t: number) {
+    if (w.mist < 0.02) return;
+    const { L } = this;
+    ctx.globalAlpha = w.mist * 0.55;
+    ctx.fillStyle = this.hazeGrad;
+    ctx.fillRect(0, L.H * 0.6, L.W, L.H * 0.4);
+    const n = 3 + Math.floor(L.W / 400);
+    const span = L.W + 400;
+    for (let i = 0; i < n; i++) {
+      const x = ((t * (6 + i * 1.5) + i * 331) % span) - 200;
+      const y = L.H - 10 - (i % 3) * 14 * L.u - noise1(t * 0.1 + i) * 10;
+      const wd = (160 + 90 * noise1(i * 7.7)) * L.u;
+      ctx.globalAlpha = w.mist * 0.11 * (0.6 + 0.4 * noise1(t * 0.2 + i * 3));
+      ctx.drawImage(this.mist, x - wd / 2, y - 22, wd, 44);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Little glow used by fireflies; exposed so creatures can share the sprite. */
+  get fireflyGlow() { return this.glowViolet; }
+}
+
+export { clamp, lerp };
