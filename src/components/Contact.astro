@@ -5,10 +5,9 @@
   <div class="flex items-center justify-center gap-0.5 mt-2">
     <a
       href="mailto:devah.schaefers@gmail.com"
-      target="_blank"
-      rel="noopener noreferrer"
       class="social-link"
       aria-label="Email"
+      data-copy-email="devah.schaefers@gmail.com"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2"></rect>
@@ -49,7 +48,46 @@
       </svg>
     </a>
   </div>
+  <!-- Inline whisper, not a toast: reserved line under the icons so nothing
+       shifts when it appears. aria-live so screen readers hear the copy. -->
+  <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
 </footer>
+
+<script>
+  // Clicking the envelope copies the address to the clipboard and lets a
+  // tiny "copied" line breathe in under the icons, instead of only bouncing
+  // the visitor into a mail client that may not be set up. The mailto: href
+  // still works for middle-click / open-in-new-tab, and is the fallback
+  // when the clipboard API isn't available (non-secure contexts, old browsers).
+  let whisperTimer: number | undefined;
+
+  function initContact() {
+    const link = document.querySelector<HTMLAnchorElement>('[data-copy-email]');
+    const whisper = document.querySelector<HTMLElement>('[data-copy-whisper]');
+    if (!link || !whisper) return;
+
+    link.addEventListener('click', async (e) => {
+      if (!navigator.clipboard?.writeText) return; // let mailto: happen
+      e.preventDefault();
+      const email = link.dataset.copyEmail ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+      } catch {
+        window.location.href = link.href;
+        return;
+      }
+      whisper.textContent = `copied ${email}`;
+      whisper.classList.remove('is-visible');
+      void whisper.offsetWidth; // restart the fade if clicked twice
+      whisper.classList.add('is-visible');
+      window.clearTimeout(whisperTimer);
+      whisperTimer = window.setTimeout(() => whisper.classList.remove('is-visible'), 2200);
+    });
+  }
+
+  document.addEventListener('astro:page-load', initContact);
+  document.addEventListener('astro:before-swap', () => window.clearTimeout(whisperTimer));
+</script>
 
 <style>
   .social-link {
@@ -70,9 +108,32 @@
     --lift: -2px;
   }
 
+  .copy-whisper {
+    min-height: 1.4em;
+    margin-top: 0.35rem;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity 0.35s ease,
+                transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .copy-whisper.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .social-link {
       transform: none !important;
+    }
+    .copy-whisper {
+      transform: none;
+      transition: opacity 0.2s ease;
     }
   }
 </style>

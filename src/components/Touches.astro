@@ -1,0 +1,159 @@
+---
+// Site-wide "little things": a scroll-progress hairline on long pages, a
+// tab title that asks you back when you switch away, a last-visit stamp the
+// Hero greeting reads, and one keyboard easter egg. Nothing here is UI — no
+// buttons, no boxes — just quiet reactions to how you browse.
+---
+
+<div class="scroll-hair" data-scroll-hair aria-hidden="true"></div>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── Tab title: ask the visitor back ──
+  // Bound once at the document level; survives view-transition swaps because
+  // the document itself persists. The original title is re-read on every
+  // hide, since each page sets its own <title>.
+  const AWAY_TITLES = ['come back :)', 'still here :)', 'miss you already'];
+  let restoreTitle: string | undefined;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      restoreTitle = document.title;
+      document.title = AWAY_TITLES[Math.floor(Math.random() * AWAY_TITLES.length)];
+    } else if (restoreTitle !== undefined) {
+      document.title = restoreTitle;
+      restoreTitle = undefined;
+    }
+  });
+
+  // If the tab is hidden during a navigation, the new page's <title> gets
+  // swapped in under our away-title; make sure we restore to the right one.
+  document.addEventListener('astro:after-swap', () => {
+    if (document.hidden) restoreTitle = document.title;
+  });
+
+  // ── Scroll-progress hairline ──
+  // A 1px accent line pinned to the very top, scaleX = how far you've read.
+  // Only shows once the page is meaningfully taller than the viewport and
+  // you've actually started scrolling, so short pages never see it.
+  let hair: HTMLElement | null = null;
+  let ticking = false;
+
+  function paintHair() {
+    ticking = false;
+    if (!hair) return;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - doc.clientHeight;
+    const longEnough = doc.scrollHeight > doc.clientHeight * 1.4;
+    const progress = max > 0 ? Math.min(1, doc.scrollTop / max) : 0;
+    hair.style.transform = `scaleX(${progress})`;
+    hair.classList.toggle('is-on', longEnough && progress > 0.015);
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(paintHair);
+  }
+
+  // ── Keyboard easter egg: type "bears" ──
+  // A bear ambles across the bottom of the window. Typing into a field is
+  // ignored so the egg never hijacks real input.
+  const SECRET = 'bears';
+  let typed = '';
+
+  function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
+    if (typed !== SECRET) return;
+    typed = '';
+    if (reduceMotion) return;
+    const bear = document.createElement('span');
+    bear.className = 'bear-walk';
+    bear.textContent = '🐻';
+    bear.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bear);
+    bear.addEventListener('animationend', () => bear.remove());
+  }
+
+  // ── Last-visit stamp ──
+  // Written after the Hero has had a chance to read it (page-load fires
+  // after component scripts on the same tick, so defer with a macrotask).
+  function stampVisit() {
+    setTimeout(() => {
+      try {
+        localStorage.setItem('last-visit', String(Date.now()));
+      } catch {
+        /* storage may be unavailable; the greeting just stays time-based */
+      }
+    }, 0);
+  }
+
+  function init() {
+    hair = document.querySelector<HTMLElement>('[data-scroll-hair]');
+    paintHair();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    document.addEventListener('keydown', onKey);
+    stampVisit();
+  }
+
+  function teardown() {
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    document.removeEventListener('keydown', onKey);
+    hair = null;
+  }
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', teardown);
+</script>
+
+<style>
+  .scroll-hair {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--color-pop);
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.4s ease;
+  }
+
+  .scroll-hair.is-on {
+    opacity: 0.8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-hair {
+      transition: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* Created at runtime by the easter egg, so it can't take the scope class. */
+  .bear-walk {
+    position: fixed;
+    bottom: 0.4rem;
+    left: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 50;
+    animation: bear-walk 5s linear forwards;
+  }
+
+  @keyframes bear-walk {
+    from { transform: translateX(-2em) scaleX(-1); }
+    to   { transform: translateX(calc(100vw + 2em)) scaleX(-1); }
+  }
+</style>

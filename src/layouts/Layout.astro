@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
+import Touches from '../components/Touches.astro';
 
 interface Props {
   title?: string;
@@ -40,6 +41,7 @@ const faviconVersion = Math.trunc(
     <ClientRouter fallback="swap" />
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col max-w-[53rem] mx-4 sm:mx-6 pt-4 lg:mx-auto">
+    <Touches />
     <Nav current={current} />
     <main class:list={["min-w-0 w-full max-w-[48rem] mx-auto flex flex-col px-2 md:px-4 pb-8", centered ? "pt-8 flex-1 justify-center" : "pt-0"]}>
       <slot />
