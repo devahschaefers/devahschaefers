@@ -20,7 +20,7 @@ const { Content } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <article class="pb-10">
+  <article class="pb-10 reveal">
     <div class="mb-8">
       <a href="/blogs" class="link-internal mb-6">
         ← Back to blogs
@@ -47,6 +47,8 @@ const { Content } = await render(post);
     <div class="work-post work-copy">
       <Content />
     </div>
+
+    <a href="#" class="back-to-top" data-back-to-top>back to top</a>
   </article>
 
   <Contact />

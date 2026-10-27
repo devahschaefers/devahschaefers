@@ -34,7 +34,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
   <article
-    class="work-page"
+    class="work-page reveal"
     data-work-reader
     data-work-mode={initialWorkMode}
     data-work-full-available={String(canReadFull)}
@@ -125,6 +125,8 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         <TldrContent />
       </div>
     )}
+
+    <a href="#" class="back-to-top" data-back-to-top>back to top</a>
 
     <div class="work-page-related">
       {post.data.categories

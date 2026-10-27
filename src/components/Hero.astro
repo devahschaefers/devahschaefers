@@ -70,14 +70,32 @@ const name = 'Devah';
     const gen = generation;
 
     // ── Time-aware greeting ──
+    // Returning visitors (last seen more than half a day ago, per the stamp
+    // Touches.astro writes) get a "welcome back"; everyone else gets a
+    // greeting for their hour, with a wink for night owls. The pick within a
+    // bucket is seeded by the date so it's stable across reloads in one day
+    // but changes tomorrow.
     const greetEl = document.querySelector<HTMLElement>('[data-greeting]');
     if (greetEl) {
-      const h = new Date().getHours();
-      let msg = 'Hi!';
-      if (h >= 5 && h < 12) msg = 'Good morning!';
+      const now = new Date();
+      const h = now.getHours();
+      const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
+      const pick = (opts: string[]) => opts[daySeed % opts.length];
+
+      let lastVisit = 0;
+      try {
+        lastVisit = Number(localStorage.getItem('last-visit') ?? 0);
+      } catch {
+        /* no storage, no memory — fall through to the time-of-day greeting */
+      }
+      const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
+
+      let msg: string;
+      if (returning) msg = pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?']);
+      else if (h >= 5 && h < 12) msg = 'Good morning!';
       else if (h >= 12 && h < 17) msg = 'Good afternoon!';
       else if (h >= 17 && h < 22) msg = 'Good evening!';
-      else msg = 'Hi!'; // think of some creative late-night greeetings
+      else msg = pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
       greetEl.textContent = msg;
     }
 
