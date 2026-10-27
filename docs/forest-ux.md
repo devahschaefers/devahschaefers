@@ -12,6 +12,82 @@ with the owl perched on the board for wherever you are; the copy sits in the
 sunbeam; lists are ruled like a trail register; the footer icons rest on a
 fallen log; reading progress is the woodpecker climbing its trunk.
 
+## Owner correction, and what it changes here
+
+After round 3 the owner rejected the first world to land (train) for framing
+the scene and putting copy on a plain dark area. The hard rules now: the
+world fills the whole viewport on every page; copy and nav live inside the
+scene on surfaces drawn as part of the illustration; if one straight
+rectangle cleanly separates world from text the page fails; on long posts
+the reading surface is itself a thing in the world and the world stays
+alive around it.
+
+Checked against that, rounds 1 to 3 here pass on the nav and fail on the
+copy. The fingerpost and plank are things in the scene. The words were not:
+they sat in a darkened column (a canvas scrim, 0.52 on short pages and 0.9
+on posts) with nothing drawn, and on a post that column is a plain charcoal
+band you can box with a ruler. So the column scrim goes, and the copy gets a
+surface that belongs to the clearing.
+
+### The sheet
+
+A notice hung in the clearing: a long sheet of paper on two strings that run
+up into the canopy (on phones, up to the plank, which is already nailed
+between the two trunks). Every page's copy is written on it. It is drawn,
+not styled: paper a shade lighter than the night around it, a wavering pen
+outline, torn top and bottom edges, a split pin at each top corner, the
+strings. The paper is one element in three drawn pieces (top edge, stretch
+middle, bottom edge) so it can be as tall as a post. Nothing else sits on
+the page but the sheet, the fingerpost, and the log.
+
+```
+                 ∿∿∿ canopy ∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿
+   ║   ┃            │                        │              ║
+   ║ ◁Home          │  strings               │            ║ ║
+   ║   ┣ Work ▷   ⌐─┴────────────────────────┴─╮  🍂       ║ ║
+   ║ ◁Blogs       │  Still awake? I'm Devah      │          ║ ║
+   ║ 🦉┣ Classes ▷ ┤                              │   🦋     ║ ║
+   ║   ┃          │  I'm an undergraduate @ …    │          ║ ║
+   ║   ┃          │                              │  🐦     ║ ║
+   ║   ┃          ╰~~~~~~~~ torn edge ~~~~~~~~~~~╯          ║ ║
+   ║   ┃                    ✉  in  gh  gl                   ║ ║
+   ╨╨╨╨┷╨╨╨╨╨╨╨╨╨╨╨╨╨══════log══════╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨╨
+```
+
+### The world in front as well as behind
+
+One canvas behind the page was the reason the copy could only ever sit on
+top of the world. There are now two canvases sharing the one animation
+loop: the forest behind (sky, beams, trunks, branches, leaves, dapples,
+mist, ground, owl, woodpecker, fox, deer) and a thin layer in front of the
+page (falling leaves and petals, rain, fireflies, butterflies, the grass
+under the column, and the bear with its prints). Leaves drift across the
+sheet, a butterfly crosses the title, fireflies pass over a paragraph at
+night, the bear walks in front of whatever you are reading. The board tips
+of the fingerpost overlap the sheet's left edge. No ruler-straight
+rectangle separates the two.
+
+### Scrolling moves through the world
+
+The woodpecker climbs with reading progress (kept). New: scrolling stirs
+the air. Scroll speed feeds the wind field as a gust, so when you move down
+a post the canopy sways and leaves let go in front of you, and settle when
+you stop. The key sunbeam follows the sheet.
+
+### Pages
+
+- Home: a short sheet (a note, 30rem) hanging mid-clearing; the log with
+  the contact icons rests in the grass at the viewport floor.
+- Lists (blogs, work, a category, classes): a sheet hung from the canopy,
+  title, leaf rule, rows; the log at the floor on short pages, after the
+  sheet on long ones.
+- Posts: one long sheet, torn edge at the end, the fern back-to-top, then
+  the log.
+- Phone: plank, two short strings, the sheet, the log.
+
+Contrast is measured on the paper tone, not the charcoal, and muted text is
+lifted on paper where it would fall under 4.5:1.
+
 ## Why the current page feels like two things
 
 Before: a 48rem centred column with a centred top nav, and a forest painted
@@ -61,7 +137,7 @@ Desktop (lg and up, screen width >= 1024):
    ║ trunk   ┃ fingerpost   ╎ beam   🐦 woodpecker (climbs as you read)
 ```
 
-- `main` is `max-width: 36rem`, left margin `max(8rem, 50% - 18rem)`, so the
+- (Rounds 1 to 3; superseded by the sheet above where they differ.) `main` is `max-width: 36rem`, left margin `max(8rem, 50% - 18rem)`, so the
   clearing is centred on wide screens and keeps an 8rem left gutter on narrow
   laptops (the right gutter shrinks first; the trail comes in from the left).
 - The fingerpost is `position: fixed`, post centreline at `colL - 3.5rem`,
