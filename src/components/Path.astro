@@ -1,0 +1,363 @@
+---
+// The footpath and whoever is walking it. Mounted once inside `main.hill`.
+//
+// The script measures every visible [data-station] in the hill's own offset
+// coordinates (never client rects: the page is zoomed), lays a rounded
+// zigzag through the open side of each one, and writes it as one SVG path.
+// A fox follows the path: down it as you scroll, or towards your pointer on
+// a page too short to scroll. Paw prints stay behind it, and it stops and
+// looks at you when you do. After "go bears" the walker is the bear.
+//
+// Nothing here runs per frame at rest: the walker's short rAF chase ends
+// when it arrives, and everything it moves is a transform or an opacity.
+import { inkRig } from './forestInk';
+
+const fox = inkRig('fox.svg');
+const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
+---
+
+<svg class="trail-svg" data-trail-svg aria-hidden="true">
+  <defs>
+    <g id="trail-paw">
+      <ellipse cx="0" cy="0.6" rx="1.7" ry="1.35" fill="currentColor" />
+      <circle cx="-1.9" cy="-1.5" r="0.62" fill="currentColor" />
+      <circle cx="0" cy="-2.3" r="0.66" fill="currentColor" />
+      <circle cx="1.9" cy="-1.5" r="0.62" fill="currentColor" />
+    </g>
+  </defs>
+  <path class="trail-edge" data-trail-path />
+  <path class="trail-bed" data-trail-path />
+  <path class="trail-pebbles" data-trail-path />
+  <g class="trail-prints" data-trail-prints></g>
+</svg>
+<div class="walker" data-walker aria-hidden="true">
+  {fox && <svg class="walker-fox" viewBox={fox.viewBox} set:html={fox.inner} />}
+  {bear && <svg class="walker-bear" viewBox={bear.viewBox} set:html={bear.inner} />}
+</div>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wideQuery = window.matchMedia('(min-width: 1024px)');
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+  // ── The state of the current page's path (rebuilt on every layout change)
+  let hill: HTMLElement | null = null;
+  let walker: HTMLElement | null = null;
+  let prints: SVGUseElement[] = [];
+  let X = new Float32Array(0), Y = new Float32Array(0), S = new Float32Array(0), YM = new Float32Array(0);
+  let total = 0;
+  let pos = 0, target = 0, facing = 1, raf = 0, last = 0, printsOn = 0;
+  let lookTimer = 0, layoutRaf = 0;
+  let observer: ResizeObserver | null = null;
+  const PRINT_GAP = 26;
+
+  /** el's top-left inside root, by offsets (zoom-proof, ignores transforms). */
+  function offsetIn(el: HTMLElement, root: HTMLElement): [number, number] {
+    let x = 0, y = 0;
+    let n: HTMLElement | null = el;
+    while (n && n !== root) {
+      x += n.offsetLeft; y += n.offsetTop;
+      n = n.offsetParent as HTMLElement | null;
+    }
+    return [x, y];
+  }
+
+  /** The corners the path turns at, top to bottom. */
+  function vertices(root: HTMLElement, rem: number): [number, number][] {
+    const stations = [...root.querySelectorAll<HTMLElement>('[data-station]')].filter((s) => s.offsetParent !== null);
+    const end = root.querySelector<HTMLElement>('[data-trail-end]');
+    const nav = root.querySelector<HTMLElement>('[data-trail]');
+    const pts: [number, number][] = [];
+    const push = (x: number, y: number, slack = 8) => {
+      const prev = pts[pts.length - 1];
+      if (!prev || y > prev[1] + slack) pts.push([x, y]);
+    };
+
+    if (!wideQuery.matches) {
+      // One column: the path runs down the left margin past every station.
+      const x = 0.95 * rem;
+      const first = stations[0] ? offsetIn(stations[0], root)[1] : 0;
+      pts.push([x, Math.max(0, first - 0.6 * rem)]);
+      let bottom = first + 40;
+      for (const s of stations) bottom = Math.max(bottom, offsetIn(s, root)[1] + s.offsetHeight);
+      if (end) {
+        const [, ey] = offsetIn(end, root);
+        bottom = Math.max(bottom, ey + end.offsetHeight * 0.5);
+      }
+      pts.push([x, bottom]);
+      return pts;
+    }
+
+    const read = root.dataset.walk === 'read';
+    const lane = 2.3 * rem, g = 2.5 * rem;
+    stations.forEach((s, i) => {
+      const [l, t] = offsetIn(s, root);
+      const r = l + s.offsetWidth, b = t + s.offsetHeight;
+      if (i === 0 && nav) {
+        // The path starts at the foot of the waymark post, which is let
+        // down to just below the trailhead station.
+        const footY = b + 1.2 * rem;
+        nav.style.setProperty('--post-h', `${footY - nav.offsetTop}px`);
+        pts.push([nav.offsetLeft + nav.offsetWidth / 2, footY]);
+      }
+      // wide: round the outside of the station; read: down its open side
+      const side = s.dataset.side === 'r' ? 'r' : 'l';
+      const pass = read ? (side === 'l' ? 'r' : 'l') : side;
+      const x = pass === 'l' ? l - lane : r + lane;
+      push(x, t - g);
+      push(x, b + g);
+    });
+    if (end) {
+      const [ex, ey] = offsetIn(end, root);
+      const fromLeft = pts.length ? pts[pts.length - 1][0] < ex + end.offsetWidth / 2 : true;
+      push(fromLeft ? ex - 0.5 * rem : ex + end.offsetWidth + 0.5 * rem, ey + end.offsetHeight * 0.55, 4);
+    }
+    return pts;
+  }
+
+  /** A rounded polyline through the corners, sampled every few px, with a
+      slow waver so no leg is ruler-straight. */
+  function sample(v: [number, number][], rem: number, wide: boolean) {
+    const out: number[] = [];
+    const STEP = 9;
+    const R = 2.6 * rem;
+    const line = (ax: number, ay: number, bx: number, by: number) => {
+      const d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(d / STEP));
+      for (let i = 0; i < n; i++) out.push(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n);
+    };
+    let px = v[0][0], py = v[0][1];
+    for (let i = 1; i < v.length; i++) {
+      const [cx, cy] = v[i];
+      const next = v[i + 1];
+      if (!next) { line(px, py, cx, cy); out.push(cx, cy); break; }
+      const dIn = Math.hypot(cx - px, cy - py), dOut = Math.hypot(next[0] - cx, next[1] - cy);
+      const r = Math.min(R, dIn * 0.48, dOut * 0.48);
+      const ax = cx - ((cx - px) / dIn) * r, ay = cy - ((cy - py) / dIn) * r;
+      const bx = cx + ((next[0] - cx) / dOut) * r, by = cy + ((next[1] - cy) / dOut) * r;
+      line(px, py, ax, ay);
+      const n = Math.max(3, Math.round((r * 1.6) / STEP));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, mt = 1 - t;
+        out.push(mt * mt * ax + 2 * mt * t * cx + t * t * bx, mt * mt * ay + 2 * mt * t * cy + t * t * by);
+      }
+      px = bx; py = by;
+    }
+    const n = out.length / 2;
+    X = new Float32Array(n); Y = new Float32Array(n); S = new Float32Array(n); YM = new Float32Array(n);
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      if (i) s += Math.hypot(out[i * 2] - out[i * 2 - 2], out[i * 2 + 1] - out[i * 2 - 1]);
+      S[i] = s;
+    }
+    total = s;
+    const amp = wide ? 1 : 0.75;
+    let ym = -1e9;
+    for (let i = 0; i < n; i++) {
+      // the waver fades out at both ends so the path still meets its marks
+      const fade = Math.min(1, S[i] / 60, (total - S[i]) / 60);
+      const a = S[i];
+      X[i] = out[i * 2] + (Math.sin(a * 0.0105 + 1.3) * 3.4 + Math.sin(a * 0.027) * 1.5) * fade * amp;
+      Y[i] = out[i * 2 + 1] + Math.sin(a * 0.0128 + 4) * 2.2 * fade * amp;
+      ym = Math.max(ym, Y[i]);
+      YM[i] = ym;
+    }
+  }
+
+  function indexAt(arr: Float32Array, v: number): number {
+    let lo = 0, hi = arr.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] < v) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }
+
+  function place(dir: number) {
+    if (!walker || X.length < 2) return;
+    const i = clamp(indexAt(S, pos), 1, X.length - 1);
+    const f = S[i] === S[i - 1] ? 0 : (pos - S[i - 1]) / (S[i] - S[i - 1]);
+    const x = X[i - 1] + (X[i] - X[i - 1]) * f, y = Y[i - 1] + (Y[i] - Y[i - 1]) * f;
+    const a = Math.max(0, i - 4), b = Math.min(X.length - 1, i + 4);
+    let hx = (X[b] - X[a]) * dir, hy = (Y[b] - Y[a]) * dir;
+    const h = Math.hypot(hx, hy) || 1;
+    hx /= h; hy /= h;
+    if (Math.abs(hx) > 0.3) facing = hx > 0 ? 1 : -1;
+    const tilt = clamp(Math.atan2(hy, Math.abs(hx)), -0.62, 0.62);
+    walker.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${facing}) rotate(${tilt.toFixed(3)}rad)`;
+    // the prints behind it
+    const on = Math.floor((pos - 22) / PRINT_GAP);
+    if (on !== printsOn) {
+      const lo = Math.min(on, printsOn), hi = Math.max(on, printsOn);
+      for (let k = Math.max(0, lo); k < Math.min(prints.length, hi); k++) prints[k].classList.toggle('on', k < on);
+      printsOn = on;
+    }
+  }
+
+  function rest() {
+    raf = 0;
+    walker?.classList.remove('is-walking');
+    window.clearTimeout(lookTimer);
+    lookTimer = window.setTimeout(() => walker?.classList.add('is-looking'), 700);
+  }
+
+  function tick(now: number) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const gap = target - pos;
+    // an easy trot, a run when the reader gets far ahead
+    const speed = clamp(Math.abs(gap) * 3, 150, 2600);
+    const step = Math.sign(gap) * Math.min(Math.abs(gap), speed * dt);
+    pos += step;
+    place(step < 0 ? -1 : 1);
+    if (Math.abs(target - pos) < 0.5) rest();
+    else raf = requestAnimationFrame(tick);
+  }
+
+  function walkTo(d: number) {
+    target = clamp(d, 0, total);
+    if (reduce) return;
+    if (!raf && Math.abs(target - pos) > 0.5) {
+      last = performance.now();
+      window.clearTimeout(lookTimer);
+      walker?.classList.add('is-walking');
+      walker?.classList.remove('is-looking');
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  const scrollable = () => {
+    const d = document.documentElement;
+    return d.scrollHeight > d.clientHeight * 1.08;
+  };
+
+  /** Hill-space y under a line across the middle of the window. A client
+      rect and innerHeight share units, and the hill's own rect gives the
+      scale between them and its offset space. */
+  function onScroll() {
+    if (!hill || !scrollable() || X.length < 2) return;
+    const r = hill.getBoundingClientRect();
+    const scale = r.width / hill.offsetWidth || 1;
+    const y = (window.innerHeight * 0.56 - r.top) / scale;
+    walkTo(S[indexAt(YM, y)]);
+  }
+
+  let moveRaf = 0, mx = 0, my = 0;
+  function onPointer(e: PointerEvent) {
+    if (e.pointerType === 'touch') return;
+    mx = e.clientX; my = e.clientY;
+    if (moveRaf) return;
+    moveRaf = requestAnimationFrame(() => {
+      moveRaf = 0;
+      if (!hill || scrollable() || X.length < 2) return;
+      const r = hill.getBoundingClientRect();
+      const scale = r.width / hill.offsetWidth || 1;
+      const x = (mx - r.left) / scale, y = (my - r.top) / scale;
+      let best = 0, bd = 1e12;
+      for (let i = 0; i < X.length; i += 3) {
+        const d = (X[i] - x) ** 2 + (Y[i] - y) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      }
+      walkTo(S[best]);
+    });
+  }
+
+  function layout(first = false) {
+    if (!hill) return;
+    const svg = hill.querySelector<SVGSVGElement>('[data-trail-svg]');
+    if (!svg) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const wide = wideQuery.matches;
+    const v = vertices(hill, rem);
+    if (v.length < 2) return;
+    sample(v, rem, wide);
+    let d = '';
+    for (let i = 0; i < X.length; i++) d += `${i ? 'L' : 'M'}${X[i].toFixed(1)} ${Y[i].toFixed(1)}`;
+    for (const p of svg.querySelectorAll('[data-trail-path]')) p.setAttribute('d', d);
+
+    // paw prints, left and right of the line in turn
+    const g = svg.querySelector<SVGGElement>('[data-trail-prints]');
+    if (g) {
+      let html = '';
+      if (!reduce) {
+        const k = wide ? 1 : 0.8;
+        for (let s = 22, n = 0; s < total - 10; s += PRINT_GAP, n++) {
+          const i = clamp(indexAt(S, s), 1, X.length - 1);
+          const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], h = Math.hypot(dx, dy) || 1;
+          const off = (n % 2 ? 2.6 : -2.6) * k;
+          const x = X[i] + (-dy / h) * off, y = Y[i] + (dx / h) * off;
+          const a = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+          html += `<use href="#trail-paw" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"/>`;
+        }
+      }
+      g.innerHTML = html;
+      prints = [...g.querySelectorAll('use')];
+      printsOn = 0;
+    }
+
+    pos = clamp(pos, 0, total);
+    if (reduce) {
+      // A still page: the walker waits a little way down the first leg.
+      pos = Math.min(total * 0.5, wide ? 9 * rem : 3 * rem);
+      place(1);
+      walker?.classList.add('is-looking');
+    } else if (first) {
+      pos = 0;
+      place(1);
+      if (scrollable()) onScroll();
+      else walkTo(Math.min(total, S[indexAt(YM, v[Math.min(1, v.length - 1)][1])] * 0.72));
+    } else {
+      place(1);
+      const on = Math.floor((pos - 22) / PRINT_GAP);
+      for (let k = 0; k < prints.length; k++) prints[k].classList.toggle('on', k < on);
+      printsOn = on;
+      if (scrollable()) onScroll();
+    }
+    walker?.classList.add('is-placed');
+  }
+
+  function relayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layout(); });
+  }
+
+  function setBear(on: boolean) {
+    walker?.classList.toggle('is-bear', on);
+    try { sessionStorage.setItem('walker', on ? 'bear' : 'fox'); } catch { /* not kept */ }
+  }
+
+  function init() {
+    cancelAnimationFrame(raf); raf = 0;
+    window.clearTimeout(lookTimer);
+    observer?.disconnect();
+    hill = document.querySelector<HTMLElement>('[data-hill]');
+    walker = hill?.querySelector<HTMLElement>('[data-walker]') ?? null;
+    if (!hill) return;
+    let isBear = false;
+    try { isBear = sessionStorage.getItem('walker') === 'bear'; } catch { /* fox */ }
+    walker?.classList.toggle('is-bear', isBear);
+    pos = 0; target = 0; facing = -1;
+    layout(true);
+    // Fonts, the Full/TLDR switch, a chosen lens: anything that moves a
+    // station changes the hill's height, and the path is laid again.
+    observer = new ResizeObserver(relayout);
+    observer.observe(hill);
+  }
+
+  let bound = false;
+  function bind() {
+    if (bound) return;
+    bound = true;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', relayout);
+    document.addEventListener('pointermove', onPointer, { passive: true });
+    document.addEventListener('trail:relay', relayout);
+    document.addEventListener('forest:bear', () => setBear(true));
+  }
+
+  bind();
+  init();
+  document.addEventListener('astro:page-load', () => {
+    // the first page-load follows the module's own run: same hill, keep it
+    if (document.querySelector('[data-hill]') !== hill) init();
+  });
+</script>

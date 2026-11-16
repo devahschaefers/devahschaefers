@@ -1,9 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
-import Sheet from '../../components/Sheet.astro';
+import Station from '../../components/Station.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -22,40 +21,28 @@ const { post, slug } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
-  <article class="reveal">
-    <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
-      </a>
-
-      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            transition:name={`blog-post-context-${slug}`}
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
-        <h1
-          transition:name={`blog-post-title-${slug}`}
-          class="section-heading inline-block max-w-full mb-0!"
-        >
-          {post.data.title}
-        </h1>
-      </div>
-      <LeafRule />
-    </div>
+<Layout
+  title={`Devah Schaefers — ${post.data.title}`}
+  description={post.data.blurb}
+  current="blogs"
+  walk="read"
+  cairn="r"
+  next={{ href: '/blogs', label: 'back to Blogs', blaze: 'blogs', back: true }}
+>
+  <article class="work-page">
+    <Station first side="l" seed={`head-${slug}`} as="header">
+      <a href="/blogs" class="link-internal">← Back to blogs</a>
+      {post.data.context && <div class="work-page-meta">{post.data.context}</div>}
+      <h1 class="section-heading work-page-title">{post.data.title}</h1>
+      <LeafRule class="work-page-rule" />
+    </Station>
 
     <div class="work-post work-copy">
       <Content />
     </div>
 
-    <BackToTop />
+    <Station side="l" small seed={`end-${slug}`} class="work-end">
+      <BackToTop />
+    </Station>
   </article>
-  </Sheet>
-
-  <Contact />
 </Layout>

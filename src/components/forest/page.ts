@@ -36,13 +36,14 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const W = Math.round(rect.width), H = Math.round(rect.height);
   const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
 
+  // The hillside (main.hill) is what the scenery keeps clear of: stations
+  // stand on both sides of it and the footpath swings across its full width.
   let colL = W * 0.1, colR = W * 0.9;
-  const main = document.querySelector('main');
-  if (main) {
-    const r = main.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
-    colL = r.left + pad * 0.45;
-    colR = r.right - pad * 0.45;
+  const hill = document.querySelector('[data-hill]');
+  if (hill) {
+    const r = hill.getBoundingClientRect();
+    colL = r.left;
+    colR = r.right;
   }
 
   let trail: PageInfo['trail'] = 'none', postX = -1;

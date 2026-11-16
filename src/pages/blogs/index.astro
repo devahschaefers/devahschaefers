@@ -1,8 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Station from '../../components/Station.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -17,46 +15,32 @@ const posts = workPosts
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  cairn={posts.length % 2 ? 'l' : 'r'}
+  next={{ href: '/classes', label: 'on to Classes', blaze: 'classes' }}
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+  <Station first side="l" seed="blogs-head">
+    <h1 slot="board">Blogs</h1>
+    <p class="station-note">
+      [WIP] The full write-ups behind my work, and other thoughts.
+    </p>
+  </Station>
 
-    <div>
-      {posts.map((post) => {
-        const slug = getWorkPostSlug(post);
-        return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
-        );
-      })}
-    </div>
-  </section>
-  </Sheet>
-
-  <Contact />
+  {posts.map((post, i) => {
+    const slug = getWorkPostSlug(post);
+    return (
+      <Station side={i % 2 ? 'l' : 'r'} seed={`blog-${slug}`} as="article">
+        <Fragment slot="board">
+          <h2><a href={`/blogs/${slug}`} class="post-title">{post.data.title}</a></h2>
+        </Fragment>
+        {post.data.context && <p class="station-kicker">{post.data.context}</p>}
+        <p class="station-note">{post.data.blurb}</p>
+        <a href={`/blogs/${slug}`} class="station-go" aria-label={`Read ${post.data.title}`}>Read it</a>
+      </Station>
+    );
+  })}
 </Layout>
+
+<style>
+  .post-title { text-decoration: none; }
+  .post-title:hover { color: var(--color-pop); }
+</style>

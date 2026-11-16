@@ -6,26 +6,42 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
+import Path from '../components/Path.astro';
+import Cairn from '../components/Cairn.astro';
+import Onward from '../components/Onward.astro';
 
 interface Props {
   title?: string;
   description?: string;
   current?: string;
-  centered?: boolean;
+  /** how the path is walked: round the outside of wide-set stations, or
+      down the open side of a column of reading sheets */
+  walk?: 'wide' | 'read';
+  /** where this page's path leads once it leaves the bottom */
+  next?: { href: string; label: string; blaze?: 'home' | 'experience' | 'blogs' | 'classes'; back?: boolean };
+  /** which side the contact cairn stands on (the last station) */
+  cairn?: 'l' | 'r';
+  /** the 404: the path thins out instead of leading on */
+  lost?: boolean;
+  /** the Work lens this page opens on */
+  lens?: string;
 }
 
 const {
   title = 'Devah Schaefers',
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
-  centered = false,
+  walk = 'wide',
+  next,
+  cairn = 'l',
+  lost = false,
+  lens,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a hillside (`main.hill`, styles/trail.css). The forest stands
+// in the gutters either side of it; inside it the waymark post (Nav), the
+// stations each page brings, the contact cairn and the onward marker are
+// joined by one drawn footpath (Path), which is measured from them.
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -61,9 +77,21 @@ const faviconVersion = Math.trunc(
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <main
+      id="main"
+      tabindex="-1"
+      class="hill"
+      data-hill
+      data-walk={walk}
+      data-lost={lost ? '' : undefined}
+      data-lens={lens}
+    >
+      <Path />
+      <Nav current={current} />
       <slot />
+      <Cairn side={cairn} />
+      {next && <Onward {...next} side={cairn === 'l' ? 'r' : 'l'} />}
+      <slot name="end" />
     </main>
   </body>
 </html>

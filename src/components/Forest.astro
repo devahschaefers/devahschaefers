@@ -142,7 +142,8 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
-    call('summonBear');
+    // the same event "go bears!" sends, so the walker on the path hears it too
+    document.dispatchEvent(new CustomEvent('forest:bear'));
   }
 
   // ── Away: the tab is hidden, or another window or app has the focus. The

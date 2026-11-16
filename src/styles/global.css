@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./work.css";
+@import "./trail.css";
 
 /* global.css holds only design tokens, base element styles, and patterns
    shared across multiple pages (links, section headings). Styles used by a
@@ -100,46 +101,6 @@ textarea {
     text-decoration-style: wavy;
     text-decoration-thickness: 1px;
   }
-}
-
-/* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
-
-.clearing {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding-inline: 0.5rem;
-  padding-bottom: 0.75rem;
-}
-
-.clearing--top { padding-top: 0; }
-
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
-
-@media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
-}
-
-@media (min-width: 1024px) {
-  .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
-  }
-
-  .clearing--top { padding-top: 0; }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

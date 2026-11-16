@@ -1,0 +1,396 @@
+/* ── Switchback ────────────────────────────────────────
+   Every page is a footpath zigzagging down the hillside. `main.hill` is the
+   hillside: one positioned box that holds the stations (Station.astro), the
+   waymark post (Nav.astro), the drawn path and the walker (Path.astro). The
+   path is measured in this box's own offset coordinates, so the page zoom
+   never comes into it.
+
+   Two ways to walk it:
+   - wide (home, lists): stations stand at the far left and right in turn and
+     the path hairpins round the outside of each one.
+   - read (write-ups): the sheets are nearly centred, pushed a few rem left
+     and right in turn, and the path runs down the open side of each.
+   Below 1024px there is one column and the path runs down the left margin. */
+
+.hill {
+  --lanepad: 0rem;
+  --lane: 2.6rem;
+  --w: 100%;
+  --shift: 0rem;
+  --inset: 0rem;
+  --paper: oklch(26.6% 0.0105 285.6);
+  --earth: oklch(25.2% 0.009 285.6);
+  /* muted ink lifted so it clears 4.5:1 on the paper */
+  --color-text-muted: oklch(68.5% 0.0105 78.2);
+  --ink: var(--forest-ink, oklch(64.17% 0.01 78.2));
+  --ink-w: calc(1px / var(--zoom));
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 4.5rem 2.1rem;
+}
+
+.hill:focus { outline: none; }
+
+@media (min-width: 1024px) {
+  .hill {
+    --lanepad: 3rem;
+    --lane: clamp(5.4rem, calc(11dvh / var(--zoom)), 7.5rem);
+    --w: 30rem;
+    width: min(100% - 8rem, 70rem);
+    margin-inline: auto;
+    padding: clamp(2.2rem, calc(7dvh / var(--zoom)), 4.5rem) var(--lanepad) 6rem;
+  }
+
+  .hill[data-walk="read"] {
+    --w: 40rem;
+    --shift: 2.5rem;
+    --inset: max(0rem, (100% - var(--w) - 2 * var(--shift)) / 2);
+  }
+}
+
+@media (min-width: 1800px) {
+  .hill[data-walk="read"] { --shift: 7rem; }
+}
+
+/* ── Stations ── */
+
+.station {
+  position: relative;
+  z-index: 1;
+  width: min(var(--w), 100% - 2 * var(--shift));
+  margin-top: var(--lane);
+  color: var(--color-text);
+}
+
+.station[data-side="l"] { margin-left: var(--inset); margin-right: auto; }
+.station[data-side="r"] { margin-left: auto; margin-right: var(--inset); }
+
+.station--first { margin-top: 0; }
+
+@media (max-width: 1023px) {
+  .station--first { margin-top: 2.2rem; }
+}
+
+@media (min-width: 1024px) {
+  .station--first {
+    width: min(30rem, 100% - 12rem);
+    min-height: 8rem;
+  }
+  .station--small { width: min(22rem, 100%); }
+}
+
+.station-paper,
+.station-stakes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.station svg { display: block; overflow: visible; }
+
+.station-paper svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+/* The middle piece runs a pixel under the top and bottom ones: the joins
+   land on fractional device pixels under the page zoom, and two abutting
+   antialiased edges show the forest through as a hairline. */
+.paper-top { top: 0; height: 2rem; }
+.paper-mid { top: calc(2rem - 1px); height: calc(100% - 4.4rem + 2px); }
+.paper-bottom { bottom: 0; height: 2.4rem; }
+
+.station--board > .station-paper { top: 1.05rem; }
+
+.station-paper path,
+.station-stakes path,
+.station-board path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--ink-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.station-paper .paper { fill: var(--paper); stroke: none; }
+.station-paper .pin { fill: var(--ink); stroke-width: calc(0.8px / var(--zoom)); }
+
+.stake-head,
+.stake-foot { position: absolute; }
+.stake-head { top: -0.72rem; width: 0.5rem; height: 1.2rem; }
+.stake-foot { bottom: -1.55rem; width: 1.5rem; height: 1.7rem; }
+.stake-head.stake--a { left: calc(2.33% - 0.25rem); }
+.stake-head.stake--b { right: calc(2.33% - 0.25rem); }
+.stake-foot.stake--a { left: calc(2.33% - 0.75rem); }
+.stake-foot.stake--b { right: calc(2.33% - 0.75rem); }
+.station-stakes .stake-head path,
+.station-stakes .wood { fill: var(--color-bg); }
+
+.station-body {
+  position: relative;
+  padding: 1.7rem 1.1rem 1.9rem;
+}
+
+@media (min-width: 768px) {
+  .station-body { padding: 2rem 2rem 2.2rem; }
+}
+
+/* The plank nailed across the stakes: the station's title. */
+.station-board {
+  position: relative;
+  z-index: 1;
+  margin: 0 -0.45rem;
+  padding: 0.38rem 1.5rem 0.42rem;
+  min-height: 2.1rem;
+}
+
+.board-plank {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.station-board .wood { fill: var(--color-bg); }
+.station-board .grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.45; }
+.station-board .nail { fill: var(--ink); stroke-width: calc(var(--ink-w) * 0.75); }
+
+.board-text {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.board-text :is(h1, h2, h3) { font: inherit; color: inherit; }
+.board-text .board-aside {
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+.board-text .board-muted { color: var(--color-text-secondary); font-weight: 400; }
+
+.station--board > .station-body { padding-top: 1.05rem; }
+
+/* A painted blaze: each trail has its own mark (lib/paper.mjs). */
+.blaze {
+  display: inline-block;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  overflow: visible;
+}
+
+.blaze path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.blaze--painted path { fill: currentColor; }
+
+/* ── The path ── */
+
+.trail-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: var(--forest-lm, 1);
+}
+
+.trail-svg path { fill: none; }
+
+/* Two pen lines with trodden earth between: a wide inked stroke, broken the
+   way a sketched edge is, with a slightly narrower stroke of earth over it. */
+.trail-edge {
+  stroke: var(--ink);
+  stroke-width: 1.05rem;
+  stroke-dasharray: 3.4rem 0.5rem 1.6rem 0.4rem 6rem 0.7rem;
+  opacity: 0.8;
+}
+
+.trail-bed {
+  stroke: var(--earth);
+  stroke-width: calc(1.05rem - 2px / var(--zoom));
+}
+
+.trail-pebbles {
+  stroke: var(--ink);
+  stroke-width: calc(1.4px / var(--zoom));
+  stroke-linecap: round;
+  stroke-dasharray: 0.01rem 2.9rem 0.2rem 4.3rem 0.01rem 1.7rem;
+  opacity: 0.5;
+}
+
+/* A chosen trail is drawn solid. */
+.hill[data-lens]:not([data-lens="all"]) .trail-edge { stroke-dasharray: none; }
+
+/* Off the trail: the path thins out. */
+.hill[data-lost] .trail-edge { stroke-dasharray: 0.7rem 1.1rem; opacity: 0.5; }
+
+.trail-prints use {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.trail-prints use.on { opacity: 0.85; }
+.trail-prints { color: var(--ink); }
+
+@media (max-width: 1023px) {
+  .trail-edge { stroke-width: 0.7rem; }
+  .trail-bed { stroke-width: calc(0.7rem - 2px / var(--zoom)); }
+}
+
+/* ── The walker ── */
+
+.walker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  will-change: transform;
+}
+
+.walker.is-placed { opacity: var(--forest-lm, 1); }
+
+.walker svg {
+  position: absolute;
+  display: block;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.walker path { stroke-width: calc(1px / var(--zoom)); }
+
+/* feet on the path: each drawing is hung from the point under its paws */
+.walker-fox { width: 3.5rem; height: 1.93rem; left: -1.88rem; top: -1.78rem; }
+.walker-bear { width: 5rem; height: 3.23rem; left: -2.13rem; top: -3rem; display: none; }
+.walker.is-bear .walker-fox { display: none; }
+.walker.is-bear .walker-bear { display: block; }
+
+@media (max-width: 1023px) {
+  .walker-fox { width: 2.5rem; height: 1.38rem; left: -1.34rem; top: -1.27rem; }
+  .walker-bear { width: 3.4rem; height: 2.2rem; left: -1.45rem; top: -2.04rem; }
+}
+
+.walker [data-rig] { transform-origin: 0px 0px; }
+.walker .rig-front { display: none; }
+.walker.is-looking .rig-front { display: block; }
+.walker.is-looking .rig-head { display: none; }
+
+.walker.is-walking .rig-hind-near,
+.walker.is-walking .rig-fore-far { animation: trot-a 0.46s ease-in-out infinite; }
+.walker.is-walking .rig-hind-far,
+.walker.is-walking .rig-fore-near { animation: trot-b 0.46s ease-in-out infinite; }
+.walker.is-walking .rig-tail { animation: brush 0.92s ease-in-out infinite; }
+.walker.is-walking .walker-fox .rig-all { animation: bob 0.23s ease-in-out infinite alternate; }
+.walker.is-walking .walker-bear .rig-all { animation: lumber 0.7s ease-in-out infinite; transform-origin: 30px 20px; }
+.walker.is-looking .rig-tail { animation: brush 2.6s ease-in-out infinite; }
+
+@keyframes trot-a { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes trot-b { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+@keyframes brush { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+@keyframes lumber {
+  0%, 100% { transform: rotate(-1.6deg) translateY(0); }
+  25% { transform: rotate(0deg) translateY(-1.4px); }
+  50% { transform: rotate(1.6deg) translateY(0); }
+  75% { transform: rotate(0deg) translateY(-1.4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walker, .trail-prints use { transition: none; }
+  .walker [data-rig] { animation: none !important; }
+}
+
+/* ── Station copy ── */
+
+.station-body > * + * { margin-top: 0.9rem; }
+
+.station-note {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.station-kicker {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.station-list {
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.62;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.station-list li + li { margin-top: 0.4rem; }
+.station-list li::marker { color: var(--color-text-muted); }
+
+.station-go {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.86rem;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.station-go::after {
+  content: "→";
+  color: var(--color-pop);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.station-go:hover { color: var(--color-pop); text-decoration: none; }
+.station-go:hover::after { transform: translateX(4px); }
+
+.station a:focus-visible,
+.station button:focus-visible,
+.station [role="button"]:focus-visible {
+  outline: 2px solid var(--color-pop);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station-go:hover::after { transform: none; }
+}
+
+/* Stations come up out of the hillside as the page arrives. A transform
+   never moves an offset, so the path is measured the same either way. */
+.station,
+.cairn,
+.onward {
+  animation: reveal-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station, .cairn, .onward { animation: none; }
+}

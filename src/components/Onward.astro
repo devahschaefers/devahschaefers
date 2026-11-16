@@ -1,0 +1,118 @@
+---
+// Where a page's path leaves: a short stake with a pointed plate, painted
+// with the blaze of the trail it leads to. The path (Path.astro) ends here.
+import { BLAZES, mulberry, hash } from '../lib/paper.mjs';
+
+interface Props {
+  href: string;
+  label: string;
+  /** which trail's blaze to paint: home, experience, blogs, classes */
+  blaze?: keyof typeof BLAZES;
+  side?: 'l' | 'r';
+  /** points back up the hill instead of onward */
+  back?: boolean;
+}
+
+const { href, label, blaze = 'home', side = 'r', back = false } = Astro.props;
+
+const f = (n: number) => Math.round(n * 100) / 100;
+const H = 17, TIP = 5.5;
+const r = mulberry(hash(label));
+const j = (a = 0.9) => (r() - 0.5) * a;
+const R = label.length * 6 + 34;
+const W = R + TIP;
+const d = `M0 ${f(0.7 + j())} Q${f(R * 0.5)} ${f(0.1 + j(0.6))} ${R} ${f(0.6 + j())} L${W} ${f(H / 2 + j())} L${R} ${f(H - 0.6 + j())} Q${f(R * 0.5)} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.7 + j())}Z`;
+const grain = `M22 ${f(4.5 + j())} L${f(R * 0.55)} ${f(4.8)} M${f(R * 0.62)} ${f(4.7)} L${f(R - 3)} ${f(4.4 + j())} M24 ${f(12.6 + j())} Q${f(R * 0.5)} ${f(12.4 + j(1.4))} ${f(R - 5)} ${f(12.3)}`;
+---
+
+<a href={href} class:list={['onward', back && 'onward--back']} data-trail-end data-side={side} style={`--w:${W / 10}em`}>
+  <svg class="onward-stake" viewBox="0 0 30 60" preserveAspectRatio="none" aria-hidden="true">
+    <path class="wood" d="M11 60 L11 4 L15 0.8 L19 4 L19 60" />
+    <path d="M4 59 Q7 53 7.5 47 M24 59 Q23.5 54 27 49 M1 59.5 L29 59.5" />
+  </svg>
+  <span class="onward-plate">
+    <svg class="onward-wood" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <path class="wood" d={d} />
+      <path class="grain" d={grain} />
+      <path class="nail" d={`M6.4 ${f(H / 2 - 1)} a1 1 0 1 0 0.01 0Z`} />
+    </svg>
+    <svg class="blaze blaze--painted" viewBox="0 0 12 12" aria-hidden="true"><path d={BLAZES[blaze]} /></svg>
+    <span class="onward-label">{label}</span>
+  </span>
+</a>
+
+<style>
+  .onward {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: max-content;
+    margin-top: calc(var(--lane) * 0.62);
+    padding-bottom: 2.1em;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .onward[data-side="r"] { margin-left: auto; margin-right: calc(var(--inset) + 22%); }
+  .onward[data-side="l"] { margin-left: calc(var(--inset) + 22%); }
+
+  @media (max-width: 1023px) {
+    .onward[data-side] { margin-left: 0.4rem; margin-right: auto; margin-top: 2.4rem; }
+  }
+
+  .onward:hover { color: var(--color-text); text-decoration: none; }
+  .onward:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  .onward svg { display: block; overflow: visible; pointer-events: none; }
+
+  .onward path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .onward .wood { fill: var(--color-bg); }
+  .onward .grain { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.5; }
+  .onward .nail { fill: var(--ink); }
+
+  .onward-stake {
+    position: absolute;
+    left: 0;
+    top: -0.55em;
+    width: 1.5em;
+    height: calc(100% + 0.55em);
+    opacity: var(--forest-lm, 1);
+  }
+
+  .onward-plate {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    width: var(--w);
+    height: 1.7em;
+    margin-left: 0.25em;
+    padding-left: 1.75em;
+    transform-origin: 0.6em 50%;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .onward-wood { position: absolute; inset: 0; width: 100%; height: 100%; opacity: var(--forest-lm, 1); }
+  .onward .blaze { position: relative; color: var(--color-pop); }
+  .onward .blaze path { stroke: currentColor; fill: currentColor; }
+  .onward-label { position: relative; white-space: nowrap; line-height: 1.7em; }
+
+  @media (hover: hover) {
+    .onward:hover .onward-plate { transform: rotate(2deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .onward:hover .onward-plate { transform: none; }
+  }
+</style>

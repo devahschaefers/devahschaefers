@@ -1,82 +1,80 @@
 ---
+// The first two stations of the home path: the greeting at the trailhead and,
+// across the hill at the next bend, what I'm doing now.
+import Station from './Station.astro';
+
 const name = 'Devah';
 ---
 
-<section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
-        <span class="greeting" data-greeting>Hi!</span> I'm
-        <span class="hero-name" aria-label={name}>
-          {name.split('').map((ch) => (
-            <span class="wave-letter" aria-hidden="true">{ch}</span>
-          ))}
-        </span>
-      </h1>
+<Station first side="l" seed="greeting" class="reveal-1">
+  <div id="hero" class="hero-copy" data-hero>
+    <h1 class="hero-heading">
+      <span class="greeting" data-greeting>Hi!</span> I'm
+      <span class="hero-name" aria-label={name}>
+        {name.split('').map((ch) => (
+          <span class="wave-letter" aria-hidden="true">{ch}</span>
+        ))}
+      </span>
+    </h1>
       {/* Time-aware greeting, set while the document is still parsing so the
-          heading never paints as "Hi!" and then changes under the reader.
-          Returning visitors (last seen more than half a day ago, per the stamp
-          Touches.astro writes) get a "welcome back"; everyone else gets a
-          greeting for their hour, with a wink for night owls. The pick within
-          a bucket is seeded by the date, and the choice is kept for the rest
-          of the visit so coming back to this page does not reword it.
-          Client-side navigations swap in fresh markup, so it is set again
-          right after each swap, before the new page is shown. */}
-      <script is:inline>
-        (() => {
-          const greet = () => {
-            const el = document.querySelector('[data-greeting]');
-            if (!el) return;
-            if (!window.__greeting) {
-              const now = new Date();
-              const h = now.getHours();
-              const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
-              const pick = (opts) => opts[daySeed % opts.length];
-              let lastVisit = 0;
-              try { lastVisit = Number(localStorage.getItem('last-visit') ?? 0); } catch { /* no storage, no memory */ }
-              const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
-              window.__greeting = returning ? pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?'])
-                : h >= 5 && h < 12 ? 'Good morning!'
-                : h >= 12 && h < 17 ? 'Good afternoon!'
-                : h >= 17 && h < 22 ? 'Good evening!'
-                : pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
-            }
-            el.textContent = window.__greeting;
-          };
-          greet();
-          if (!window.__greetBound) {
-            window.__greetBound = true;
-            document.addEventListener('astro:after-swap', greet);
+        heading never paints as "Hi!" and then changes under the reader.
+        Returning visitors (last seen more than half a day ago, per the stamp
+        Touches.astro writes) get a "welcome back"; everyone else gets a
+        greeting for their hour, with a wink for night owls. The pick within
+        a bucket is seeded by the date, and the choice is kept for the rest
+        of the visit so coming back to this page does not reword it.
+        Client-side navigations swap in fresh markup, so it is set again
+        right after each swap, before the new page is shown. */}
+    <script is:inline>
+      (() => {
+        const greet = () => {
+          const el = document.querySelector('[data-greeting]');
+          if (!el) return;
+          if (!window.__greeting) {
+            const now = new Date();
+            const h = now.getHours();
+            const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
+            const pick = (opts) => opts[daySeed % opts.length];
+            let lastVisit = 0;
+            try { lastVisit = Number(localStorage.getItem('last-visit') ?? 0); } catch { /* no storage, no memory */ }
+            const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
+            window.__greeting = returning ? pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?'])
+              : h >= 5 && h < 12 ? 'Good morning!'
+              : h >= 12 && h < 17 ? 'Good afternoon!'
+              : h >= 17 && h < 22 ? 'Good evening!'
+              : pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
           }
-        })();
-      </script>
+          el.textContent = window.__greeting;
+        };
+        greet();
+        if (!window.__greetBound) {
+          window.__greetBound = true;
+          document.addEventListener('astro:after-swap', greet);
+        }
+      })();
+    </script>
 
-      <div>
-        I'm an undergraduate @
-        <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
-        <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
-        <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
-        and
-        <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
-        <br>
-
-      </div>
-      <!-- <p>
-        My work spans LLM-powered agents, applied ML research on EEG data for
-        brain-computer interfaces, high-volume data pipelines, and full-stack
-        internal platforms serving hundreds of users. I work across Python,
-        TypeScript, Rust, SQL, React/Next.js, PyTorch, PostgreSQL, and modern AI/LLM tooling.
-      </p> -->
-
-      <p>
-        Currently, I'm a Member of Technical Staff at
-        <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
-        and conducting ML research at
-        <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
-      </p>
-    </div>
+    <p>
+      I'm an undergraduate @
+      <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
+      <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
+      <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
+      and
+      <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
+    </p>
   </div>
-</section>
+</Station>
+
+<Station side="r" seed="currently" class="reveal-2">
+  <div class="hero-copy">
+    <p>
+      Currently, I'm a Member of Technical Staff at
+      <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
+      and conducting ML research at
+      <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
+    </p>
+  </div>
+</Station>
 
 <script>
   // Respect reduced-motion for every decorative JS effect
@@ -119,21 +117,13 @@ const name = 'Devah';
 </script>
 
 <style>
-  #hero .leading-relaxed {
-    max-width: 42rem;
+  .hero-copy {
     color: var(--color-text-secondary);
     font-size: 1rem;
     line-height: 1.82;
   }
 
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fade-in {
-    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  }
+  .hero-copy > * + * { margin-top: 0.9rem; }
 
   .hero-heading {
     color: var(--color-text);

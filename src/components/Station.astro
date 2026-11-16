@@ -1,0 +1,72 @@
+---
+// A station: one stop at a bend of the footpath. A torn sheet pinned to two
+// stakes driven into the hillside, optionally with a plank nailed across the
+// top that carries its title. The path (Path.astro) measures every
+// [data-station] and bends round it; `side` is which side of the hill the
+// station stands on. Styles are global (styles/trail.css) because the long
+// reads get the same markup from a rehype step (lib/rehype-legs.mjs).
+import { paper, plank, hash, TOP_H, BOT_H, STAKE_HEAD, STAKE_FOOT, STAKE_GRASS } from '../lib/paper.mjs';
+
+interface Props {
+  side?: 'l' | 'r';
+  /** the trailhead station: the waymark post stands beside it */
+  first?: boolean;
+  /** varies the tears */
+  seed?: string | number;
+  /** how many cuts the long edges get; raise for tall sheets */
+  runs?: number;
+  /** a narrower stop */
+  small?: boolean;
+  class?: string;
+  as?: string;
+  [key: string]: unknown;
+}
+
+const { side = 'l', first = false, seed = 1, runs = 12, small = false, class: cls, as: Tag = 'section', ...rest } = Astro.props;
+const s = typeof seed === 'number' ? seed : Math.abs(hash(seed)) % 997;
+const p = paper(s, runs);
+const hasBoard = Astro.slots.has('board');
+const pl = hasBoard ? plank(s) : null;
+---
+
+<Tag
+  class:list={['station', first && 'station--first', small && 'station--small', hasBoard && 'station--board', cls]}
+  data-station
+  data-side={side}
+  {...rest}
+>
+  <div class="station-stakes" aria-hidden="true">
+    <svg class="stake-head stake--a" viewBox="0 0 10 24"><path d={STAKE_HEAD} /></svg>
+    <svg class="stake-head stake--b" viewBox="0 0 10 24"><path d={STAKE_HEAD} /></svg>
+    <svg class="stake-foot stake--a" viewBox="0 0 30 34"><path class="wood" d={STAKE_FOOT} /><path d={STAKE_GRASS} /></svg>
+    <svg class="stake-foot stake--b" viewBox="0 0 30 34"><path class="wood" d={STAKE_FOOT} /><path d={STAKE_GRASS} /></svg>
+  </div>
+  <div class="station-paper" aria-hidden="true">
+    <svg class="paper-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
+      <path class="paper" d={p.topFill} />
+      <path class="ink" d={p.topInk} />
+      {!hasBoard && <path class="pin" d={p.pins} />}
+    </svg>
+    <svg class="paper-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
+      <path class="paper" d={p.midFill} />
+      <path class="ink" d={p.midInk} />
+    </svg>
+    <svg class="paper-bottom" viewBox={`0 0 600 ${BOT_H}`} preserveAspectRatio="none">
+      <path class="paper" d={p.botFill} />
+      <path class="ink" d={p.botInk} />
+    </svg>
+  </div>
+  {pl && (
+    <div class="station-board">
+      <svg class="board-plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
+        <path class="wood" d={pl.d} />
+        <path class="grain" d={pl.grain} />
+        <path class="nail" d={pl.nail} />
+      </svg>
+      <div class="board-text"><slot name="board" /></div>
+    </div>
+  )}
+  <div class="station-body">
+    <slot />
+  </div>
+</Tag>

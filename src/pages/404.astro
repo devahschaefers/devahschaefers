@@ -1,28 +1,61 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Contact from '../components/Contact.astro';
-import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Station from '../components/Station.astro';
+import { inkPart } from '../components/forestInk';
+
+const fern = inkPart('botanical.svg', 'fern', '-20 -58 46 60');
 ---
 
 <Layout
   title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  description="That page isn't here. The trail back starts at the waymark."
   current="none"
-  centered
+  lost
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
-        </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
-    <Contact />
+  <Station first side="l" seed="lost">
+    <h1 slot="board">Off the trail</h1>
+    <p class="station-note">
+      There's nothing at this address. It may have moved, or the link that
+      brought you here was mistyped. The path gives out in the ferns just
+      past here.
+    </p>
+    <a href="/" class="station-go">Back to the trailhead</a>
+  </Station>
+
+  {/* The path ends in a clump of ferns instead of leading on. */}
+  <div slot="end" class="ferns" data-trail-end aria-hidden="true">
+    {fern && [0, 1, 2, 3].map((i) => (
+      <svg class={`fern fern--${i}`} viewBox={fern.viewBox} set:html={fern.inner} />
+    ))}
   </div>
 </Layout>
+
+<style>
+  .ferns {
+    position: relative;
+    width: 7rem;
+    height: 3.6rem;
+    margin: 2.6rem 30% 0 auto;
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+  }
+
+  @media (max-width: 1023px) {
+    .ferns { margin: 2rem auto 0 -1.6rem; }
+  }
+
+  .fern {
+    position: absolute;
+    bottom: 0;
+    width: 2.6rem;
+    height: 3.4rem;
+    overflow: visible;
+  }
+
+  .fern :global(path) { stroke-width: calc(1px / var(--zoom)); }
+
+  .fern--0 { left: 0; transform: scaleX(-1) rotate(8deg); transform-origin: 50% 100%; }
+  .fern--1 { left: 1.5rem; height: 3.9rem; }
+  .fern--2 { left: 3rem; transform: scaleX(-1) rotate(-4deg); transform-origin: 50% 100%; height: 3rem; }
+  .fern--3 { left: 4.3rem; transform: rotate(14deg); transform-origin: 50% 100%; }
+</style>

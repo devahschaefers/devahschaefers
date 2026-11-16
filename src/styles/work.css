@@ -268,7 +268,7 @@
   }
 }
 
-.work-post > * + * {
+.work-post .station-body > * + * {
   margin-top: 1rem;
 }
 
@@ -281,7 +281,7 @@
   margin-top: 1.65rem;
 }
 
-.work-post > :first-child {
+.work-post .station-body > :first-child {
   margin-top: 0;
 }
 
@@ -434,3 +434,23 @@
     transition: none;
   }
 }
+
+/* ── Write-up trailhead and end stations (Switchback) ── */
+
+.work-page-topline { margin-bottom: 0.9rem; }
+.work-page .station-body > .work-page-meta { margin-top: 0; }
+.work-page .station-body > .work-page-title { margin-top: 0.35rem; }
+.work-page .station-body > .work-page-rule { margin: 0.5rem 0 0; }
+
+.work-end .station-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.work-end .station-body > * { margin-top: 0; }
+.work-end .link-internal { margin-left: 0; padding-left: 0; }
+
+/* wide tables and code scroll inside their sheet */
+.work-post .station-body { min-width: 0; }
+.work-post pre { overflow-x: auto; }

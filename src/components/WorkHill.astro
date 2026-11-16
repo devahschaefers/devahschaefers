@@ -1,0 +1,273 @@
+---
+// Work: one hill, four ways down. The trailhead says what this is, the
+// junction lists the four trails (lenses), and below it the chosen trail's
+// stops are laid left and right down the path, each worded for that reader.
+// `/experience` opens on the whole hill; `/experience/<lens>` opens on one
+// trail and is the link to share. Choosing a trail here swaps the stops in
+// place and rewrites the address to match, so no page load and no extra
+// click stands between a visitor and the work.
+//
+// Every trail is in the markup (the others are `hidden`), so the path only
+// has to be measured again, and the links still work without scripts.
+import Station from './Station.astro';
+import { lenses, register, type LensId, type WorkRow } from '../data/work';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const active = lens ?? 'all';
+
+const trails = [
+  { id: 'all' as const, label: 'The whole hill', tagline: 'Everything, newest roles first', href: '/experience' },
+  ...lenses.map((l) => ({ id: l.id, label: l.label, tagline: l.tagline, href: `/experience/${l.id}` })),
+];
+
+const lensLabel = (id: LensId) => lenses.find((l) => l.id === id)?.label ?? id;
+const name = (row: WorkRow) => row.entry.title;
+
+function stops(id: 'all' | LensId) {
+  const reg = register(id === 'all' ? undefined : id);
+  return { ...reg, id };
+}
+const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
+---
+
+<Station first side="l" seed="work-head">
+  <h1 slot="board">Work</h1>
+  <p class="station-note">
+    One hill, four ways down. Take the trail closest to what you're looking
+    for and the stops along it are worded for that reader. The address keeps
+    up, so the link you copy is the trail you're on.
+  </p>
+</Station>
+
+<Station side="r" seed="junction" class="junction">
+  <h2 slot="board">Junction</h2>
+  <nav class="forks" aria-label="Work trails">
+    {trails.map((t) => (
+      <a
+        href={t.href}
+        class="fork"
+        data-fork={t.id}
+        data-astro-reload
+        aria-current={t.id === active ? 'true' : undefined}
+      >
+        <svg class="fork-line" viewBox="0 0 30 8" aria-hidden="true"><path d="M1 4.2 Q8 2.6 15 4.1 T29 3.8" /></svg>
+        <span class="fork-label">{t.label}</span>
+        <span class="fork-tagline">{t.tagline}</span>
+      </a>
+    ))}
+  </nav>
+</Station>
+
+{laid.map((trail) => (
+  <div class="lens-trail" data-lens-trail={trail.id} hidden={trail.id !== active}>
+    {trail.current.map((row) => (
+      <Station side="l" small seed={`${trail.id}-now`} class="stop stop--now">
+        <Fragment slot="board">
+          <h2>{row.entry.title} <span class="board-muted">· {row.entry.company}</span></h2>
+          <span class="board-aside">now</span>
+        </Fragment>
+        <a href={row.entry.link} class="link-external station-note" target="_blank" rel="noopener noreferrer">abundant.ai</a>
+      </Station>
+    ))}
+
+    {trail.top.map((row, i) => {
+      const w = row.wording;
+      const side = i % 2 ? 'l' : 'r';
+      const full = trail.id !== 'all';
+      return (
+        <Station side={side} seed={`${trail.id}-${row.entry.slug}`} runs={full ? 16 : 10} class="stop">
+          <Fragment slot="board">
+            <h2>
+              {name(row)}
+              {row.entry.company && <span class="board-muted"> · {row.entry.company}</span>}
+            </h2>
+            {row.entry.dates && <span class="board-aside">{row.entry.dates}</span>}
+          </Fragment>
+          {w?.summary && <p class="station-kicker">{w.summary}</p>}
+          {w?.bullets && (
+            <ul class="station-list">
+              {(full ? w.bullets : w.bullets.slice(0, 1)).map((b) => <li>{b}</li>)}
+            </ul>
+          )}
+          {w?.description && <p class="station-note stop-desc">{w.description}</p>}
+          <p class="stop-foot">
+            {row.href && <a href={row.href} class="station-go">Read the write-up</a>}
+            {!full && (
+              <span class="stop-lenses">
+                on the {[row.lens!, ...row.others].map((id, k) => (
+                  <Fragment>{k > 0 && ', '}<a href={`/experience/${id}`} data-fork-link={id} data-astro-reload>{lensLabel(id)}</a></Fragment>
+                ))} {row.others.length ? 'trails' : 'trail'}
+              </span>
+            )}
+          </p>
+        </Station>
+      );
+    })}
+
+    {trail.also.length > 0 && (
+      <Station side={trail.top.length % 2 ? 'l' : 'r'} seed={`${trail.id}-also`} class="stop">
+        <h2 slot="board">Further along the hill</h2>
+        <p class="station-kicker">Off this trail, on the others:</p>
+        <ul class="also">
+          {trail.also.map((row) => (
+            <li>
+              <a href={row.href}>{name(row)}</a>
+              {row.entry.company && <span class="also-at"> · {row.entry.company}</span>}
+            </li>
+          ))}
+        </ul>
+      </Station>
+    )}
+  </div>
+))}
+
+<script>
+  // Choosing a trail in place: show its stops, hide the others, and put its
+  // address in the bar so the link that gets copied is the one being read.
+  const titles: Record<string, string> = {
+    all: 'Devah Schaefers — Work',
+    ml: 'Devah Schaefers — ML Experience',
+    swe: 'Devah Schaefers — SWE Experience',
+    agents: 'Devah Schaefers — Agents Experience',
+    data: 'Devah Schaefers — Data Experience',
+  };
+
+  function choose(id: string, href: string) {
+    const hill = document.querySelector<HTMLElement>('[data-hill]');
+    if (!hill || !hill.querySelector(`[data-lens-trail="${id}"]`)) return false;
+    for (const t of hill.querySelectorAll<HTMLElement>('[data-lens-trail]')) t.hidden = t.dataset.lensTrail !== id;
+    for (const f of hill.querySelectorAll<HTMLElement>('[data-fork]')) {
+      if (f.dataset.fork === id) f.setAttribute('aria-current', 'true');
+      else f.removeAttribute('aria-current');
+    }
+    hill.dataset.lens = id;
+    history.replaceState(history.state, '', href);
+    document.title = titles[id] ?? titles.all;
+    document.dispatchEvent(new CustomEvent('trail:relay'));
+    return true;
+  }
+
+  function initForks() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-fork], [data-fork-link]')) {
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const id = a.dataset.fork ?? a.dataset.forkLink ?? 'all';
+        if (!choose(id, a.getAttribute('href') ?? '/experience')) return;
+        e.preventDefault();
+        if (a.dataset.forkLink) {
+          const junction = document.querySelector<HTMLElement>('.junction');
+          junction?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initForks);
+</script>
+
+<style>
+  .forks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-inline: -0.5rem;
+  }
+
+  .fork {
+    display: grid;
+    grid-template-columns: 1.9rem auto;
+    align-items: baseline;
+    column-gap: 0.7rem;
+    padding: 0.32rem 0.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--color-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .fork:hover {
+    background-color: color-mix(in oklch, var(--color-pop) 9%, transparent);
+    text-decoration: none;
+  }
+
+  /* each fork is a short length of trail: sketched until it is the one taken */
+  .fork-line {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 1.9rem;
+    height: 0.5rem;
+    overflow: visible;
+  }
+
+  .fork-line path {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 3.2 3.4;
+    transition: stroke 0.15s ease;
+  }
+
+  .fork[aria-current] .fork-line path { stroke: var(--color-pop); stroke-dasharray: none; stroke-width: 2.2; }
+
+  .fork-label {
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .fork[aria-current] .fork-label { color: var(--color-pop); }
+
+  .fork-tagline {
+    grid-column: 2;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .fork:hover .fork-tagline { color: var(--color-text-secondary); }
+
+  .lens-trail[hidden] { display: none; }
+
+  .stop-desc { font-size: 0.86rem; line-height: 1.62; }
+
+  .stop-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 1.2rem;
+  }
+
+  .stop-lenses {
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+  }
+
+  .stop-lenses a,
+  .also a {
+    color: var(--color-text-secondary);
+    text-decoration-thickness: 1px;
+  }
+  .stop-lenses a:hover,
+  .also a:hover { color: var(--color-pop); }
+
+  .also {
+    font-size: 0.86rem;
+    line-height: 1.5;
+    display: grid;
+    gap: 0.38rem;
+  }
+
+  .also a { color: var(--color-text); }
+  .also-at { color: var(--color-text-muted); font-size: 0.8rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fork { transition: none; }
+  }
+</style>
