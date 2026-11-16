@@ -225,10 +225,20 @@ for (let i = 0; i < 16; i++) {
     transform: translate(-50%, 0);
   }
 
+  /* beside a stump the offcut lies at the very foot of the window, so the
+     whisper rises above it, onto the bark, instead of below the screen */
+  .offcut--beside .copy-whisper {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 0.1rem;
+    text-shadow: 0 0 0.4em var(--bark), 0 0 0.15em var(--bark);
+  }
+
   @media (max-width: 639px) {
     .offcut--beside {
       position: relative;
       left: auto;
+      right: auto;
       bottom: auto;
       width: 11.5rem;
       margin: 2.5rem auto 1.4rem;

@@ -167,6 +167,11 @@ for (let i = 0; i < 3; i++) {
     pointer-events: none;
   }
   .year:global(.is-hot) { fill: var(--color-text); }
+  /* the log is drawn smaller than the window's share on a laptop or phone
+     (its column is narrow): keep the years and terms legible there */
+  @media (max-width: 1799px) {
+    .year { font-size: 13.5px; }
+  }
 
   .ringlog .arc {
     stroke: var(--brass);
