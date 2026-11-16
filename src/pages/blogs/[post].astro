@@ -6,6 +6,7 @@ import BackToTop from '../../components/BackToTop.astro';
 import Contents from '../../components/Contents.astro';
 import Pinned from '../../components/Pinned.astro';
 import Reading from '../../components/Reading.astro';
+import ReadBar from '../../components/ReadBar.astro';
 import ProseTable from '../../components/ProseTable.astro';
 import { lenses } from '../../data/work';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
@@ -30,6 +31,8 @@ const { Content, headings } = await render(post);
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs" variant="read">
   <Reading>
+    <ReadBar slot="bar" back={{ href: '/blogs', label: 'Writing board' }} headings={headings} />
+
     <Fragment slot="left">
       <a href="/blogs" class="board-back">
         <span aria-hidden="true">←</span> Back to the Writing board
@@ -39,16 +42,9 @@ const { Content, headings } = await render(post);
 
     <article class="reveal">
       <div class="mb-8" transition:name={`blog-card-${slug}`}>
-        <div class="flex flex-col items-start gap-1 mb-3">
-          {post.data.context && (
-            <div class="text-sm text-text-muted">
-              {post.data.context}
-            </div>
-          )}
-          <h1 class="section-heading inline-block max-w-full mb-0!">
-            {post.data.title}
-          </h1>
-        </div>
+        <span class="sheet-kicker">Writing</span>
+        <h1 class="sheet-title">{post.data.title}</h1>
+        {post.data.context && <div class="sheet-meta">{post.data.context}</div>}
         <LeafRule />
       </div>
 

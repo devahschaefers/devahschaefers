@@ -440,5 +440,44 @@ html.is-away *::after {
   .board-back:hover { transform: none; }
 }
 
-/* Headings a contents ticket jumps to must clear the roof. */
-.work-post :is(h2, h3) { scroll-margin-top: calc(var(--ktop-h, 4rem) + 1rem); }
+/* Headings a contents ticket jumps to must clear the roof (from 1280) or
+   the reading strip (ReadBar, below). */
+.work-post :is(h2, h3) { scroll-margin-top: 4rem; }
+@media (min-width: 1280px) {
+  .work-post :is(h2, h3) { scroll-margin-top: calc(var(--ktop-h, 4rem) + 1rem); }
+}
+
+/* The contents belong to the full write-up only. */
+[data-work-mode="tldr"] .full-only { display: none; }
+
+/* The head of a long sheet: which board it came from, the title written
+   large, then who, where and when. */
+.sheet-kicker {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.sheet-title {
+  margin: 0.45rem 0 0.5rem;
+  color: var(--color-text);
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sheet-meta {
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 768px) {
+  .sheet-title { font-size: 1.7rem; }
+}

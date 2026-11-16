@@ -1,0 +1,168 @@
+---
+// The reading strip on a phone or tablet: a short beam that stays at the top
+// of the window while the sheet hangs from it, carrying the way back, the
+// sheet's contents and (on a write-up) the Full/TLDR switch, which on a desk
+// live on the side boards (Reading.astro). Its mode buttons carry the same
+// data attributes as the side board's, so one script drives both.
+interface Props {
+  back: { href: string; label: string };
+  headings: { depth: number; slug: string; text: string }[];
+  mode?: { initial: 'full' | 'tldr'; canReadFull: boolean } | null;
+}
+
+const { back, headings, mode = null } = Astro.props;
+const top = headings.filter((h) => h.depth === 2);
+---
+
+<nav class="readbar" aria-label="This sheet">
+  <a href={back.href} class="readbar-back"><span aria-hidden="true">←</span> {back.label}</a>
+  {top.length > 2 && (
+    <details class="readbar-toc full-only" data-readbar-toc>
+      <summary>Contents</summary>
+      <ol>
+        {top.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+      </ol>
+    </details>
+  )}
+  {mode && (
+    <div class="tldr-toggle readbar-mode" role="group" aria-label="Read it">
+      <button
+        type="button"
+        class:list={['tldr-toggle__button', { 'is-active': mode.initial === 'full', 'is-disabled': !mode.canReadFull }]}
+        data-work-mode-button="full"
+        aria-pressed={String(mode.initial === 'full')}
+        aria-disabled={String(!mode.canReadFull)}
+        disabled={!mode.canReadFull}
+      >
+        Full
+      </button>
+      <span class="tldr-toggle__sep" aria-hidden="true">/</span>
+      <button
+        type="button"
+        class:list={['tldr-toggle__button', { 'is-active': mode.initial === 'tldr' }]}
+        data-work-mode-button="tldr"
+        aria-pressed={String(mode.initial === 'tldr')}
+      >
+        TLDR
+      </button>
+    </div>
+  )}
+</nav>
+
+<script>
+  // Picking a section folds the contents away again; so does a tap elsewhere.
+  function initReadbar() {
+    const toc = document.querySelector<HTMLDetailsElement>('[data-readbar-toc]');
+    if (!toc) return;
+    toc.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) toc.open = false;
+    });
+    const away = (e: Event) => {
+      if (!toc.isConnected) { document.removeEventListener('pointerdown', away); return; }
+      if (toc.open && !toc.contains(e.target as Node)) toc.open = false;
+    };
+    document.addEventListener('pointerdown', away);
+  }
+  document.addEventListener('astro:page-load', initReadbar);
+</script>
+
+<style>
+  .readbar { display: none; }
+
+  @media (max-width: 1279px) {
+    .readbar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem 1rem;
+      min-height: 2.6rem;
+      margin: 1.4rem -0.35rem 0;
+      padding: 0.3rem 0.8rem;
+      background: var(--wood);
+      border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+      box-shadow: 0 0.35rem 0.6rem -0.3rem oklch(12% 0.006 285 / 0.7);
+      font-size: 0.74rem;
+      line-height: 1.4;
+    }
+
+    .readbar-back {
+      color: var(--color-text-secondary);
+      text-decoration: none;
+      white-space: nowrap;
+      border-radius: 3px;
+    }
+
+    .readbar-back:hover { color: var(--color-pop); text-decoration: none; }
+
+    .readbar-toc summary {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--color-text-secondary);
+      list-style: none;
+      cursor: pointer;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .readbar-toc summary::-webkit-details-marker { display: none; }
+
+    /* a small cut wedge, pointing down when closed */
+    .readbar-toc summary::after {
+      content: "";
+      width: 0.42rem;
+      height: 0.42rem;
+      background: currentColor;
+      clip-path: polygon(0 20%, 100% 20%, 50% 85%);
+      transition: rotate 0.2s ease;
+    }
+
+    .readbar-toc[open] summary { color: var(--color-text); }
+    .readbar-toc[open] summary::after { rotate: 180deg; }
+
+    .readbar-toc ol {
+      position: absolute;
+      left: 0.5rem;
+      right: 0.5rem;
+      top: calc(100% + 0.35rem);
+      max-height: 60dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.7rem 0.9rem;
+      background: var(--paper);
+      border: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+      box-shadow: 0 0.5rem 1rem -0.4rem oklch(10% 0.006 285 / 0.8);
+      counter-reset: sec;
+    }
+
+    .readbar-toc li { counter-increment: sec; }
+
+    .readbar-toc ol a {
+      display: block;
+      padding: 0.3rem 0;
+      color: var(--color-text-secondary);
+      font-size: 0.78rem;
+      text-decoration: none;
+    }
+
+    .readbar-toc ol a::before {
+      content: counter(sec, decimal-leading-zero) "  ";
+      white-space: pre;
+      color: oklch(69% 0.0105 78.2);
+    }
+
+    .readbar-toc ol a:hover { color: var(--color-pop); }
+
+    .readbar-mode { margin-left: auto; }
+
+    .readbar :focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+  }
+
+  @media (max-width: 1279px) and (prefers-reduced-motion: reduce) {
+    .readbar-toc summary::after { transition: none; }
+  }
+</style>

@@ -16,6 +16,7 @@ const { ...rest } = Astro.props;
       <div class="reading-notes"><slot name="left" /></div>
     </Bay>
   </aside>
+  <slot name="bar" />
   <Sheet long class="reading-sheet">
     <slot />
   </Sheet>
@@ -36,9 +37,12 @@ const { ...rest } = Astro.props;
   .reading :global(.reading-sheet) { margin-top: 2.2rem; }
   .reading-side--r { margin-top: 1.5rem; }
 
-  /* Stacked, the sheet hangs below the side board: no strings up through it. */
+  /* Stacked, the reading strip (ReadBar) takes the left board's place and
+     the sheet hangs from it on two short cords. */
   @media (max-width: 1279px) {
-    .reading :global(.sheet-string) { display: none; }
+    .reading-side--l { display: none; }
+    .reading :global(.reading-sheet) { margin-top: 1.3rem; }
+    .reading :global(.sheet-string) { height: calc(1.3rem + 1.15rem); }
   }
 
   @media (min-width: 1280px) {

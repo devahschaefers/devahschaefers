@@ -6,6 +6,7 @@ import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import Pinned from '../../../components/Pinned.astro';
 import Reading from '../../../components/Reading.astro';
+import ReadBar from '../../../components/ReadBar.astro';
 import ProseTable from '../../../components/ProseTable.astro';
 import WorkCard from '../../../components/WorkCard.astro';
 import { categories } from '../../../data/experience';
@@ -55,6 +56,13 @@ const alsoIn = post.data.categories
     data-work-mode={initialWorkMode}
     data-work-full-available={String(canReadFull)}
   >
+    <ReadBar
+      slot="bar"
+      back={{ href: `/experience/${cat.id}`, label: `${cat.label} board` }}
+      headings={headings}
+      mode={TldrContent ? { initial: initialWorkMode, canReadFull } : null}
+    />
+
     <Fragment slot="left">
       <a href={`/experience/${cat.id}`} class="board-back">
         <span aria-hidden="true">←</span> Back to the {cat.label} board
@@ -92,27 +100,10 @@ const alsoIn = post.data.categories
 
     <article class="work-page reveal">
       <header class="work-page-header" transition:name={`work-card-${postSlug}`}>
-        <div class="flex flex-col items-start gap-1">
-          <div class="work-page-kicker">
-            <span>{cat.label}</span>
-            <span>&nbsp;/</span>
-          </div>
-
-          {experience ? (
-            <div class="work-page-meta">
-              {experience.role} @ {experience.company} · {experience.dates}
-            </div>
-          ) : (
-            <h1 class="section-heading inline-block max-w-full mb-0!">
-              {post.data.title}
-            </h1>
-          )}
-        </div>
-
+        <span class="sheet-kicker">{cat.label}</span>
+        <h1 class="sheet-title">{post.data.title}</h1>
         {experience && (
-          <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
-            {post.data.title}
-          </h1>
+          <div class="sheet-meta">{experience.role} @ {experience.company} · {experience.dates}</div>
         )}
         <LeafRule />
       </header>
@@ -230,6 +221,4 @@ const alsoIn = post.data.categories
 <style>
   .side-cards { display: flex; flex-direction: column; gap: 0.95rem; }
 
-  /* The contents ticket belongs to the full write-up only. */
-  :global([data-work-mode="tldr"]) .full-only { display: none; }
 </style>
