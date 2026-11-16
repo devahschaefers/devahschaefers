@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Reader from '../../components/tree/Reader.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -53,7 +54,7 @@ const others = groupWorkPosts(await getCollection('work')).posts
     </div>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
 
     <BackToTop />

@@ -1,0 +1,53 @@
+---
+// A table in a write-up (MDX maps every <table> here). Tables wrap to fit
+// the sheet first (work.css); one that still can't fit scrolls sideways in
+// its own frame, with the clipped edge fading into the paper and a hint
+// under it, so the columns past the edge are never just silently gone.
+---
+
+<div class="prose-table" data-prose-table>
+  <div class="prose-table__scroll">
+    <table><slot /></table>
+  </div>
+</div>
+<p class="prose-table__hint" aria-hidden="true">scroll sideways &rarr;</p>
+
+<script>
+  // Marks a frame that overflows (`is-wide`) and which ends are clipped, and
+  // makes it a keyboard-scrollable region only while it needs to be one.
+  function fit(box: HTMLElement) {
+    const s = box.firstElementChild as HTMLElement | null;
+    if (!s) return;
+    const wide = s.scrollWidth > s.clientWidth + 1;
+    box.classList.toggle('is-wide', wide);
+    box.classList.toggle('at-start', s.scrollLeft <= 1);
+    box.classList.toggle('at-end', s.scrollLeft + s.clientWidth >= s.scrollWidth - 1);
+    if (wide) {
+      s.tabIndex = 0;
+      s.setAttribute('role', 'region');
+      s.setAttribute('aria-label', 'Table, scrolls sideways');
+    } else {
+      s.removeAttribute('tabindex');
+      s.removeAttribute('role');
+      s.removeAttribute('aria-label');
+    }
+  }
+
+  // Hidden tables (the reading mode not shown) measure on their first show.
+  const sized = 'ResizeObserver' in window
+    ? new ResizeObserver((entries) => { for (const e of entries) fit(e.target.parentElement as HTMLElement); })
+    : null;
+
+  function setup() {
+    for (const box of document.querySelectorAll<HTMLElement>('[data-prose-table]')) {
+      if (box.dataset.fitted) continue;
+      box.dataset.fitted = 'true';
+      const s = box.firstElementChild as HTMLElement;
+      s.addEventListener('scroll', () => fit(box), { passive: true });
+      sized?.observe(s);
+      fit(box);
+    }
+  }
+
+  document.addEventListener('astro:page-load', setup);
+</script>
