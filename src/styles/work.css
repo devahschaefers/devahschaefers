@@ -157,8 +157,13 @@ details[open] .reg-notes { animation: notes-open 0.3s cubic-bezier(0.22, 1, 0.36
   text-underline-offset: 3px;
 }
 
-@media (max-width: 899px) {
-  .register { --cols: 1.7rem minmax(0, 1fr) 0.8rem; }
+/* The table needs about 38rem; a narrower leaf (a phone, a tablet, or a
+   window just past 1180px where the leaf is squeezed between the dial and the
+   tabs) stacks each row's fields under its entry. */
+.register { container: register / inline-size; }
+
+@container register (max-width: 37.99rem) {
+  .reg-line { --cols: 1.7rem minmax(0, 1fr) 0.8rem; }
   .reg-head { display: none; }
   .reg-rows { border-top: calc(2px / var(--zoom)) solid var(--ink); }
   .reg-line { column-gap: 0.5rem; row-gap: 0.1rem; }
