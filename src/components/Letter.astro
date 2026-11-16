@@ -125,9 +125,14 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
       const bottom = topIn(el, letter) + el.offsetHeight;
       if (bottom - pageTop <= LEN - padB || i - first < 2) continue;
       if (list.length - i < 2) break; // no two-line last page
-      // never leave a heading alone at the foot of a page
+      // never leave a heading, or a line that leads into what follows
+      // ("...the pipeline:"), alone at the foot of a page
       let k = i;
-      if (/^H[1-6]$/.test(list[k - 1].tagName) && k - 1 > first) k -= 1;
+      for (let n = 0; n < 2 && k - 1 > first; n++) {
+        const p = list[k - 1];
+        if (/^H[1-6]$/.test(p.tagName) || /:\s*$/.test(p.textContent ?? '')) k -= 1;
+        else break;
+      }
       const brk = list[k], prev = list[k - 1];
       const prevBottom = topIn(prev, letter) + prev.offsetHeight;
       const want = prevBottom + padB + GAP + padT;

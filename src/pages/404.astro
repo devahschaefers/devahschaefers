@@ -50,6 +50,12 @@ import Envelope from '../components/Envelope.astro';
     transform: rotate(-1.8deg);
   }
 
+  /* a laptop's height: a size smaller, so the write-back envelope under it
+     is not cut off at the foot of the window */
+  @media (min-width: 1024px) and (max-height: 1000px) {
+    .undelivered :global(.undelivered-envelope) { font-size: 2rem; }
+  }
+
   .undelivered-to {
     position: absolute;
     left: 1rem;
