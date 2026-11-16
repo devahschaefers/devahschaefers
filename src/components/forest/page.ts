@@ -32,8 +32,9 @@ export interface PageInfo {
   read: [number, number, number, number] | null;
   /**
    * The nav floats over the page (a fixed instrument stacked above the
-   * copy, like the phone's half-dial), so the owl on it is drawn on the
-   * front canvas instead of disappearing behind the paper.
+   * copy, like the phone's half-dial), so the owl perched on it is drawn on
+   * the front canvas instead of disappearing behind the paper. An owl on a
+   * branch (no perch) stays behind.
    */
   owlFront: boolean;
 }
