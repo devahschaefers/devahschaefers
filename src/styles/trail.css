@@ -44,7 +44,7 @@
     --w: 30rem;
     width: min(100% - 8rem, 70rem);
     margin-inline: auto;
-    padding: clamp(2.2rem, calc(7dvh / var(--zoom)), 4.5rem) var(--lanepad) 3.4rem;
+    padding: clamp(2.2rem, calc(7dvh / var(--zoom)), 4.5rem) var(--lanepad) 2.6rem;
   }
 
   .hill[data-walk="read"] {
