@@ -35,7 +35,9 @@ const {
 // stack: roof, lintel, then one board after another.
 const log = variant !== 'read' ? inkPart('log.svg', 'log') : null;
 const longRun = variant === 'read';
-const posts = (variant === 'home' ? [1, 3, 5, 7] : [1, 7]).map((col) => ({ col, ...post(900 + col, longRun ? 150 : 14) }));
+// Two posts carry the roof; between the boards the kiosk is open to the
+// forest (data-gap: the scene stands a tree further back in each opening).
+const posts = [1, 7].map((col) => ({ col, ...post(900 + col, longRun ? 150 : 14) }));
 // The outer posts are told to the scene: the woodpecker works the right one.
 const outer = (col: number) => (col === 1 ? 'l' : col === 7 ? 'r' : undefined);
 
@@ -106,6 +108,7 @@ const faviconVersion = Math.trunc(
           <svg class="kpost-foot" viewBox="0 0 44 12"><path d="M4 12 Q6 6 9 2 M12 12 Q12.5 7 11 4 M30 12 Q31 5 35 1 M37 12 Q38 8 41 6 M20 12 Q21 9 19.5 7" /></svg>
         </div>
       ))}
+      {[3, 5].map((col) => <div class="kgap" style={`grid-column:${col}`} data-gap aria-hidden="true"></div>)}
       <main id="main" tabindex="-1" class:list={['kmain', `kmain--${variant}`]} data-underroof>
         <slot />
       </main>
@@ -216,6 +219,8 @@ const faviconVersion = Math.trunc(
     --ktop-h: 10.5rem;
     /* the run of bare post between the boards and the grass */
     --legs: 6rem;
+    /* the opening between two boards, where the forest shows through */
+    --gap: 2.4rem;
     --fern-over: 1.2rem;
     position: relative;
     max-width: 34rem;
@@ -223,7 +228,7 @@ const faviconVersion = Math.trunc(
     padding-bottom: 3.5rem;
   }
 
-  .kpost, .klog, .kfern { display: none; }
+  .kpost, .klog, .kfern, .kgap { display: none; }
 
   .kmain { display: block; }
   .kmain:focus { outline: none; }
@@ -250,7 +255,7 @@ const faviconVersion = Math.trunc(
       padding-bottom: 0;
       display: grid;
       grid-template-columns:
-        var(--post) minmax(0, 28fr) var(--post) minmax(0, 43fr) var(--post) minmax(0, 29fr) var(--post);
+        var(--post) minmax(0, 28fr) var(--gap) minmax(0, 43fr) var(--gap) minmax(0, 29fr) var(--post);
       grid-template-rows: auto auto minmax(1.5rem, 1fr);
     }
 
@@ -265,6 +270,8 @@ const faviconVersion = Math.trunc(
       align-items: stretch;
       min-height: calc(100dvh / var(--zoom) - 1.5px - var(--ktop-h) - var(--legs));
     }
+
+    .kgap { display: block; grid-row: 2 / 4; pointer-events: none; }
 
     .kpost {
       display: block;
@@ -332,7 +339,7 @@ const faviconVersion = Math.trunc(
      board still fits without a scroll. The same query is in Kiosk.astro,
      Bay.astro and index.astro. */
   @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
-    .kiosk { --ktop-h: 9rem; --legs: 2.4rem; --fern-over: 0.8rem; grid-template-rows: auto auto minmax(1rem, 1fr); }
+    .kiosk { --ktop-h: 9rem; --legs: 2.4rem; --fern-over: 0.8rem; --gap: 1.3rem; grid-template-rows: auto auto minmax(1rem, 1fr); }
     .klog { width: 13rem; bottom: 0.3rem; }
   }
 

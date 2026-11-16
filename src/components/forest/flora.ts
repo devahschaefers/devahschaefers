@@ -33,6 +33,12 @@ export interface Layout {
   readT: number;
   readR: number;
   readB: number;
+  /**
+   * Openings in the page (between the kiosk's boards), [left, right] in
+   * screen px: a tree further back stands behind each, and ferns grow along
+   * the ground under the boards. Empty where the page has none.
+   */
+  behind: [number, number][];
 }
 
 /**
@@ -60,6 +66,8 @@ export interface Trunk {
   w1: number;
   side: number;
   tree: number;
+  /** a tree further back, seen through an opening in the page (no limbs) */
+  far?: boolean;
 }
 
 const MAX_DEPTH = 2;
@@ -240,6 +248,15 @@ export class Flora {
         }
       }
     }
+    // ── Trees further back, standing behind the openings between the kiosk's
+    //    boards. Their own seed, so the gutters keep the layout they had.
+    const far = mulberry32(seed ^ 0x5eed);
+    for (const [a, b] of L.behind) {
+      const x = (a + b) / 2 + (far() - 0.5) * (b - a) * 0.18;
+      const w0 = Math.min((b - a) * 0.6, 20 + 8 * u);
+      const lean = (far() - 0.5) * 8;
+      trunks.push({ x0: x, y0: H + 12, xc: x + lean * 0.5, x1: x + lean, y1: -50, w0, w1: w0 * 0.72, side: 0, tree: trunks.length, far: true });
+    }
     this.trunks = trunks;
     this.shake = new Float32Array(trunks.length);
 
@@ -324,6 +341,16 @@ export class Flora {
       else if (gR > 40 && r < 0.8) x = W - gR + rng() * (gR - 10);
       else x = i % 2 === 0 ? rng() * Math.max(10, gL - 8) : W - rng() * Math.max(10, gR - 8);
       fX.push(x); fH.push((28 + rng() * 25) * hScale); fDir.push(rng() < 0.5 ? -1 : 1); fPhase.push(rng() * 10);
+    }
+    // Under the kiosk's boards the ground is open too: a run of ferns behind
+    // its legs (only where the page has openings, i.e. the kiosk stands).
+    if (L.behind.length) {
+      const g = mulberry32(seed ^ 0xfe24);
+      const n = Math.floor((L.colR - L.colL) / (95 * u));
+      for (let i = 0; i < n; i++) {
+        fX.push(L.colL + ((i + 0.2 + g() * 0.6) / n) * (L.colR - L.colL));
+        fH.push((22 + g() * 26) * hScale); fDir.push(g() < 0.5 ? -1 : 1); fPhase.push(g() * 10);
+      }
     }
     this.fn = fX.length;
     this.fX = Float32Array.from(fX); this.fH = Float32Array.from(fH); this.fDir = Float32Array.from(fDir);
@@ -490,7 +517,8 @@ export class Flora {
       ctx.save();
       ctx.translate(tr.x0, tr.y0);
       ctx.transform(tr.w0 / 56, 0, -(tr.x1 - tr.x0) / 720, h / 720, 0, 0);
-      ctx.globalAlpha = .88;
+      // A tree further back is fainter, so it sits behind the kiosk.
+      ctx.globalAlpha = tr.far ? .5 : .88;
       paint(ctx, art.trunks[i % 3].part('trunk'), pal);
       ctx.restore();
     }

@@ -37,6 +37,8 @@ export interface PageInfo {
    * the right-hand post and the bear rubs its back on it.
    */
   posts: { l: [number, number]; r: [number, number]; top: number; bottom: number } | null;
+  /** the openings between the kiosk's boards, [left, right]: trees stand behind them */
+  behind: [number, number][];
 }
 
 export function scrollMax(): number {
@@ -98,6 +100,12 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     if (bottom - top > 120 * u) posts = { l: [a.left, a.right], r: [b.left, b.right], top, bottom };
   }
 
+  const behind: PageInfo['behind'] = [];
+  for (const g of document.querySelectorAll<HTMLElement>('[data-gap]')) {
+    const r = g.getBoundingClientRect();
+    if (r.width > 4) behind.push([r.left, r.right]);
+  }
+
   const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
@@ -110,6 +118,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     scrollMax: scrollMax(),
     read,
     posts,
+    behind,
   };
 }
 

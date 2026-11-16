@@ -47,7 +47,7 @@ const term = semesters.find((s) => s.id !== 'highschool') ?? semesters[0];
       {cards.map((entry) => <WorkCard entry={entry} compact />)}
       <Pinned id="whole-board" href="/experience" class="more-card" lean={2.2} pin="left">
         <span class="more-count">+{work.length - SHOWN}</span>
-        <span class="more-words">more on the Work board <span aria-hidden="true">→</span></span>
+        <span class="more-words">more on the Work <span class="whitespace-nowrap">board <span aria-hidden="true">→</span></span></span>
       </Pinned>
     </div>
   </Bay>
