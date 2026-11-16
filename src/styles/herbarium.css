@@ -899,12 +899,14 @@ body {
     grid-column: 1;
     grid-row: 1 / span 2;
     position: relative;
-    /* the leaves run over the sheet's edge and the board's; only the length is cut */
-    clip-path: inset(0 -6rem 0 -8rem);
+    /* the leaves run over the sheet's edge and the board's; only the
+       length is cut (and the drawing past it adds no scroll) */
+    overflow-x: visible;
+    overflow-y: clip;
     margin-left: -1.6rem;
   }
 
-  .read-vine svg { position: absolute; left: 0; top: -0.6rem; }
+  .vine-art { position: absolute; left: 0; top: -0.6rem; }
   .read-side { grid-column: 2; }
   .read-main { grid-column: 2; }
 }
@@ -932,21 +934,20 @@ body {
   .side-links { margin-top: 0.6rem; }
 }
 
-/* the stem's dashes are measured along the path (pathLength), which a
-   non-scaling stroke would turn into screen px: scale the pen by hand
-   instead (a unit of the drawing is 0.1rem) */
-.read-vine .vine-stem {
-  vector-effect: none;
-  stroke-width: calc(0.625px / var(--zoom));
-}
+/* The vine: the stem in short lengths and each node's leaves, every one
+   its own small drawing so ReadSheet's script can fade them in one after
+   another as the reading goes on. */
+.vine-seg, .vine-node { position: absolute; left: 0; }
+.vine-seg.is-cut, .vine-node.is-cut { display: none; }
 
-/* the vine grows with the reading (ReadSheet's script adds .is-live) */
-.read-vine.is-live .vine-node {
-  opacity: 0;
-  transition: opacity 0.7s ease;
-}
+.read-vine.is-live .vine-seg,
+.read-vine.is-live .vine-node { opacity: 0; }
+.read-vine.is-live .is-on { opacity: 1; }
 
-.read-vine.is-live .vine-node.is-on { opacity: 1; }
+.read-vine.is-growing .vine-seg { transition: opacity 0.3s ease-out; }
+.read-vine.is-growing .vine-node { transition: opacity 0.6s ease; }
+.read-vine.is-quick .vine-seg,
+.read-vine.is-quick .vine-node { transition: none; }
 
 /* ── Blogs: the accession ledger ── */
 

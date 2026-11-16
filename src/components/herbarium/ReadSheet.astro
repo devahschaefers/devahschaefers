@@ -1,69 +1,151 @@
 ---
 // The tall sheet of a long read. A vine of the entry's family is pressed
-// down the left margin and draws itself in as the reader scrolls (stem by
-// stroke-dashoffset, leaves by opacity: no canvas, nothing per frame beyond
-// one scroll handler). The copy runs down the middle; the `side` slot is the
-// determination label, which stays in view at the right.
+// down the left margin and draws itself in as the reader goes. The copy
+// runs down the middle; the `side` slot is the determination label, which
+// stays in view at the right.
+//
+// The vine is drawn a little longer than the copy should need and cut to
+// the sheet's real length on the page (the Full/TLDR switch changes it).
+// It grows when the reader pauses, never while the page is moving, by
+// showing small pieces: the stem is cut into short lengths and every
+// node's leaves are their own small drawing. Where the forest has had to
+// step its own drawing down (a browser painting on the CPU, like Firefox
+// often does), the pieces just appear; elsewhere they fade in one after
+// another. A sheet-tall drawing changed on every scrolled frame halved
+// Firefox's frame rate, and even short fades cost it frames.
 import Paper from './Paper.astro';
 import { vine, type Family } from './specimen';
 
 interface Props {
   seed: string;
   family: Family;
-  /** length of the copy in characters: the vine is drawn about as long as the sheet */
+  /** length of the copy in characters: the vine is drawn at least this long */
   chars?: number;
 }
 const { seed, family, chars = 4000 } = Astro.props;
-// a unit is 0.1rem; a 35rem column of this type runs about 0.4 units a character
-const v = vine(seed, family, Math.round(Math.min(5200, Math.max(700, chars * 0.42 + 500)) / 10) * 10);
+// a unit is 0.1rem; a 35.5rem column of this type runs about 0.4 units a
+// character. Draw it generously: the page cuts it to length.
+const v = vine(seed, family, Math.round(Math.min(7000, Math.max(900, chars * 0.5 + 700)) / 10) * 10);
+const rem = (n: number) => `${Math.round(n) / 10}rem`;
+
+// the stem in short lengths of SEG units (the stem has a point every 14),
+// each run a point past its ends so neighbours overlap at the joins
+const SEG = 42;
+const pts = [...v.stem.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+const segs: { a: number; d: string }[] = [];
+for (let a = 0; a < v.length; a += SEG) {
+  const run = pts.filter(([, y]) => y >= a - 14 && y <= a + SEG + 14);
+  segs.push({ a, d: run.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('') });
+}
+// each node's leaves are a window onto the vine's coordinates around it
+const PAD = 110;
 ---
 
 <Paper tone="sheet" class="sheet read" seed={`read-${seed}`} wrem={58} runs={180}>
   <div class="read-vine" data-vine data-len={v.length} aria-hidden="true">
-    <svg class="plant" viewBox={v.viewBox} style={`width:${v.width / 10}rem;height:${v.length / 10}rem`}>
-      <path class="stem vine-stem" d={v.stem} pathLength={v.length} />
-      {v.nodes.map((n) => (
-        <g class="vine-node" data-y={Math.round(n.at * v.length)}>
-          {n.parts.map((p) => <path class={p.c} d={p.d} />)}
-        </g>
+    <div class="vine-art" style={`width:${rem(v.width)}`}>
+      {segs.map((s) => (
+        <svg class="plant vine-seg" data-y={s.a} viewBox={`0 ${s.a - 14} ${v.width} ${SEG + 28}`} style={`top:${rem(s.a - 14)};width:${rem(v.width)};height:${rem(SEG + 28)}`}>
+          <path class="stem" d={s.d} />
+        </svg>
       ))}
-    </svg>
+      {v.nodes.map((n) => {
+        const y = Math.round(n.at * v.length);
+        return (
+          <svg class="plant vine-node" data-y={y} viewBox={`0 ${y - PAD} ${v.width} ${PAD * 2}`} style={`top:${rem(y - PAD)};width:${rem(v.width)};height:${rem(PAD * 2)}`}>
+            {n.parts.map((p) => <path class={p.c} d={p.d} />)}
+          </svg>
+        );
+      })}
+    </div>
   </div>
   <div class="read-main"><slot /></div>
   <aside class="read-side"><slot name="side" /></aside>
 </Paper>
 
 <script>
-  // Grow the vine with the reading. It only ever grows: scrolling back up
-  // leaves what has been drawn. Reduced motion (and no JS) shows it whole.
+  // Cut the vine to the sheet and grow it with the reading. It only ever
+  // grows: scrolling back up leaves what has been drawn. Scrolling itself
+  // touches nothing; a beat after the page comes to rest the stem draws on
+  // down to where the reader is, length by length at a steady pace, and the
+  // leaves on the way come out as it reaches them (or, on a browser the
+  // forest found slow, it all just appears). Reduced motion (and no JS)
+  // shows it whole.
+  const SETTLE = 140; // ms of stillness before it grows
+  const LEAD = 6; // the drawing starts 0.6rem above the vine's box (CSS)
   let off: (() => void) | undefined;
 
   function initVine() {
     off?.();
     off = undefined;
     const el = document.querySelector<HTMLElement>('[data-vine]');
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const stem = el.querySelector<SVGPathElement>('.vine-stem');
-    const nodes = [...el.querySelectorAll<SVGGElement>('.vine-node')];
+    if (!el) return;
+    // the stem's lengths and the nodes, each in the order they grow
+    const parts = [...el.querySelectorAll<SVGSVGElement>('.vine-seg, .vine-node')]
+      .map((e) => ({ e, y: Number(e.dataset.y) + (e.classList.contains('vine-node') ? 6 : 0) }))
+      .sort((p, q) => p.y - q.y);
     const len = Number(el.dataset.len);
-    if (!stem) return;
-    el.classList.add('is-live');
-    stem.style.strokeDasharray = `${len} ${len}`;
-    let shown = 0, grown = 0, queued = false;
-    const update = () => {
-      queued = false;
+    const live = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cap = len, grown = 0, shown = 0, timer = 0;
+
+    const show = (g: number, ease: boolean) => {
+      const from = grown, span = g - from;
+      // a longer run takes a little longer to draw
+      const dur = ease && span > 0 ? Math.min(1.1, 0.35 + span / 900) : 0;
+      while (shown < parts.length && parts[shown].y < g) {
+        const p = parts[shown++];
+        p.e.style.transitionDelay = `${((dur * Math.max(0, p.y - from)) / (span || 1)).toFixed(2)}s`;
+        p.e.classList.add('is-on');
+      }
+    };
+
+    const target = () => {
       const r = el.getBoundingClientRect();
       const z = el.offsetWidth ? r.width / el.offsetWidth : 1;
-      // a unit of the drawing is 0.1rem
-      grown = Math.max(grown, ((window.innerHeight * 0.78 - r.top) / z / 16) * 10);
-      stem.style.strokeDashoffset = String(Math.max(0, len - grown));
-      while (shown < nodes.length && Number(nodes[shown].dataset.y) < grown - 6) nodes[shown++].classList.add('is-on');
+      return Math.min(cap, ((window.innerHeight * 0.78 - r.top) / z / 16) * 10 + LEAD);
     };
-    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+
+    // the copy's length in drawing units; the leaves past it are left off
+    const fit = () => {
+      cap = Math.min(len, el.offsetHeight / 1.6 + LEAD);
+      for (const p of parts) p.e.classList.toggle('is-cut', p.y > (p.e.classList.contains('vine-node') ? cap - 30 : cap));
+    };
+
+    // the forest's quality tier (forest/page.ts): 2 and up means this
+    // browser struggles to draw, so spare it the fades
+    const slow = () => {
+      try { const q = JSON.parse(localStorage.getItem('forest-quality') ?? 'null'); return !!q && q.t >= 2; } catch { return false; }
+    };
+
+    const update = () => {
+      const g = target();
+      if (g <= grown + 8) return;
+      const ease = !slow();
+      el.classList.toggle('is-quick', !ease);
+      show(g, ease);
+      grown = g;
+    };
+
+    fit();
+    if (!live) return;
+    el.classList.add('is-live');
+    // start where the reader already is, without drawing in from nothing
+    grown = Math.max(0, target());
+    show(grown, false);
+    void el.offsetWidth;
+    el.classList.add('is-growing');
+
+    const onScroll = () => { window.clearTimeout(timer); timer = window.setTimeout(update, SETTLE); };
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { fit(); onScroll(); }) : null;
+    ro?.observe(el);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    off = () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
-    update();
+    off = () => {
+      window.clearTimeout(timer);
+      ro?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }
 
   document.addEventListener('astro:page-load', initVine);
