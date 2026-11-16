@@ -20,7 +20,11 @@ const poly = (pts: Pt[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(
 // Three pieces in 200-wide boxes (LanternPaper.astro): a top with the
 // corners cut off like a shipping tag (200 x 20), sides a hair off true
 // (200 x 100, stretched to the tag's height) and a torn bottom (200 x 20).
-// Sides sit at x = 1 and 199 at every seam so the pieces meet.
+// Sides sit at x = 1 and 199 at every seam so the pieces meet. `slant`
+// drops the top edge and the tear toward one side (in box units, right side
+// lower when positive), so a tag looks turned on its tie while its words
+// stay level: a rotated tag is a rotated layer, which a browser without a
+// GPU composites at a cost every frame next to the rocking lanterns.
 
 export interface TagPaper {
   topFill: string; topInk: string;
@@ -28,18 +32,19 @@ export interface TagPaper {
   botFill: string; botInk: string;
 }
 
-export function tagPaper(seed: number, { runs = 4, tears = 14 } = {}): TagPaper {
+export function tagPaper(seed: number, { runs = 4, tears = 14, slant = 0 } = {}): TagPaper {
   const r = mulberry(seed);
   const j = (a: number) => (r() - 0.5) * a;
+  const sl = (x: number) => (slant * (x - 100)) / 198;
 
   const top: Pt[] = [
     [1, 20],
-    [1, 12 + j(3)],
-    [10 + j(4), 1.6 + j(1.2)],
-    [70 + j(30), 1.1 + j(1.2)],
-    [130 + j(30), 1.5 + j(1.2)],
-    [190 + j(4), 1.6 + j(1.2)],
-    [199, 12 + j(3)],
+    [1, 15 + sl(1) + j(3)],
+    [15 + j(5), 3.6 + sl(15) + j(1.2)],
+    [70 + j(30), 3.1 + sl(70) + j(1.2)],
+    [130 + j(30), 3.5 + sl(130) + j(1.2)],
+    [185 + j(5), 3.6 + sl(185) + j(1.2)],
+    [199, 15 + sl(199) + j(3)],
     [199, 20],
   ];
 
@@ -57,13 +62,14 @@ export function tagPaper(seed: number, { runs = 4, tears = 14 } = {}): TagPaper 
   };
   const left = side(1, 1), right = side(199, -1);
 
-  const bot: Pt[] = [[1, 0], [1, 8 + j(3)]];
+  const bot: Pt[] = [[1, 0], [1, 8 + sl(1) + j(3)]];
   for (let i = 1; i < tears; i++) {
-    let y = 9 + j(5);
+    const x = (i / tears) * 198 + 1 + j((198 / tears) * 0.5);
+    let y = 9 + sl(x) + j(5);
     if (r() < 0.2) y += r() < 0.5 ? 4 : -3.5;
-    bot.push([(i / tears) * 198 + 1 + j(198 / tears * 0.5), Math.min(18.5, Math.max(2.5, y))]);
+    bot.push([x, Math.min(18.5, Math.max(2.5, y))]);
   }
-  bot.push([199, 8 + j(3)], [199, 0]);
+  bot.push([199, 8 + sl(199) + j(3)], [199, 0]);
 
   return {
     topFill: `${poly(top)}Z`,

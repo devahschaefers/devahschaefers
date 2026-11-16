@@ -40,7 +40,7 @@ const limb = bough();
 const vb4 = (x: number) => (((751 * x + 216) / 1013) * 1000 + ((654 * x + 150) / 839) * 1000) / 2;
 const vb3 = (x: number) => ((526 * x + 150) / 711) * 1000;
 const tieOn = (x: number) => f(boughY(x) - 0.5);
-const plankTies = `--pl4:${tieOn(vb4(0.4375))};--pr4:${tieOn(vb4(0.9375))};--pl3:${tieOn(vb3(89 / 526))};--pr3:${tieOn(vb3(441 / 526))}`;
+const plankTies = `--pl4:${tieOn(vb4(0.4375))};--pr4:${tieOn(vb4(0.9375))};--pl3:${tieOn(vb3(8 / 526))};--pr3:${tieOn(vb3(518 / 526))}`;
 
 // The lens plank, cut like the phone nav plank (Nav.astro). Its grain runs
 // in two thin strips at the top and bottom edges, inside reserved padding,
@@ -93,7 +93,7 @@ function place(i: number) {
   ].filter(Boolean) as string[];
   const bt4 = i === 0 ? tieOn(226) : tieOn(vb4(x4));
   const bt3 = tieOn(vb3((c3 + 0.5) / 3));
-  const style = `--i:${i};--d:${DROPS[i % DROPS.length]};--tilt:${TILTS[i % TILTS.length]}deg;--x3:${f((c3 + 0.5) / 3)};--r3:${r3};--x4:${f(x4)};--r4:${r4};--bt3:${bt3};--bt4:${bt4}`;
+  const style = `--i:${i};--d:${DROPS[i % DROPS.length]};--x3:${f((c3 + 0.5) / 3)};--r3:${r3};--x4:${f(x4)};--r4:${r4};--bt3:${bt3};--bt4:${bt4}`;
   return { cls, style };
 }
 
@@ -119,16 +119,16 @@ const items = views.map((v, i) => {
     description: w?.description,
     unrolls: lit && !e.link && !!(w?.bullets || w?.description),
     moth: lit && n % 4 === 1 && n < 10,
-    tagPaper: tagPaper(101 + i * 17),
-    rollPaper: tagPaper(733 + i * 29, { runs: 9, tears: 24 }),
+    tagPaper: tagPaper(101 + i * 17, { slant: TILTS[i % TILTS.length] * 2.6 }),
+    rollPaper: tagPaper(733 + i * 29, { runs: 9, tears: 24, slant: TILTS[i % TILTS.length] * 1.4 }),
     wholePaper: tagPaper(377 + i * 13, { runs: 14, tears: 22 }),
   };
 });
 
 // The tie from a lantern's foot down through the punched hole (12 x 20, the
-// paper's top edge at y = 11), and the phone's tie across from the lantern's
+// paper's top edge at y = 13.6), and the phone's tie across from the lantern's
 // cap to a hole at the tag's left (44 x 17, the paper's edge at x = 32).
-const TIE_DOWN = { thread: 'M6 0 L6 6.6', knot: 'M5.2 6.9 L6.9 7.1', front: 'M6.5 7.6 Q7.3 13.5 6.1 20', back: 'M5.5 7.5 L4.6 11' };
+const TIE_DOWN = { thread: 'M6 0 L6 6.6', knot: 'M5.2 6.9 L6.9 7.1', front: 'M6.5 7.6 Q7.3 13.5 6.1 20', back: 'M5.5 7.5 L4.5 13.6' };
 const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8 L38.2 14', front: 'M38.6 14.4 Q41.6 15.2 44 17', back: 'M37 14.4 L32 16.2' };
 ---
 
@@ -523,8 +523,6 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     min-width: 0;
     padding: 0.5rem 0.75rem 0.8rem 1.35rem;
     line-height: 1.32;
-    transform: rotate(calc(var(--tilt) * 0.45));
-    transform-origin: var(--hole-x) var(--hole-y);
   }
   .is-lit .tag, .is-lit .unroll { --paper-fill: var(--paper-lit); --paper-ink: var(--lit-ink); }
   .tag > :not(.paper), .unroll > :not(.paper) { position: relative; }
@@ -609,7 +607,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       left: calc(var(--art-w) + var(--gap));
       right: 0;
     }
-    .has-lens .can-unroll .tag { transform: none; padding-bottom: 0.45rem; }
+    .has-lens .can-unroll .tag { padding-bottom: 0.45rem; }
     .has-lens .can-unroll :global(.tag-paper), .has-lens .can-unroll :global(.roll-paper) { display: none; }
     /* the fold: a quiet dashed crease, not a second edge */
     .has-lens .can-unroll .unroll::before {
@@ -655,7 +653,8 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       --tie-extra: calc(var(--s) * 0.18);
     }
 
-    .lens-plank { width: min(100%, 24rem); margin: 1.4rem auto 0; font-size: 0.72rem; }
+    /* as wide as the hanging, so its strings stay clear of the lanterns' */
+    .lens-plank { width: 100%; margin: 1.4rem auto 0; font-size: 0.72rem; }
 
     .strings { display: block; position: relative; z-index: 0; height: 0; }
     .lantern-list::before, .lantern-list::after { display: none; }
@@ -700,7 +699,6 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       margin-top: var(--tie-extra);
       padding: calc(var(--s) * 0.82) calc(var(--s) * 0.6) calc(var(--s) * 0.72);
       text-align: center;
-      transform: rotate(var(--tilt));
     }
     .tie--side { display: none; }
     .tie--down {
@@ -728,7 +726,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       opacity: 0;
       visibility: hidden;
       transform-origin: var(--hole-x) var(--hole-y);
-      transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82);
+      transform: translateY(-0.2rem) scaleY(0.82);
       transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s 0.14s;
     }
     .unroll .tie--down, .unroll .tag-hole { display: block; }
@@ -746,7 +744,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     .can-unroll:focus-within .unroll {
       opacity: 1;
       visibility: visible;
-      transform: rotate(calc(var(--tilt) * 0.5));
+      transform: none;
       transition: opacity 0.18s ease 0.09s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.09s, visibility 0s 0.09s;
     }
     .m-up.can-unroll:hover .unroll, .m-up.can-unroll:focus-within .unroll { transform: none; }
@@ -801,7 +799,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     .bough .bark { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.45; }
     .bough .knot { stroke-width: calc(var(--ink-w) * 0.85); opacity: 0.75; }
 
-    .lens-plank { width: min(100%, 23rem); margin: 0 auto 0.5rem; padding: 0.62rem 0.6rem 0.66rem; font-size: 0.64rem; }
+    .lens-plank { width: 100%; margin: 0 auto 0.5rem; padding: 0.62rem 0.6rem 0.66rem; font-size: 0.64rem; }
     .plank-tagline { white-space: nowrap; font-size: 0.86em; }
     .plank-string--l { height: calc(2.1rem + 0.45rem - (var(--pl3) * var(--s) / 16 - 1rem)); }
     .plank-string--r { height: calc(2.1rem + 0.45rem - (var(--pr3) * var(--s) / 16 - 1rem)); }
@@ -876,7 +874,6 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       margin: calc(var(--s) * 0.1) 0 0;
       padding: calc(var(--s) * 0.45) calc(var(--s) * 0.6) calc(var(--s) * 0.7) calc(var(--s) * 1.3);
       text-align: left;
-      transform: rotate(-0.6deg);
     }
     .lantern--now { --gap: calc(var(--s) * 0.3); }
     .lantern--now .tie--down { display: none; }
@@ -884,13 +881,13 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     .lantern--now .tag-title { white-space: nowrap; }
 
     .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 calc(var(--roll-w) / -2); --hole-x: 50%; }
-    .m-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82); }
+    .m-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: translateY(-0.2rem) scaleY(0.82); }
     .m-up .unroll .tie--down, .m-up .unroll .tag-hole { display: block; }
     .w-l .unroll { left: 0; margin-left: -0.2rem; --hole-x: calc(var(--tag-w) / 2 + 0.2rem); }
     .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; --hole-x: calc(100% - var(--tag-w) / 2 - 0.2rem); }
     .w-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
     .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: none; }
-    .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: rotate(calc(var(--tilt) * 0.5)); }
+    .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: none; }
     .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
   }
 
@@ -898,9 +895,9 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
      all short project notes (no lens lights more than six), and they fit
      below their tags, so they open downward like the rest. */
   @media (min-width: 1360px) and (min-height: 1400px) {
-    .w-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82); }
+    .w-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: translateY(-0.2rem) scaleY(0.82); }
     .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: block; }
-    .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: rotate(calc(var(--tilt) * 0.5)); }
+    .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
