@@ -1,0 +1,164 @@
+---
+// The forest growing over the kiosk, in front of it: a leafy bough reaching
+// in from the right-hand trees across the end of the roof and the lintel, and
+// fern clumps at the posts' feet. Drawn from the same SVG masters as the
+// scene (branch.svg, botanical.svg), so the ink matches stroke for stroke,
+// and laid out once at build time with a fixed seed. They sway with CSS
+// transforms only; the scene's canvases are not touched.
+import { inkPart } from './forestInk';
+import { mulberry } from './kiosk/draw';
+
+interface Props {
+  kind: 'bough' | 'fern';
+  /** keeps the <defs> ids apart when there is more than one on a page */
+  id: string;
+  class?: string;
+}
+
+const { kind, id, class: cls } = Astro.props;
+const ref = (k: string) => `og-${id}-${k}`;
+
+const leaf = inkPart('botanical.svg', 'leaf');
+const oak = inkPart('botanical.svg', 'oak');
+const fern = inkPart('botanical.svg', 'fern');
+const branch = inkPart('branch.svg', 'branch');
+
+const f = (n: number) => Math.round(n * 100) / 100;
+const r = mulberry(kind === 'bough' ? 6203 : 4471);
+
+type Leaf = { x: number; y: number; a: number; s: number; oak: boolean; violet: boolean };
+type Limb = { x: number; y: number; a: number; len: number; w: number };
+
+// ── The bough: a limb in from the right, drooping a little as it reaches
+//    left, with three twigs and a fall of leaves. Its base is at the right
+//    edge of the box, which is cut by the window's edge (an off-screen tree).
+const limbs: Limb[] = [];
+const leaves: Leaf[] = [];
+if (kind === 'bough') {
+  const main: Limb = { x: 330, y: 30, a: 176.5, len: 300, w: 1.55 };
+  limbs.push(main);
+  const at = (l: Limb, t: number) => {
+    const rad = (l.a * Math.PI) / 180;
+    return { x: l.x + Math.cos(rad) * l.len * t, y: l.y + Math.sin(rad) * l.len * t };
+  };
+  for (const [t, a, len, w] of [[0.3, 128, 64, 0.8], [0.5, 205, 74, 0.75], [0.66, 150, 86, 0.8], [0.84, 192, 58, 0.6]]) {
+    const p = at(main, t);
+    limbs.push({ x: p.x, y: p.y, a, len, w });
+  }
+  // Leaves hang off the twigs and the far half of the limb, mostly downward.
+  for (const l of limbs) {
+    const n = l === main ? 9 : 6;
+    for (let i = 0; i < n; i++) {
+      const t = l === main ? 0.42 + (i / n) * 0.6 : 0.25 + (i / n) * 0.8;
+      const p = at(l, Math.min(1, t));
+      const down = r() < 0.72;
+      leaves.push({
+        x: p.x + (r() - 0.5) * 4,
+        y: p.y + (r() - 0.5) * 3,
+        a: down ? 60 + r() * 95 : -150 + r() * 80,
+        s: 0.58 + r() * 0.38,
+        oak: r() < 0.22,
+        violet: r() < 0.14,
+      });
+    }
+  }
+}
+
+// ── The fern clump: three to four fronds from one crown, leaning out.
+const fronds = kind === 'fern'
+  ? [
+      { x: 64, a: -30, s: 1.55, flip: true },
+      { x: 70, a: -6, s: 1.9, flip: false },
+      { x: 74, a: 22, s: 1.6, flip: false },
+      { x: 60, a: -52, s: 1.15, flip: true },
+      { x: 80, a: 46, s: 1.05, flip: false },
+    ]
+  : [];
+---
+
+{kind === 'bough' && branch && leaf && oak && (
+  <div class:list={['overgrowth', 'bough', cls]} aria-hidden="true">
+    <svg viewBox="0 0 340 120" preserveAspectRatio="xMinYMin slice">
+      <defs>
+        <g id={ref('limb')} set:html={branch.inner} />
+        <g id={ref('leaf')} set:html={leaf.inner} />
+        <g id={ref('oak')} set:html={oak.inner} />
+      </defs>
+      <g class="sway">
+        {limbs.map((l) => (
+          <use href={`#${ref('limb')}`} transform={`translate(${f(l.x)} ${f(l.y)}) rotate(${f(l.a)}) scale(${f(l.len / 100)} ${l.w})`} />
+        ))}
+        {leaves.map((v) => (
+          <use
+            href={`#${ref(v.oak ? 'oak' : 'leaf')}`}
+            class:list={[v.violet && 'violet']}
+            transform={`translate(${f(v.x)} ${f(v.y)}) rotate(${f(v.a)}) scale(${f(v.s)})`}
+          />
+        ))}
+      </g>
+    </svg>
+  </div>
+)}
+
+{kind === 'fern' && fern && (
+  <div class:list={['overgrowth', 'fern', cls]} aria-hidden="true">
+    <svg viewBox="0 0 140 110" preserveAspectRatio="xMidYMax meet">
+      <defs><g id={ref('fern')} set:html={fern.inner} /></defs>
+      <g class="sway">
+        {fronds.map((d) => (
+          <use href={`#${ref('fern')}`} transform={`translate(${d.x} 110) rotate(${d.a}) scale(${d.flip ? -d.s : d.s} ${d.s})`} />
+        ))}
+      </g>
+    </svg>
+  </div>
+)}
+
+<style>
+  .overgrowth {
+    position: absolute;
+    pointer-events: none;
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+  }
+
+  .overgrowth svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .overgrowth :global(path) {
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .overgrowth :global(.violet) { color: var(--color-pop); }
+
+  .sway {
+    transform-box: view-box;
+    animation: sway 7s ease-in-out infinite alternate;
+  }
+
+  .bough .sway { transform-origin: 100% 25%; }
+  .fern .sway { transform-origin: 50% 100%; animation-duration: 5.5s; animation-delay: -2s; }
+
+  @keyframes sway {
+    from { transform: rotate(-0.6deg); }
+    to { transform: rotate(0.8deg); }
+  }
+
+  /* A gust (Layout.astro) bends them further for a moment. */
+  :global(.kiosk.is-gusting) .sway { animation: sway-gust 1.6s ease-in-out 1 backwards; animation-delay: 0.9s; }
+
+  @keyframes sway-gust {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-2.4deg); }
+    60% { transform: rotate(1deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sway, :global(.kiosk.is-gusting) .sway { animation: none; }
+  }
+</style>

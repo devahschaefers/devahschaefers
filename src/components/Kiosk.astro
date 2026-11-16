@@ -8,6 +8,7 @@
 // `[data-perch]` of the current header: the owl sits on the roof ridge above
 // whichever bay you are in.
 import { roof, lintel, ROOF } from './kiosk/draw';
+import Overgrowth from './Overgrowth.astro';
 
 interface Props {
   current?: string;
@@ -71,6 +72,7 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
       </a>
     ))}
   </nav>
+  <Overgrowth kind="bough" id="eave" />
 </header>
 
 <script>
@@ -89,9 +91,21 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
     --ink: var(--forest-ink, var(--color-text-muted));
     --ink-w: calc(1px / var(--zoom));
     --roof-h: 3.3rem;
+    --sky: 2.5rem;
     position: relative;
     z-index: 10;
-    padding-top: 2.5rem;
+    padding-top: var(--sky);
+  }
+
+  /* The bough from the right-hand trees: it reaches in over the end of the
+     roof and the lintel, past the last carved word, from the window's edge. */
+  .ktop :global(.bough) {
+    z-index: 3;
+    top: calc(var(--sky) + var(--roof-h) * 0.3);
+    left: calc(100% - 3rem);
+    width: calc((100vw / var(--zoom) - 100%) / 2 + 3rem);
+    height: calc(var(--roof-h) * 1.5);
+    overflow: hidden;
   }
 
   .ktop svg {
@@ -221,9 +235,9 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
       --roof-h: 5.3rem;
       grid-column: 1 / -1;
       grid-row: 1;
+      --sky: 2.9rem;
       position: sticky;
       top: 0;
-      padding-top: 2.9rem;
       display: grid;
       grid-template-columns: subgrid;
     }
@@ -269,7 +283,7 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
 
   /* Short for its width: see Layout.astro (--ktop-h follows these). */
   @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
-    .ktop { --roof-h: 4.6rem; padding-top: 2.1rem; }
+    .ktop { --roof-h: 4.6rem; --sky: 2.1rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
