@@ -219,6 +219,9 @@ body.is-dropping {
 .under {
   position: relative;
   flex: 1;
+  /* a lit tunnel mouth's glow or a pocket at a phone's edge must not make
+     the page scroll sideways */
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   align-items: center;
