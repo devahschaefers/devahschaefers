@@ -30,6 +30,13 @@ export interface PageInfo {
    * copy while still crossing the paper's edges. Null when there is no copy.
    */
   read: [number, number, number, number] | null;
+  /**
+   * The kiosk's two outer posts, when they stand (from 1280): the left and
+   * right post's [left, right] edges, and the run of post on screen between
+   * the lintel and the grass (or the window's foot). The woodpecker works
+   * the right-hand post and the bear rubs its back on it.
+   */
+  posts: { l: [number, number]; r: [number, number]; top: number; bottom: number } | null;
 }
 
 export function scrollMax(): number {
@@ -80,6 +87,17 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
+  let posts: PageInfo['posts'] = null;
+  const pl = document.querySelector<HTMLElement>('[data-post-outer="l"]');
+  const pr = document.querySelector<HTMLElement>('[data-post-outer="r"]');
+  if (pl && pr && pl.offsetWidth > 0) {
+    const a = pl.getBoundingClientRect(), b = pr.getBoundingClientRect();
+    const roof = document.querySelector('[data-kiosk-top]')?.getBoundingClientRect();
+    const top = Math.max(b.top, roof ? roof.bottom : b.top);
+    const bottom = Math.min(b.bottom, H);
+    if (bottom - top > 120 * u) posts = { l: [a.left, a.right], r: [b.left, b.right], top, bottom };
+  }
+
   const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
@@ -91,6 +109,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
     read,
+    posts,
   };
 }
 

@@ -230,7 +230,7 @@ export class Creatures {
 
     // ── Woodpecker climbs the trunk as you read, in little hitches
     {
-      const target = F.peckBase - (F.peckBase - L.H * 0.17) * this.climbP;
+      const target = F.peckBase - (F.peckBase - F.peckTop) * this.climbP;
       const diff = target - F.peckY;
       if (Math.abs(diff) > 2) F.peckY += Math.sign(diff) * Math.min(Math.abs(diff), (40 + Math.abs(diff) * 1.5) * u * dt);
     }
@@ -369,7 +369,7 @@ export class Creatures {
     const F = this.flora, L = F.L, u = L.u;
     for (let i = 0; i < CH; i++) {
       if (this.chAge[i] < 1) continue;
-      const tr = F.trunks[F.peckTrunk];
+      const tr = F.pecker();
       const side = -tr.side;
       const x = F.trunkXAt(tr, F.peckY) + side * F.trunkWAt(tr, F.peckY) * 0.5;
       this.chAge[i] = 0;
@@ -383,6 +383,7 @@ export class Creatures {
   /** What flies: fireflies by night, butterflies by day. Painted in front of the page. */
   drawAir(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number) {
     const L = this.flora.L, u = L.u, pal = this.pal, band = 24 * u;
+    if (this.flora.peckPost) this.drawPecker(ctx, ink, alpha, t);
     const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
     for (let i = 0; i < FF && night > .01; i++) {
       const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
@@ -445,7 +446,14 @@ export class Creatures {
       ctx.restore();
     }
 
-    const tr = F.trunks[F.peckTrunk];
+    // On a tree the woodpecker is part of the wood behind the page; on the
+    // kiosk's post it clings in front of the timber (drawAir).
+    if (!F.peckPost) this.drawPecker(ctx, ink, alpha, t);
+  }
+
+  private drawPecker(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number) {
+    const F = this.flora, u = F.L.u, pal = this.pal;
+    const tr = F.pecker();
     const side = -tr.side;
     const x = F.trunkXAt(tr, F.peckY) + side * F.trunkWAt(tr, F.peckY) * .5;
     const idx = this.peckT >= 0 ? this.peckT / .085 : -1;

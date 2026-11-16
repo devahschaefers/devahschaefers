@@ -136,6 +136,17 @@ export class Flora {
   peckTrunk = 0;
   peckY = 0;
   peckBase = 0;
+  /** how high it may climb, and where it settled when the forest grew */
+  peckTop = 0;
+  peckHome = 0;
+  /**
+   * A post the woodpecker works instead of a tree (the kiosk's right-hand
+   * post, outer face): shaped like a trunk so the same code places it, but
+   * never drawn, shaken or rubbed by the scene.
+   */
+  peckPost: Trunk | null = null;
+  /** the post the bear rubs its back on, inner face, or -1 */
+  rubX = -1;
 
   constructor(L: Layout, seed: number) {
     this.L = L;
@@ -265,7 +276,7 @@ export class Flora {
     if (pt < 0) pt = 0;
     this.peckTrunk = pt;
     this.peckY = H * (0.56 + rng() * 0.1);
-    this.peckBase = this.peckY;
+    this.peckBase = this.peckHome = this.peckY;
 
     this.n = parent.length;
     this.parent = Int32Array.from(parent); this.at = Float32Array.from(at);
@@ -336,6 +347,34 @@ export class Flora {
   }
 
   private tmp = new Float32Array(2);
+
+  /** The woodpecker's trunk: the post when there is one, else its tree. */
+  pecker(): Trunk {
+    return this.peckPost ?? this.trunks[this.peckTrunk];
+  }
+
+  /**
+   * Stand the woodpecker on the kiosk's right-hand post (and give the bear
+   * the same post to rub), or send it back to its tree. Its height on the
+   * post keeps the share it had, so a page change does not jump it.
+   */
+  setPosts(posts: { r: [number, number]; top: number; bottom: number } | null) {
+    const L = this.L, u = L.u, H = L.H;
+    if (posts) {
+      // The face it grips is a hair inside the post's outer edge, so its
+      // claws and tail lie on the timber.
+      const [a, b] = posts.r, x = (a + b) / 2, w = Math.max(0, b - a - 6 * u);
+      this.peckPost = { x0: x, y0: posts.bottom, xc: x, x1: x, y1: posts.top, w0: w, w1: w, side: -1, tree: -1 };
+      this.peckTop = posts.top + 34 * u;
+      this.rubX = a - 4 * u;
+    } else {
+      this.peckPost = null;
+      this.peckTop = H * 0.17;
+      this.rubX = -1;
+    }
+    this.peckBase = Math.max(this.peckTop + 40 * u, Math.min(this.peckHome, (posts ? posts.bottom : H) - 60 * u));
+    this.peckY = clamp(this.peckY, this.peckTop, this.peckBase);
+  }
 
   trunkXAt(t: Trunk, y: number): number {
     const f = clamp((t.y0 - y) / (t.y0 - t.y1), 0, 1);

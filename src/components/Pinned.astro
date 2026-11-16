@@ -32,6 +32,7 @@ const pins = pin === 'two' ? ['left', 'right'] : pin === 'none' ? [] : [pin];
   class:list={['pinned', href && 'pinned--link', cls]}
   href={href}
   style={`--rot:${rot}deg`}
+  data-pins={pin}
   {...rest}
 >
   <svg class="pinned-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

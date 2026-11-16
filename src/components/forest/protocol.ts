@@ -27,6 +27,8 @@ export type FromScene =
   | { type: 'ink'; ink: string; lm: string; rain: boolean }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
+  | { type: 'gust'; amp: number; dur: number; speed: number }
+  | { type: 'rub' }
   | { type: 'reply'; id: number; v: unknown };
 
 export function sceneHandler(post: (m: FromScene) => void) {
@@ -35,6 +37,8 @@ export function sceneHandler(post: (m: FromScene) => void) {
     ink: (ink, lm, rain) => post({ type: 'ink', ink, lm, rain }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
+    gust: (amp, dur, speed) => post({ type: 'gust', amp, dur, speed }),
+    rub: () => post({ type: 'rub' }),
   };
   return (m: ToScene) => {
     if (m.type === 'init') {

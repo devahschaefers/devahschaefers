@@ -54,6 +54,10 @@
       // The first frame is on the canvases; let them come up out of the dark
       // rather than pop in over a page that is already there.
       for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
+    } else if (m.type === 'gust' || m.type === 'rub') {
+      // The kiosk listens (Layout.astro): notes lift in a gust, the board
+      // shakes when the bear rubs its post.
+      document.dispatchEvent(new CustomEvent(`forest:${m.type}`, { detail: m }));
     } else if (m.type === 'reply') {
       replies.get(m.id)?.(m.v);
       replies.delete(m.id);

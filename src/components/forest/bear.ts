@@ -30,6 +30,8 @@ export class Bear {
   private turn = 0;
   private scratchX = 0;
   private scratchTree = -1;
+  /** called as its back meets a post (the page shakes the kiosk) */
+  onRub: (() => void) | null = null;
   private earTwitch = 0;
   private nextTwitch = 0;
   private nextAuto = 900 + Math.random() * 900;
@@ -61,7 +63,11 @@ export class Bear {
     this.turn = 0;
     const ti = F.trunkNear(L.W, 1);
     this.scratchTree = ti;
-    if (ti >= 0) {
+    if (F.rubX > 0) {
+      // The kiosk's right-hand post, from inside: it shakes the board, not a tree.
+      this.scratchTree = -1;
+      this.scratchX = F.rubX;
+    } else if (ti >= 0) {
       const tr = F.trunks[ti];
       const y = L.H - 50 * u;
       this.scratchX = F.trunkXAt(tr, y) - F.trunkWAt(tr, y) * 0.5 - 4 * u;
@@ -97,7 +103,10 @@ export class Bear {
       case S.Rear:
         this.timer += dt;
         this.rear = backOut(Math.min(1, this.timer / 0.8));
-        if (this.timer >= 0.8) { this.state = S.Scratch; this.timer = 0; }
+        if (this.timer >= 0.8) {
+          this.state = S.Scratch; this.timer = 0;
+          if (this.scratchTree < 0) this.onRub?.();
+        }
         break;
       case S.Scratch:
         this.timer += dt;

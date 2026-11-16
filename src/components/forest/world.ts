@@ -53,6 +53,8 @@ export class Wind {
   nextGust = 3;
   /** px per second the gust front travels */
   speed = 520;
+  /** how many gusts the weather has sent (not the stirs a scroll makes) */
+  count = 0;
 
   update(t: number, mult: number) {
     this.mult = mult;
@@ -60,6 +62,7 @@ export class Wind {
       this.gustStart = t;
       this.gustDur = 2.2 + Math.random() * 3.2;
       this.gustAmp = (0.5 + Math.random() * 1.3) * mult;
+      this.count++;
       this.nextGust = t + this.gustDur + (5 + Math.random() * 16) / mult;
     }
   }

@@ -59,6 +59,11 @@ export interface SceneOut {
   ink(ink: string, lm: string, rain: boolean): void;
   /** the tier the governor settled on, and whether a try above failed */
   tier(t: number, lock: boolean): void;
+  /** a gust of the weather's own has set off across the clearing (the
+      kiosk's notes lift as its front passes them) */
+  gust(amp: number, dur: number, speed: number): void;
+  /** the bear has set its back against the kiosk's post */
+  rub(): void;
   /** the first frame is on the canvases */
   ready(): void;
 }
@@ -158,6 +163,7 @@ export class Scene {
     this.particles = new Particles(this.flora);
     this.creatures = new Creatures(this.flora, this.pal, this.light.fireflyGlow, this.particles);
     this.bear = new Bear(this.flora, this.pal);
+    this.bear.onRub = () => this.out.rub();
 
     this.paintStatic();
     this.recolumn();
@@ -187,6 +193,7 @@ export class Scene {
   /** The column may move between pages (note vs. sheet); creatures home by it. */
   private recolumn() {
     this.L.colL = this.page.colL; this.L.colR = this.page.colR;
+    this.flora.setPosts(this.page.posts ?? null);
   }
 
   /**
@@ -408,6 +415,7 @@ export class Scene {
   }
 
   private lastDt = 1 / 60;
+  private gusts = 0;
 
   private step(dt: number) {
     this.t += dt;
@@ -420,6 +428,10 @@ export class Scene {
     this.scrollV += (v - this.scrollV) * Math.min(1, dt * 6);
     if (this.scrollV > 700) world.wind.stir(t, clamp(this.scrollV / 2200, 0.5, 1.5));
     world.update(dt, t);
+    if (world.wind.count !== this.gusts) {
+      this.gusts = world.wind.count;
+      if (world.wind.gustAmp > 0.85) this.out.gust(world.wind.gustAmp, world.wind.gustDur, world.wind.speed);
+    }
     this.flora.simulate(t, dt, world.wind, this.px, this.py);
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
