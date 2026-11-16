@@ -107,9 +107,11 @@ textarea {
   }
 }
 
-/* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
+/* Skip link: the nav is a fixed rope, so give keyboards a way past it. Fixed
+   too: the tree opens at its foot, and a link at the top of the document
+   would carry the first Tab all the way up to the crown. */
 .skip {
-  position: absolute;
+  position: fixed;
   left: 1rem;
   top: 0.5rem;
   z-index: 60;
