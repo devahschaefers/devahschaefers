@@ -89,7 +89,7 @@ export class Scene {
   private readied = false;
   private lastScrollY = 0;
   private scrollV = 0;
-  // the trail (Nav.astro): fingerpost in the gutter or plank at the top
+  // the trail: always "post" here (the nav is BurrowMap.astro; see page.ts)
   private trailMode: 'post' | 'plank' | 'none' = 'none';
   private plankPerchX = 0;
   private plankPerchY = 0;
@@ -436,7 +436,7 @@ export class Scene {
     this.bear.update(dt, t);
   }
 
-  /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
+  /** Let the DOM ink (map, chambers, sheet) share the night's ink and dimming. */
   private shareInk(nightIdx: number, lm: number) {
     let changed = false;
     if (nightIdx !== this.lastInkIdx) { this.lastInkIdx = nightIdx; changed = true; }
