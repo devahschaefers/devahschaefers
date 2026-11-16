@@ -18,8 +18,10 @@
   justify-content: center;
 }
 
+/* the leaf rule under the title keeps its own margin; the text starts about
+   a paragraph's gap below it */
 .work-page-header {
-  margin-bottom: 1rem;
+  margin-bottom: 0.25rem;
 }
 
 .work-page-topline {

@@ -115,10 +115,6 @@ const name = 'Devah';
 </script>
 
 <style>
-  @media (min-width: 1100px) {
-    .hero-heading { font-size: 1.6rem; margin-bottom: 1.1rem; }
-  }
-
   #hero .leading-relaxed {
     max-width: 42rem;
     color: var(--color-text-secondary);
@@ -231,5 +227,11 @@ const name = 'Devah';
   @media (prefers-reduced-motion: reduce) {
     .wave-letter { animation: none !important; transform: none !important; }
     .go-bears :global(.bear-pop) { animation: none; display: none; }
+  }
+
+  /* Under the bough the note is the biggest thing hung in the clearing. */
+  @media (min-width: 1100px) {
+    .hero-heading { font-size: 1.7rem; margin-bottom: 1.1rem; }
+    #hero .leading-relaxed { font-size: 1.0625rem; }
   }
 </style>

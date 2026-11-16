@@ -6,13 +6,13 @@ import HangTag from '../components/HangTag.astro';
 import { SHEET_X, SIDE_GAP } from '../components/bough';
 import { lenses } from '../data/work';
 
-// the note is 470 wide and starts 30 in; the tag hangs beside it
+// the note is 500 wide and starts 20 in (the style below); the tag hangs beside it
 const NOW_W = 232;
-const nowX = SHEET_X + 30 + 470 + SIDE_GAP + NOW_W / 2;
+const nowX = SHEET_X + 20 + 500 + SIDE_GAP + NOW_W / 2;
 ---
 
 <Layout current="home" centered>
-  <Sheet note>
+  <Sheet note class="sheet--home">
     <Hero />
     <HangTag slot="side" class="now" x={nowX} width={NOW_W} tilt={1.6}>
       <span class="now-label">Now</span>
@@ -35,6 +35,14 @@ const nowX = SHEET_X + 30 + 470 + SIDE_GAP + NOW_W / 2;
     </HangTag>
   </Sheet>
 </Layout>
+
+<style is:global>
+  /* Under the bough the note hangs a little lower and larger than the 404's,
+     on longer strings, so the clearing is not all above the fold line. */
+  @media (min-width: 1100px) {
+    .hang .sheet.sheet--home { width: 500px; margin: 58px 0 0 20px; }
+  }
+</style>
 
 <style>
   .now-label {
