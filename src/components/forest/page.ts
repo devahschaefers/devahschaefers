@@ -24,6 +24,12 @@ export interface PageInfo {
   scrollY: number;
   /** scrollable distance, or 0 when the page is too short to read through */
   scrollMax: number;
+  /**
+   * The words: the sheet's text box (left, top, right, bottom) as it stood
+   * at `scrollY`, so what passes in front of the page can thin out over the
+   * copy while still crossing the paper's edges. Null when there is no copy.
+   */
+  read: [number, number, number, number] | null;
 }
 
 export function scrollMax(): number {
@@ -59,6 +65,16 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = Math.max(colR, field!.getBoundingClientRect().right);
   } else if (shown(document.querySelector('[data-trail]'))) trail = 'plank';
 
+  // The sheet's padding is its margin; inside it are the words. Without a
+  // sheet, the clearing's content box.
+  let read: PageInfo['read'] = null;
+  const body = document.querySelector('[data-sheet] .sheet-body') ?? main;
+  if (body) {
+    const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
+    const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * u;
+    read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
+  }
+
   let p: DOMRect | undefined;
   for (const el of document.querySelectorAll<HTMLElement>('[data-owl] [data-perch]')) {
     if (shown(el.closest('[data-owl]'))) { p = el.getBoundingClientRect(); break; }
@@ -72,6 +88,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
+    read,
   };
 }
 
