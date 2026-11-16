@@ -142,6 +142,17 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
+    summonBear();
+  }
+
+  // The bear walks the ground, and the ground lies at the foot of the page.
+  // Called from up a tall page (the tree's crown, a long write-up), go down
+  // to it so the bear is seen; it ambles in while the page descends.
+  function summonBear() {
+    const [, below] = beyond();
+    if (below > window.innerHeight * 0.2) {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduceMotion ? 'instant' : 'smooth' });
+    }
     call('summonBear');
   }
 
@@ -183,7 +194,7 @@
     document.addEventListener('visibilitychange', onAway);
     window.addEventListener('blur', onAway);
     window.addEventListener('focus', onAway);
-    document.addEventListener('forest:bear', () => call('summonBear'));
+    document.addEventListener('forest:bear', summonBear);
     document.addEventListener('forest:peck', () => call('peck'));
     // The rope's active tag changed as the visitor climbed: the owl hops to it.
     document.addEventListener('forest:relayout', () => relayout(true));

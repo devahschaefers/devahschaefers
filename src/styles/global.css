@@ -45,7 +45,11 @@
   }
 }
 
-@media (min-width: 1024px) {
+/* The tall tree needs about 1250 CSS px across to hang boughs on both sides
+   of its trunk (styles/tree.css), and on a laptop a page this tall must not
+   cost a screen per board, so 1.35 holds up to wide desktop windows and 1.7
+   starts where the zoomed layout is still that wide (2300 / 1.7 = 1353). */
+@media (min-width: 2300px) {
   :root {
     --zoom: 1.7;
   }

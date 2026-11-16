@@ -7,8 +7,8 @@
      3 trunk
      4 right   the long boughs
 
-   Below 1800px of window the left boughs go and everything hangs to the
-   right of the trunk; below 768px the trunk stands half off the left edge
+   Below 1700px of window (about 1250 CSS px at the 1.35 zoom) the left
+   boughs go and everything hangs to the right of the trunk; below 768px the trunk stands half off the left edge
    and the boards take the full width.
 
    All drawing is inline SVG in the forest's ink (it follows --forest-ink at
@@ -28,10 +28,11 @@
   --vh: calc(100dvh / var(--zoom));
 }
 
-@media (max-width: 1799px) {
+@media (max-width: 1699px) {
   :root {
     --stage-half: calc(50% - 0.75rem);
-    --lane: 5.75rem;
+    /* wide enough that the rope's longest tag ends short of the bark */
+    --lane: 7.5rem;
     --tcol: 10.5rem;
     --cols: var(--lane) 0px var(--tcol) minmax(0, 1fr);
   }
@@ -174,6 +175,8 @@
   height: 0;
   pointer-events: none;
 }
+
+.bough[id] { scroll-margin-top: calc(var(--vh) * 0.1); }
 
 .limb {
   position: absolute;
@@ -461,6 +464,15 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 [data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) .plank-wood,
 [data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .plank-wood { opacity: 0.62; }
 
+/* Picking a lens re-words the boards in place: the new words fade in so the
+   change reads as the boards turning over, not the page jumping. */
+.tree.is-rewording .plank--work .plank-body { animation: reword 0.5s ease-out; }
+
+@keyframes reword {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+
 /* the chosen bough: brighter line, and it swings once when picked */
 [data-tree][data-lens='ml'] [data-tier='ml'] .limb-svg path.ink,
 [data-tree][data-lens='swe'] [data-tier='swe'] .limb-svg path.ink,
@@ -545,7 +557,10 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   z-index: 4;
   bottom: 2.6rem;
   left: 50%;
-  width: calc(var(--tw) - 1.6rem);
+  /* as wide as the trunk allows, or as its note needs: the crown's trunk is
+     slimmer than "newest on top", so that sign overhangs the bark a little */
+  width: max-content;
+  min-width: calc(var(--tw) - 1.6rem);
   transform: translateX(-50%);
   font: inherit;
 }
@@ -554,7 +569,7 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 .zone-sign .plank-face, .zone-sign .plank-body { display: block; }
 .zone-sign .plank-body { padding: 0.5rem 0.6rem 0.55rem; text-align: center; }
 .zone-sign-name { display: block; color: var(--color-pop); font-size: 0.95rem; font-weight: 600; line-height: 1.4; }
-.zone-sign-note { display: block; color: var(--color-text-muted); font-size: 0.64rem; line-height: 1.4; }
+.zone-sign-note { display: block; color: var(--color-text-muted); font-size: 0.64rem; line-height: 1.4; white-space: nowrap; }
 
 /* ── Writing: papers pegged to a bough ── */
 
@@ -895,12 +910,14 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 
 /* ── Tablet and laptop: everything hangs to the right ── */
 
-@media (max-width: 1799px) {
+@media (max-width: 1699px) {
   .limb--l { display: none; }
 
-  .hang { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1.25rem; padding-left: calc(var(--lane) + var(--tcol) + 1.2rem); }
+  .hang { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; padding-left: calc(var(--lane) + var(--tcol) + 1.1rem); }
   .hang-l, .hang-r { display: contents; }
-  .plank { width: min(15.6rem, 100%); }
+  /* three boards (or papers) to a bough on a laptop */
+  .plank, .note { width: min(14.6rem, 100%); }
+  .hang-l .note { width: min(11.5rem, 100%); }
   .name-leaf { width: min(12.6rem, 100%); }
 
   .zone--floor > .floor-l { grid-column: 4; grid-row: 2; padding: 0 0 0 1rem; width: min(19rem, 100%); }
@@ -985,6 +1002,20 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
     font-size: 0.84rem;
   }
 
+  /* The boards climb past behind the plank; the dusk the plank hangs in
+     (the scene's own sky colour) hides them above it and lets them fade in
+     just under it, instead of showing a sliver of text over the plank. */
+  .rope::before {
+    content: '';
+    position: absolute;
+    top: -0.45rem;
+    left: -0.75rem;
+    right: -0.75rem;
+    height: calc(100% + 1.75rem);
+    background: linear-gradient(to bottom, var(--color-bg) 0, var(--color-bg) calc(0.45rem + 1.2em), oklch(23.67% 0.0076 285.7 / 0) 100%);
+    pointer-events: none;
+  }
+
   .rope-line, .rope .rope-knot, .rope .rope-tag-wood { display: none; }
   .rope .rope-plank { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
   .rope .rope-plank path.wood { stroke: var(--ink); stroke-width: var(--ink-w); }
@@ -996,6 +1027,8 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .rope-label { padding: 0; }
   .rope .perch { left: 50%; }
 
+  .bough[id] { scroll-margin-top: 4.5rem; }
+
   .zone > .ladder { display: none; }
   .zone--read > .read-r { padding: 0 0.7rem 0 0.4rem; }
   .lash { --tw: 71px; left: -3rem; width: 4.4rem; }
@@ -1003,7 +1036,7 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sprig, .climb svg, .tier.is-swung .limb { animation: none; }
+  .sprig, .climb svg, .tier.is-swung .limb, .tree.is-rewording .plank--work .plank-body { animation: none; }
   .plank--work, .note, .go-arrow, .rope-tag, button.trunk-tag { transition: none; }
   .plank--work:hover, .note--post:hover, .rope-tag:hover, button.trunk-tag:hover { transform: none; }
 }

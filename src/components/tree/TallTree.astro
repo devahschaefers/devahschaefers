@@ -313,9 +313,12 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       const behavior = smooth ? 'smooth' : 'instant';
       const hash = location.hash.slice(1);
       const lens = tree.dataset.lens;
-      const target = (hash && document.getElementById(hash))
-        || (tree.dataset.start === 'work' && lens && document.getElementById('branch-' + lens));
-      if (target) { target.scrollIntoView({ block: 'center', behavior }); return; }
+      const board = hash && document.getElementById(hash);
+      if (board) { board.scrollIntoView({ block: 'center', behavior }); return; }
+      // a lens's link opens with its bough near the top (its scroll-margin)
+      // and the boards hanging from it filling the window below
+      const branch = tree.dataset.start === 'work' && lens && document.getElementById('branch-' + lens);
+      if (branch) { branch.scrollIntoView({ block: 'start', behavior }); return; }
       const zone = tree.querySelector('[data-zone="' + tree.dataset.start + '"]');
       if (!zone || tree.dataset.start === 'floor') {
         window.scrollTo({ top: document.documentElement.scrollHeight * 3, behavior });
@@ -429,9 +432,20 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
     }, { signal });
 
     // ── Lenses: a branch swings forward and its boards re-word themselves ──
+    let rewordTimer = 0;
     const setLens = (id: string, from: HTMLElement | null) => {
       const was = tree.dataset.lens ?? '';
+      // Re-wording changes the boards' heights. Whatever was pressed stays
+      // under the pointer while the page settles around it.
+      const pin = from?.getBoundingClientRect().top;
       tree.dataset.lens = id;
+      if (!reduce && id !== was) {
+        tree.classList.remove('is-rewording');
+        void tree.offsetWidth;
+        tree.classList.add('is-rewording');
+        window.clearTimeout(rewordTimer);
+        rewordTimer = window.setTimeout(() => tree.classList.remove('is-rewording'), 600);
+      }
       for (const b of tree.querySelectorAll<HTMLElement>('[data-lens-pick]')) {
         b.setAttribute('aria-pressed', String(b.dataset.lensPick === id));
       }
@@ -442,6 +456,10 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       }
       setUrl(id ? `/experience/${id}` : '/experience');
       touched = true;
+      if (from && pin !== undefined) {
+        const moved = from.getBoundingClientRect().top - pin;
+        if (Math.abs(moved) > 0.5) window.scrollBy({ top: moved, behavior: 'instant' as ScrollBehavior });
+      }
       if (!id || id === was) return;
       const tier = tree.querySelector<HTMLElement>(`[data-tier="${id}"]`);
       const branch = document.getElementById(`branch-${id}`);
@@ -450,9 +468,11 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
         void tier.offsetWidth;
         tier.classList.add('is-swung');
       }
-      // from the picker the branch may be a screen away; from its own tag it
-      // is already under the pointer and only needs centring
-      branch?.scrollIntoView({ block: 'center', behavior: reduce || !from ? 'instant' : 'smooth' });
+      // From its own tag the branch is already under the pointer. From the
+      // picker it may be a screen away: climb to it, its bough near the top
+      // and its boards below.
+      if (from?.classList.contains('lens-tag')) return;
+      branch?.scrollIntoView({ block: 'start', behavior: reduce || !from ? 'instant' : 'smooth' });
     };
     tree.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-lens-pick]');
