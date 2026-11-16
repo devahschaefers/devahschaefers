@@ -63,7 +63,7 @@
 
 @font-face {
   font-family: "IM Fell English";
-  src: url("/fonts/IMFeENrm28P.ttf") format("truetype");
+  src: url("/fonts/IMFeENrm28P.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -71,7 +71,7 @@
 
 @font-face {
   font-family: "IM Fell English";
-  src: url("/fonts/IMFeENit28P.ttf") format("truetype");
+  src: url("/fonts/IMFeENit28P.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
   font-display: swap;

@@ -91,3 +91,8 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-----------------------------------------------------------
+The files in this folder (IMFeENrm28P.woff2, IMFeENit28P.woff2) are
+subsets of the original TTFs, cut to Latin-1 and common punctuation with
+fontTools (pyftsubset) and saved as WOFF2. Nothing else is changed.
