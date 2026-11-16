@@ -16,10 +16,6 @@ import Axe from '../components/Axe.astro';
   reach={31}
 >
   <div class="nope">
-    <Contact />
-    <Stump bare seed={207} class="nope-stump">
-      <Axe class="nope-axe" slot="beside" />
-    </Stump>
     <Plank class="nope-board" seed={77} nails>
       <h1 class="stencil nope-title">Off the trail</h1>
       <p class="nope-copy">
@@ -28,6 +24,12 @@ import Axe from '../components/Axe.astro';
       </p>
       <a href="/" class="link-internal">← Back to the clearing</a>
     </Plank>
+    <Stump bare seed={207} class="nope-stump">
+      <Fragment slot="beside">
+        <Axe class="nope-axe" />
+        <Contact beside />
+      </Fragment>
+    </Stump>
   </div>
 </Layout>
 
@@ -55,10 +57,12 @@ import Axe from '../components/Axe.astro';
     transform-origin: 55% 12%;
   }
 
+  /* propped against the stump's flank */
   .nope :global(.nope-board) {
+    flex: none;
     width: min(100%, 21rem);
     margin-bottom: 0.6rem;
-    transform: rotate(-1.6deg);
+    transform: rotate(-1.4deg);
   }
   .nope :global(.nope-board .plank-body) { padding: 1.2rem 1.8rem 1.1rem; }
 
@@ -70,11 +74,9 @@ import Axe from '../components/Axe.astro';
     line-height: 1.6;
   }
 
-  .nope :global(.offcut) { margin: 0 0 0.2rem; padding: 0; width: 10rem; }
-
-  @media (max-width: 899px) {
-    .nope { flex-direction: column-reverse; align-items: center; padding-top: 2.5rem; }
-    .nope :global(.offcut) { order: -1; margin-top: 1rem; }
-    .nope :global(.nope-board) { transform: none; }
+  /* no room beside the stump: the board stands above it */
+  @media (max-width: 1799px) {
+    .nope { flex-direction: column; align-items: center; padding-top: 2.5rem; gap: 1.2rem; }
+    .nope :global(.nope-board) { transform: none; margin-bottom: 0; }
   }
 </style>

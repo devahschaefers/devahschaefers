@@ -83,7 +83,7 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
   .stack {
     position: relative;
     width: 100%;
-    max-width: 41rem;
+    max-width: 43rem;
     margin-top: auto;
     padding-top: 2.5rem;
   }
@@ -190,11 +190,16 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
   .stickers--ground i { width: 2.4rem; }
 
 
+  /* a short window: a lower stack */
+  @media (max-height: 1100px) {
+    .stock > :global(:nth-child(n + 5):not(.stickers--ground)) { display: none; }
+  }
+
   @media (max-width: 639px) {
     .stack :global(.board) { width: 100% !important; margin-left: 0 !important; }
     .stack :global(.board .plank-body) { padding: 0.9rem 3rem 0.95rem 1.1rem; }
     .endgrain { width: 1.6rem; }
     .board-arrow { right: 2.1rem; }
-    .stack :global(.board--blank:nth-of-type(n + 2)) { display: none; }
+    .stock { display: none; }
   }
 </style>

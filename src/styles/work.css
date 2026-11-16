@@ -542,7 +542,7 @@
 .work-post .bolt-body h3 { margin-top: 1.5rem; }
 
 @media (max-width: 639px) {
-  .bolt-body { padding: 1.3rem 1.55rem 1.4rem; }
+  .bolt-body { padding: 1.3rem 1.85rem 1.4rem; }
   .bolt::before { inset: 0 1.2rem; }
   .bolt:nth-child(n) { margin-inline: 0; }
 }
@@ -593,7 +593,7 @@
 
 @media (min-width: 1024px) {
   .work {
-    grid-template-columns: minmax(0, 27rem) minmax(21.5rem, 36rem);
+    grid-template-columns: minmax(10rem, 3fr) minmax(21.5rem, 4fr);
     justify-content: center;
     gap: clamp(1rem, 3%, 3rem);
     padding-top: 3.25rem;
@@ -606,3 +606,11 @@
   }
 }
 
+
+/* Below lg the head board comes first, then the log end, then the planks. */
+@media (max-width: 1023px) {
+  .work { display: flex; flex-direction: column; }
+  .work-list { display: contents; }
+  .work > .work-list > .plank:first-child { order: -1; }
+  .work .offcut { align-self: center; }
+}
