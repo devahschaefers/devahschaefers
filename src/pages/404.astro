@@ -4,6 +4,7 @@ import Contact from '../components/Contact.astro';
 import LeafRule from '../components/LeafRule.astro';
 import Chamber from '../components/burrow/Chamber.astro';
 import Tunnel from '../components/burrow/Tunnel.astro';
+import Digging from '../components/burrow/Digging.astro';
 import { mulberry, stone } from '../components/burrow/ink';
 
 // The rubble: a heap of stones, biggest at the bottom, generated once.
@@ -50,19 +51,44 @@ for (const [n, y, r] of rows) {
     </div>
   </Chamber>
   <Contact />
+
+  {/* The rest of the dig: old workings out in the earth around the fall,
+      so the soil under a short page is never bare (wide screens). */}
+  <div class="cave-earth" aria-hidden="true">
+    <Digging kind="mole" class="cave-dig cave-dig--mole" />
+    <Digging kind="ammonite" class="cave-dig cave-dig--ammonite" />
+    <Digging kind="ants" class="cave-dig cave-dig--ants" />
+    <Digging kind="cache" class="cave-dig cave-dig--cache" />
+  </div>
 </Layout>
 
 <style>
   :global(.cave-in) { width: 100%; max-width: 40rem; margin-top: 3.4rem; }
 
+  .cave-earth { display: none; }
+
+  @media (min-width: 1900px) {
+    :global(.cave-in) { max-width: 46rem; }
+    .cave-in-copy { font-size: 1rem; }
+
+    .cave-earth { display: block; position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+    .cave-earth :global(.cave-dig) { position: absolute; width: 11rem; height: 7.6rem; }
+    .cave-earth :global(.cave-dig--mole) { left: 21%; top: 58%; }
+    .cave-earth :global(.cave-dig--ammonite) { right: 19%; top: 66%; width: 8rem; height: 5.5rem; transform: rotate(-14deg); }
+    .cave-earth :global(.cave-dig--ants) { left: 41%; top: 80%; }
+    .cave-earth :global(.cave-dig--cache) { right: 31%; top: 46%; width: 9rem; height: 6.2rem; }
+  }
+
+  /* The way on, fallen in: a stub of tunnel with the rubble filling its
+     far end, so no stone lies loose out in the earth. */
   :global(.cave-in .lost-tunnel) {
     display: none;
     left: calc(100% - 1.4rem);
-    top: 46%;
-    width: 6rem;
-    height: 4.4rem;
-    --bore: 4.4rem;
-    --run: 6rem;
+    top: 40%;
+    width: 8.2rem;
+    height: 4.6rem;
+    --bore: 4.6rem;
+    --run: 8.2rem;
   }
   @media (min-width: 1024px) { :global(.cave-in .lost-tunnel) { display: block; } }
 
@@ -81,7 +107,7 @@ for (const [n, y, r] of rows) {
   .rubble { width: 9rem; max-width: 100%; margin: 0 0 -0.4rem auto; overflow: visible; }
   @media (min-width: 768px) { .rubble { width: 12rem; margin: 0 -1.6rem -0.6rem auto; } }
 
-  .rubble--far { display: none; position: absolute; z-index: 1; left: calc(100% + 1.2rem); top: 30%; width: 6.5rem; margin: 0; transform: scaleX(-1) rotate(8deg); }
+  .rubble--far { display: none; position: absolute; z-index: 1; left: calc(100% + 2.3rem); top: calc(40% - 0.5rem); width: 5.2rem; margin: 0; transform: scaleX(-1); }
   @media (min-width: 1024px) { .rubble--far { display: block; } }
 
   .rubble path {

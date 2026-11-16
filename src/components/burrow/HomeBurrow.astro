@@ -164,7 +164,10 @@ const term = semesters[0];
   .hb-contact { grid-area: contact; position: relative; }
   .hb-contact :global(.pocket) { margin-top: 0; }
 
-  .home-burrow :global(.hb .chamber-body) { padding: 2.3rem 1.9rem 1.8rem; }
+  /* Room under the lantern, so it never hangs into the title, and over the
+     floor, so the last line clears the curve of the wall's lower corner. */
+  .home-burrow :global(.hb .chamber-body) { padding: 3rem 1.9rem 2.4rem 2.1rem; }
+
 
   /* Tunnels. Each chamber's shaft runs up to the chamber or the grass above. */
   .home-burrow :global(.hb-shaft) {
@@ -186,6 +189,18 @@ const term = semesters[0];
     width: 2.8rem;
     height: 5.2rem;
     margin-left: -1.4rem;
+  }
+
+  /* On a phone the chambers still lie at different depths and reaches, as
+     dug, rather than one column of identical hollows: the nook off to the
+     right, the seed store to the left, the fox's den under the shelf. */
+  @media (max-width: 1023px) {
+    .home-burrow :global(.hb-blogs) { width: 88%; justify-self: end; }
+    .home-burrow :global(.hb-classes) { width: 91%; justify-self: start; }
+    .home-burrow :global(.hb-blogs .hb-shaft) { left: 40%; }
+    .home-burrow :global(.hb-classes .hb-shaft) { left: 62%; }
+    .hb-den { justify-self: start; margin-left: 12%; }
+    .home-burrow :global(.hb-den-tunnel) { left: 72%; }
   }
 
   @media (min-width: 1024px) {

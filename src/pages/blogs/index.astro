@@ -21,7 +21,7 @@ const posts = workPosts
 >
   {/* The nook: a small chamber where the papers are kept. Each write-up is
       a sheet on the stack; a writing desk stands against the far wall. */}
-  <Chamber w={760} h={470} seed={27} lamp={30} roots={[80, 94]} class="nook" label="Blogs">
+  <Chamber w={760} h={470} seed={27} lamp={30} roots={[80, 94]} walls={4} class="nook" label="Blogs">
     <div class="nook-inner reveal">
       <div class="nook-copy">
         <h1 class="section-heading section-heading--accent">Blogs</h1>
@@ -95,6 +95,20 @@ const posts = workPosts
 
   .desk { display: none; width: 8.5rem; overflow: visible; }
   @media (min-width: 1024px) { .desk { display: block; } }
+
+  /* On a wide screen the nook is dug out to the same scale as the den: the
+     papers are read at a comfortable size, and the desk stands taller. */
+  @media (min-width: 1900px) {
+    :global(.nook) { max-width: 56rem; }
+    .nook-inner { grid-template-columns: minmax(0, 1fr) 11rem; gap: 1rem 3rem; }
+    .desk { width: 11rem; }
+    .stack { gap: 1rem; }
+    .stack :global(.board-body) { padding: 1rem 1.4rem 1.05rem; }
+    .stack-title { font-size: 1rem; }
+    .stack-context { font-size: 0.82rem; }
+    .stack-blurb { font-size: 0.86rem; }
+    .nook-note { font-size: 0.92rem; }
+  }
 
   .desk path {
     fill: none;

@@ -86,15 +86,15 @@ const rootSets = [11, 23, 37, 41, 59, 67].map((s, i) => roots(s, 230 + (i % 3) *
      there is always something alive in view. One brightens at a time (the
      script below), so the page is at rest most of the while: where a
      browser composites on the CPU, anything that animates without pause
-     over this much drawing costs frames. */
+     over this much drawing costs frames. They live in the earth, behind the
+     chambers and papers, so none of them ever lands on a word. */
   .glow-worms {
     position: fixed;
     left: 0;
     right: 0;
     top: var(--ground);
     bottom: 0;
-    /* above everything, so nothing has to be composited over a moving dot */
-    z-index: 21;
+    z-index: -1;
     pointer-events: none;
     overflow: hidden;
   }

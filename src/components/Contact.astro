@@ -135,16 +135,19 @@ const { linked = true } = Astro.props;
     right: 1.6rem;
     top: 0.5rem;
     width: calc(100% - 3.2rem);
-    height: 3.6rem;
+    height: 3.2rem;
     overflow: visible;
     pointer-events: none;
   }
 
+  /* The icons stand on the board: it tucks up under the row by the links'
+     own padding, so the glyphs rest on its top edge instead of hovering. */
   .shelf {
+    position: relative;
     display: block;
     width: 100%;
     height: 0.6rem;
-    margin-top: -0.1rem;
+    margin-top: -0.42rem;
     overflow: visible;
   }
 

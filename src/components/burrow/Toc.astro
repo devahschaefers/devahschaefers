@@ -16,7 +16,7 @@ const items = headings.filter((h) => h.depth === 2);
 {items.length > 1 && (
   <aside class="toc" data-toc>
     <div class="toc-stick">
-      <Chamber w={300} h={Math.max(170, 90 + items.length * 34)} seed={88}>
+      <Chamber w={300} h={Math.max(170, 90 + items.length * 34)} seed={88} r={52} wob={4}>
         <Tunnel slot="tunnels" dir="h" seed={91} class="toc-tunnel" />
         <h2 class="toc-title">In this piece</h2>
         <ol>

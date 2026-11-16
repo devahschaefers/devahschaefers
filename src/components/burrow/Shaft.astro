@@ -9,6 +9,8 @@
 // length; what lines the walls is placed by percentage, and how many there
 // are follows the length of the piece.
 import { wall, poly } from './ink';
+import WallDeco, { type DecoItem } from './WallDeco.astro';
+import Digging from './Digging.astro';
 
 interface Props {
   /** characters in the piece; decides how much lines the walls */
@@ -32,23 +34,16 @@ const MID = `${poly(L.pts)}${poly([...R.pts].reverse()).replace('M', 'L')}Z`;
 
 const n = Math.max(3, Math.min(34, Math.round(length / 520)));
 const KINDS = ['root', 'acorns', 'root', 'lamp', 'root', 'mushrooms', 'lamp', 'root', 'snail', 'root', 'lamp'] as const;
-const SPRIGS = [
-  'M0 22 Q18 17 32 27 T60 31 Q72 35 84 30 M32 27 Q38 39 50 45 M47 29 Q55 21 65 19 M19 20 Q23 9 33 5 M60 31 Q64 40 72 44',
-  'M0 30 Q14 34 26 28 T52 22 Q66 20 80 26 M26 28 Q28 16 38 10 M44 24 Q50 34 60 38 M14 33 Q18 44 28 50 M66 21 Q72 14 80 13',
-  'M0 16 Q20 20 30 32 T58 44 Q68 46 78 42 M30 32 Q40 28 50 30 M18 21 Q16 32 22 42 M44 40 Q46 50 54 56',
-];
-const items = Array.from({ length: n }, (_, i) => ({
+const items: DecoItem[] = Array.from({ length: n }, (_, i) => ({
   kind: KINDS[i % KINDS.length],
-  side: (i % 2 === 0 ? 'l' : 'r') as 'l' | 'r',
+  side: i % 2 === 0 ? 'l' : 'r',
   top: ((i + 0.55) / n) * 100,
-  sprig: SPRIGS[i % SPRIGS.length],
 }));
 // Old diggings out in the earth beside the shaft (wide screens only): an ant
 // nest, a mole asleep, an ammonite, a forgotten cache.
 const FAR = ['ants', 'mole', 'ammonite', 'cache'] as const;
 const nFar = Math.max(1, Math.min(12, Math.round(length / 2100)));
 const far = Array.from({ length: nFar }, (_, i) => ({ kind: FAR[i % FAR.length], top: ((i + 0.5) / nFar) * 100, shift: [0, 2.6, -1.4, 1.2][i % 4] }));
-const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
 ---
 
 <div class="shaft" data-shaft>
@@ -70,77 +65,11 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
     </svg>
   </div>
 
-  <div class="shaft-deco" aria-hidden="true">
-    {items.map((it) => (
-      <div class:list={['deco', `deco--${it.side}`, `deco--${it.kind}`]} style={`top:${it.top.toFixed(2)}%`}>
-        {it.kind === 'root' && (
-          <svg viewBox="0 0 90 60"><path d={it.sprig} /></svg>
-        )}
-        {it.kind === 'lamp' && (
-          <>
-            <span class="deco-glow"></span>
-            <svg viewBox="0 0 40 50">
-              <path d="M0 8 L15 9 M15 9 Q14.4 13 15.4 17" />
-              <path class="solid" d="M11 22 Q15.4 17.4 19.8 22 L20.8 33 Q15.4 36.4 10 33Z" />
-              <path d="M10 33 L9.2 35.2 L21.6 35.2 L20.8 33" />
-              <path class="flame" d="M15.4 30.6 Q13.2 27.8 15.4 24.4 Q17.6 27.8 15.4 30.6Z" />
-            </svg>
-          </>
-        )}
-        {(it.kind === 'acorns' || it.kind === 'mushrooms' || it.kind === 'snail') && (
-          <svg viewBox="-4 -6 88 80">
-            <path class="solid pocket" d={`${POCKET}Z`} />
-            <path d={POCKET} />
-            <path class="fine" d="M70 24 l6 1 M72 34 l6 2 M68 46 l6 4 M56 58 l4 5 M42 65 l2 6 M26 66 l1 6" />
-            {it.kind === 'acorns' && (
-              <path class="pop" d="M14 50 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M10 53 q4 -4 9 -1 M15 49 l1 -3 M30 48 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M26 51 q4 -4 9 -1 M31 47 l1 -3 M22 38 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M18 41 q4 -4 9 -1 M23 37 l1 -3 M46 50 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M42 53 q4 -4 9 -1 M47 49 l1 -3" />
-            )}
-            {it.kind === 'mushrooms' && (
-              <path class="pop" d="M12 44 Q14 30 26 31 Q38 32 39 44 Z M22 44 L21 60 L29 60 L28 44 M17 40 h0.01 M25 36 h0.01 M32 40 h0.01 M40 52 Q41 44 48 44.5 Q55 45 56 52 Z M46 52 L45.6 61 L50.6 61 L50 52" />
-            )}
-            {it.kind === 'snail' && (
-              <path class="pop" d="M20 58 Q14 58 12 52 M12 52 l-3 -6 M13.6 51.4 l0 -6.4 M20 58 L52 58 Q54 54 50 52 M30 52 c-3 -12 14 -17 19 -6 c4 10 -9 15 -14 8 c-4 -6 3 -12 8 -9 c4 3 1 8 -3 7" />
-            )}
-          </svg>
-        )}
-      </div>
-    ))}
-  </div>
+  <WallDeco items={items} class="shaft-deco" />
 
   <div class="shaft-far" aria-hidden="true">
     {far.map((it) => (
-      <svg class:list={['far', `far--${it.kind}`]} style={`top:${it.top.toFixed(2)}%;--shift:${it.shift}rem`} viewBox="0 0 160 110">
-        {it.kind === 'ants' && (
-          <>
-            <path class="dug" d="M150 14 Q120 18 104 34 Q92 48 70 50 Q48 52 34 68 M104 34 Q112 54 100 72 Q92 84 96 100 M70 50 Q60 34 40 30 Q24 28 12 36" />
-            <path class="solid" d="M26 62 Q40 58 46 68 Q48 80 34 82 Q20 82 20 72 Q20 65 26 62Z M90 92 Q104 90 108 99 Q106 108 94 107 Q84 106 84 99 Q85 94 90 92Z M4 32 Q14 28 20 36 Q20 46 10 46 Q0 44 4 32Z" />
-            <path class="pop" d="M30 72 h0.01 M36 68 h0.01 M38 76 h0.01 M94 99 h0.01 M100 97 h0.01 M10 38 h0.01 M132 17 h0.01 M118 23 h0.01 M84 49 h0.01 M106 60 h0.01 M56 40 h0.01" />
-          </>
-        )}
-        {it.kind === 'mole' && (
-          <>
-            <path class="solid" d="M16 60 Q10 30 48 22 Q96 14 132 30 Q156 44 146 72 Q136 96 88 98 Q30 100 16 60Z" />
-            <path class="fine" d="M150 60 l7 2 M146 76 l7 5 M134 90 l5 6 M110 99 l2 7 M80 101 l0 7 M50 97 l-3 6" />
-            <path class="wood" d="M44 78 Q36 56 62 48 Q92 40 112 54 Q124 64 116 78 Q112 84 98 85 L52 85 Q46 84 44 78Z" />
-            <path d="M112 62 Q124 60 130 68 Q126 74 116 74 M130 68 l3 -0.6 M50 85 q-5 2 -8 -1 M60 86 q-3 4 -8 3 M100 86 q4 3 9 1" />
-            <path class="fine" d="M56 60 l4 -5 M64 56 l4 -5 M74 54 l3 -5 M84 54 l2 -5 M94 56 l2 -4 M60 72 l5 -4 M72 70 l5 -4 M86 70 l5 -4 M118 66 q2 1.4 4 0" />
-            <path class="pop" d="M126 44 h3.4 l-3.4 4.4 h3.4 M134 34 h2.6 l-2.6 3.4 h2.6" />
-          </>
-        )}
-        {it.kind === 'ammonite' && (
-          <>
-            <path d="M80 58 c-3 -9 10 -13 15 -4 c6 12 -10 22 -22 14 c-15 -10 -6 -34 14 -36 c24 -2 38 22 26 42 c-13 21 -46 20 -58 0 c-9 -15 -4 -34 8 -44" />
-            <path class="fine" d="M95 54 l8 -4 M96 64 l9 2 M88 72 l4 8 M76 72 l-4 9 M66 62 l-9 3 M64 48 l-9 -4 M72 36 l-4 -9 M86 32 l1 -10 M100 36 l6 -8 M110 46 l9 -4 M114 60 l10 1 M110 74 l8 6 M98 84 l4 9 M82 88 l0 10 M66 84 l-5 8 M56 74 l-8 5" />
-          </>
-        )}
-        {it.kind === 'cache' && (
-          <>
-            <path class="solid" d="M30 70 Q24 40 62 34 Q104 28 126 46 Q142 62 130 82 Q118 98 76 98 Q38 98 30 70Z" />
-            <path class="fine" d="M134 70 l7 2 M128 86 l6 5 M108 96 l3 7 M80 100 l0 7 M52 96 l-3 6" />
-            <path class="pop" d="M52 82 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M47 85.6 q5 -5 11 -1 M53 81 l1 -3.4 M70 84 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M65 87.6 q5 -5 11 -1 M71 83 l1 -3.4 M88 82 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M83 85.6 q5 -5 11 -1 M89 81 l1 -3.4 M61 70 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M56 73.6 q5 -5 11 -1 M62 69 l1 -3.4 M79 70 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M74 73.6 q5 -5 11 -1 M80 69 l1 -3.4 M104 84 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M99 87.6 q5 -5 11 -1 M105 83 l1 -3.4" />
-          </>
-        )}
-      </svg>
+      <Digging kind={it.kind} class="far" style={`top:${it.top.toFixed(2)}%;--shift:${it.shift}rem`} />
     ))}
   </div>
 
@@ -227,51 +156,15 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
   .shaft-body :global(.sheet) { margin-top: 2.4rem; }
   .shaft-body :global(.sheet-string) { height: 2.6rem; }
 
-  /* ── What lines the walls ── */
-  .shaft-deco { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-
-  .deco { position: absolute; width: 0; height: 0; }
-  .deco--l { left: 1.7%; }
-  .deco--r { right: 1.7%; transform: scaleX(-1); }
-  .deco svg { position: absolute; left: 0; top: 0; overflow: visible; }
-
-  /* a root pushes in from the wall and over the edge of the paper */
-  .deco--root svg { width: calc(var(--gap) + 1.5rem); height: auto; aspect-ratio: 90 / 60; margin-top: -1.2rem; }
-  .deco--root path { stroke-width: calc(1.3px / var(--zoom)); }
-
-  .deco--lamp svg { width: 2rem; height: 2.5rem; }
-  .deco-glow {
-    position: absolute;
-    left: -2.2rem;
-    top: -3.2rem;
-    width: 9rem;
-    height: 9rem;
-    border-radius: 50%;
-    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.07), oklch(84% 0.075 82 / 0.025) 50%, oklch(84% 0.075 82 / 0));
-  }
-
-  /* pockets open outward, away from the sheet */
-  .deco--acorns svg, .deco--mushrooms svg, .deco--snail svg {
-    width: 5.2rem;
-    height: 4.73rem;
-    left: auto;
-    right: -0.15rem;
-    transform: scaleX(-1);
-  }
-
-  /* On a phone the walls are at the screen's edge: no room for pockets,
-     and the roots stay short. */
-  @media (max-width: 767px) {
-    .deco--acorns, .deco--mushrooms, .deco--snail, .deco--lamp { display: none; }
-    .deco--root svg { width: 2rem; }
-  }
+  /* ── What lines the walls (WallDeco.astro) ── */
+  .shaft :global(.shaft-deco) { --reach: calc(var(--gap) + 1.5rem); }
 
   /* ── Old diggings in the earth to the left of the shaft ── */
   .shaft-far { display: none; }
 
   @media (min-width: 1900px) {
     .shaft-far { display: block; position: absolute; inset: 0; pointer-events: none; }
-    .far {
+    .shaft-far :global(.far) {
       position: absolute;
       right: calc(100% + 1.8rem + var(--shift));
       width: 10rem;
@@ -281,8 +174,6 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
     }
   }
 
-  .shaft svg .dug { stroke-width: calc(5px / var(--zoom)); stroke: var(--hollow); }
-  .shaft svg .wood { fill: var(--color-bg); }
 
   /* ── The beetle ── */
   .shaft-track {

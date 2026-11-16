@@ -4,6 +4,7 @@
 // wall is one path in a box of about the chamber's real proportions,
 // stretched to fit the content, with the pen held at one screen pixel.
 import { blob, roots as rootSet } from './ink';
+import WallDeco, { type DecoItem, type DecoKind } from './WallDeco.astro';
 
 interface Props {
   /** rough size in CSS px; only the proportions matter */
@@ -16,12 +17,24 @@ interface Props {
   roots?: number[];
   /** how far the wall wanders */
   wob?: number;
+  /** corner radius in the box's units; a small chamber full of words wants tight corners */
+  r?: number;
+  /** how many things line the side walls (roots, lanterns on pegs, pockets);
+      for the big chambers, so their dark is never one plain expanse */
+  walls?: number;
   class?: string;
   label?: string;
 }
 
-const { w, h, seed = 1, lamp, roots = [], wob = 6, class: cls, label } = Astro.props;
-const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob, step: wob > 8 ? 58 : 46 });
+const { w, h, seed = 1, lamp, roots = [], wob = 6, r, walls = 0, class: cls, label } = Astro.props;
+const b = blob(seed, w, h, { r: r ?? Math.min(90, h * 0.32), wob, step: wob > 8 ? 58 : 46 });
+const WALL_KINDS: DecoKind[] = ['root', 'lamp', 'root', 'acorns', 'root', 'root', 'mushrooms', 'lamp', 'root', 'snail'];
+// Clear of the rounded corners at top and bottom; the two sides take turns.
+const deco: DecoItem[] = Array.from({ length: walls }, (_, i) => ({
+  kind: WALL_KINDS[(i + seed) % WALL_KINDS.length],
+  side: i % 2 ? 'r' : 'l',
+  top: 15 + ((i + 0.5) / walls) * 71,
+}));
 const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3) * 30, 46) }));
 ---
 
@@ -62,6 +75,7 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
       <path class="fine" d={r.fine} />
     </svg>
   ))}
+  {deco.length > 0 && <WallDeco items={deco} class="chamber-walls" />}
   <div class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <slot name="tunnels" />
   <div class="chamber-body">
@@ -106,6 +120,18 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
 
   @media (min-width: 768px) {
     .chamber-body { padding: 3rem 2.75rem 2.75rem; }
+  }
+
+  /* What lines the side walls (WallDeco.astro). The pockets open out into
+     the earth beyond the wall, which only a wide screen has room for. */
+  .chamber :global(.chamber-walls) { --wall-in: 1.3%; --reach: 3.1rem; }
+  @media (min-width: 1900px) {
+    .chamber :global(.chamber-walls) { --reach: 4.2rem; }
+    .chamber :global(.chamber-walls .deco--lamp svg) { width: 2.6rem; height: 3.25rem; }
+    .chamber :global(.chamber-walls :is(.deco--acorns, .deco--mushrooms, .deco--snail) svg) { width: 6.2rem; height: 5.64rem; }
+  }
+  @media (max-width: 1899px) {
+    .chamber :global(.chamber-walls :is(.deco--acorns, .deco--mushrooms, .deco--snail)) { display: none; }
   }
 
   /* Roots that have grown through the ceiling. */

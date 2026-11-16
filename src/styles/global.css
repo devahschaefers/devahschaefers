@@ -120,7 +120,7 @@ textarea {
 }
 
 :root {
-  --sky: max(calc(45dvh / var(--zoom)), 27rem);
+  --sky: max(calc(45dvh / var(--zoom)), 28.5rem);
   --strip: 7rem;
   --soil: oklch(21.5% 0.012 62);
   --soil-top: oklch(23.5% 0.013 62);
@@ -131,9 +131,14 @@ textarea {
 
 @media (min-width: 1024px) {
   :root {
-    --sky: max(calc(45dvh / var(--zoom)), 19rem);
+    --sky: max(calc(45dvh / var(--zoom)), 17.5rem);
     --strip: 7.5rem;
   }
+}
+
+/* A narrow window at this zoom wraps the note to more lines. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  :root { --sky: max(calc(45dvh / var(--zoom)), 19.5rem); }
 }
 
 body {

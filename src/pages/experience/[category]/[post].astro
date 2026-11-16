@@ -82,7 +82,6 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       <div class="flex flex-col items-start gap-1">
         <div class="work-page-kicker">
           <span
-            transition:name={`work-category-label-${cat.id}`}
             class="work-row-title--transition"
           >
             {cat.label}
@@ -92,14 +91,12 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
         {experience ? (
           <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
             class="work-row-title--transition work-page-meta"
           >
             {experience.role} @ {experience.company} · {experience.dates}
           </div>
         ) : (
           <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
             class="section-heading inline-block max-w-full mb-0!"
           >
             {post.data.title}
