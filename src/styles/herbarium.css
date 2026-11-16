@@ -37,7 +37,10 @@ body {
 
 @media (min-width: 768px) {
   body { padding: 1.5rem 0 5.5rem; }
-  .folio { width: min(var(--folio-w, 58rem), 100% - 7rem); }
+  /* on a laptop the folio leaves the forest a real gutter each side; a
+     long read keeps its full width for the column and the label */
+  .folio { width: min(var(--folio-w, 58rem), 100% - 12rem); }
+  .folio--tall { width: min(var(--folio-w, 58rem), 100% - 7rem); }
 }
 
 .clearing {
@@ -643,7 +646,7 @@ body {
   margin-right: 0.3rem;
 }
 
-@container folio (min-width: 50rem) {
+@container folio (min-width: 56rem) {
   .work-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .pocket { grid-column: 1 / -1; }
 }
@@ -989,14 +992,16 @@ body {
 .classes-sprig { display: none; }
 
 @container folio (min-width: 40rem) {
+  /* the bundle lies across the sheet's corner and out over its right
+     edge, clear of the tabs above */
   .ledger-sprig {
     display: block;
     position: absolute;
-    right: -1.2rem;
-    top: -4.6rem;
-    width: 10.4rem;
-    height: 13rem;
-    rotate: 38deg;
+    right: -3.4rem;
+    top: -1.9rem;
+    width: 8.6rem;
+    height: 10.75rem;
+    rotate: 64deg;
     z-index: 1;
   }
 
@@ -1069,8 +1074,17 @@ body {
   .ledger-row > :nth-child(5) { grid-column: auto; grid-row: auto; }
   .ledger-row--head > :nth-child(4) { display: block; }
   /* the ledger's two ruled columns */
-  .ledger-row > :nth-child(3) { border-left: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 45%, transparent); padding-left: 0.8rem; margin-left: -0.2rem; align-self: stretch; display: flex; align-items: center; }
+  /* the ledger's ruled column, run through each row's padding so it is
+     one line down the page */
+  .ledger-row > :nth-child(3) { border-left: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 45%, transparent); padding: 0.5rem 0 0.5rem 0.8rem; margin: -0.5rem 0 -0.5rem -0.2rem; align-self: stretch; display: flex; align-items: center; }
+  .ledger-row--head > :nth-child(3) { padding-block: 0.3rem; margin-block: -0.3rem; }
 }
+
+/* the lines still to fill fade down the page */
+.ledger-row--blank:nth-last-child(4) { opacity: 0.8; }
+.ledger-row--blank:nth-last-child(3) { opacity: 0.6; }
+.ledger-row--blank:nth-last-child(2) { opacity: 0.4; }
+.ledger-row--blank:nth-last-child(1) { opacity: 0.2; border-bottom-style: dashed; }
 
 /* ── Classes: the seed bank ── */
 
@@ -1086,7 +1100,7 @@ body {
 }
 
 @container folio (min-width: 38rem) { .seeds { --cols: 2; } }
-@container folio (min-width: 58rem) { .seeds { --cols: 3; } }
+@container folio (min-width: 52rem) { .seeds { --cols: 3; } }
 
 .seed {
   padding: 2.5rem 1.15rem 1.2rem;

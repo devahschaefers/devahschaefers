@@ -98,7 +98,7 @@ const TIES = [bow(11), bow(29)];
 const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l.key, i }));
 ---
 
-<div class:list={['folio', centered && 'folio--centered', cls]} style={`--folio-w:${width}`}>
+<div class:list={['folio', centered && 'folio--centered', tall && 'folio--tall', cls]} style={`--folio-w:${width}`}>
   <nav class="tabs" aria-label="Folio" data-trail>
     {tabs.map((t) => (
       <a
