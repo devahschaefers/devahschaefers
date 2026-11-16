@@ -320,26 +320,33 @@ body {
 }
 
 /* The folio closes and reopens between pages: a quick hinge about its
-   spine. (Firefox's view transitions are switched off in global.css.) */
+   spine, drawn as a scaleX (flat, so a browser compositing on the CPU
+   moves two images instead of projecting them in 3D every frame).
+   (Firefox's view transitions are switched off in global.css.) */
 ::view-transition-old(folio) {
   transform-origin: 0 50%;
-  animation: folio-close 0.2s cubic-bezier(0.5, 0, 0.9, 0.4) both;
+  animation: folio-close 0.18s cubic-bezier(0.5, 0, 0.9, 0.4) both;
 }
 
 ::view-transition-new(folio) {
   transform-origin: 0 50%;
-  animation: folio-open 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.16s both;
+  animation: folio-open 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 0.13s both;
 }
 
-::view-transition-group(folio) { animation-duration: 0.36s; }
+::view-transition-group(folio) { animation-duration: 0.32s; }
 
 @keyframes folio-close {
-  to { transform: perspective(90rem) rotateY(-74deg); opacity: 0; }
+  to { transform: scaleX(0.06); opacity: 0; }
 }
 
 @keyframes folio-open {
-  from { transform: perspective(90rem) rotateY(-74deg); opacity: 0; }
+  from { transform: scaleX(0.06); opacity: 0; }
 }
+
+/* Arriving by the hinge, the folio's opening is the entrance: the copy
+   doesn't also rise in under it (and the new page's image stays still
+   while the browser swings it). A hard load still gets the rise. */
+html.is-swapped .reveal > * { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -844,6 +851,9 @@ body {
 
 /* filed in the folio's pocket: just the slip's top edge, with its short name */
 .pocket .spec { rotate: none; margin: 0; }
+/* slips tucked in by hand, not a row of buttons */
+.pocket .spec:nth-child(3n) { rotate: -0.9deg; }
+.pocket .spec:nth-child(3n + 1) { rotate: 0.6deg; translate: 0 0.08rem; }
 .pocket .spec-card { padding: 0; display: block; }
 .pocket .spec-card > .paper-bg { display: none; }
 .pocket .spec-plant,

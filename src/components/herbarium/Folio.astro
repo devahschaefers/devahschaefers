@@ -146,4 +146,8 @@ const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l
     }
   }
   document.addEventListener('astro:page-load', initTabs);
+  // after a client-side swap the folio's hinge is the page's entrance
+  // (herbarium.css); ClientRouter resets <html>'s classes on each swap, so
+  // this is set again every time
+  document.addEventListener('astro:after-swap', () => document.documentElement.classList.add('is-swapped'));
 </script>
