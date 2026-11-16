@@ -7,9 +7,10 @@
 // Everything is sized in em off the stump's own font-size, which follows the
 // window (see the clamp below), so the stump fills a big screen and still
 // fits a laptop. On a phone there is no room for round copy: the same slot
-// sits on a plank instead (Plank.astro).
+// sits on a live-edge slab sawn off the stump instead, bark down both long
+// sides (the split log's bark, BarkDefs.astro).
 import { mulberry, f, wobble, ringPath, ringPoint, ellipseShapes, wander } from './wood';
-import PlankWood from './PlankWood.astro';
+import BarkDefs from './BarkDefs.astro';
 
 interface Props {
   /** nothing written on it (the 404) */
@@ -110,7 +111,9 @@ const shapes = ellipseShapes(0.9, 0.95);
   </svg>
   {!bare && (
     <div class="stump-face on-wood" data-hero data-read>
-      <PlankWood seed={seed} class="stump-board" />
+      <BarkDefs />
+      <svg class="slab-edge slab-edge--l" aria-hidden="true"><rect width="48" height="100%" fill="url(#bark-l)" /></svg>
+      <svg class="slab-edge slab-edge--r" aria-hidden="true"><rect width="48" height="100%" fill="url(#bark-r)" /></svg>
       <i class="shape shape--l" style={`shape-outside:${shapes.left}`}></i>
       <i class="shape shape--r" style={`shape-outside:${shapes.right}`}></i>
       <div class="stump-copy">
@@ -181,14 +184,54 @@ const shapes = ellipseShapes(0.9, 0.95);
   /* pushes the copy down to sit about the middle of the face */
   .stump-copy::before { content: ''; display: block; height: 4.6em; }
 
-  .stump :global(.stump-board) { display: none; }
+  .slab-edge { display: none; }
 
-  /* ── Phones: a plank, not a round ── */
+  /* ── Phones: a live-edge slab, not a round ──
+     Planed face between two strips of bark, sawn ends a hair off square:
+     the split log's bolt (work.css) stood on end. */
   @media (max-width: 639px) {
     .stump { font-size: 1rem; width: 100%; margin-top: 2.5rem; }
     .stump-art { display: none; }
-    .stump :global(.stump-board) { display: block; }
-    .stump-face { position: relative; inset: auto; width: 100%; height: auto; padding: 1.5rem 1.25rem 1.6rem; }
+    .stump-face {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: auto;
+      padding: 1.6rem 1.85rem 1.7rem;
+      isolation: isolate;
+      clip-path: polygon(0 4px, 100% 0, 100% calc(100% - 3px), 0 100%);
+    }
+    .stump-face::before {
+      content: '';
+      position: absolute;
+      inset: 0 1.2rem;
+      background: var(--wood);
+      z-index: -2;
+    }
+    /* the pen line along each sawn end */
+    .stump-face::after {
+      content: '';
+      position: absolute;
+      inset: 0 0.25rem;
+      background: var(--wood-ink);
+      opacity: 0.8;
+      pointer-events: none;
+      clip-path: polygon(0 4px, 100% 0, 100% 1px, 0 5px, 0 calc(100% - 1px), 100% calc(100% - 3px), 100% calc(100% - 2px), 0 100%);
+    }
+    .slab-edge {
+      display: block;
+      position: absolute;
+      top: 0;
+      width: 3rem;
+      height: 100%;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .slab-edge--l { left: 0; }
+    .slab-edge--r { right: 0; }
+    .slab-edge rect { height: calc(100% + 960px); transform: translateY(-140px); }
+    .stump :global(.hero-heading) { font-size: 1.8em; }
     .shape { display: none; }
     .stump-copy::before { display: none; }
     .stump--bare { width: 26em; font-size: min(1rem, calc((100vw - 4.5rem) / 26)); }

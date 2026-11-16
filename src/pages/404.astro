@@ -13,7 +13,7 @@ import Axe from '../components/Axe.astro';
   description="That page isn't here. The trail back starts at the blazes."
   current="none"
   centered
-  reach={31}
+  reach={33}
 >
   <div class="nope">
     <Plank class="nope-board" seed={77} nails data-read>
@@ -57,9 +57,11 @@ import Axe from '../components/Axe.astro';
     transform-origin: 55% 12%;
   }
 
-  /* propped against the stump's flank */
+  /* propped against the stump's flank; gives way before it would ever
+     slide under a near trunk */
   .nope :global(.nope-board) {
-    flex: none;
+    flex: 0 1 21rem;
+    min-width: 0;
     width: min(100%, 21rem);
     margin-bottom: 0.6rem;
     transform: rotate(-1.4deg);
@@ -77,13 +79,13 @@ import Axe from '../components/Axe.astro';
   /* no room beside the stump: the board stands above it */
   @media (max-width: 1799px) {
     .nope { flex-direction: column; align-items: center; padding-top: 2.5rem; gap: 1.2rem; }
-    .nope :global(.nope-board) { transform: none; margin-bottom: 0; }
+    .nope :global(.nope-board) { flex: none; transform: none; margin-bottom: 0; }
     /* and the haft lies low, clear of the words */
     .nope :global(.nope-axe) { transform: rotate(250deg); left: 9em; top: 5.8em; }
   }
 
-  /* room for the offcut on the stump's right */
+  /* the offcut lies at the stump's right foot: a little room for it */
   @media (min-width: 1800px) {
-    .nope { padding-right: 9rem; }
+    .nope { padding-right: 2rem; }
   }
 </style>

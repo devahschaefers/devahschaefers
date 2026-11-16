@@ -28,7 +28,7 @@ function endGrain(seed: number) {
   }
   return d;
 }
-const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98, x: 0.5 }];
+const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98, x: 0.5 }, { w: 95, x: 2 }, { w: 101, x: -1.5 }];
 ---
 
 <Layout
@@ -36,7 +36,7 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
   centered
-  reach={31}
+  reach={33}
 >
   <section class="stack" data-read>
     <Plank class="board board--head" seed={41}>
@@ -55,6 +55,7 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
               <a href={`/blogs/${slug}`} class="board-link">
                 <span class="board-title">{post.data.title}</span>
                 {post.data.context && <span class="board-context">{post.data.context}</span>}
+                <span class="board-blurb">{post.data.blurb}</span>
               </a>
               <span class="board-arrow" aria-hidden="true">→</span>
               <svg class="endgrain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={endGrain(50 + i * 7)} /></svg>
@@ -153,6 +154,13 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
 
   .board-title { font-size: 1.02rem; font-weight: 600; line-height: 1.4; }
   .board-context { color: var(--color-text-muted); font-size: 0.82rem; }
+  .board-blurb {
+    margin-top: 0.3rem;
+    max-width: 46ch;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
   .board-link:hover .board-title { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 4px; }
 
   .board-arrow {
@@ -190,12 +198,17 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
   .stickers--ground i { width: 2.4rem; }
 
 
-  /* a short window: a lower stack */
+  /* a short window: a lower stack; a tall one, the whole pile */
+  @media (max-height: 1300px) {
+    .stock > :global(:nth-child(n + 9):not(.stickers--ground)) { display: none; }
+  }
   @media (max-height: 1100px) {
     .stock > :global(:nth-child(n + 5):not(.stickers--ground)) { display: none; }
   }
 
   @media (max-width: 639px) {
+    /* the stack starts under the trail plank, like every other page */
+    .stack { margin-top: 0; }
     .stack :global(.board) { width: 100% !important; margin-left: 0 !important; }
     .stack :global(.board .plank-body) { padding: 0.9rem 3rem 0.95rem 1.1rem; }
     .endgrain { width: 1.6rem; }

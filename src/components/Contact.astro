@@ -133,16 +133,17 @@ for (let i = 0; i < 16; i++) {
     flex: none;
   }
 
-  /* beside the home stump, sized with it */
+  /* beside the stump, sized with it: lying on the ground in front of its
+     right foot, so it stays inside the stump's own width and never reaches
+     the near trunk's roots, however tight the window */
   .offcut--beside {
     position: absolute;
-    left: 86%;
-    bottom: -1.2em;
+    right: -1.5%;
+    bottom: -1.3em;
     width: 12.5em;
     min-width: 10.2rem;
     margin: 0;
     padding: 0;
-    /* in front of the near trunk's foot when the window is tight */
     z-index: 6;
   }
 
