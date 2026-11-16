@@ -1,12 +1,4 @@
 ---
-import { readFileSync } from 'node:fs';
-
-const assetNames = ['bear', 'fox', 'deer', 'owl', 'woodpecker', 'butterfly', 'firefly', 'botanical', 'branch', 'trunk-0', 'trunk-1', 'trunk-2'];
-const drawings = Object.fromEntries(assetNames.map((name) => [name,
-  readFileSync(`public/worlds/forest/${name}.svg`, 'utf8'),
-]));
-const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
-
 // The world behind the site: a forest clearing drawn in pen-and-ink. Tree
 // trunks rise up either gutter, a canopy fringes the top, grass and ferns run
 // along the bottom, and the content column is the clearing. It runs on the
@@ -20,7 +12,6 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
 ---
 
 <div class="forest" data-forest transition:persist="forest" aria-hidden="true">
-  <script type="application/json" data-forest-art set:html={artData}></script>
   <canvas class="forest-canvas" data-forest-canvas></canvas>
 </div>
 {/* The near layer: what passes in front of the page (falling leaves, rain,
@@ -119,14 +110,17 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     if (reduceMotion) window.addEventListener('scroll', onScroll, { passive: true });
   }
 
+  let firstLoad = true;
+
   function init() {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
     const front = document.querySelector<HTMLCanvasElement>('[data-forest-front-canvas]');
     if (!canvas || !front) return;
     if (scene && scene.canvas === canvas && scene.front === front) {
       // Persisted across the swap: the loop never stopped, just re-measure
-      // the column for the new page.
-      scene.pageLoad();
+      // the column for the new page. The first page-load only confirms the
+      // layout the scene was built on, so the owl stays put instead of hopping.
+      scene.pageLoad(!firstLoad);
       return;
     }
     if (!scene) { bindOnce(); readQuery(); }
@@ -135,9 +129,22 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     scene.overrides = { ...overrides };
     installHooks();
     if (!document.hidden) scene.start();
+    // The first frame is on the canvases; let them come up out of the dark
+    // rather than pop in over a page that is already there.
+    requestAnimationFrame(() => {
+      for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
+    });
   }
 
-  document.addEventListener('astro:page-load', init);
+  // Module scripts run once the document is parsed and its stylesheets are
+  // in, which is as early as the scene can measure the page. Waiting for
+  // astro:page-load (the window load event) left the fingerpost and the
+  // sheet's strings standing in an empty void until every font had arrived.
+  init();
+  document.addEventListener('astro:page-load', () => { init(); firstLoad = false; });
+  // The plank's words are laid out by their glyph widths, so the owl's perch
+  // moves when the webfont swaps in.
+  document.fonts?.ready.then(() => scene?.resize());
 </script>
 
 <style>
@@ -150,6 +157,17 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
     /* Keeps the page content legible if the canvas ever paints a hot pixel:
        nothing in here is ever brighter than the ink tokens. */
     contain: strict;
+  }
+
+  .forest {
+    opacity: 0;
+    transition: opacity 0.7s ease-out;
+  }
+
+  .forest:global(.is-ready) { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .forest { transition: none; }
   }
 
   .forest--front {

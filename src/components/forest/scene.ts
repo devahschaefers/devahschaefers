@@ -57,6 +57,8 @@ export class Scene {
   private slow = 0;
   private half = false;
   private odd = false;
+  /** last resort for machines that cannot keep up even at half rate: a DPR 1 bitmap */
+  private lowRes = false;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly front: HTMLCanvasElement, readonly reduce: boolean) {
     this.ctx = canvas.getContext('2d', { alpha: true })!;
@@ -94,14 +96,8 @@ export class Scene {
   }
 
   private build() {
-    const { canvas, ctx, front, fctx, W, H } = this;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * this.dpr);
-    canvas.height = Math.round(H * this.dpr);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    front.width = canvas.width;
-    front.height = canvas.height;
-    fctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const { W, H, ctx } = this;
+    this.sizeBitmaps();
 
     const [colL, colR] = this.column();
     const { mode, postX } = this.trail();
@@ -114,13 +110,27 @@ export class Scene {
     this.creatures = new Creatures(this.flora, this.pal, this.light.fireflyGlow, this.particles);
     this.bear = new Bear(this.flora, this.pal);
 
-    this.staticLayer.width = canvas.width;
-    this.staticLayer.height = canvas.height;
+    this.paintStatic();
+    this.recolumn();
+  }
+
+  private sizeBitmaps() {
+    const { canvas, ctx, front, fctx, W, H } = this;
+    this.dpr = this.lowRes ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * this.dpr);
+    canvas.height = Math.round(H * this.dpr);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    front.width = canvas.width;
+    front.height = canvas.height;
+    fctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  private paintStatic() {
+    this.staticLayer.width = this.canvas.width;
+    this.staticLayer.height = this.canvas.height;
     const sctx = this.staticLayer.getContext('2d')!;
     sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.flora.drawStatic(sctx, this.pal);
-
-    this.recolumn();
   }
 
   /** The column may move between pages (note vs. sheet); creatures home by it. */
@@ -177,11 +187,11 @@ export class Scene {
   }
 
   /** After a client-side navigation the column may differ; re-measure cheaply. */
-  pageLoad() {
+  pageLoad(hop = true) {
     if (this.measure()) this.build();
     else this.recolumn();
     this.lastScrollY = window.scrollY;
-    this.syncTrail(true);
+    this.syncTrail(hop);
     if (this.reduce) this.still();
   }
 
@@ -261,7 +271,7 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
-  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t }; }
+  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], half: this.half, size: [this.W, this.H, this.dpr] }; }
   summonFox() { this.creatures.summonFox(); }
   summonDeer() { this.creatures.summonDeer(); }
 
@@ -283,13 +293,24 @@ export class Scene {
   private tick = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.tick);
-    // Phones that can't hold 60 drop to every other frame rather than jank.
+    // Machines that can't keep up drop to every other frame rather than
+    // jank, and if that is still not enough, to a DPR 1 bitmap (a quarter of
+    // the pixels), so the page under the forest stays responsive. "Can't keep
+    // up" is under ~22 fps: a browser capped at 30 (energy saver, low power
+    // mode, a 30 Hz panel) is keeping up and must not be halved to 15.
     this.odd = !this.odd;
     if (this.half && this.odd) return;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (!this.half) {
-      if (dt > 0.03) { if (++this.slow > 90) this.half = true; } else this.slow = Math.max(0, this.slow - 2);
+    if (!this.lowRes) {
+      if (dt > 0.045) this.slow++; else this.slow = Math.max(0, this.slow - 2);
+      if (!this.half) {
+        if (this.slow > 90) { this.half = true; this.slow = 0; }
+      } else if (this.slow > 45 && this.dpr > 1) {
+        this.lowRes = true;
+        this.sizeBitmaps();
+        this.paintStatic();
+      }
     }
     this.step(dt);
     this.draw();
