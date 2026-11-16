@@ -34,7 +34,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 ---
 
 <Layout title="Devah Schaefers — Classes" current="classes">
-  <Sheet>
+  <Sheet full>
   <section>
     <h1 class="section-heading section-heading--accent">Classes</h1>
     <LeafRule />
@@ -167,6 +167,14 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     position: relative;
     padding-bottom: 2.25rem;
     z-index: 1;
+  }
+
+  /* Under the bough the sheet is wide enough for the trail to double back:
+     two columns of semesters, each with its own line. */
+  @media (min-width: 1100px) {
+    .timeline { columns: 2; column-gap: 4.25rem; }
+    .tl-semester { break-inside: avoid; padding-bottom: 1.7rem; }
+    .tl-semester:last-child { padding-bottom: 0.5rem; }
   }
 
   .tl-semester:last-child {

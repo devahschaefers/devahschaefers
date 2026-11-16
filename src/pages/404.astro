@@ -1,28 +1,78 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
 import LeafRule from '../components/LeafRule.astro';
 import Sheet from '../components/Sheet.astro';
 ---
 
 <Layout
   title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  description="That page isn't here. The way back hangs from the bough."
   current="none"
   centered
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
-        </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
+  <Sheet note snapped>
+    <section>
+      <h1 class="section-heading section-heading--accent">Off the trail</h1>
+      <LeafRule />
+      <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
+        There's nothing at this address. It may have moved, or the link that
+        brought you here was mistyped. Whatever hung here has come down.
+      </p>
+      <a href="/" class="link-internal">← Back to the clearing</a>
+    </section>
+  </Sheet>
 
+  {/* The tag that fell: lying in the grass with its snapped string. */}
+  <div class="fallen" aria-hidden="true">
+    <svg viewBox="0 0 150 70">
+      <path class="string" d="M39 39 Q20 20 30 9 Q40 0 52 8 Q60 15 53 21 M53 21 L50.4 23.6 M53 21 L54 24.6 M53 21 L56.4 22.6" />
+      <g transform="rotate(-9 80 48)">
+        <path class="card" d="M34 40.5 L44.5 30.6 L126 30 L127 60.4 Q84 61.6 44.6 61 L34.4 51Z" />
+        <path class="hole" d="M38.6 45.6 a2.2 2.2 0 1 0 4.4 0 a2.2 2.2 0 1 0 -4.4 0Z" />
+        <text x="84" y="51.5" text-anchor="middle">404</text>
+      </g>
+      <path class="grass" d="M18 68 Q20 56 15 48 M24 68 Q26 58 31 52 M58 69 Q57 60 52 55 M64 69 Q66 61 71 57 M98 69 Q99 59 95 53 M104 69 Q106 60 112 56 M132 68 Q131 58 126 52 M138 68 Q140 60 145 57" />
+    </svg>
   </div>
 </Layout>
+
+<style>
+  .fallen {
+    width: 9.5rem;
+    margin: 3rem auto 0;
+    color: var(--forest-ink, var(--color-text-muted));
+  }
+
+  .fallen svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  .fallen path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fallen .card { fill: oklch(26.6% 0.0105 285.6); }
+  .fallen .hole { fill: var(--color-bg); }
+  .fallen .string { stroke-width: calc(0.8px / var(--zoom)); }
+
+  .fallen text {
+    fill: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  @media (min-width: 1100px) {
+    .fallen {
+      position: fixed;
+      left: calc(50% - 600px + 700px);
+      bottom: 4px;
+      width: 150px;
+      margin: 0;
+    }
+  }
+</style>

@@ -1,0 +1,611 @@
+---
+// Work, on one sheet with the four lenses hung beside it. Every role and
+// project is a ruled row (the rows, their fern curls and the unfolding are
+// the round-one register's, from forest/works-register). A lens never hides
+// a row: it lifts its own entries to the top in its own order and wording
+// and leaves the rest below under "Also".
+//
+// Picking a lens tag swaps the sheet's contents in place. Every reading is
+// rendered into the page (one panel each, the others `hidden`), so the swap
+// is a class change, and the address bar is rewritten to /experience/<lens>
+// so the link a visitor copies is the reading they are looking at. The tags
+// are real links to those pages, which is what happens without JS.
+import LeafRule from './LeafRule.astro';
+import Sheet from './Sheet.astro';
+import HangTag from './HangTag.astro';
+import { SHEET_X, SIDE_GAP } from './bough';
+import { lenses, register, type LensId, type WorkRow } from '../data/work';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const label = (id: LensId) => lenses.find((l) => l.id === id)!.label;
+
+const ALL_LINE = 'Everything: roles first, then projects';
+const readings = [
+  { id: 'all' as const, label: 'Everything', line: ALL_LINE, href: '/experience', title: 'Devah Schaefers — Work' },
+  ...lenses.map((l) => ({ id: l.id, label: l.label, line: l.tagline, href: `/experience/${l.id}`, title: `Devah Schaefers — ${l.label} Experience` })),
+];
+const current = lens ?? 'all';
+
+const panels = readings.map((rd) => {
+  const { current: now, top, also } = register(rd.id === 'all' ? undefined : rd.id);
+  const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
+    { rows: now, dim: false },
+    { rows: top, dim: false },
+    { rows: also, dim: true, head: 'Also' },
+  ].filter((g) => g.rows.length > 0);
+  return { ...rd, groups };
+});
+
+const SHEET_W = 590, TAG_W = 136;
+const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
+---
+
+<Sheet class="sheet--register">
+<section class="register" id="experience" data-register data-lens={current}>
+  <header class="register-top">
+    <h1 class="section-heading section-heading--accent">Work</h1>
+    <p class="reading" data-lens-line>{readings.find((rd) => rd.id === current)!.line}</p>
+  </header>
+
+  {/* Under the plank the lenses are a row of words on the sheet itself. */}
+  <p class="lens-row">
+    <span class="lens-row-for">Read for</span>
+    {readings.map((rd) => (
+      <a
+        href={rd.href}
+        class="lens"
+        aria-current={rd.id === current ? 'page' : undefined}
+        data-lens-link={rd.id}
+        data-lens-line={rd.line}
+        data-lens-title={rd.title}
+      >{rd.id === 'all' ? 'all' : rd.label}</a>
+    ))}
+  </p>
+  <LeafRule class="register-rule" />
+
+  {panels.map((panel) => (
+    <div class="panel" data-lens-panel={panel.id} hidden={panel.id !== current}>
+      {panel.groups.map((group) => (
+        <Fragment>
+          {group.head && <p class="register-head register-head--also">{group.head}</p>}
+          <ul class:list={['rows', group.dim && 'rows--also']}>
+            {group.rows.map(({ entry, wording, others, href }, i) => {
+              const tick = panel.id !== 'all' && !group.dim && !entry.current && i === 0;
+              const sum = entry.current ? 'current' : wording?.summary ?? wording?.stat;
+              const meta = entry.company ?? 'Project';
+              const title = (
+                <a class="row-title" href={href} target={entry.link ? '_blank' : undefined} rel={entry.link ? 'noopener' : undefined}>
+                  {entry.title}{entry.link && <span class="row-out" aria-hidden="true"> ↗</span>}
+                </a>
+              );
+              return (
+                <li class:list={['entry', tick && 'entry--tick']}>
+                  {tick && (
+                    <svg class="tick" viewBox="-1 -10 27 16" aria-hidden="true">
+                      <path d="M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z" />
+                      <path class="vein" d="M0 0 Q12 -2 22 -6 M7 -1 L8 -5 M12 -3 L13 -6 M7 -1 L10 2 M12 -3 L15 0" />
+                    </svg>
+                  )}
+                  {wording ? (
+                    <details>
+                      <summary class="row">
+                        <svg class="fern" viewBox="0 0 12 12" aria-hidden="true">
+                          <path class="fern-curl" d="M6 11.5 C6 8.4 3 6.8 3 4.4 C3 2.6 4.6 1.3 6.3 1.3 C8 1.3 9.3 2.6 9.3 4.2 C9.3 5.6 8.2 6.7 6.8 6.7 C5.7 6.7 4.9 5.9 4.9 4.9 C4.9 4.1 5.5 3.5 6.3 3.5 C6.9 3.5 7.3 3.9 7.3 4.4" />
+                          <path class="fern-frond" d="M2 11.2 Q5 8 10.6 1.4 M4 8.8 L3.5 6 M4 8.8 L6.8 9.1 M6 6.5 L5.6 4.1 M6 6.5 L8.4 6.8 M8 4.2 L7.8 2.5 M8 4.2 L9.7 4.4" />
+                        </svg>
+                        {title}
+                        <span class="row-sub">
+                          <span class:list={['row-meta', sum && 'row-meta--dot']}>{meta}</span>
+                          {sum && <span class="row-sum">{sum}</span>}
+                        </span>
+                      </summary>
+                      <div class="unfold">
+                        {entry.dates && <p class="unfold-meta">{entry.dates}</p>}
+                        {wording.bullets && <ul class="unfold-list">{wording.bullets.map((b) => <li>{b}</li>)}</ul>}
+                        {wording.description && <p class="unfold-text">{wording.description}</p>}
+                        <p class="unfold-foot">
+                          <a href={href} class="unfold-link">Read the write-up →</a>
+                          {others.length > 0 && (
+                            <span class="unfold-others">
+                              Reads differently for{' '}
+                              {others.map((id, n) => (
+                                <Fragment>{n > 0 && ', '}<a href={`/experience/${id}`} class="unfold-link" data-lens-jump={id}>{label(id)}</a></Fragment>
+                              ))}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </details>
+                  ) : (
+                    <div class="row row--plain">
+                      <svg class="fern" viewBox="0 0 12 12" aria-hidden="true">
+                        <path class="fern-bud" d="M6 11.5 Q5.6 9 6 7.4 M6 7.4 Q3.6 5.6 6 2.6 Q8.4 5.6 6 7.4Z" />
+                      </svg>
+                      {title}
+                      <span class="row-sub">
+                        <span class:list={['row-meta', sum && 'row-meta--dot']}>{meta}</span>
+                        {sum && <span class="row-sum">{sum}</span>}
+                      </span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Fragment>
+      ))}
+    </div>
+  ))}
+</section>
+
+<Fragment slot="side">
+  <nav class="lens-chain" aria-label="Read the work for">
+    {readings.map((rd, i) => (
+      <HangTag
+        href={rd.href}
+        x={i === 0 ? tagX : undefined}
+        chain={i > 0}
+        width={TAG_W}
+        tilt={[0.8, -1.1, 0.9, -0.7, 1.2][i]}
+        class:list={['lens-tag', rd.id === 'all' && 'lens-tag--all']}
+        aria-current={rd.id === current ? 'page' : undefined}
+        data-lens-link={rd.id}
+        data-lens-line={rd.line}
+        data-lens-title={rd.title}
+      >
+        <span class="lens-tag-label">
+          <svg class="lens-tag-leaf" viewBox="-1 -10 27 16" aria-hidden="true">
+            <path d="M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z" />
+            <path class="vein" d="M0 0 Q12 -2 22 -6 M7 -1 L8 -5 M12 -3 L13 -6 M7 -1 L10 2 M12 -3 L15 0" />
+          </svg>
+          {rd.label}
+        </span>
+      </HangTag>
+    ))}
+  </nav>
+</Fragment>
+</Sheet>
+
+<script>
+  // Swap the reading in place. Remember which one the visitor is on, so a
+  // write-up's "Back" returns there (write-ups are filed under one lens each,
+  // and an "Also" row has to borrow another lens's route).
+  function initRegister() {
+    const reg = document.querySelector<HTMLElement>('[data-register]');
+    if (!reg) return;
+    const scope = reg.closest('[data-hang]') ?? document;
+    const links = [...scope.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')];
+    const panels = [...reg.querySelectorAll<HTMLElement>('[data-lens-panel]')];
+    const line = reg.querySelector<HTMLElement>('p[data-lens-line]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const note = (id: string) => {
+      const a = links.find((l) => l.dataset.lensLink === id);
+      try {
+        sessionStorage.setItem('work-from', JSON.stringify({
+          href: a?.getAttribute('href') ?? '/experience',
+          label: id === 'all' ? 'work' : a?.textContent?.trim().split('\n')[0] ?? 'work',
+        }));
+      } catch { /* storage unavailable: Back falls to the write-up's own lens */ }
+    };
+
+    const show = (id: string) => {
+      const a = links.find((l) => l.dataset.lensLink === id);
+      if (!a || reg.dataset.lens === id) return;
+      reg.dataset.lens = id;
+      for (const p of panels) {
+        const on = p.dataset.lensPanel === id;
+        p.hidden = !on;
+        if (on && !reduce) { p.classList.remove('is-arriving'); void p.offsetWidth; p.classList.add('is-arriving'); }
+      }
+      for (const l of links) {
+        if (l.dataset.lensLink === id) l.setAttribute('aria-current', 'page');
+        else l.removeAttribute('aria-current');
+      }
+      if (line) { line.textContent = a.dataset.lensLine ?? ''; line.classList.remove('is-preview'); }
+      document.title = a.dataset.lensTitle ?? document.title;
+      history.replaceState(history.state, '', a.getAttribute('href'));
+      note(id);
+    };
+
+    note(reg.dataset.lens ?? 'all');
+
+    const pick = (e: MouseEvent, id: string | undefined) => {
+      if (!id || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      show(id);
+    };
+    const preview = (a?: HTMLAnchorElement) => {
+      if (!line) return;
+      const now = links.find((l) => l.dataset.lensLink === reg.dataset.lens);
+      const on = Boolean(a) && a !== now && a!.dataset.lensLink !== reg.dataset.lens;
+      line.textContent = (on ? a!.dataset.lensLine : now?.dataset.lensLine) ?? '';
+      line.classList.toggle('is-preview', on);
+    };
+    for (const a of links) {
+      a.addEventListener('pointerenter', () => preview(a));
+      a.addEventListener('pointerleave', () => preview());
+      a.addEventListener('focus', () => preview(a));
+      a.addEventListener('blur', () => preview());
+      a.addEventListener('click', (e) => { pick(e, a.dataset.lensLink); if (e.defaultPrevented) preview(); });
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+    for (const a of reg.querySelectorAll<HTMLAnchorElement>('[data-lens-jump]')) {
+      a.addEventListener('click', (e) => {
+        pick(e, a.dataset.lensJump);
+        if (e.defaultPrevented) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+  }
+  document.addEventListener('astro:page-load', initRegister);
+</script>
+
+<style>
+  .register {
+    --rule: color-mix(in oklch, var(--forest-ink, var(--color-text-muted)) 34%, transparent);
+    container-type: inline-size;
+    position: relative;
+  }
+
+  .register-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 1rem;
+  }
+
+  .register-top h1 { margin-bottom: 0; }
+  .register :global(.register-rule) { margin-bottom: 0.45rem; }
+
+  /* ── The reading line and, under the plank, the lens words ───────── */
+  .reading {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .lens-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.85rem;
+    margin: 0.35rem 0 0.2rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.9;
+  }
+
+  .lens {
+    color: var(--color-text);
+    text-decoration: none;
+    border-radius: 4px;
+    padding: 0 0.2rem;
+    margin: 0 -0.2rem;
+    background-image: linear-gradient(var(--rule), var(--rule));
+    background-repeat: no-repeat;
+    background-size: calc(100% - 0.4rem) 1px;
+    background-position: 0.2rem calc(100% - 3px);
+    transition: color 0.15s ease;
+  }
+
+  .lens:hover { color: var(--color-pop); }
+
+  .lens[aria-current] {
+    color: var(--color-pop);
+    font-weight: 600;
+    background-image: linear-gradient(var(--color-pop), var(--color-pop));
+  }
+
+  .register a:focus { outline: none; }
+
+  .register a:focus-visible,
+  .register summary:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .panel:global(.is-arriving) { animation: panel-in 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(-7px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ── The lens tags hung beside the sheet (1100px and up) ──────────── */
+  .lens-chain { display: none; }
+
+  @media (min-width: 1100px) {
+    .lens-row { display: none; }
+    .lens-chain { display: block; }
+  }
+
+  .lens-chain :global(.htag-in) { padding: 1.3rem 0.8rem 0.62rem; }
+  .lens-chain :global(.htag + .htag) { margin-top: 0.8rem; }
+  .lens-chain :global(.htag--chain .htag-string) { height: calc(0.8rem + 14px); }
+
+  .lens-tag-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: color 0.15s ease;
+  }
+
+  /* the leaf that marks the lens in use */
+  .lens-tag-leaf {
+    flex: none;
+    width: 0.9rem;
+    height: 0.55rem;
+    overflow: visible;
+    margin-left: -0.15rem;
+    opacity: 0.35;
+    transform: rotate(-24deg);
+    transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.34, 1.7, 0.5, 1);
+  }
+
+  .lens-chain :global(a:hover) .lens-tag-label { color: var(--color-text); }
+  .lens-chain :global(a[aria-current]) .lens-tag-label { color: var(--color-pop); }
+  .lens-chain :global(a[aria-current]) .lens-tag-leaf { opacity: 1; transform: rotate(-12deg) scale(1.15); }
+  .lens-tag-leaf path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .lens-chain :global(a[aria-current]) .lens-tag-leaf path {
+    stroke: var(--color-pop);
+    fill: color-mix(in oklch, var(--color-pop) 22%, transparent);
+  }
+  .lens-chain :global(a[aria-current]) .lens-tag-leaf path.vein { fill: none; }
+  .lens-chain :global(a[aria-current] .htag-paper .ink) { stroke: color-mix(in oklch, var(--color-pop) 70%, var(--ink)); }
+
+  /* the reading line previews a lens while its tag is under the pointer */
+  .reading:global(.is-preview) { font-style: italic; }
+
+  /* ── Group heads: a hairline with a few words on it ───────────────── */
+  .register-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.15rem;
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+
+  .register-head::after {
+    content: "";
+    flex: 1;
+    height: calc(1px / var(--zoom));
+    background: var(--rule);
+  }
+
+  .register-head--also {
+    margin-top: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+  }
+
+  /* ── Rows, ruled like a register ───────────────────── */
+  .rows { list-style: none; margin: 0; padding: 0; }
+
+  .entry {
+    position: relative;
+    border-bottom: calc(1px / var(--zoom)) solid var(--rule);
+  }
+
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+
+  /* Two lines by default (phones, narrow sheets) */
+  .row {
+    display: grid;
+    grid-template-columns: 0.95rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    align-items: baseline;
+    padding: 0.42rem 0 0.44rem;
+    border-radius: 4px;
+  }
+
+  .row-title {
+    justify-self: start;
+    max-width: 100%;
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    background-image: linear-gradient(var(--color-pop), var(--color-pop));
+    background-repeat: no-repeat;
+    background-size: 0 1px;
+    background-position: 0 100%;
+    transition: color 0.15s ease, background-size 0.25s ease;
+  }
+
+  .row-title:hover,
+  .row-title:focus-visible { color: var(--color-pop); background-size: 100% 1px; }
+
+  .row-out { color: var(--color-text-muted); font-weight: 400; }
+
+  /* narrow: "org · what it was", breaking at the dot when it must */
+  .row-sub {
+    grid-column: 2;
+    min-width: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .row-meta { color: var(--color-text-muted); }
+  .row-sum { color: var(--color-text-secondary); white-space: nowrap; }
+  .row-meta--dot::after { content: " · "; }
+
+  .rows--also .row-title { color: var(--color-text-secondary); font-weight: 500; }
+  .rows--also .row-title:hover,
+  .rows--also .row-title:focus-visible { color: var(--color-pop); }
+  .rows--also .row-sum { color: var(--color-text-muted); }
+
+  /* The fern: a fiddlehead that unrolls into a frond when the row opens */
+  .fern {
+    align-self: center;
+    width: 0.8rem;
+    height: 0.8rem;
+    overflow: visible;
+    color: var(--forest-ink, var(--color-text-muted));
+    transition: color 0.15s ease;
+  }
+
+  .fern path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.22s ease;
+  }
+
+  .fern-curl { transform-origin: 50% 100%; }
+  .fern-frond { transform-origin: 0 100%; opacity: 0; transform: scale(0.35) rotate(-30deg); }
+  .row--plain .fern { color: var(--color-pop); }
+
+  summary:hover .fern,
+  summary:focus-visible .fern { color: var(--color-pop); }
+  summary:hover .fern-curl { transform: rotate(14deg) scale(1.08); }
+
+  details[open] .fern { color: var(--color-pop); }
+  details[open] .fern-curl { opacity: 0; transform: rotate(50deg) scale(0.5); }
+  details[open] .fern-frond { opacity: 1; transform: none; }
+
+  /* The top match's tick: a beech leaf in the margin */
+  .tick {
+    position: absolute;
+    right: calc(100% + 0.1rem);
+    top: 0.62rem;
+    width: 0.62rem;
+    height: 0.37rem;
+    overflow: visible;
+    transform: rotate(-24deg);
+    animation: tick-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s backwards;
+  }
+
+  .tick path {
+    fill: color-mix(in oklch, var(--color-pop) 22%, transparent);
+    stroke: var(--color-pop);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tick .vein { fill: none; stroke-width: calc(0.7px / var(--zoom)); }
+
+  @keyframes tick-in {
+    from { opacity: 0; transform: rotate(-70deg) scale(0.4); }
+    to { opacity: 1; transform: rotate(-24deg) scale(1); }
+  }
+
+  /* ── The unfolded lines ────────────────────────────── */
+  .unfold {
+    padding: 0.1rem 0 0.7rem 1.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    animation: unfold-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes unfold-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .unfold-meta { color: var(--color-text-muted); margin-bottom: 0.3rem; }
+  .unfold-list { list-style: none; margin: 0; padding: 0; }
+  .unfold-list li { position: relative; padding-left: 0.9rem; }
+  .unfold-list li + li { margin-top: 0.3rem; }
+
+  .unfold-list li::before {
+    content: "";
+    position: absolute;
+    left: 0.05rem;
+    top: 0.72em;
+    width: 0.4rem;
+    height: calc(1px / var(--zoom));
+    background: var(--forest-ink, var(--color-text-muted));
+  }
+
+  .unfold-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    margin-top: 0.5rem;
+    color: var(--color-text-muted);
+  }
+
+  .unfold-link {
+    color: var(--color-text);
+    text-decoration: none;
+    background-image: linear-gradient(var(--color-pop), var(--color-pop));
+    background-repeat: no-repeat;
+    background-size: 100% 1px;
+    background-position: 0 100%;
+    transition: color 0.15s ease;
+  }
+
+  .unfold-link:hover { color: var(--color-pop); }
+
+  /* ── One line per entry once the sheet is wide enough ─────────────── */
+  @container (min-width: 27rem) {
+
+    .row {
+      display: flex;
+      gap: 0.4rem;
+      padding: 0.3rem 0 0.32rem;
+    }
+
+    .fern { flex: none; width: 0.8rem; height: 0.8rem; align-self: center; }
+    .row-title { flex: none; font-size: 0.8125rem; line-height: 1.5; }
+
+    .row-sub {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.71875rem;
+    }
+
+    .row-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-sum { flex: none; margin-left: auto; }
+    .row-meta--dot::after { content: none; }
+    .tick { top: 0.72rem; }
+
+    .unfold { font-size: 0.78125rem; padding-left: 1.2rem; padding-right: 0.75rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tick, .unfold, .panel { animation: none !important; }
+    .fern path, .lens, .row-title { transition: none; }
+    summary:hover .fern-curl { transform: none; }
+  }
+</style>
+<style is:global>
+  /* The register's sheet: a little less margin than a reading sheet, so a
+     whole entry fits on one ruled line. */
+  @media (min-width: 768px) {
+    .sheet.sheet--register .sheet-body { padding-inline: 1.5rem; }
+  }
+</style>

@@ -35,7 +35,6 @@ const posts = workPosts
           <a href={`/blogs/${slug}`} class="work-row work-row--linked">
             <span class="work-row-title">
               <span
-                transition:name={`blog-post-title-${slug}`}
                 class="work-row-title--transition"
               >
                 {post.data.title}
@@ -43,7 +42,6 @@ const posts = workPosts
               {post.data.context && (
                 <span class="work-row-description">
                   <span
-                    transition:name={`blog-post-context-${slug}`}
                     class="work-row-title--transition"
                   >
                     {post.data.context}

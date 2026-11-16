@@ -9,9 +9,9 @@ export const X1 = 1150;
 const t = (x: number) => Math.min(1, Math.max(0, (x - X0) / (X1 - X0)));
 
 /** centre line */
-export const cy = (x: number) => 46 - 16 * Math.sin(t(x) * 2.2) + 30 * Math.pow(t(x), 2.2);
+export const cy = (x: number) => 68 - 20 * Math.sin(t(x) * 2.4) + 40 * t(x) * t(x) + 2.5 * Math.sin(t(x) * 11);
 /** half thickness */
-export const hh = (x: number) => 13 * Math.pow(1 - t(x), 1.1) + 3.2;
+export const hh = (x: number) => (13.5 * Math.pow(1 - t(x), 1.1) + 3.2) * (1 + 0.1 * Math.sin(x / 61 + 1.3));
 export const topY = (x: number) => cy(x) - hh(x);
 export const botY = (x: number) => cy(x) + hh(x);
 
@@ -28,6 +28,6 @@ export const f = (n: number) => Math.round(n * 100) / 100;
 
 /** where <main> starts under the bough, and where the side pieces hang */
 export const SHEET_X = 350;
-export const SHEET_TOP = 140;
-export const SIDE_TOP = 186;
-export const SIDE_GAP = 34;
+export const SHEET_TOP = 150;
+export const SIDE_TOP = 208;
+export const SIDE_GAP = 28;

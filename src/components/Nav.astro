@@ -34,10 +34,10 @@ const r = mulberry(4129);
 const j = (a = 1) => (r() - 0.5) * a;
 type P = [number, number];
 const top: P[] = [], bot: P[] = [];
-for (let x = X0; x <= X1; x += 27) {
-  const k = Math.min(1, hh(x) / 9);
-  top.push([x + j(8), topY(x) + j(2.2) * k]);
-  bot.push([x + j(8), botY(x) + j(2.4) * k]);
+for (let x = X0; x <= X1; x += 34) {
+  const k = Math.min(1, hh(x) / 8);
+  top.push([x + j(12), topY(x) + j(3.4) * k]);
+  bot.push([x + j(12), botY(x) + j(3.8) * k]);
 }
 const through = (pts: P[]) => {
   let d = '';
@@ -61,23 +61,50 @@ let COVER = 'M318 -40';
 for (let x = 318; x <= 1074; x += 42) COVER += ` L${x} ${f(cy(x))}`;
 COVER += ' L1074 -40Z';
 
-// Bark: short strokes along the grain, more of them low on the limb where
-// the light does not reach, plus two knots.
+// Bark, in the trunks' hand: runs of short slanted hatching along the
+// underside where the light does not reach, a few long broken lines that
+// follow the grain, and knots.
 let BARK = '';
-for (let x = X0 + 10; x < X1 - 120; x += 9 + r() * 22) {
-  const h = hh(x);
-  if (h < 4) continue;
-  const low = r() < 0.68;
-  const off = low ? h * (0.25 + r() * 0.55) : -h * (0.1 + r() * 0.6);
-  const len = 7 + r() * (low ? 26 : 16);
-  const y0 = cy(x) + off, y1 = cy(x + len) + off * (hh(x + len) / h);
-  BARK += `M${f(x)} ${f(y0)} Q${f(x + len / 2)} ${f((y0 + y1) / 2 + j(1.6))} ${f(x + len)} ${f(y1)} `;
+for (let x = X0 + 6; x < X1 - 40;) {
+  const run = 5 + Math.floor(r() * 12);
+  for (let n = 0; n < run && x < X1 - 40; n++) {
+    const h = hh(x), yb = botY(x) - 0.8, l = Math.min(h * 1.1, 3.5 + r() * 5);
+    BARK += `M${f(x)} ${f(yb)} l${f(l * 0.55)} ${f(-l)} `;
+    x += 3.2 + r() * 3.4;
+  }
+  x += 14 + r() * 46;
 }
+let GRAIN = '';
+for (let x = X0 + 10; x < X1 - 160; x += 30 + r() * 80) {
+  const h = hh(x);
+  if (h < 5) continue;
+  const off = -h * 0.65 + r() * h * 1.0;
+  const len = 26 + r() * 70;
+  const y = (px: number) => cy(px) + off * (hh(px) / h);
+  GRAIN += `M${f(x)} ${f(y(x))} Q${f(x + len * 0.3)} ${f(y(x + len * 0.3) + j(3))} ${f(x + len * 0.6)} ${f(y(x + len * 0.6) + j(1.5))} T${f(x + len)} ${f(y(x + len) + j(2))} `;
+}
+
+// Two secondary limbs leave upwards and out of the window; they are drawn
+// first so the main limb's outline closes over their feet.
+function fork(x: number, len: number, lean: number, w: number) {
+  const bx = x, by = cy(x) - hh(x) * 0.3;
+  const a = -Math.PI / 2 + lean;
+  const ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
+  const mx = bx + Math.cos(a - 0.35) * len * 0.5, my = by + Math.sin(a - 0.35) * len * 0.5;
+  const nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2);
+  const e = w * 0.34;
+  return {
+    fill: `M${f(bx - nx * w)} ${f(by - ny * w)} Q${f(mx - nx * w * 0.6)} ${f(my - ny * w * 0.6)} ${f(ex - nx * e)} ${f(ey - ny * e)} L${f(ex + nx * e)} ${f(ey + ny * e)} Q${f(mx + nx * w * 0.62)} ${f(my + ny * w * 0.62)} ${f(bx + nx * w * 1.25)} ${f(by + ny * w * 1.25)}Z`,
+    ink: `M${f(bx - nx * w)} ${f(by - ny * w)} Q${f(mx - nx * w * 0.6)} ${f(my - ny * w * 0.6)} ${f(ex - nx * e)} ${f(ey - ny * e)} M${f(ex + nx * e)} ${f(ey + ny * e)} Q${f(mx + nx * w * 0.62)} ${f(my + ny * w * 0.62)} ${f(bx + nx * w * 1.25)} ${f(by + ny * w * 1.25)} M${f(mx - nx * w * 0.1)} ${f(my)} L${f(mx + Math.cos(a) * len * 0.22)} ${f(my + Math.sin(a) * len * 0.22)}`,
+  };
+}
+const forks = [fork(238, 120, 0.95, 6.5), fork(668, 110, 1.05, 4.6), fork(905, 90, -0.85, 3.6)];
+
 const knot = (x: number, s: number) => {
   const y = cy(x) + 1;
   return `M${f(x - 5 * s)} ${f(y)} Q${f(x)} ${f(y - 3.4 * s)} ${f(x + 5 * s)} ${f(y)} Q${f(x)} ${f(y + 3.4 * s)} ${f(x - 5 * s)} ${f(y)}Z M${f(x - 1.6 * s)} ${f(y)} a${f(1.6 * s)} ${f(1 * s)} 0 1 0 ${f(3.2 * s)} 0 M${f(x - 9 * s)} ${f(y - 1)} Q${f(x)} ${f(y - 6.5 * s)} ${f(x + 9 * s)} ${f(y - 0.5)} M${f(x - 8 * s)} ${f(y + 1.5)} Q${f(x)} ${f(y + 6 * s)} ${f(x + 9 * s)} ${f(y + 1)}`;
 };
-const KNOTS = `${knot(455, 1)} ${knot(-8, 1.25)} ${knot(788, 0.62)}`;
+const KNOTS = `${knot(455, 1)} ${knot(-8, 1.25)} ${knot(790, 0.6)} ${knot(120, 0.8)}`;
 
 // ── Twigs and leaves ────────────────────────────────────────────────────
 const LEAF = 'M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z';
@@ -114,7 +141,7 @@ const twigs: Twig[] = [
   twig(18, -1, 34, 0.9, 4),
   twig(108, -1, 30, -0.7, 3),
   twig(180, -1, 44, 1.05, 5),
-  twig(262, -1, 28, 0.8, 3),
+  twig(275, -1, 28, -0.8, 3),
   twig(338, 1, 50, 0.35, 5),
   twig(392, -1, 40, 1.1, 4),
   twig(520, -1, 30, -0.9, 3),
@@ -145,7 +172,7 @@ function tag(label: string) {
 function string(x: number, len: number) {
   const h2 = hh(x) * 2 + 1;
   // a loop over the limb, a knot under it, then down to the hole in the tag
-  return `M-1.7 ${f(-h2)} Q-2.6 ${f(-h2 / 2)} -1 2.5 L0 5 M1.9 ${f(-h2 + 0.4)} Q2.7 ${f(-h2 / 2)} 1.1 2.5 L0 5 M0 5 Q${f(0.8)} ${f(len / 2)} 0 ${f(len + 5.6)} M-1.6 4.2 L1.7 5.6`;
+  return `M-4.4 ${f(-h2 + 1)} Q-1.2 ${f(-h2 / 2)} -1.8 1 L0 5 M0.6 ${f(-h2 + 0.6)} Q3.6 ${f(-h2 / 2)} 2.6 1 L0 5 M-1.9 ${f(-h2 + 0.8)} Q1.4 ${f(-h2 / 2)} 0.5 0.4 M0 5 Q${f(0.8)} ${f(len / 2)} 0 ${f(len + 5.6)} M-1.8 4 L1.9 5.8`;
 }
 
 const boards = links.map((l, i) => ({
@@ -169,7 +196,7 @@ const pl = plank();
 
 <header class="bough-wrap" data-trail>
   <div class="stage">
-    <svg class="bough" viewBox="0 0 1200 120" aria-hidden="true">
+    <svg class="bough" viewBox="0 0 1200 140" aria-hidden="true">
       <defs>
         <linearGradient id="bough-cover" x1="318" x2="1074" y1="0" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stop-opacity="0" /><stop offset="0.04" stop-opacity="1" />
@@ -190,9 +217,16 @@ const pl = plank();
           </g>
         ))}
       </g>
+      {forks.map((k) => (
+        <Fragment>
+          <path class="wood" d={k.fill} />
+          <path class="limb" d={k.ink} />
+        </Fragment>
+      ))}
       <path class="wood" d={LIMB_FILL} />
       <path class="limb" d={LIMB_INK} />
       <path class="bark" d={BARK} />
+      <path class="bark grain-line" d={GRAIN} />
       <path class="bark knot" d={KNOTS} />
     </svg>
 
@@ -334,7 +368,7 @@ const pl = plank();
     .bough-wrap {
       position: fixed;
       inset: 0 0 auto 0;
-      height: 190px;
+      height: 240px;
       pointer-events: none;
       view-transition-name: bough;
     }
@@ -354,7 +388,7 @@ const pl = plank();
       left: 0;
       top: 0;
       width: 1200px;
-      height: 120px;
+      height: 140px;
     }
 
     /* soft ends (the gradient), so a canopy frond is never cut on a ruled line */
@@ -363,6 +397,7 @@ const pl = plank();
     .bough path.limb { stroke-width: calc(var(--ink-w) * 1.35); }
     .bough path.bark { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.7; }
     .bough path.knot { opacity: 0.9; }
+    .bough path.grain-line { opacity: 0.5; }
     .bough path.stem { stroke-width: calc(var(--ink-w) * 1.1); }
     .bough .blade {
       fill: color-mix(in oklch, var(--color-pop) 9%, var(--color-bg));

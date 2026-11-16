@@ -115,7 +115,7 @@ textarea {
    `main` is the clearing between the trees. Below 1100px it is one column
    (36rem at most, centred) under the plank. From 1100px it is the part of
    the 1200px stage to the right of the nav tags: sheets hang from the bough
-   starting at x = 350 and 140px down (bough.ts has the same numbers). */
+   starting at x = 350 and 150px down (bough.ts has the same numbers). */
 
 .page {
   display: flex;
@@ -157,7 +157,7 @@ textarea {
   .clearing {
     width: 1200px;
     max-width: 100%;
-    padding: 140px 12px 76px 350px;
+    padding: 150px 12px 76px 350px;
   }
 
   .clearing--centered { justify-content: flex-start; }

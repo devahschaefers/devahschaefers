@@ -4,6 +4,7 @@ import Layout from '../../../layouts/Layout.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import Sheet from '../../../components/Sheet.astro';
+import Contents from '../../../components/Contents.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -32,11 +33,13 @@ const canReadFull = FULL_POSTS.has(postSlug);
 const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
+const headings = renderedFull?.headings ?? [];
+const hasContents = canReadFull && headings.filter((h) => h.depth === 2).length > 1;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
+  <Sheet long wide>
   <article
     class="work-page reveal"
     data-work-reader
@@ -45,7 +48,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        <a href={`/experience/${cat.id}`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
 
@@ -76,7 +79,6 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       <div class="flex flex-col items-start gap-1">
         <div class="work-page-kicker">
           <span
-            transition:name={`work-category-label-${cat.id}`}
             class="work-row-title--transition"
           >
             {cat.label}
@@ -86,14 +88,12 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
         {experience ? (
           <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
             class="work-row-title--transition work-page-meta"
           >
             {experience.role} @ {experience.company} · {experience.dates}
           </div>
         ) : (
           <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
             class="section-heading inline-block max-w-full mb-0!"
           >
             {post.data.title}
@@ -145,6 +145,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         ))}
     </div>
   </article>
+  {hasContents && <Contents slot="side" headings={headings} />}
   </Sheet>
 
 
@@ -207,11 +208,29 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       });
     };
 
+    // "Back" returns to the reading of Work the visitor came from
+    // (WorkList.astro notes it); without that it is this write-up's own lens.
+    const setupWorkBack = () => {
+      const back = document.querySelector('[data-work-back]');
+      if (!(back instanceof HTMLAnchorElement)) return;
+      try {
+        const from = JSON.parse(window.sessionStorage.getItem('work-from') ?? 'null');
+        if (from && typeof from.href === 'string' && /^\/experience(\/[a-z]+)?\/?$/.test(from.href) && typeof from.label === 'string') {
+          back.href = from.href;
+          back.textContent = `← Back to ${from.label}`;
+        }
+      } catch {
+        // Storage unavailable: the lens link already there is right enough.
+      }
+    };
+
     setupWorkModeToggles();
+    setupWorkBack();
 
     if (document.documentElement.dataset.workToggleBound !== 'true') {
       document.documentElement.dataset.workToggleBound = 'true';
       document.addEventListener('astro:page-load', setupWorkModeToggles);
+      document.addEventListener('astro:page-load', setupWorkBack);
     }
   </script>
 </Layout>

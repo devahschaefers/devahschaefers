@@ -95,11 +95,12 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
   <div class:list={['sheet', note && 'sheet--note', wide && 'sheet--wide', full && 'sheet--full', snapped && 'sheet--snapped', cls]} data-sheet>
     <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
     {snapped ? (
-      <svg class="sheet-frayed" viewBox="0 0 30 40" aria-hidden="true"><path d="M27 40 Q29 24 24 14 Q19 5 11 9 Q5 12 7 19 M7 19 L4.6 21.4 M7 19 L7.6 22.6 M7 19 L9.8 21" /></svg>
+      <svg class="sheet-remnant" viewBox="0 0 12 60" aria-hidden="true"><path d="M6 0 Q7.4 26 5.4 52 M5.4 52 L3 57.6 M5.4 52 L5.8 58.6 M5.4 52 L8.2 57" /></svg>
     ) : (
       <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
     )}
     <div class="sheet-swing">
+      {snapped && <svg class="sheet-frayed" viewBox="0 0 30 40" aria-hidden="true"><path d="M27 40 Q29 24 24 14 Q19 5 11 9 Q5 12 7 19 M7 19 L4.6 21.4 M7 19 L7.6 22.6 M7 19 L9.8 21" /></svg>}
       <div class="sheet-paper" aria-hidden="true">
         <svg class="sheet-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
           <path class="paper" d={TOP_FILL} />
@@ -160,7 +161,8 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     --string-h: 2.2rem;
   }
 
-  /* ── 404: the right-hand string has snapped ── */
+  /* ── 404: the right-hand string has snapped ──
+     One end still hangs from the bough; the other curls off the pin. */
   .sheet-frayed {
     position: absolute;
     right: calc(2.33% - 4px);
@@ -169,15 +171,27 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     height: 2rem;
     overflow: visible;
     pointer-events: none;
-    transform: rotate(5deg);
-    transform-origin: 90% 100%;
+  }
+
+  .sheet-remnant { display: none; }
+
+  @media (min-width: 1100px) {
+    .sheet-remnant {
+      display: block;
+      position: absolute;
+      right: calc(2.33% - 6px);
+      top: -92px;
+      width: 12px;
+      height: 60px;
+      overflow: visible;
+      pointer-events: none;
+    }
   }
 
   .sheet--snapped .sheet-swing {
     transform-origin: 2.33% 1.15rem;
     transform: rotate(5deg);
   }
-  .sheet--snapped .sheet-frayed { transform-origin: 0 0; }
 
   .sheet-string {
     position: absolute;
@@ -240,14 +254,14 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     .hang {
       flex-direction: row;
       align-items: flex-start;
-      gap: 34px;
+      gap: 28px;
       view-transition-name: sheet;
     }
 
     .sheet { margin-top: 0; flex: none; width: 590px; max-width: 100%; }
-    .sheet--note { width: 470px; margin-inline: 30px 0; }
+    .sheet--note { width: 470px; margin: 26px 0 0 30px; }
     .sheet--wide { width: 680px; }
-    .sheet--full { width: 800px; }
+    .sheet--full { width: 690px; }
 
     .sheet-body { padding: 2.4rem 2.5rem 2.7rem; }
 
@@ -256,8 +270,8 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
       flex: none;
       align-items: flex-start;
       /* fixed from the first pixel of scroll, so its string always ends in the limb */
-      top: 186px;
-      padding-top: 46px;
+      top: 208px;
+      padding-top: 58px;
     }
   }
 
