@@ -43,7 +43,9 @@ function row(e: WorkEntry) {
     titleName: !e.first ? undefined
       : e.kind === 'role' ? `work-experience-line-${linkLens}-${e.slug}` : `work-post-title-${linkLens}-${e.slug}`,
     marks: (mine ? [lens!] : (Object.keys(e.lenses) as LensId[])).map((id) => ({ id, ...GUIDES[id], label: lenses.find((l) => l.id === id)!.label })),
-    line: e.kind === 'role' ? [e.company, e.dates].filter(Boolean).join(' · ') : blurbs.get(e.slug) ?? 'Project',
+    // a role's dates stay on one line when the meta wraps (phones)
+    line: e.kind === 'role' ? (e.dates ? `${e.company} ·` : e.company) : blurbs.get(e.slug) ?? 'Project',
+    dates: e.kind === 'role' ? e.dates : undefined,
   };
 }
 ---
@@ -85,7 +87,7 @@ function row(e: WorkEntry) {
     <section class:list={['work-section', !s.told && 'work-section--rest']}>
       <h2 class="work-section-label">{s.label}</h2>
       <ul class="entries">
-        {s.entries.map(row).map(({ e, w, href, mine, titleName, marks, line }) => (
+        {s.entries.map(row).map(({ e, w, href, mine, titleName, marks, line, dates }) => (
           <li class:list={['entry', mine && 'entry--mine', e.current && 'entry--current']} style={`view-transition-name:work-entry-${e.slug}`}>
             <span class="entry-marks">
               {marks.map((m) => (
@@ -108,7 +110,7 @@ function row(e: WorkEntry) {
                 {w?.stat && <span class="entry-summary">{w.stat}</span>}
                 {e.current && <span class="entry-now">current</span>}
               </p>
-              <p class="entry-meta">{line}</p>
+              <p class="entry-meta">{line}{dates && <> <span class="entry-dates">{dates}</span></>}</p>
             </div>
             {w && (w.bullets || w.description) && (
               <details class="entry-more">
@@ -292,12 +294,12 @@ function row(e: WorkEntry) {
 
   .guide-cap--all { width: auto; padding-inline: 0.55rem; }
 
-  /* The chosen guide's caption goes with it to the corner, under it. */
+  /* The chosen guide's caption goes with it to the corner, under it. Same
+     box as in the line, so it does not stretch on the way over. */
   .guide-cap.is-active:not(.guide-cap--all) {
     position: absolute;
     top: 0;
     right: var(--corner);
-    width: auto;
     translate: 50% 0;
   }
 
@@ -432,6 +434,8 @@ function row(e: WorkEntry) {
     font-size: 0.8rem;
     line-height: 1.5;
   }
+
+  .entry-dates { white-space: nowrap; }
 
   /* The rest: still there, a step quieter than the guide's own picks. */
   .work-section--rest .entry-title { font-weight: 500; }
