@@ -396,8 +396,10 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   /* the whole row unfolds it, not just the fern: say so on hover, except
      over the title, which goes somewhere else */
-  summary.row:hover:not(:has(.row-title:hover)) {
-    background-color: color-mix(in oklch, var(--color-pop) 7%, var(--paper, transparent));
+  @media (hover: hover) {
+    summary.row:hover:not(:has(.row-title:hover)) {
+      background-color: color-mix(in oklch, var(--color-pop) 7%, var(--paper, transparent));
+    }
   }
 
   .fern { order: 0; }
@@ -519,9 +521,13 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   /* the fern answers the row, not the title: hovering the title is about
      the write-up, not the unfolding */
-  summary:hover:not(:has(.row-title:hover)) .fern,
   summary:focus-visible .fern { color: var(--color-pop); }
-  summary:hover:not(:has(.row-title:hover)) .fern-curl { transform: rotate(14deg) scale(1.08); }
+
+  /* (a tap leaves :hover behind on touch screens, so only real pointers) */
+  @media (hover: hover) {
+    summary:hover:not(:has(.row-title:hover)) .fern { color: var(--color-pop); }
+    summary:hover:not(:has(.row-title:hover)) .fern-curl { transform: rotate(14deg) scale(1.08); }
+  }
 
   details[open] .fern { color: var(--color-pop); }
   details[open] .fern-curl { opacity: 0; transform: rotate(50deg) scale(0.5); }
@@ -634,7 +640,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
     .row-meta {
       flex: 1 1 auto;
-      margin-left: 0.75rem;
+      margin-left: 0.5rem;
       text-align: right;
       overflow: hidden;
       text-overflow: ellipsis;
