@@ -4,6 +4,7 @@ import Contact from '../../../components/Contact.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import SplitLog from '../../../components/SplitLog.astro';
 import Bolt from '../../../components/Bolt.astro';
+import ProseTable from '../../../components/ProseTable.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -87,7 +88,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         hidden={initialWorkMode !== 'full'}
         aria-hidden={String(initialWorkMode !== 'full')}
       >
-        <Content />
+        <Content components={{ table: ProseTable }} />
       </div>
     )}
 
@@ -98,7 +99,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         hidden={initialWorkMode !== 'tldr'}
         aria-hidden={String(initialWorkMode !== 'tldr')}
       >
-        <TldrContent />
+        <TldrContent components={{ table: ProseTable }} />
       </div>
     )}
 

@@ -4,6 +4,7 @@ import Contact from '../../components/Contact.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import SplitLog from '../../components/SplitLog.astro';
 import Bolt from '../../components/Bolt.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -37,7 +38,7 @@ const { Content } = await render(post);
     </Bolt>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
 
     <Bolt i={7} class="bolt--foot">
