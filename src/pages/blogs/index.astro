@@ -91,14 +91,16 @@ const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98
 
   .stack :global(.offcut) { margin: 1.4rem auto 1rem; padding: 0; }
 
-  /* room beside the stack: the offcut lies on the ground to its right */
+  /* room beside the stack: the offcut lies on the ground at its right
+     foot, in front of the stock, so the pile itself stays near the middle */
   @media (min-width: 1800px) {
-    .stack { margin-right: 11rem; }
+    .stack { margin-right: 6rem; }
     .stack :global(.offcut) {
       position: absolute;
-      left: calc(100% + 0.6rem);
-      bottom: 0;
+      left: calc(100% - 4.5rem);
+      bottom: -0.5rem;
       margin: 0;
+      z-index: 2;
     }
     /* on the ground at the window's foot: 'copied' rises above it */
     .stack :global(.copy-whisper) { top: auto; bottom: 100%; margin: 0 0 0.1rem; }

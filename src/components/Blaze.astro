@@ -77,13 +77,17 @@ function blaze(label: string) {
 }
 
 // The phone plank: one board the width of the column, nails at both ends.
+// Drawn about as tall for its width as it stands on a phone (44px, a full
+// finger's height for each link), so the nail heads stay round.
+const PH = 44;
 function plank() {
   const r = mulberry(hash('plank'));
   const j = (a = 0.9) => (r() - 0.5) * a;
-  const W = 400, H = 17.5;
+  const W = 400, H = PH, k = H / 17.5;
   const d = `M0 ${f(0.8 + j())} Q${W * 0.5} ${f(0.1 + j(0.6))} ${W} ${f(0.7 + j())} L${W} ${f(H - 0.7 + j())} Q${W * 0.5} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.8 + j())}Z`;
-  const grain = `M14 ${f(5 + j())} Q110 ${f(5.6 + j(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + j())} M24 ${f(12.3 + j())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + j(1.6))} ${W - 22} ${f(12.6 + j())}`;
-  const nail = `M7 ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${W - 7} ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z`;
+  const g = (y: number, a = 0.9) => f((y + j(a)) * k);
+  const grain = `M14 ${g(5)} Q110 ${g(5.6, 1.6)} 190 ${g(5.2, 0)} M214 ${g(5.4, 0)} L${W - 16} ${g(4.8)} M24 ${g(12.3)} L150 ${g(12.5, 0)} M172 ${g(12.4, 0)} Q290 ${g(11.9, 1.6)} ${W - 22} ${g(12.6)}`;
+  const nail = `M8 ${f(H / 2 - 1.6)} a1.6 1.6 0 1 0 0.01 0Z M${W - 8} ${f(H / 2 - 1.6)} a1.6 1.6 0 1 0 0.01 0Z`;
   return { d, grain, nail };
 }
 const pl = plank();
@@ -96,7 +100,7 @@ const sides = (['l', 'r'] as const).map((side) => ({
 ---
 
 <nav class="trail" aria-label="Trail" data-trail>
-  <svg class="plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
+  <svg class="plank" viewBox={`0 0 400 ${PH}`} preserveAspectRatio="none" aria-hidden="true">
     <path class="wood" d={pl.d} />
     <path class="grain" d={pl.grain} />
     <path class="nail" d={pl.nail} />
@@ -207,8 +211,9 @@ const sides = (['l', 'r'] as const).map((side) => ({
     display: flex;
     justify-content: space-evenly;
     align-items: stretch;
-    height: 1.9em;
-    margin: 3.2em 0 0;
+    /* each link a full 44px to tap */
+    height: 2.75rem;
+    margin: 2.6em 0 0;
     font-size: 0.9rem;
   }
 
@@ -227,7 +232,7 @@ const sides = (['l', 'r'] as const).map((side) => ({
   .near-bark, .near-root, .blaze-cut, .stub { display: none !important; }
 
   .blaze { padding: 0 0.5em; }
-  .blaze .label { line-height: 1.9em; padding-top: 0.08em; }
+  .blaze .label { line-height: 2.75rem; padding-top: 0.08em; }
   .blaze.is-active { color: oklch(76% 0.105 272); }
   .perch { left: 50%; top: 0; }
 

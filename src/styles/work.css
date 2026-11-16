@@ -682,7 +682,7 @@
 }
 .work-list .offcut { align-self: center; }
 
-@media (min-width: 1024px) {
+@media (min-width: 1600px) {
   .work {
     grid-template-columns: minmax(10rem, 3fr) minmax(21.5rem, 4fr);
     justify-content: center;
@@ -698,10 +698,38 @@
 }
 
 
-/* Below lg the head board comes first, then the log end, then the planks. */
-@media (max-width: 1023px) {
-  .work { display: flex; flex-direction: column; }
+/* A laptop (lg, under 1600px wide): a log column beside the list squeezed
+   the planks until dates wrapped. The log stands beside the head board
+   instead, and the planks run the full width below. */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .work {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "log head" "list list" "foot foot";
+    column-gap: clamp(1rem, 3%, 2rem);
+    row-gap: 1.25rem;
+    padding-top: 2.25rem;
+  }
   .work-list { display: contents; }
-  .work > .work-list > .plank:first-child { order: -1; }
-  .work .offcut { align-self: center; }
+  .work > .work-log { grid-area: log; align-self: center; max-width: none; margin: 0; }
+  .work > .work-list > .plank:first-child { grid-area: head; align-self: center; margin-bottom: 0; }
+  .work > .work-list > .planks,
+  .work > .work-list > .semesters { grid-area: list; }
+  .work > .work-list > .offcut { grid-area: foot; justify-self: center; }
+}
+
+/* Below lg: the head board, the first of the list (the current role and
+   the first for this reader; the newest term), then the log end, then the
+   rest. The list's items join the column so the log can sit among them. */
+@media (max-width: 1023px) {
+  .work { display: flex; flex-direction: column; gap: 0.5rem; }
+  .work-list { display: contents; }
+  .work > .work-list > .planks.planks,
+  .work > .work-list > .semesters.semesters { display: contents; }
+  .work > .work-list > .plank:first-child { order: -1; margin-bottom: 0.6rem; }
+  .work > .work-list > .planks > *,
+  .work > .work-list > .semesters > * { order: 2; }
+  .work > .work-list > .planks > :nth-child(-n + 2),
+  .work > .work-list > .semesters > :first-child { order: 0; }
+  .work > .work-log { order: 1; margin-block: 0.9rem 1rem; }
+  .work .offcut { order: 3; align-self: center; }
 }
