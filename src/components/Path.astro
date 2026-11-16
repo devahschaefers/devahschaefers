@@ -206,7 +206,9 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     const h = Math.hypot(hx, hy) || 1;
     hx /= h; hy /= h;
     if (Math.abs(hx) > 0.3) facing = hx > 0 ? 1 : -1;
-    const tilt = clamp(Math.atan2(hy, Math.abs(hx)), -0.62, 0.62);
+    // a sitting walker stays square on its feet (see sit), even when the
+    // path is laid again under it
+    const tilt = walker.classList.contains('is-sitting') ? 0 : clamp(Math.atan2(hy, Math.abs(hx)), -0.62, 0.62);
     wx = x; wy = y;
     walker.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${facing}) rotate(${tilt.toFixed(3)}rad)`;
     // the prints behind it
