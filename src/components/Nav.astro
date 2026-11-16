@@ -121,6 +121,9 @@ const pl = plank();
       </svg>
       <span class="label">{b.label}</span>
       <span class="perch" data-perch aria-hidden="true"></span>
+      {/* Where the owl sits on this board: the field card's first find
+          (FieldCard.astro) is saying hello to it. */}
+      {b.active && <span class="owl-spot" data-owl-spot aria-hidden="true"></span>}
     </a>
   ))}
 </nav>
@@ -200,6 +203,16 @@ const pl = plank();
     height: 0;
   }
 
+  .owl-spot {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 2.6em;
+    height: 4.5em;
+    margin-left: -1.3em;
+    cursor: help;
+  }
+
   /* ── Plank (below lg) ── */
   .trail {
     position: relative;
@@ -231,7 +244,7 @@ const pl = plank();
       /* post centre line: 2.9rem left of the clearing's left edge, which is
          max(8.5rem, 50% - 18rem) in global.css, so the right-hand board tips
          just overlap the sheet's torn edge. */
-      left: calc(max(8.5rem, 50% - 18rem) - 2.9rem);
+      left: calc(var(--clear-l) - 2.9rem);
       top: 26%;
       bottom: 0;
       width: 0;
@@ -284,6 +297,8 @@ const pl = plank();
 
     .board--r .perch { left: 2.3em; right: auto; }
     .board--l .perch { right: 2.3em; left: auto; }
+    .board--r .owl-spot { left: 2.3em; }
+    .board--l .owl-spot { left: auto; right: 2.3em; margin-left: 0; margin-right: -1.3em; }
   }
 
   @media (prefers-reduced-motion: reduce) {

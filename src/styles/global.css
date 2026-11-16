@@ -30,6 +30,15 @@
   --zoom: 1;
   --font-primary: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --font-heading: var(--font-primary);
+  /* The field guide's display face: entry names and page titles. */
+  --font-guide: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* The three-hang. --clear-l is the sheet's left edge; the fingerpost stands
+     2.9rem left of it and the field card hangs --gap right of the sheet.
+     Percentages resolve where the variable is used (body or viewport width). */
+  --sheet-w: 36rem;
+  --card-w: 0rem;
+  --gap: 0rem;
+  --clear-l: max(8.5rem, (100% - var(--sheet-w) - var(--gap) - var(--card-w)) / 2 + 3rem);
   --font-body: var(--font-primary);
   --font-accent: var(--font-primary);
   --font-sans: var(--font-primary);
@@ -44,10 +53,30 @@
   }
 }
 
-@media (min-width: 1024px) {
+/* From 1024px the zoom is fluid: Layout.astro's head script sets --zoom to
+   innerWidth / 1506 (clamped 1.35 to 2.6), so the three-hang (fingerpost,
+   sheet, field card) is composed once and fills a 13-inch laptop and a wide
+   desktop window alike. These steps are the no-script fallback. */
+@media (min-width: 2000px) {
   :root {
     --zoom: 1.7;
   }
+}
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/IMFeENrm28P.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/IMFeENit28P.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
 }
 
 html {
@@ -125,18 +154,66 @@ textarea {
 /* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
    and on the footer split the free space, so the log still rests on the
    floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
+.clearing--centered .sheet { margin-top: auto; }
+.clearing--centered .sheet + * { margin-top: auto; }
+
+/* ── The guide's page furniture ────────────────────────
+   Every sheet opens the same way: a running head (the guide's name and the
+   page's number), then the title in the display face. */
+.guide-kicker {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.55rem;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.guide-title {
+  font-family: var(--font-guide);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.12;
+  letter-spacing: 0.005em;
+  color: var(--color-text);
+  margin-bottom: 0.2rem;
+}
+
+.guide-title--entry { font-size: 1.65rem; }
+
+.guide-sub {
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.guide-label {
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 
 @media (min-width: 768px) {
   .clearing { padding-inline: 1rem; }
 }
 
+@media (min-width: 1360px) {
+  :root { --card-w: 14.5rem; --gap: 2.25rem; }
+}
+
+@media (min-width: 1900px) {
+  :root { --sheet-w: 40rem; }
+}
+
 @media (min-width: 1024px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
+    width: min(var(--sheet-w), 100% - 8.5rem - 1rem - var(--gap) - var(--card-w));
+    margin-left: var(--clear-l);
+    padding-inline: 0;
   }
 
   .clearing--top { padding-top: 0; }

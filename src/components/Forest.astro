@@ -47,6 +47,10 @@
       const root = document.documentElement.style;
       if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
       if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
+      // The field card's firefly is found by visiting after dark; the scene
+      // is the one that knows what "dark" is (clock, season, overrides).
+      (window as any).__forestLm = Number(m.lm);
+      document.dispatchEvent(new CustomEvent('forest:light', { detail: Number(m.lm) }));
     } else if (m.type === 'tier') saveTier(m.t, m.lock);
     else if (m.type === 'ready') {
       // The first frame is on the canvases; let them come up out of the dark
@@ -142,7 +146,7 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
-    call('summonBear');
+    document.dispatchEvent(new CustomEvent('forest:bear'));
   }
 
   // ── Away: the tab is hidden, or another window or app has the focus. The
@@ -182,6 +186,20 @@
     window.addEventListener('focus', onAway);
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
+    document.addEventListener('forest:fox', () => call('summonFox'));
+    document.addEventListener('forest:deer', () => call('summonDeer'));
+    // The owl's hit box in the nav (it sits inside a link, which onClick skips).
+    document.addEventListener('forest:hoot', (e) => {
+      const d = (e as CustomEvent<{ x: number; y: number }>).detail;
+      send({ type: 'click', x: d.x, y: d.y });
+    });
+    // A page swap replaces <html>'s attributes, inline style included: put
+    // the night's ink back before the new page paints.
+    document.addEventListener('astro:after-swap', () => {
+      const root = document.documentElement.style;
+      if (lastInk) root.setProperty('--forest-ink', lastInk);
+      if (lastLm) root.setProperty('--forest-lm', lastLm);
+    });
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
   }

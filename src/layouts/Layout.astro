@@ -6,6 +6,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
+import FieldCard from '../components/FieldCard.astro';
 
 interface Props {
   title?: string;
@@ -54,7 +55,32 @@ const faviconVersion = Math.trunc(
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/IMFeENit28P.ttf" as="font" type="font/ttf" crossorigin />
     <title>{title}</title>
+    {/* Before first paint, and again right after every page swap (which
+        replaces <html>'s attributes): the fluid zoom, so the three-hang fills
+        the window it is given, and the field card's finds, so spotted
+        creatures never flash blank. */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const zoom = () => {
+          if (innerWidth < 1024) root.style.removeProperty('--zoom');
+          else root.style.setProperty('--zoom', Math.min(2.6, Math.max(1.35, innerWidth / 1506)).toFixed(4));
+        };
+        const card = () => {
+          let seen = [];
+          try { seen = JSON.parse(localStorage.getItem('spotter-card') || '[]'); } catch { /* blank card */ }
+          if (!Array.isArray(seen)) seen = [];
+          if (root.dataset.spotted === undefined) root.dataset.spotted = seen.join(' ');
+          if (seen.length >= 6) root.setAttribute('data-spotted-all', '');
+        };
+        zoom();
+        card();
+        addEventListener('resize', zoom);
+        document.addEventListener('astro:after-swap', () => { zoom(); card(); });
+      })();
+    </script>
     <ClientRouter fallback="swap" />
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
@@ -62,8 +88,10 @@ const faviconVersion = Math.trunc(
     <Forest />
     <Touches />
     <Nav current={current} />
+    <FieldCard variant="strip" />
     <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
+    <FieldCard variant="card" />
   </body>
 </html>

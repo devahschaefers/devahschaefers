@@ -30,3 +30,23 @@ export function inkPart(file: string, part: string, viewBox?: string): InkPart |
     .trim();
   return { viewBox: vb, inner };
 }
+
+/** A whole creature from its rig, at rest: every part with its transform,
+    less the alternates (`omit`) the scene swaps in while it moves. */
+export function inkCreature(file: string, omit: string[] = []): InkPart | null {
+  const path = `public/worlds/forest/${file}`;
+  if (!existsSync(path)) return null;
+  const svg = readFileSync(path, 'utf8');
+  const vb = svg.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 10 10';
+  const groups = [...svg.matchAll(/<g[^>]*data-part="([^"]+)"[^>]*>[\s\S]*?<\/g>/g)]
+    .filter((m) => !omit.includes(m[1]) && !/display:\s*none/.test(m[0].slice(0, m[0].indexOf('>'))))
+    .map((m) => m[0]);
+  const inner = groups.join('')
+    .replace(/\s(id|data-(part|fill|stroke|pivot)|inkscape:[a-z]+)="[^"]*"/g, '')
+    .replace(INK, 'currentColor')
+    .replace(PAPER, 'var(--creature-paper, var(--color-bg))')
+    .replace(VIOLET, 'var(--creature-pop, var(--color-pop))')
+    .replace(/<path /g, '<path vector-effect="non-scaling-stroke" ')
+    .trim();
+  return { viewBox: vb, inner };
+}

@@ -45,6 +45,15 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = r.right - pad * 0.45;
   }
 
+  // Anything else hung in the clearing (the field card) widens the band the
+  // trees keep out of.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-clear]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0) continue;
+    colL = Math.min(colL, r.left);
+    colR = Math.max(colR, r.right);
+  }
+
   let trail: PageInfo['trail'] = 'none', postX = -1;
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) {

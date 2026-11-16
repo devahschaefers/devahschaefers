@@ -1,0 +1,489 @@
+---
+// The field card: the guide's checklist of the six residents of the clearing.
+// Each starts as a blank silhouette and is inked in, with a rubber stamp,
+// when the visitor spots it:
+//   owl         say hello to it on the signpost (hover, tap or click)
+//   woodpecker  read a write-up to the end
+//   fox         open a range under Work
+//   deer        stay still for twenty seconds on Classes
+//   bear        "go bears!", or type "bears"
+//   firefly     visit after dark
+// Nothing on the site waits on any of it. From 1360px the card hangs in the
+// clearing to the right of the sheet (`card`); below that it folds down to a
+// row of six silhouettes under the nav that opens into the same list
+// (`strip`). State lives in spotter.ts and is mirrored on <html data-spotted>.
+import { inkCreature } from './forestInk';
+
+interface Props {
+  variant: 'card' | 'strip';
+}
+
+const { variant } = Astro.props;
+
+const rows = [
+  { id: 'owl', file: 'owl.svg', name: 'Tawny owl', hint: 'Keeps to the signpost. Say hello.', seen: 'On the signpost, watching you back.' },
+  { id: 'woodpecker', file: 'woodpecker.svg', name: 'Woodpecker', hint: 'Taps for whoever reads a write-up to its end.', seen: 'Heard at the end of a write-up.' },
+  { id: 'fox', file: 'fox.svg', name: 'Fox', hint: 'Trots after anyone who picks a range under Work.', seen: 'Crossed the clearing under Work.' },
+  { id: 'deer', file: 'deer.svg', name: 'Doe', hint: 'Shy. Stand quite still among the Classes.', seen: 'Stepped out among the Classes.' },
+  { id: 'bear', file: 'bear.svg', name: 'Bear', hint: 'Answers to its name. Go bears!', seen: 'Came when called.' },
+  { id: 'firefly', file: 'firefly.svg', name: 'Firefly', hint: 'Only out after dark.', seen: 'Out after dark.' },
+].map((r) => ({ ...r, art: inkCreature(r.file)! }));
+
+// The spotted / not-spotted looks, one selector per creature, written here so
+// the list above is the only place the six are named. Not yet spotted is a
+// blank silhouette: every line and fill one flat tone. Spotted leaves the
+// drawing's own ink alone, swaps the hint for the note and shows the stamp.
+const SIL = 'oklch(38% 0.016 285.5)';
+const not = (tail: string) => rows.map((r) => `html:not([data-spotted~="${r.id}"]) [data-spot="${r.id}"] ${tail}`).join(',');
+const got = (tail: string) => rows.map((r) => `html[data-spotted~="${r.id}"] [data-spot="${r.id}"] ${tail}`).join(',');
+const hit = (tail: string) => rows.map((r) => `html[data-stamp="${r.id}"] [data-spot="${r.id}"] ${tail}`).join(',');
+const stateCss = `
+${not('.fc-art path')}{stroke:${SIL};fill:${SIL};stroke-width:calc(1.5px / var(--zoom))}
+${not('.fc-art path[fill="none"]')}{fill:none}
+${got('.fc-name')}{color:var(--color-text)}
+${got('.fc-hint--todo')}{display:none}
+${got('.fc-hint--seen')}{display:block}
+${got('.fc-stamp')}{opacity:.92}
+html[data-spotted]:not([data-spotted=""]) .fc-reset{display:inline}
+html[data-spotted-all] .fc-reward{display:inline}
+@media (prefers-reduced-motion: no-preference){
+${hit('.fc-stamp')}{animation:stamp-hit .55s cubic-bezier(.2,.9,.3,1.2) .25s backwards}
+${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
+}`;
+---
+
+{variant === 'card' ? (
+  <aside class="fieldcard" aria-label="Field card" data-clear data-fieldcard>
+    <div class="fc-swing">
+      <svg class="fc-string" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+      <svg class="fc-loop" viewBox="0 0 40 30" aria-hidden="true">
+        <path d="M20 1 L20 7 M20 7 Q13 14 14.5 22 M20 7 Q27 14 25.5 22" />
+        <path class="fc-hole" d="M20 19.5 a4 4 0 1 0 0.01 0Z" />
+        <path d="M20 16.4 a7 7 0 1 0 0.01 0Z" />
+      </svg>
+      <svg class="fc-paper" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M19 0.5 L120 0.3 L222 0.55 L238.7 4.3 L239.2 48 L238.6 99.5 L118 99.7 L1.3 99.4 L0.8 53 L1.4 4.5Z" />
+      </svg>
+      <div class="fc-body">
+        <p class="guide-label fc-kicker">Field card</p>
+        <h2 class="fc-title">Residents of the clearing</h2>
+        <ol class="fc-list">
+          {rows.map((r) => (
+            <li class="fc-row" data-spot={r.id}>
+              <span class="fc-art" aria-hidden="true"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span>
+              <span class="fc-text">
+                <span class="fc-name">{r.name}<span class="sr-only">, <span data-spot-state={r.id}>not yet spotted</span>.</span></span>
+                <span class="fc-hint fc-hint--todo">{r.hint}</span>
+                <span class="fc-hint fc-hint--seen">{r.seen}</span>
+              </span>
+              <span class="fc-stamp" aria-hidden="true">seen</span>
+            </li>
+          ))}
+        </ol>
+        <p class="fc-foot">
+          <span data-spot-count>None of six spotted</span>
+          <a class="fc-reward" href="/">They are all at the log</a>
+          <button type="button" class="fc-reset" data-spot-reset>start over</button>
+        </p>
+      </div>
+    </div>
+  </aside>
+) : (
+  <details class="fieldstrip" data-fieldstrip>
+    <summary class="fs-summary">
+      <span class="sr-only">Field card. </span>
+      <span class="fs-row" aria-hidden="true">
+        {rows.map((r) => (
+          <span class="fs-spot" data-spot={r.id}><span class="fc-art fs-art"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span></span>
+        ))}
+      </span>
+      <span class="fs-count" data-spot-count>None of six spotted</span>
+    </summary>
+    <div class="fs-panel">
+      <ol class="fc-list">
+        {rows.map((r) => (
+          <li class="fc-row" data-spot={r.id}>
+            <span class="fc-art" aria-hidden="true"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span>
+            <span class="fc-text">
+              <span class="fc-name">{r.name}<span class="sr-only">, <span data-spot-state={r.id}>not yet spotted</span>.</span></span>
+              <span class="fc-hint fc-hint--todo">{r.hint}</span>
+              <span class="fc-hint fc-hint--seen">{r.seen}</span>
+            </span>
+            <span class="fc-stamp" aria-hidden="true">seen</span>
+          </li>
+        ))}
+      </ol>
+      <p class="fc-foot">
+        <a class="fc-reward" href="/">They are all at the log</a>
+        <button type="button" class="fc-reset" data-spot-reset>start over</button>
+      </p>
+    </div>
+  </details>
+)}
+{variant === 'card' && <p class="sr-only" aria-live="polite" data-spot-live></p>}
+
+<script>
+  import { apply, found, has, reset } from './spotter';
+
+  const DARK = 0.82; // the scene's --forest-lm at dusk; lower is night
+  let stillTimer = 0;
+  let endObserver: IntersectionObserver | undefined;
+  let arrived = 0;
+
+  const say = (name: string) => document.dispatchEvent(new CustomEvent(name));
+
+  function checkDark() {
+    const lm = (window as any).__forestLm;
+    if (typeof lm === 'number' && lm < DARK) found('firefly');
+  }
+
+  // The deer: no pointer, scroll, key or touch for twenty seconds on Classes.
+  function restartStill() {
+    window.clearTimeout(stillTimer);
+    if (has('deer') || !/^\/classes\/?$/.test(location.pathname)) return;
+    stillTimer = window.setTimeout(() => {
+      if (document.hidden) { restartStill(); return; }
+      if (found('deer')) say('forest:deer');
+    }, 20000);
+  }
+
+  function onPage() {
+    apply();
+    arrived = performance.now();
+    checkDark();
+
+    // The fox: a tailored Work link was opened (range tabs say so themselves).
+    if (/^\/experience\/(ml|swe|agents|data)\/?$/.test(location.pathname) && found('fox')) say('forest:fox');
+
+    restartStill();
+
+    // The owl: its hit box rides the active board (Nav.astro).
+    const owl = document.querySelector<HTMLElement>('[data-owl-spot]');
+    if (owl) {
+      const hello = (e: Event) => {
+        const r = owl.getBoundingClientRect();
+        document.dispatchEvent(new CustomEvent('forest:hoot', { detail: { x: r.left + r.width / 2, y: r.top + r.height * 0.6 } }));
+        found('owl');
+        if (e.type === 'click') e.preventDefault(); // it sits inside this page's own nav link
+      };
+      owl.addEventListener('pointerenter', hello);
+      owl.addEventListener('click', hello);
+    }
+
+    // The woodpecker: the end of a write-up scrolled into view, a few
+    // seconds after arriving (a short TLDR shows its end at once).
+    endObserver?.disconnect();
+    const end = document.querySelector('[data-entry-end]');
+    if (end && !has('woodpecker')) {
+      endObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        const wait = Math.max(0, 3500 - (performance.now() - arrived));
+        window.setTimeout(() => {
+          const r = end.getBoundingClientRect();
+          if (!end.isConnected || r.top > window.innerHeight || r.bottom < 0) return;
+          if (found('woodpecker')) say('forest:peck');
+          endObserver?.disconnect();
+        }, wait);
+      }, { threshold: 0.5 });
+      endObserver.observe(end);
+    }
+
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-spot-reset]')) {
+      b.addEventListener('click', () => { reset(); restartStill(); });
+    }
+  }
+
+  document.addEventListener('astro:page-load', onPage);
+  document.addEventListener('astro:after-swap', apply);
+  document.addEventListener('astro:before-swap', () => { window.clearTimeout(stillTimer); endObserver?.disconnect(); });
+  document.addEventListener('forest:bear', () => found('bear'));
+  document.addEventListener('forest:light', checkDark);
+  document.addEventListener('spotter:lens', () => { if (found('fox')) say('forest:fox'); });
+  for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'] as const) {
+    window.addEventListener(type, restartStill, { passive: true });
+  }
+</script>
+
+<style>
+  .fieldcard,
+  .fieldstrip {
+    --paper: oklch(26.6% 0.0105 285.6);
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --muted: oklch(69% 0.0105 78.2);
+    --creature-paper: var(--paper);
+  }
+
+  /* ── The hung card (1360px and up) ── */
+  .fieldcard {
+    display: none;
+    position: fixed;
+    z-index: 4;
+    top: 6.1rem;
+    left: calc(var(--clear-l) + var(--sheet-w) + var(--gap));
+    width: var(--card-w);
+  }
+
+  @media (min-width: 1360px) {
+    .fieldcard { display: block; }
+  }
+
+  .fc-swing {
+    position: relative;
+    transform: rotate(1.1deg);
+    transform-origin: 50% -5rem;
+  }
+
+  .fieldcard svg { position: absolute; overflow: visible; pointer-events: none; }
+
+  .fieldcard svg path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .fc-string { left: calc(50% - 2px); bottom: calc(100% + 0.95rem); width: 4px; height: 60rem; }
+  .fc-string path { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.9; }
+  .fc-loop { left: calc(50% - 1.25rem); top: -1.05rem; width: 2.5rem; height: 1.875rem; z-index: 1; }
+  .fc-loop path { stroke-width: calc(0.8px / var(--zoom)); }
+  .fieldcard .fc-loop .fc-hole { fill: var(--color-bg); }
+  .fc-paper { inset: 0; width: 100%; height: 100%; }
+  .fieldcard .fc-paper path { fill: var(--paper); }
+
+  .fc-body {
+    position: relative;
+    padding: 1.55rem 1rem 0.95rem 1.05rem;
+  }
+
+  .fc-kicker { text-align: center; color: var(--muted); }
+
+  .fc-title {
+    margin: 0.1rem 0 0.7rem;
+    font-family: var(--font-guide);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.12rem;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--color-text);
+  }
+
+  /* ── The checklist (card and opened strip) ── */
+  .fc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fc-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    align-items: center;
+    gap: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--ink) 55%, transparent);
+  }
+
+  .fc-art {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.3rem;
+    color: var(--color-text-secondary);
+  }
+
+  .fc-art svg {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .fc-art :global(path) {
+    stroke-width: calc(1px / var(--zoom));
+    transition: stroke 0.5s ease, fill 0.5s ease;
+  }
+
+  .fc-name {
+    display: block;
+    font-family: var(--font-guide);
+    font-size: 0.98rem;
+    line-height: 1.15;
+    color: var(--color-text-secondary);
+  }
+
+  .fc-hint {
+    display: block;
+    margin-top: 0.12rem;
+    font-size: 0.63rem;
+    line-height: 1.42;
+    color: var(--muted);
+  }
+
+  .fc-hint--seen { display: none; }
+
+  .fc-stamp {
+    position: absolute;
+    right: -0.15rem;
+    top: 0.42rem;
+    padding: 0.02rem 0.3rem 0;
+    border: calc(1.5px / var(--zoom)) solid currentColor;
+    border-radius: 3px;
+    outline: calc(1px / var(--zoom)) solid currentColor;
+    outline-offset: calc(1.5px / var(--zoom));
+    color: var(--color-pop);
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.5;
+    transform: rotate(-9deg);
+    opacity: 0;
+  }
+
+  .fc-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.1rem 0.6rem;
+    margin-top: 0.7rem;
+    padding-top: 0.5rem;
+    border-top: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 70%, transparent);
+    font-size: 0.63rem;
+    color: var(--muted);
+  }
+
+  .fc-reset {
+    display: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, var(--ink) 80%, transparent);
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .fc-reset:hover { color: var(--color-text); }
+  .fc-reset:focus-visible, .fc-reward:focus-visible, .fs-summary:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 3px;
+  }
+
+  .fc-reward {
+    display: none;
+    flex-basis: 100%;
+    order: 3;
+    color: var(--color-text);
+    text-decoration-thickness: 1px;
+  }
+
+  /* A short window: the card keeps its six names and drops the hints. */
+  @media (min-width: 1360px) and (max-height: 760px) {
+    .fieldcard { top: 5.2rem; }
+    .fieldcard .fc-hint { display: none; }
+  }
+
+  /* ── The strip (below 1360px): six silhouettes under the nav ── */
+  .fieldstrip {
+    position: relative;
+    z-index: 5;
+    align-self: center;
+    margin-top: 0.75rem;
+    max-width: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    .fieldstrip {
+      align-self: flex-start;
+      width: min(var(--sheet-w), 100% - 8.5rem - 1rem);
+      margin: 0.4rem 0 -2.6rem var(--clear-l);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+
+  @media (min-width: 1360px) {
+    .fieldstrip { display: none; }
+  }
+
+  .fs-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+    list-style: none;
+    cursor: pointer;
+    background: var(--paper);
+    border-radius: 2px;
+    /* a slip of paper: the ends are torn, the long edges cut */
+    clip-path: polygon(0.5% 12%, 2% 0, 99% 2%, 100% 22%, 98.8% 48%, 100% 76%, 98.6% 100%, 1.6% 98%, 0 70%, 1.4% 42%);
+    box-shadow: inset 0 0 0 calc(1px / var(--zoom)) color-mix(in oklch, var(--ink) 80%, transparent);
+  }
+
+  .fs-summary::-webkit-details-marker { display: none; }
+
+  .fs-row { display: flex; align-items: center; gap: 0.25rem; }
+  .fs-art { width: 1.55rem; height: 1.5rem; }
+  .fs-spot { display: block; }
+
+  .fs-count {
+    font-size: 0.66rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .fs-panel {
+    width: min(20rem, 100%);
+    margin: 0.5rem auto 0;
+    padding: 0.4rem 1rem 0.8rem;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 calc(1px / var(--zoom)) color-mix(in oklch, var(--ink) 80%, transparent);
+    clip-path: polygon(0 1%, 30% 0, 62% 0.8%, 100% 0, 99.4% 50%, 100% 100%, 55% 99.2%, 0.6% 100%, 0 40%);
+  }
+
+  .fs-panel .fc-row:first-child { border-top: 0; }
+
+  @keyframes stamp-hit {
+    0% { opacity: 0; transform: rotate(-16deg) scale(2.6); }
+    55% { opacity: 1; transform: rotate(-7deg) scale(0.9); }
+    75% { transform: rotate(-10deg) scale(1.06); }
+    100% { opacity: 0.92; transform: rotate(-9deg) scale(1); }
+  }
+
+  /* The card takes the blow and swings on its string. */
+  @keyframes card-knock {
+    0%, 30% { transform: rotate(1.1deg); }
+    42% { transform: rotate(2.6deg); }
+    62% { transform: rotate(0.2deg); }
+    80% { transform: rotate(1.5deg); }
+    100% { transform: rotate(1.1deg); }
+  }
+
+  @keyframes art-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22) rotate(-5deg); }
+    100% { transform: scale(1); }
+  }
+
+  :global(html[data-stamp]) .fc-swing { animation: card-knock 0.9s ease-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html[data-stamp]) .fc-swing { animation: none; }
+    .fc-art :global(path) { transition: none; }
+  }
+</style>
+<style is:global set:html={stateCss}></style>
