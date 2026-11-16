@@ -713,6 +713,9 @@ body {
   border-radius: 2px;
 }
 
+/* the plant is part of the card's link too (WorkFolio's script) */
+.spec-grid .spec:not(.is-open) .spec-card { cursor: pointer; }
+
 .spec-short { display: none; }
 
 .spec-meta {
@@ -813,6 +816,24 @@ body {
   .spec.is-open .spec-plant { height: 13.5rem; margin: -2.6rem 0 0; }
   .spec.is-open .spec-label { align-self: end; }
   .spec.is-open .spec-more { grid-column: 1 / -1; padding: 1.1rem 0.5rem 0.2rem; }
+}
+
+/* A phone: one card a row, so the plant lies beside its label instead of
+   above it and a card is about a third of a screen. */
+@container folio (max-width: 29.99rem) {
+  .spec-grid { gap: 1.25rem; margin-top: 2.2rem; padding-inline: 0.2rem; }
+  .spec-grid .spec { rotate: calc(var(--tilt, 0deg) * 0.6); margin-top: 0; }
+
+  .spec-card {
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    column-gap: 0.55rem;
+    align-items: center;
+    padding: 0.6rem 0.6rem 0.6rem 0.3rem;
+  }
+
+  .spec-plant { height: 8.6rem; margin: -1.2rem 0 -0.5rem -0.9rem; width: calc(100% + 0.9rem); }
+  .spec-label { padding: 0.6rem 0.7rem 0.65rem; }
+  .spec.is-open .spec-more { grid-column: 1 / -1; }
 }
 
 /* filed in the folio's pocket: just the slip's top edge, with its short name */

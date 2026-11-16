@@ -166,6 +166,13 @@ const pocket = catalog.filter((a) => !inGrid(a));
     }
 
     for (const c of cards) {
+      // a click anywhere on a closed card (the plant, the paper) is a click
+      // on its title
+      c.addEventListener('click', (e) => {
+        if (c.classList.contains('is-open') || c.parentElement === pocket) return;
+        if ((e.target as HTMLElement).closest('a, button')) return;
+        c.querySelector<HTMLAnchorElement>('.spec-hit')?.click();
+      });
       const hit = c.querySelector<HTMLAnchorElement>('[data-spec-toggle]');
       if (!hit) continue;
       hit.setAttribute('role', 'button');
