@@ -5,7 +5,7 @@
 
 import { clamp, snoise1 } from './rng';
 import { art, paint, place } from './art';
-import type { Flora } from './flora';
+import { overCopy, type Flora } from './flora';
 import type { Palette } from './palette';
 import type { Particles } from './particles';
 import type { World } from './world';
@@ -382,13 +382,16 @@ export class Creatures {
 
   /** What flies: fireflies by night, butterflies by day. Painted in front of the page. */
   drawAir(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number) {
-    const u = this.flora.L.u, pal = this.pal;
+    const L = this.flora.L, u = L.u, pal = this.pal, band = 24 * u;
     const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
     for (let i = 0; i < FF && night > .01; i++) {
       const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
-      const a = pulse * pulse * pulse * night;
+      const x = this.ffx[i], y = this.ffy[i];
+      // A firefly drifting in over the words goes dark; it lights again
+      // once it is back over the margin or the forest.
+      const a = pulse * pulse * pulse * night * (1 - overCopy(L, x, y, band));
       if (a < .02) continue;
-      const x = this.ffx[i], y = this.ffy[i], r = (7 + 5 * pulse) * u;
+      const r = (7 + 5 * pulse) * u;
       ctx.globalAlpha = a * .38;
       ctx.drawImage(this.glow, x - r, y - r, r * 2, r * 2);
       ctx.globalAlpha = a * .9;
@@ -401,7 +404,8 @@ export class Creatures {
         const flap = .15 + .85 * Math.abs(Math.cos(t * 16 + this.bfph[i] * 4));
         ctx.save(); ctx.translate(this.bfx[i], this.bfy[i]);
         ctx.rotate(Math.sin(t * 2 + this.bfph[i]) * .3); ctx.scale(.65 * u, .65 * u);
-        ctx.globalAlpha = alpha * day * .9;
+        // Over the words a butterfly is only a faint pass, never a blot on a line.
+        ctx.globalAlpha = alpha * day * .9 * (1 - .8 * overCopy(L, this.bfx[i], this.bfy[i], band));
         place(ctx, art.butterfly.part('wing-left'), pal, ink, 0, 0, 0, -flap, 1);
         place(ctx, art.butterfly.part('wing-right'), pal, ink, 0, 0, 0, flap, 1);
         paint(ctx, art.butterfly.part('body'), pal, ink);
