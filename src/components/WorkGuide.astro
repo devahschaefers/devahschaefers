@@ -2,7 +2,9 @@
 // Work, as the guide's entries. One page holds every role and project once;
 // the four range tabs (ML, SWE, Agents, Data) filter, order and re-word the
 // entries in place, and each range has its own address (/experience/<lens>)
-// so a tailored link can be sent as it is. Every wording is in the markup
+// so a tailored link can be sent as it is. Every entry starts folded to its
+// one-line summary; it unfolds inline to its field marks or notes, and an
+// entry with a full write-up keeps the link to it under the summary. Every wording is in the markup
 // and shown by the `data-range` on the root, so the page is complete without
 // script; the script only saves the round trip when a tab is clicked.
 import GuideHead from './GuideHead.astro';
@@ -48,7 +50,6 @@ function shape(e: WorkEntry, n: number) {
 }
 
 const entries = work.map((e, i) => shape(e, i + 1)).sort((a, b) => a.order[view] - b.order[view]);
-const inRange = (filed: LensId[]) => view !== 'all' && filed.includes(view as LensId);
 const count = work.length;
 const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([data-for~="${v}"])`).join(',') + '{display:none}';
 ---
@@ -99,30 +100,39 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
           <span class="entry-sum">{head}<span class="entry-go" aria-hidden="true">↗</span></span>
         </a>
       ) : (
-        <details class="entry" data-entry data-in={filed.join(' ')} open={inRange(filed)} {...data}>
-          <summary class="entry-sum">{head}<span class="entry-go entry-go--fold" aria-hidden="true"></span></summary>
-          <div class="entry-body">
-            {variants.map((v) => (
-              <div data-for={v.for}>
-                {v.wording.bullets && (
-                  <>
-                    <p class="guide-label">Field marks</p>
-                    <ul class="entry-marks">{v.wording.bullets.map((b) => <li>{b}</li>)}</ul>
-                  </>
-                )}
-                {v.wording.description && (
-                  <>
-                    <p class="guide-label">Notes</p>
-                    <p class="entry-notes">{v.wording.description}</p>
-                  </>
-                )}
-                <a class="entry-more" href={`/experience/${v.id}/${e.slug}`}>
-                  {full ? 'Read the full entry' : 'Open the entry'} <span aria-hidden="true">→</span>
-                </a>
-              </div>
-            ))}
-          </div>
-        </details>
+        <div class="entry" data-entry data-in={filed.join(' ')} {...data}>
+          <details class="entry-fold">
+            <summary class="entry-sum">{head}<span class="entry-go entry-go--fold" aria-hidden="true"></span></summary>
+            <div class="entry-body">
+              {variants.map((v) => (
+                <div data-for={v.for}>
+                  {v.wording.bullets && (
+                    <>
+                      <p class="guide-label">Field marks</p>
+                      <ul class="entry-marks">{v.wording.bullets.map((b) => <li>{b}</li>)}</ul>
+                    </>
+                  )}
+                  {v.wording.description && (
+                    <>
+                      <p class="guide-label">Notes</p>
+                      <p class="entry-notes">{v.wording.description}</p>
+                    </>
+                  )}
+                  {!full && (
+                    <a class="entry-more" href={`/experience/${v.id}/${e.slug}`}>
+                      Open the entry <span aria-hidden="true">→</span>
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+          {full && variants.map((v) => (
+            <a class="entry-read" data-for={v.for} href={`/experience/${v.id}/${e.slug}`}>
+              Read the full write-up <span aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
       );
     })}
     {views.some((v) => dividerAt[v] >= 0) && (
@@ -148,14 +158,14 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
       else tab.removeAttribute('aria-current');
     }
     // Re-file the entries in this range's order (in the DOM, so reading and
-    // tab order follow), open the ones in range, fold the rest.
+    // tab order follow). What the visitor has unfolded stays unfolded; its
+    // wording follows the range.
     const list = root.querySelector<HTMLElement>('[data-entries]')!;
     const key = `o${v[0].toUpperCase()}${v.slice(1)}`;
     const items = [...list.children] as HTMLElement[];
     items.sort((a, b) => Number(a.dataset[key]) - Number(b.dataset[key]));
     for (const el of items) {
       if (el.matches('[data-entries-also]')) el.hidden = Number(el.dataset[key]) < 0;
-      else if (el instanceof HTMLDetailsElement) el.open = v !== 'all' && (el.dataset.in ?? '').split(' ').includes(v);
       list.append(el);
     }
   }
@@ -331,7 +341,7 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
     transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .entry[open] .entry-go--fold { transform: rotate(45deg); }
+  .entry-fold[open] .entry-go--fold { transform: rotate(45deg); }
 
   .entry-body {
     padding: 0.1rem 1.4rem 1rem 2.5rem;
@@ -340,7 +350,7 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
     line-height: 1.62;
   }
 
-  .entry[open] .entry-body { animation: entry-unfold 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .entry-fold[open] .entry-body { animation: entry-unfold 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 
   @keyframes entry-unfold {
     from { opacity: 0; transform: translateY(-4px); }
@@ -379,6 +389,22 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
     text-decoration-thickness: 1px;
   }
 
+  /* An entry with a full write-up: the way to it sits right under the
+     summary, folded or not (and closes the unfolded body). */
+  .entry-read {
+    display: block;
+    width: fit-content;
+    margin: -0.2rem 0 0.75rem 2.5rem;
+    color: var(--color-text);
+    font-size: 0.8rem;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .entry-read:hover { color: var(--color-pop); }
+  .entry-read:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+  .entry-fold[open] + .entry-read { margin-top: -0.4rem; }
+
   .entries-also {
     margin: 1.5rem 0 0.2rem;
     padding-top: 0.9rem;
@@ -404,10 +430,11 @@ const hide = views.map((v) => `.work-guide[data-range="${v}"] [data-for]:not([da
         "no line go";
     }
     .entry-body { padding: 0.1rem 0.4rem 1rem 2.2rem; }
+    .entry-read { margin-left: 2.2rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entry[open] .entry-body { animation: none; }
+    .entry-fold[open] .entry-body { animation: none; }
     .range-tab::after, .entry-go--fold { transition: none; }
   }
 </style>

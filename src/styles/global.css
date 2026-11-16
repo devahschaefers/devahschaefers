@@ -206,7 +206,7 @@ textarea {
 }
 
 @media (min-width: 1360px) {
-  :root { --card-w: 14.5rem; --gap: 2.25rem; }
+  :root { --card-w: 15.5rem; --gap: 2.25rem; }
 }
 
 @media (min-width: 1900px) {

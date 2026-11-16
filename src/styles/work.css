@@ -510,6 +510,15 @@ a.fact-range { text-decoration-thickness: 1px; }
 }
 
 .tldr-toggle__button:disabled,
+/* A finger-sized tap on each side (about 44px tall on a phone) without
+   moving the words: the hit area reaches past the line above and below. */
+.tldr-toggle__button { position: relative; }
+.tldr-toggle__button::before {
+  content: '';
+  position: absolute;
+  inset: -0.6rem -0.2rem;
+}
+
 .tldr-toggle__button.is-disabled {
   color: color-mix(in srgb, var(--color-text-muted) 55%, transparent);
   cursor: not-allowed;

@@ -19,7 +19,7 @@ const { current = 'home' } = Astro.props;
 const links = [
   { href: '/', label: 'Home', key: 'home', dir: 'l' },
   { href: '/experience', label: 'Work', key: 'experience', dir: 'r' },
-  { href: '/blogs', label: 'Blogs', key: 'blogs', dir: 'l' },
+  { href: '/blogs', label: 'Journal', key: 'blogs', dir: 'l' },
   { href: '/classes', label: 'Classes', key: 'classes', dir: 'r' },
 ] as const;
 
@@ -236,6 +236,16 @@ const pl = plank();
 
   .board { padding: 0 0.4em; }
   .perch { left: 50%; }
+
+  /* The plank stays a thin board, but each word takes a finger-sized tap:
+     the hit area reaches past the wood above and below (about 44px). */
+  @media (max-width: 1023px) {
+    .board::before {
+      content: '';
+      position: absolute;
+      inset: calc((2.75rem - 1.75em) / -2) -0.5rem;
+    }
+  }
 
   /* ── Fingerpost (lg and up) ── */
   @media (min-width: 1024px) {
