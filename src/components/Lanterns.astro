@@ -853,9 +853,11 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       top: calc(var(--s) * 2.05);
       width: auto;
       margin: 0;
-      padding: calc(var(--s) * 0.62) 0.6rem calc(var(--s) * 0.66);
+      padding: calc(var(--s) * 0.62) 0.4rem calc(var(--s) * 0.66);
       font-size: clamp(0.64rem, var(--s) * 0.57, 0.74rem);
     }
+    /* the longest lens line (SWE's) has to fit between the strings */
+    .plank-tagline { font-size: 0.78em; }
     .plank-string--l { height: calc(var(--s) * 2.05 + 0.45rem - (var(--pl4) * var(--s) / 16 - 1rem)); }
     .plank-string--r { height: calc(var(--s) * 2.05 + 0.45rem - (var(--pr4) * var(--s) / 16 - 1rem)); }
     .lantern-list { margin-top: 0; }
