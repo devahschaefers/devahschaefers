@@ -1,0 +1,214 @@
+---
+// The guides: four residents of the clearing, each vouching for one kind of
+// work. They sit along the top edge of the work sheet, behind the paper, so
+// its torn edge crosses their feet. The one you chose moves to the far corner
+// and grows; its caption (the lens's tagline) is lettered on the paper below.
+//
+// Each portrait is built from the same SVG rig the canvas draws its creature
+// from (public/worlds/forest/*.svg), posed by the same pivots as
+// forest/creatures.ts, so the pen is the scene's own. Only the stump the
+// woodpecker works on and the fox's chest and brush are drawn here.
+//
+// These are real links between /experience and /experience/<lens>; the
+// captions on the sheet (Work.astro) are the labelled, keyboard-reachable
+// controls, so the portraits stay out of the tab order and the a11y tree.
+import { lenses, type LensId } from '../data/work';
+import owlSvg from '../../public/worlds/forest/owl.svg?raw';
+import foxSvg from '../../public/worlds/forest/fox.svg?raw';
+import deerSvg from '../../public/worlds/forest/deer.svg?raw';
+import peckerSvg from '../../public/worlds/forest/woodpecker.svg?raw';
+
+interface Props {
+  lens?: LensId;
+}
+const { lens } = Astro.props;
+
+interface Mark { d: string; fill: string; stroke: string; w: number }
+interface Part { transform: string; marks: Mark[] }
+
+function rig(source: string): Record<string, Part> {
+  const parts: Record<string, Part> = {};
+  for (const g of source.matchAll(/<g\b([^>]*)>([\s\S]*?)<\/g>/g)) {
+    const name = /data-part="([^"]+)"/.exec(g[1])?.[1];
+    if (!name) continue;
+    const marks: Mark[] = [];
+    for (const p of g[2].matchAll(/<path\b([^>]*)\/>/g)) {
+      const at = (k: string) => new RegExp(`\\b${k}="([^"]*)"`).exec(p[1])?.[1] ?? '';
+      marks.push({ d: at('d'), fill: at('data-fill'), stroke: at('data-stroke'), w: Number(at('stroke-width') || 1) });
+    }
+    parts[name] = { transform: /\btransform="([^"]*)"/.exec(g[1])?.[1] ?? '', marks };
+  }
+  return parts;
+}
+
+const owl = rig(owlSvg), fox = rig(foxSvg), deer = rig(deerSvg), pecker = rig(peckerSvg);
+const own = (d: string, fill: string, stroke: string, w = 1): Part => ({ transform: '', marks: [{ d, fill, stroke, w }] });
+
+// A portrait: parts back to front in the rig's own units, the box it is
+// seen through, how big a unit is, and `ground`, the y that rests on the
+// sheet's edge. The box runs on below the ground so the paper has something
+// to cross.
+interface Portrait { parts: Part[]; x: number; y: number; w: number; ground: number; k: number }
+const SINK = 0.5; // rem of each portrait that hangs below the paper's edge
+
+const portraits: Record<string, Portrait> = {
+  owl: {
+    parts: [owl.body, owl.head, owl.eye, owl.pupil, owl['eye-right'], owl['pupil-right']],
+    x: -27, y: -75, w: 54, ground: 1, k: 0.0265,
+  },
+  woodpecker: {
+    parts: [
+      // the stump it is working on, snapped off at the top
+      own('M-27 64 Q-28 12 -26 -20 L-23 -26 L-21 -19 L-18 -29 L-15 -22 Q-14 12 -15 64Z', 'paper', 'ink', 1),
+      own('M-23 -8 L-23.4 6 M-19 10 L-19.4 26 M-22.5 30 L-22.8 40 M-18 -14 L-18 -6', 'none', 'ink', 0.65),
+      own('M-17.4 -9.2a1.5 1.9 0 1 0 3 0a1.5 1.9 0 1 0 -3 0', 'ink', 'none'),
+      own('M-6 18 L-15 19.5 M-5 22 L-15 23.6', 'none', 'ink', 0.8),
+      pecker.body, pecker.head,
+    ],
+    x: -31, y: -33, w: 57, ground: 42, k: 0.0275,
+  },
+  fox: {
+    parts: [
+      // brush curled up beside it, then the chest, then the rig's own face
+      own('M13 44 Q27 30 27 13 Q28 4 23 -3 Q19 5 20.5 12 Q20 22 13 28Z', 'paper', 'ink', 1),
+      own('M24 0.5 Q25.5 6 23.2 11', 'none', 'violet', 0.8),
+      own('M22 14 L24.5 16 M21.5 18.5 L24 20.5 M20.5 23 L23 25', 'none', 'ink', 0.7),
+      own('M-11 3 Q-17 13 -16 44 L16 44 Q17 13 11 3Z', 'paper', 'ink', 1),
+      own('M-5 16 L-3.5 21 M0 17 L0 23 M5 16 L3.5 21 M-9.5 20 L-8.5 25 M9.5 20 L8.5 25', 'none', 'ink', 0.65),
+      { ...fox.front, transform: '' },
+    ],
+    x: -21, y: -27, w: 52, ground: 25, k: 0.0375,
+  },
+  deer: {
+    parts: [
+      // the neck carried on down behind the paper
+      own('M11 -5 L8 22 L38 22 L33 -9Z', 'paper', 'none'),
+      own('M11.2 -4.6 L8.5 22 M33.2 -8.6 L37.5 22', 'none', 'ink', 0.95),
+      deer.neck, deer['ear-far'], deer.head, deer['ear-near'],
+    ],
+    x: 5, y: -81, w: 56, ground: -11, k: 0.0295,
+  },
+};
+
+const guides = lenses.map((l, i) => {
+  const p = portraits[l.animal];
+  const h = p.ground - p.y + SINK / p.k;
+  return {
+    ...l, i, p,
+    viewBox: `${p.x} ${p.y} ${p.w} ${Math.round(h * 100) / 100}`,
+    style: `--i:${i};--w:${(p.w * p.k).toFixed(3)}rem;--h:${(h * p.k).toFixed(3)}rem`,
+    active: l.id === lens,
+  };
+});
+---
+
+<div class="guides" data-guides>
+  {guides.map((g) => (
+    <a
+      href={g.active ? '/experience' : `/experience/${g.id}`}
+      class:list={['guide', `guide--${g.animal}`, g.active && 'is-active']}
+      style={g.style}
+      data-guide={g.id}
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <svg viewBox={g.viewBox} preserveAspectRatio="xMidYMax meet">
+        {g.p.parts.map((part) => (
+          <g transform={part.transform || undefined}>
+            {part.marks.map((m) => (
+              <path d={m.d} class:list={[`f-${m.fill}`, `s-${m.stroke}`]} style={`--sw:${m.w}`} />
+            ))}
+          </g>
+        ))}
+      </svg>
+    </a>
+  ))}
+  {/* With the owl's portrait gone to the corner, the owl itself comes over
+      from the fingerpost and takes the empty place (forest/page.ts). */}
+  {lens === 'ml' && <span class="guide-perch" style="--i:0" data-guide-perch></span>}
+</div>
+
+<style>
+  .guides {
+    --gx: 1rem;
+    --gcol: 3.25rem;
+    /* where the paper's torn top edge runs, below the sheet's top */
+    --edge: 0.85rem;
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 0;
+  }
+
+  @media (min-width: 768px) {
+    .guides { --gx: 2rem; --gcol: 3.5rem; }
+  }
+
+  .guide {
+    --s: 1;
+    position: absolute;
+    left: calc(var(--gx) + (var(--i) + 0.5) * var(--gcol));
+    bottom: calc(-1 * var(--edge) - 0.5rem * var(--s));
+    width: calc(var(--w) * var(--s));
+    height: calc(var(--h) * var(--s));
+    translate: -50% 0;
+    transform-origin: 50% 85%;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The one you chose: larger, in the sheet's far corner. */
+  .guide.is-active {
+    --s: 1.7;
+    left: auto;
+    right: calc(var(--gx) + 0.9rem);
+    translate: none;
+  }
+
+  .guide svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .guide path {
+    fill: none;
+    stroke: none;
+    stroke-width: calc(var(--sw) * 1.05px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .guide.is-active path { stroke-width: calc(var(--sw) * 1.2px / var(--zoom)); }
+
+  .guide .f-paper { fill: var(--color-bg); }
+  .guide .f-ink { fill: var(--forest-ink, var(--color-text-muted)); }
+  .guide .f-violet { fill: var(--color-pop); }
+  .guide .s-ink { stroke: var(--forest-ink, var(--color-text-muted)); }
+  .guide .s-violet { stroke: var(--color-pop); }
+
+  /* A guide lifts its head when you reach for it, or for its caption. */
+  .guide:hover,
+  .guide.is-hot {
+    transform: translateY(-0.16rem) rotate(-2deg);
+  }
+
+  .guide:nth-child(even):hover,
+  .guide:nth-child(even).is-hot {
+    transform: translateY(-0.16rem) rotate(2deg);
+  }
+
+  .guide-perch {
+    position: absolute;
+    left: calc(var(--gx) + (var(--i) + 0.5) * var(--gcol));
+    top: calc(var(--edge) + 0.05rem);
+    width: 0;
+    height: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide { transition: none; }
+    .guide:hover, .guide.is-hot { transform: none; }
+  }
+</style>

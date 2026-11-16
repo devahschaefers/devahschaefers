@@ -20,6 +20,8 @@ export interface PageInfo {
   postX: number;
   /** the active board's perch, and where the key sunbeam lands (the hero) */
   perch: [number, number] | null;
+  /** the perch is on the page rather than the fixed fingerpost: it scrolls */
+  perchFlow: boolean;
   hero: [number, number] | null;
   scrollY: number;
   /** scrollable distance, or 0 when the page is too short to read through */
@@ -56,13 +58,20 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     }
   }
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  // A page can offer the owl a seat of its own (the work sheet does, when
+  // the owl is the guide); otherwise it sits on the active board. Not under
+  // reduced motion: that seat scrolls, and the still frame is not repainted
+  // on scroll beside the fingerpost.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seat = nav && !still ? document.querySelector<HTMLElement>('[data-guide-perch]') : null;
+  const p = (seat ?? document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]'))?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {
     W, H, u, dpr: window.devicePixelRatio || 1,
     colL, colR, trail, postX,
     perch: p ? [p.left, p.top] : null,
+    perchFlow: Boolean(seat),
     hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),

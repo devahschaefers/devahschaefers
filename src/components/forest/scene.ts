@@ -200,7 +200,7 @@ export class Scene {
     const r = this.page.perch;
     if (!r || mode === 'none') {
       this.creatures.clearPerch();
-    } else if (mode === 'post') {
+    } else if (mode === 'post' && !this.page.perchFlow) {
       this.creatures.setPerch(r[0], r[1], hop);
     } else {
       this.plankPerchX = r[0]; this.plankPerchY = r[1]; this.plankScroll = this.scrollY;
@@ -424,8 +424,8 @@ export class Scene {
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
     this.particles.update(dt, t, world, shake);
-    if (this.trailMode === 'plank') {
-      // The plank scrolls with the page; the owl rides it.
+    if (this.trailMode === 'plank' || this.page.perchFlow) {
+      // The plank (or a seat the page offered) scrolls with the page; the owl rides it.
       this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY, false);
     }
     this.creatures.climb(this.scrollProgress());

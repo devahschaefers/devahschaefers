@@ -1,0 +1,522 @@
+---
+// The work sheet. One flat list of everything, and four ways of telling it:
+// pick a guide (Guides.astro) and the list is reordered and reworded for
+// that lens. `/experience` is everything; `/experience/<lens>` is the same
+// page told by that lens's guide, statically rendered, so it is a link that
+// can be sent. Guides are plain links between those routes; entries carry a
+// view-transition name so the rows slide into their new order.
+import { getCollection } from 'astro:content';
+import { groupWorkPosts, getWorkPostSlug } from '../data/workContent';
+import { GUIDES, lenses, tell, wording, writeupHref, type LensId, type WorkEntry } from '../data/work';
+import GuideMark from './GuideMark.astro';
+import LeafRule from './LeafRule.astro';
+
+interface Props {
+  lens?: LensId;
+}
+const { lens } = Astro.props;
+const active = lenses.find((l) => l.id === lens);
+
+const { posts } = groupWorkPosts(await getCollection('work'));
+const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb as string]));
+
+const { picks, rest } = tell(lens);
+const sections = lens
+  ? [
+      { label: `The ${active!.animal}'s picks`, entries: picks, told: true },
+      { label: 'The rest of the clearing', entries: rest, told: false },
+    ]
+  : [
+      { label: 'Roles', entries: picks.filter((e) => e.kind === 'role'), told: true },
+      { label: 'Projects', entries: picks.filter((e) => e.kind === 'project'), told: true },
+    ];
+
+function row(e: WorkEntry, told: boolean) {
+  const mine = Boolean(lens && e.lenses[lens]);
+  const w = wording(e, lens);
+  const href = writeupHref(e, lens);
+  const linkLens = mine ? lens! : e.first;
+  return {
+    e, w, href, mine,
+    // the write-up page morphs these same names into its header
+    titleName: !e.first ? undefined
+      : e.kind === 'role' ? `work-experience-line-${linkLens}-${e.slug}` : `work-post-title-${linkLens}-${e.slug}`,
+    marks: (mine ? [lens!] : (Object.keys(e.lenses) as LensId[])).map((id) => ({ id, ...GUIDES[id], label: lenses.find((l) => l.id === id)!.label })),
+    line: e.kind === 'role' ? [e.company, e.dates].filter(Boolean).join(' · ') : blurbs.get(e.slug) ?? 'Project',
+    // a lens page unfolds its guide's first pick where there is room for it
+    // (the inline script under the list), so the tailored wording shows
+    open: told && mine && w?.rank === 0,
+  };
+}
+---
+
+<section class="work-guides" id="experience" data-work-lens={lens ?? ''}>
+  <div class="guide-bar">
+    <nav class="guide-caps" aria-label="Tell the work by">
+      {lenses.map((l) => (
+        <a
+          href={`/experience/${l.id}`}
+          class:list={['guide-cap', l.id === lens && 'is-active']}
+          aria-current={l.id === lens ? 'page' : undefined}
+          title={`The ${l.animal}: ${l.tagline}`}
+          data-guide-cap={l.id}
+        >
+          <GuideMark mark={l.mark} />
+          <span>{l.label}</span>
+        </a>
+      ))}
+      <a href="/experience" class:list={['guide-cap', 'guide-cap--all', !lens && 'is-active']} aria-current={!lens ? 'page' : undefined}>
+        <span>All</span>
+      </a>
+    </nav>
+    {active ? (
+      <p class="guide-says">
+        <span class="guide-says-who">the {active.animal} on {active.label}</span>
+        {active.tagline}
+      </p>
+    ) : (
+      <p class="guide-says guide-says--hint">Pick a guide. Each tells the work its own way.</p>
+    )}
+  </div>
+
+  <h1 class="section-heading section-heading--accent work-guides-title">
+    Work{active && <span class="work-guides-lens"> / {active.label}</span>}
+  </h1>
+  <LeafRule />
+
+  {sections.filter((s) => s.entries.length > 0).map((s) => (
+    <section class:list={['work-section', !s.told && 'work-section--rest']}>
+      <h2 class="work-section-label">{s.label}</h2>
+      <ul class="entries">
+        {s.entries.map((e) => row(e, s.told)).map(({ e, w, href, mine, titleName, marks, line, open }) => (
+          <li class:list={['entry', mine && 'entry--mine', e.current && 'entry--current']} style={`view-transition-name:work-entry-${e.slug}`}>
+            <span class="entry-marks">
+              {marks.map((m) => (
+                <span class="entry-mark" title={`${m.label}: the ${m.animal} vouches for this`}>
+                  <GuideMark mark={m.mark} />
+                  <span class="sr-only">{m.label}</span>
+                </span>
+              ))}
+            </span>
+            <div class="entry-head">
+              <p class="entry-line">
+                <a
+                  href={href}
+                  class="entry-title"
+                  style={titleName ? `view-transition-name:${titleName}` : undefined}
+                  target={e.link ? '_blank' : undefined}
+                  rel={e.link ? 'noopener noreferrer' : undefined}
+                >{e.title}</a>
+                {w?.summary && <span class="entry-summary">{w.summary}</span>}
+                {w?.stat && <span class="entry-summary">{w.stat}</span>}
+                {e.current && <span class="entry-now">current</span>}
+              </p>
+              <p class="entry-meta">{line}</p>
+            </div>
+            {w && (w.bullets || w.description) && (
+              <details class="entry-more" data-first-pick={open ? '' : undefined}>
+                <summary>
+                  <span class="sr-only">Details: {e.title}{e.company ? `, ${e.company}` : ''}</span>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 4.4 Q4.8 6.2 6.1 7.9 Q7.3 6.1 8.9 4.3" /></svg>
+                </summary>
+                <div class="entry-body">
+                  {w.bullets && <ul>{w.bullets.map((b) => <li>{b}</li>)}</ul>}
+                  {w.description && <p>{w.description}</p>}
+                  <a href={href} class="link-internal entry-read" tabindex="-1" aria-hidden="true">Read the write-up →</a>
+                </div>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {/* Runs as the list is parsed and on each client-side swap, before the
+      page is shown: no fold opening under the reader. Phones keep the list
+      folded, where one open entry would fill the screen. */}
+  <script is:inline data-astro-rerun>
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      const first = document.querySelector('details[data-first-pick]');
+      if (first) first.open = true;
+    }
+  </script>
+</section>
+
+<script>
+  // The guides answer from the forest. Choosing one calls its resident with
+  // the scene's existing hooks: the fox trots through, the deer steps in, the
+  // woodpecker taps (the owl needs no call: it hops to the perch the page
+  // gives it). Each hook ignores a call while its creature is already out,
+  // and a pending call is dropped when the visitor moves on, so clicking
+  // through the guides never queues anything up.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  type Forest = { fox?: () => void; deer?: () => void; peck?: () => void };
+  const forest = () => (window as unknown as { forest?: Forest }).forest;
+
+  let timers: number[] = [];
+  let shown: string | null = null;
+  let firstLoad = true;
+
+  function summon(lens: string) {
+    if (lens === 'agents') forest()?.fox?.();
+    else if (lens === 'data') forest()?.deer?.();
+    else if (lens === 'swe') {
+      forest()?.peck?.();
+      timers.push(window.setTimeout(() => forest()?.peck?.(), 900));
+    }
+  }
+
+  function initGuides() {
+    for (const t of timers) window.clearTimeout(t);
+    timers = [];
+    const sheet = document.querySelector<HTMLElement>('[data-work-lens]');
+    if (!sheet) { shown = null; firstLoad = false; return; }
+
+    const lens = sheet.dataset.workLens ?? '';
+    if (lens && lens !== shown && !reduceMotion.matches) {
+      // On a cold load the scene is still coming up out of the dark.
+      timers.push(window.setTimeout(() => summon(lens), firstLoad ? 1600 : 380));
+    }
+    shown = lens;
+    firstLoad = false;
+
+    // A caption and its portrait are one control drawn in two places (the
+    // paper passes between them), so they light up together.
+    for (const cap of document.querySelectorAll<HTMLElement>('[data-guide-cap]')) {
+      const id = cap.dataset.guideCap!;
+      const art = document.querySelector<HTMLElement>(`[data-guide="${id}"]`);
+      const hot = (on: boolean) => () => art?.classList.toggle('is-hot', on);
+      cap.addEventListener('pointerenter', hot(true));
+      cap.addEventListener('pointerleave', hot(false));
+      cap.addEventListener('focus', hot(true));
+      cap.addEventListener('blur', hot(false));
+      art?.addEventListener('pointerenter', () => cap.classList.add('is-hot'));
+      art?.addEventListener('pointerleave', () => cap.classList.remove('is-hot'));
+      if (id === 'swe') {
+        const tap = () => { if (!reduceMotion.matches) forest()?.peck?.(); };
+        cap.addEventListener('pointerenter', tap);
+        art?.addEventListener('pointerenter', tap);
+      }
+    }
+  }
+  document.addEventListener('astro:page-load', initGuides);
+
+  // Only the two guides that trade places get a view-transition name, and
+  // only for that one change: a named element is lifted out of the page for
+  // the length of the transition, which would bring every portrait out from
+  // behind the paper's edge.
+  let moving: string[] = [];
+  const lensOf = (path: string) => /^\/experience\/([a-z]+)\/?$/.exec(path)?.[1] ?? '';
+  const nameGuides = (doc: Document, on: boolean) => {
+    for (const id of moving) {
+      const el = doc.querySelector<HTMLElement>(`[data-guide="${id}"]`);
+      if (el) el.style.viewTransitionName = on ? `guide-${id}` : '';
+    }
+  };
+  document.addEventListener('astro:before-preparation', (ev) => {
+    const e = ev as Event & { from: URL; to: URL };
+    nameGuides(document, false);
+    moving = [];
+    if (!document.querySelector('[data-guides]') || !/^\/experience(\/[a-z]+)?\/?$/.test(e.to.pathname)) return;
+    moving = [lensOf(e.from.pathname), lensOf(e.to.pathname)].filter(Boolean);
+    nameGuides(document, true);
+  });
+  document.addEventListener('astro:after-swap', () => nameGuides(document, true));
+  document.addEventListener('astro:page-load', () => {
+    window.setTimeout(() => { nameGuides(document, false); moving = []; }, 700);
+  });
+</script>
+
+<style>
+  .work-guides {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── The guides' captions, under their portraits on the sheet's edge ── */
+
+  .guide-bar {
+    --gcol: 3.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 0.75rem;
+    margin-top: -0.55rem;
+    margin-bottom: 1.1rem;
+  }
+
+  @media (min-width: 768px) {
+    .guide-bar { --gcol: 3.5rem; }
+  }
+
+  .guide-caps {
+    display: flex;
+    flex: none;
+  }
+
+  .guide-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.28em;
+    width: var(--gcol);
+    padding: 0.2rem 0;
+    border-radius: 6px;
+    color: var(--color-text-muted);
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .guide-cap--all { width: auto; padding-inline: 0.55rem; }
+
+  .guide-cap:hover,
+  .guide-cap:global(.is-hot) {
+    color: var(--color-text);
+    transform: scale(1.06);
+  }
+
+  .guide-cap.is-active { color: var(--color-text); }
+
+  /* the chosen caption is underlined by hand */
+  .guide-cap.is-active > span {
+    background: linear-gradient(var(--color-pop), var(--color-pop)) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 1px;
+  }
+
+  .guide-cap.is-active :global(.guide-mark) { color: var(--color-pop); }
+
+  .guide-cap:focus { outline: none; }
+  .guide-cap:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 1px;
+  }
+
+  /* What the guide says: its lens's tagline, lettered under the portrait. */
+  .guide-says {
+    flex: 1 1 9.5rem;
+    min-width: 0;
+    margin: 0;
+    padding-top: 0.15rem;
+    color: var(--color-text-secondary);
+    font-size: 0.74rem;
+    font-style: italic;
+    line-height: 1.45;
+    text-align: right;
+    text-wrap: balance;
+    rotate: -1.2deg;
+    transform-origin: 100% 0;
+  }
+
+  /* With room beside it, the caption hangs from the corner and the heading
+     moves up alongside. Its first line is short enough to clear the "All". */
+  @media (min-width: 768px) {
+    .guide-bar { position: relative; margin-bottom: 0.7rem; }
+    .guide-says {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 19rem;
+      max-width: 72%;
+      text-wrap: wrap;
+    }
+    .guide-says--hint { width: 11rem; }
+  }
+
+  .guide-says-who {
+    display: block;
+    color: var(--color-text-muted);
+    font-style: normal;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .guide-says--hint { color: var(--color-text-muted); }
+
+  .work-guides-title { margin-bottom: 0.5rem; }
+  .work-guides-lens { color: var(--color-text-muted); font-weight: 500; }
+
+  /* ── The list ── */
+
+  .work-section-label { margin-bottom: 0.35rem; }
+  .work-section + .work-section { margin-top: 1.5rem; }
+
+  .entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.55rem minmax(0, 1fr);
+    column-gap: 0.3rem;
+    padding: 0.5rem 1.7rem 0.5rem 0;
+  }
+
+  .entry-marks {
+    display: flex;
+    gap: 0.14rem;
+    justify-content: flex-end;
+    padding-top: 0.34rem;
+    padding-right: 0.15rem;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    line-height: 1;
+  }
+
+  .entry-mark { display: inline-flex; }
+  .entry--mine .entry-marks { color: var(--color-pop); }
+
+  .entry-line {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.7rem;
+  }
+
+  .entry-title {
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-decoration: none;
+    background: linear-gradient(var(--color-pop), var(--color-pop)) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.25s ease;
+  }
+
+  .entry-title:hover,
+  .entry-title:focus-visible { background-size: 100% 1px; }
+
+  .entry-title:focus { outline: none; }
+  .entry-title:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  .entry-summary,
+  .entry-now {
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .entry-now {
+    color: var(--color-pop);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .entry-meta {
+    margin: 0.08rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  /* The rest: still there, a step quieter than the guide's own picks. */
+  .work-section--rest .entry-title { font-weight: 500; }
+  .work-section--rest .entry-summary { color: var(--color-text-muted); }
+
+  /* ── Unfolding an entry in place ── */
+
+  .entry-more { grid-column: 2; }
+
+  .entry-more > summary {
+    position: absolute;
+    top: 0.42rem;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 6px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .entry-more > summary::-webkit-details-marker { display: none; }
+  .entry-more > summary:hover { color: var(--color-text); transform: scale(1.15); }
+  .entry-more > summary:focus { outline: none; }
+  .entry-more > summary:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 0; }
+
+  .entry-more > summary svg {
+    width: 0.8rem;
+    height: 0.8rem;
+    overflow: visible;
+    transition: rotate 0.2s ease;
+  }
+
+  .entry-more[open] > summary svg { rotate: 180deg; }
+
+  .entry-more > summary path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1.3px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .entry-body {
+    margin-top: 0.45rem;
+    padding-bottom: 0.2rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    animation: entry-unfold 0.22s ease-out;
+  }
+
+  .entry-body ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .entry-body li {
+    position: relative;
+    padding-left: 0.95rem;
+  }
+
+  .entry-body li + li { margin-top: 0.3rem; }
+
+  .entry-body li::before {
+    content: '';
+    position: absolute;
+    left: 0.1rem;
+    top: 0.75em;
+    width: 0.4rem;
+    border-top: 1px solid var(--forest-ink, var(--color-text-muted));
+    rotate: -8deg;
+  }
+
+  .entry-body p { margin: 0; }
+
+  .entry-read {
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+  }
+
+  @keyframes entry-unfold {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guide-cap, .entry-title, .entry-more > summary, .entry-more > summary svg { transition: none; }
+    .guide-cap:hover, .guide-cap:global(.is-hot), .entry-more > summary:hover { transform: none; }
+    .entry-body { animation: none; }
+  }
+</style>

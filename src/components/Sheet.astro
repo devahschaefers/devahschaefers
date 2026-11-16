@@ -12,9 +12,12 @@ interface Props {
   note?: boolean;
   /** a post-length sheet: the side edges get enough runs to stay hand-cut */
   long?: boolean;
+  /** hung lower, leaving room above the top edge for whatever sits on it
+      (the guides on the work sheet, passed in the `behind` slot) */
+  perched?: boolean;
 }
 
-const { class: cls, note = false, long = false } = Astro.props;
+const { class: cls, note = false, long = false, perched = false } = Astro.props;
 
 // Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
 // three pieces meet. Strokes are non-scaling, so stretching only moves the
@@ -73,7 +76,7 @@ function edge(seed: number, x: number, n: number) {
   pts.push([x, 100]);
   return pts;
 }
-const runs = note ? 9 : long ? 230 : 28;
+const runs = note ? 9 : long ? 230 : perched ? 64 : 28;
 const leftEdge = edge(37, 4, runs);
 const rightEdge = edge(53, 596, runs);
 const MID_FILL = `${poly(leftEdge)} ${poly([...rightEdge].reverse()).replace('M', 'L')}Z`;
@@ -82,9 +85,11 @@ const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z
 const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
 ---
 
-<div class:list={['sheet', note && 'sheet--note', cls]} data-sheet>
+<div class:list={['sheet', note && 'sheet--note', perched && 'sheet--perched', cls]} data-sheet>
   <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+  {/* Drawn before the paper, so the paper's torn edge passes in front. */}
+  <slot name="behind" />
   <div class="sheet-paper" aria-hidden="true">
     <svg class="sheet-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
       <path class="paper" d={TOP_FILL} />
@@ -184,5 +189,13 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
      the sheet on shorter strings there so the sign-off stays in view. */
   @media (min-width: 1024px) and (max-height: 860px) {
     .sheet { margin-top: 2rem; }
+  }
+
+  /* Room for a guide to stand on the top edge without touching the plank
+     (phones) or the top of the window. Last, so it wins at every size. */
+  .sheet.sheet--perched { margin-top: 4.6rem; }
+
+  @media (min-width: 1024px) {
+    .sheet.sheet--perched { margin-top: 3.6rem; }
   }
 </style>

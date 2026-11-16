@@ -1,14 +1,16 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Experience from '../../components/Experience.astro';
+import Work from '../../components/Work.astro';
+import Guides from '../../components/Guides.astro';
 import Contact from '../../components/Contact.astro';
 import Sheet from '../../components/Sheet.astro';
 ---
 
-<Layout title="Devah Schaefers — Work" current="experience" centered>
+<Layout title="Devah Schaefers — Work" current="experience">
   <div class="reveal contents">
-    <Sheet note>
-      <Experience />
+    <Sheet perched>
+      <Guides slot="behind" />
+      <Work />
     </Sheet>
     <Contact />
   </div>

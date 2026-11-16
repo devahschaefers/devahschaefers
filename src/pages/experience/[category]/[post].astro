@@ -45,9 +45,24 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        <a href={`/experience/${cat.id}`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
+        {/* The work sheet links here from every telling of the list; `?from=`
+            says which one (another lens, or `all`), so "back" returns to the
+            sheet the visitor was reading. Without it, or without scripts,
+            back is this write-up's own lens. Runs as the link is parsed and
+            again on each client-side swap, so the label never changes on
+            screen. */}
+        <script is:inline data-astro-rerun define:vars={{ lensLabels: Object.fromEntries(categories.map((c) => [c.id, c.label])) }}>
+          (() => {
+            const from = new URLSearchParams(location.search).get('from');
+            const a = document.querySelector('[data-work-back]');
+            if (!a || !from) return;
+            if (from === 'all') { a.href = '/experience'; a.textContent = '← Back to work'; }
+            else if (lensLabels[from]) { a.href = '/experience/' + from; a.textContent = '← Back to ' + lensLabels[from]; }
+          })();
+        </script>
 
         {TldrContent && (
           <div class="tldr-toggle" role="group" aria-label="Reading mode">
