@@ -228,6 +228,14 @@ const faviconVersion = Math.trunc(
   .kmain { display: block; }
   .kmain:focus { outline: none; }
 
+  /* Stacked (below 1280): a short board (the 404) still comes down to the
+     grass instead of stopping half-way and leaving bare night under it. */
+  @media (max-width: 1279px) {
+    .kiosk { display: flex; flex-direction: column; min-height: calc(100dvh / var(--zoom) - 1.5px); }
+    .kmain--board { flex: 1; display: flex; flex-direction: column; }
+    .kmain--board > .bay { flex: 1; }
+  }
+
   @media (min-width: 768px) {
     body { margin: 0 1.5rem; }
   }

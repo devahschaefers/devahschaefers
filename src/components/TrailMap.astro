@@ -38,6 +38,11 @@ const stops = [
 <style>
   .trailmap :global(.pinned-body) { padding: 0.75rem 0.6rem 0.45rem; }
 
+  /* Stacked on a tablet the About board is wide: the map stays map-sized. */
+  @media (min-width: 640px) and (max-width: 1279px) {
+    .trailmap { width: min(100%, 22rem); align-self: center; }
+  }
+
   svg {
     display: block;
     width: 100%;
