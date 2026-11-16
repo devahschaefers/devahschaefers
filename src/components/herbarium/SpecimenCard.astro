@@ -25,6 +25,7 @@ const tilt = ((r - 0.5) * 3.2).toFixed(2);
 const dy = (r2 * 1.1).toFixed(2);
 const short = entry.kind === 'role' ? (a.first ? entry.lenses[a.first]!.summary ?? entry.title : entry.company ?? entry.title) : entry.title;
 const meta = entry.kind === 'role' ? [entry.company, entry.dates].filter(Boolean).join(' · ') : 'Project';
+const host = entry.link ? new URL(entry.link).hostname.replace(/^www\./, '') : undefined;
 const ranks = Object.fromEntries(a.filed.map((id) => [`data-rank-${id}`, entry.lenses[id]!.rank]));
 ---
 
@@ -46,6 +47,7 @@ const ranks = Object.fromEntries(a.filed.map((id) => [`data-rank-${id}`, entry.l
         {entry.link ? (
           <a class="spec-hit" href={entry.link} target="_blank" rel="noopener noreferrer">
             <span class="spec-name">{entry.title}</span><span class="spec-short">{short}</span>
+            <span class="sr-only"> (opens {host} in a new tab)</span>
           </a>
         ) : (
           <a class="spec-hit" href={href} data-spec-toggle data-writeup>
@@ -61,6 +63,16 @@ const ranks = Object.fromEntries(a.filed.map((id) => [`data-rank-${id}`, entry.l
         ))}
         {entry.kind === 'project' && blurb}
       </p>
+      {/* what a click does: unfold here, or go out to another site; and the
+          write-up one step sooner for whoever already knows they want it */}
+      {entry.link ? (
+        <p class="spec-cue" aria-hidden="true"><span>visit {host}</span><span>↗</span></p>
+      ) : (
+        <p class="spec-cue">
+          <span aria-hidden="true">unfold</span>
+          {href && <a class="spec-direct" href={href} data-writeup tabindex="-1">write-up →</a>}
+        </p>
+      )}
     </Label>
     {!entry.link && (
       <div class="spec-more">

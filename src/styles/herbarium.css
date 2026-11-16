@@ -41,6 +41,8 @@ body {
      long read keeps its full width for the column and the label */
   .folio { width: min(var(--folio-w, 58rem), 100% - 12rem); }
   .folio--tall { width: min(var(--folio-w, 58rem), 100% - 7rem); }
+  /* a sheet hung mid-clearing has nothing under it to make room for */
+  body:has(> .folio--centered) { padding-bottom: 3rem; }
 }
 
 .clearing {
@@ -444,18 +446,20 @@ html.is-swapped .reveal > * { animation: none; }
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  padding-top: 13.5rem;
+  padding-top: 11.6rem;
 }
 
+/* narrow: the fern lies across the head of the sheet, all of it on the
+   paper */
 .home-plant {
   position: absolute;
   left: 50%;
-  top: -3.2rem;
-  height: 17rem;
+  top: -2.9rem;
+  height: 15rem;
   width: auto;
   aspect-ratio: 3 / 5;
-  translate: -62% 0;
-  rotate: 58deg;
+  translate: -78% 0;
+  rotate: 47deg;
   transform-origin: 40% 94%;
   z-index: 1;
 }
@@ -484,16 +488,18 @@ html.is-swapped .reveal > * { animation: none; }
 @container folio (min-width: 44rem) {
   .home-sheet {
     display: block;
-    height: clamp(27rem, calc(100dvh / var(--zoom) - 13rem), 38.5rem);
+    height: clamp(27rem, calc(100dvh / var(--zoom) - 10.5rem), 38.5rem);
     padding: 0;
-    rotate: -0.3deg;
+    rotate: -0.6deg;
   }
 
+  /* the fern runs past the sheet and the board at both ends: its tip into
+     the forest above, its roots over the board's foot */
   .home-plant {
     left: -2.4rem;
     top: auto;
-    bottom: 0.9rem;
-    height: 114%;
+    bottom: -1.7rem;
+    height: 122%;
     translate: none;
     rotate: none;
   }
@@ -515,46 +521,73 @@ html.is-swapped .reveal > * { animation: none; }
     rotate: 0.5deg;
   }
 
+  /* the packet hangs off the board's foot, half in the forest */
   .home-packet {
     position: absolute;
     left: 24%;
-    bottom: 1.5rem;
+    bottom: -2.1rem;
     rotate: -2.2deg;
   }
 }
 
-.home-shelf { display: none; }
+/* The four collections, a sprig of each, straight to that view of Work.
+   Compact (a small sprig beside its name) wherever there is room for a
+   row of them, full size where the sheet is tall enough for a band. */
+.home-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  gap: 0.7rem 1.6rem;
+}
 
 .shelf-item {
   position: relative;
   display: grid;
-  justify-items: center;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.35rem;
   color: var(--color-text-secondary);
   text-decoration: none;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
 }
 
-.shelf-item .plant { width: 5.4rem; height: 6.75rem; }
-.shelf-name { font-size: 0.8rem; font-weight: 600; line-height: 1.3; margin-top: 0.3rem; }
-.shelf-family { font-family: var(--font-label); font-style: italic; font-size: 0.86rem; line-height: 1.2; color: var(--color-text-muted); }
-.shelf-item:hover { color: var(--color-pop); text-decoration: none; transform: translateY(-0.25rem) rotate(-1.5deg); }
-.shelf-item:nth-child(even):hover { transform: translateY(-0.25rem) rotate(1.5deg); }
+.shelf-item .plant { width: 2rem; height: 2.5rem; grid-row: span 2; }
+.shelf-name { font-size: 0.76rem; font-weight: 600; line-height: 1.2; align-self: end; }
+.shelf-family { font-family: var(--font-label); font-style: italic; font-size: 0.82rem; line-height: 1.15; color: var(--color-text-muted); align-self: start; }
+.shelf-item:hover { color: var(--color-pop); text-decoration: none; transform: translateY(-0.2rem) rotate(-1.5deg); }
+.shelf-item:nth-child(even):hover { transform: translateY(-0.2rem) rotate(1.5deg); }
 .shelf-item:focus { outline: none; }
 .shelf-item:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; border-radius: 2px; }
 
-/* room for the shelf only where the sheet is tall enough to leave a band
-   between the name and the label */
-@media (min-height: 1080px) and (max-aspect-ratio: 19/10) {
-  @container folio (min-width: 44rem) {
-    .home-shelf {
-      position: absolute;
-      left: 47.5%;
-      right: 2.4rem;
-      top: 12.1rem;
-      display: flex;
-      justify-content: space-between;
-    }
+@container folio (min-width: 22rem) {
+  .home-shelf { grid-template-columns: repeat(4, max-content); gap: 0.7rem 1rem; }
+}
+
+@container folio (min-width: 44rem) {
+  /* the sheet's own height decides how big the shelf can be */
+  .home-sheet { container: sheet / size; }
+  .home-shelf { display: none; }
+}
+
+@container sheet (min-height: 30rem) {
+  .home-shelf {
+    position: absolute;
+    left: 47.5%;
+    right: 2.4rem;
+    top: 9.9rem;
+    display: flex;
+    justify-content: space-between;
   }
+}
+
+@container sheet (min-height: 37.5rem) {
+  .home-shelf { top: 12.1rem; }
+  .shelf-item { grid-template-columns: auto; justify-items: center; }
+  .shelf-item .plant { width: 5.4rem; height: 6.75rem; grid-row: auto; }
+  .shelf-name { font-size: 0.8rem; line-height: 1.3; margin-top: 0.3rem; }
+  .shelf-family { font-size: 0.86rem; line-height: 1.2; }
+  .shelf-item:hover { transform: translateY(-0.25rem) rotate(-1.5deg); }
+  .shelf-item:nth-child(even):hover { transform: translateY(-0.25rem) rotate(1.5deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -644,6 +677,30 @@ html.is-swapped .reveal > * { animation: none; }
 }
 
 .pocket.is-empty { display: none; }
+
+.pocket-more {
+  display: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
+  text-decoration: underline dotted color-mix(in oklch, var(--color-text-muted) 75%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pocket-more:hover { color: var(--color-text); }
+.pocket-more:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+/* a phone: the pocket is one line until it is opened */
+@container folio (max-width: 29.99rem) {
+  .pocket-more { display: inline-block; }
+  .pocket:not(.is-shown) .spec { display: none; }
+}
 
 .pocket-note {
   font-family: var(--font-label);
@@ -746,6 +803,36 @@ html.is-swapped .reveal > * { animation: none; }
 }
 
 .spec-line:empty { display: none; }
+
+/* the printed cue at the foot of a closed card's label */
+.spec-cue {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: calc(1px / var(--zoom)) dotted color-mix(in oklch, var(--ink) 60%, transparent);
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+}
+
+.spec-direct {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.spec-direct:hover { color: var(--color-pop); text-decoration: underline; }
+.spec.is-open .spec-cue, .pocket .spec-cue { display: none; }
 
 .spec-more { display: none; }
 
@@ -997,6 +1084,7 @@ html.is-swapped .reveal > * { animation: none; }
 
 /* ── Blogs: the accession ledger ── */
 
+.ledger { rotate: 0.35deg; }
 .ledger-head { margin-bottom: 1.3rem; }
 .ledger-sprig { display: none; }
 .classes-sprig { display: none; }
@@ -1091,10 +1179,8 @@ html.is-swapped .reveal > * { animation: none; }
 }
 
 /* the lines still to fill fade down the page */
-.ledger-row--blank:nth-last-child(4) { opacity: 0.8; }
-.ledger-row--blank:nth-last-child(3) { opacity: 0.6; }
-.ledger-row--blank:nth-last-child(2) { opacity: 0.4; }
-.ledger-row--blank:nth-last-child(1) { opacity: 0.2; border-bottom-style: dashed; }
+.ledger-row--blank:nth-last-child(2) { opacity: 0.6; }
+.ledger-row--blank:nth-last-child(1) { opacity: 0.3; border-bottom-style: dashed; }
 
 /* ── Classes: the seed bank ── */
 

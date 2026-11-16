@@ -499,10 +499,26 @@ export function specimen(key: string, families: Family[]): Specimen {
   if (fams.length === 1) {
     DRAW[fams[0]](o, r, { x: 60 + (r() - 0.5) * 10, y: 141, s: 1, lean: (r() - 0.5) * 0.3 });
   } else {
+    // two plants, gathered one of three ways so entries filed under the
+    // same pair of collections still press differently
     const flip = r() < 0.5;
     const [a, b] = flip ? [fams[1], fams[0]] : fams;
-    DRAW[a](o, r, { x: 44 + (r() - 0.5) * 6, y: 141, s: 0.8, lean: -0.1 - r() * 0.14 });
-    DRAW[b](o, r, { x: 78 + (r() - 0.5) * 6, y: 141, s: 0.8, lean: 0.1 + r() * 0.14 });
+    const way = r();
+    if (way < 0.34) {
+      // side by side, leaning apart
+      DRAW[a](o, r, { x: 41 + (r() - 0.5) * 8, y: 141, s: 0.72 + r() * 0.16, lean: -0.08 - r() * 0.2 });
+      DRAW[b](o, r, { x: 79 + (r() - 0.5) * 8, y: 141, s: 0.72 + r() * 0.16, lean: 0.08 + r() * 0.2 });
+    } else if (way < 0.67) {
+      // a bunch from one root: one tall, one short, fanned out
+      const x = 58 + (r() - 0.5) * 12, side = r() < 0.5 ? -1 : 1;
+      DRAW[a](o, r, { x: x - 3 * side, y: 141, s: 0.86 + r() * 0.1, lean: side * (-0.24 - r() * 0.12) });
+      DRAW[b](o, r, { x: x + 4 * side, y: 141, s: 0.56 + r() * 0.1, lean: side * (0.4 + r() * 0.16) });
+    } else {
+      // one laid over the other at a slant
+      const side = r() < 0.5 ? -1 : 1;
+      DRAW[a](o, r, { x: 60 - 8 * side + (r() - 0.5) * 6, y: 141, s: 0.9, lean: (r() - 0.5) * 0.12 });
+      DRAW[b](o, r, { x: 60 + 12 * side + (r() - 0.5) * 6, y: 141, s: 0.6 + r() * 0.1, lean: side * (0.55 + r() * 0.2) });
+    }
   }
   return { viewBox: '0 0 120 150', parts: o.parts };
 }

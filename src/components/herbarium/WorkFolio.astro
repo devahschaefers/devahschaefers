@@ -66,6 +66,8 @@ const pocket = catalog.filter((a) => !inGrid(a));
 
   <div class:list={['pocket', pocket.length === 0 && 'is-empty']} data-pocket>
     <p class="pocket-note">Filed away</p>
+    {/* on a phone the slips stay tucked in until asked for */}
+    <button type="button" class="pocket-more" data-pocket-more aria-expanded="false">show <span data-pocket-count>{pocket.length}</span></button>
     {pocket.map((a) => <SpecimenCard a={a} lens={lens} blurb={blurbs.get(a.entry.slug)} />)}
   </div>
   <p class="sr-only" aria-live="polite" data-work-status></p>
@@ -134,6 +136,8 @@ const pocket = catalog.filter((a) => !inGrid(a));
       for (const c of top) grid.appendChild(c);
       for (const c of rest) pocket.appendChild(c);
       pocket.classList.toggle('is-empty', rest.length === 0);
+      const count = pocket.querySelector('[data-pocket-count]');
+      if (count) count.textContent = String(rest.length);
       // wording and write-up route follow the lens where the card is filed under it
       for (const c of cards) {
         const use = lens !== 'all' && has(c) ? lens : c.dataset.first ?? '';
@@ -150,6 +154,13 @@ const pocket = catalog.filter((a) => !inGrid(a));
         status.textContent = lens === 'all' ? `All ${cards.length} specimens` : `${name}: ${top.length} specimens, ${rest.length} filed away`;
       }
     };
+
+    const more = pocket.querySelector<HTMLButtonElement>('[data-pocket-more]');
+    more?.addEventListener('click', () => {
+      const shown = pocket.classList.toggle('is-shown');
+      more.setAttribute('aria-expanded', String(shown));
+      more.firstChild!.textContent = shown ? 'hide ' : 'show ';
+    });
 
     for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')) {
       a.addEventListener('click', (e) => {

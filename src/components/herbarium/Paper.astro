@@ -17,8 +17,8 @@ interface Props {
 }
 
 const { tone = 'sheet', seed = tone, wrem = 40, runs = 12, as: Tag = 'div', class: cls, ...rest } = Astro.props;
-const AMP = { board: 0.7, sheet: 1.25, card: 1.0, label: 0.55, packet: 0.8 }[tone];
-const NICK = { board: 0, sheet: 1.6, card: 1.2, label: 0, packet: 0 }[tone];
+const AMP = { board: 1.6, sheet: 1.25, card: 1.0, label: 0.55, packet: 0.8 }[tone];
+const NICK = { board: 1.8, sheet: 1.6, card: 1.2, label: 0, packet: 0 }[tone];
 const p = paperPaths({ seed: hash(seed), wrem, amp: AMP, runs, nick: NICK });
 ---
 
