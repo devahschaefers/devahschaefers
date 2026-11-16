@@ -152,7 +152,7 @@ export class Scene {
 
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1 };
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
     this.particles = new Particles(this.flora);
@@ -471,8 +471,23 @@ export class Scene {
     return c;
   }
 
+  /**
+   * Where the words are on screen now: the box measured with the page, moved
+   * by the scroll since. A still frame (reduced motion) is not redrawn as the
+   * page scrolls under it, so there the whole height of the column counts.
+   */
+  private reread() {
+    const L = this.L, r = this.page.read;
+    if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
+    const dy = this.scrollY - this.page.scrollY;
+    L.readL = r[0]; L.readR = r[2];
+    L.readT = this.reduce ? -Infinity : r[1] - dy;
+    L.readB = this.reduce ? Infinity : r[3] - dy;
+  }
+
   private draw() {
     const { ctx, fctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
+    this.reread();
     ctx.clearRect(0, 0, W, H);
     fctx.clearRect(0, 0, W, H);
     const nightIdx = Math.round((1 - world.daylight) * 8);
