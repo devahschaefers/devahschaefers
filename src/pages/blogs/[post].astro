@@ -1,9 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
-import Sheet from '../../components/Sheet.astro';
+import Almanac from '../../components/Almanac.astro';
+import Essay from '../../components/Essay.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -19,43 +19,28 @@ export async function getStaticPaths() {
 }
 
 const { post, slug } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const facts = (post.data.context ?? '').split(' · ').filter(Boolean).map((value) => ({ label: 'Context', value }));
+const sections = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slug, text: h.text }));
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
-  <article class="reveal">
-    <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
-      </a>
+  <Almanac size="essay" folio="iii" kicker="Blogs">
+    <h1 slot="title" class="mast-title">{post.data.title}</h1>
+    <article>
+      <Essay facts={facts} sections={sections}>
+        <a href="/blogs" class="link-internal essay-back">
+          &larr; Back to blogs
+        </a>
 
-      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            transition:name={`blog-post-context-${slug}`}
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
-        <h1
-          transition:name={`blog-post-title-${slug}`}
-          class="section-heading inline-block max-w-full mb-0!"
-        >
-          {post.data.title}
-        </h1>
-      </div>
-      <LeafRule />
-    </div>
+        <div class="work-post work-copy work-copy--full">
+          <Content />
+        </div>
 
-    <div class="work-post work-copy">
-      <Content />
-    </div>
-
-    <BackToTop />
-  </article>
-  </Sheet>
+        <BackToTop />
+      </Essay>
+    </article>
+  </Almanac>
 
   <Contact />
 </Layout>

@@ -1,81 +1,117 @@
 ---
+// The home leaf's own copy, under the almanac's masthead: the greeting, the
+// introduction, a boxed "Currently" notice, and the almanac's contents with
+// dot leaders, where each Work lens is one click away.
+import { getCollection } from 'astro:content';
+import { lenses } from '../data/work';
+import { semesters } from '../data/classes';
+import { groupWorkPosts } from '../data/workContent';
+
 const name = 'Devah';
+const { posts } = groupWorkPosts(await getCollection('work'));
+const published = posts.filter((p) => p.data.published).length;
+const terms = semesters.filter((s) => s.id !== 'highschool');
+const span = terms.length ? `${terms[terms.length - 1].label} to ${terms[0].label}` : '';
 ---
 
-<section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
-        <span class="greeting" data-greeting>Hi!</span> I'm
-        <span class="hero-name" aria-label={name}>
-          {name.split('').map((ch) => (
-            <span class="wave-letter" aria-hidden="true">{ch}</span>
-          ))}
-        </span>
-      </h1>
-      {/* Time-aware greeting, set while the document is still parsing so the
-          heading never paints as "Hi!" and then changes under the reader.
-          Returning visitors (last seen more than half a day ago, per the stamp
-          Touches.astro writes) get a "welcome back"; everyone else gets a
-          greeting for their hour, with a wink for night owls. The pick within
-          a bucket is seeded by the date, and the choice is kept for the rest
-          of the visit so coming back to this page does not reword it.
-          Client-side navigations swap in fresh markup, so it is set again
-          right after each swap, before the new page is shown. */}
-      <script is:inline>
-        (() => {
-          const greet = () => {
-            const el = document.querySelector('[data-greeting]');
-            if (!el) return;
-            if (!window.__greeting) {
-              const now = new Date();
-              const h = now.getHours();
-              const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
-              const pick = (opts) => opts[daySeed % opts.length];
-              let lastVisit = 0;
-              try { lastVisit = Number(localStorage.getItem('last-visit') ?? 0); } catch { /* no storage, no memory */ }
-              const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
-              window.__greeting = returning ? pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?'])
-                : h >= 5 && h < 12 ? 'Good morning!'
-                : h >= 12 && h < 17 ? 'Good afternoon!'
-                : h >= 17 && h < 22 ? 'Good evening!'
-                : pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
-            }
-            el.textContent = window.__greeting;
-          };
-          greet();
-          if (!window.__greetBound) {
-            window.__greetBound = true;
-            document.addEventListener('astro:after-swap', greet);
-          }
-        })();
-      </script>
+<section class="home" id="hero">
+  <h2 class="hero-heading">
+    <span class="greeting" data-greeting>Hi!</span> I'm
+    <span class="hero-name" aria-label={name}>
+      {name.split('').map((ch) => (
+        <span class="wave-letter" aria-hidden="true">{ch}</span>
+      ))}
+    </span>
+  </h2>
+  {/* Time-aware greeting, set while the document is still parsing so the
+      heading never paints as "Hi!" and then changes under the reader.
+      Returning visitors (last seen more than half a day ago, per the stamp
+      Touches.astro writes) get a "welcome back"; everyone else gets a
+      greeting for their hour, with a wink for night owls. The pick within
+      a bucket is seeded by the date, and the choice is kept for the rest
+      of the visit so coming back to this page does not reword it.
+      Client-side navigations swap in fresh markup, so it is set again
+      right after each swap, before the new page is shown. */}
+  <script is:inline>
+    (() => {
+      const greet = () => {
+        const el = document.querySelector('[data-greeting]');
+        if (!el) return;
+        if (!window.__greeting) {
+          const now = new Date();
+          const h = now.getHours();
+          const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
+          const pick = (opts) => opts[daySeed % opts.length];
+          let lastVisit = 0;
+          try { lastVisit = Number(localStorage.getItem('last-visit') ?? 0); } catch { /* no storage, no memory */ }
+          const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
+          window.__greeting = returning ? pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?'])
+            : h >= 5 && h < 12 ? 'Good morning!'
+            : h >= 12 && h < 17 ? 'Good afternoon!'
+            : h >= 17 && h < 22 ? 'Good evening!'
+            : pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
+        }
+        el.textContent = window.__greeting;
+      };
+      greet();
+      if (!window.__greetBound) {
+        window.__greetBound = true;
+        document.addEventListener('astro:after-swap', greet);
+      }
+    })();
+  </script>
 
-      <div>
-        I'm an undergraduate @
-        <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
-        <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
-        <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
-        and
-        <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
-        <br>
+  <div class="home-cols">
+    <p class="home-intro">
+      I'm an undergraduate @
+      <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
+      <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
+      <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
+      and
+      <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
+    </p>
 
-      </div>
-      <!-- <p>
-        My work spans LLM-powered agents, applied ML research on EEG data for
-        brain-computer interfaces, high-volume data pipelines, and full-stack
-        internal platforms serving hundreds of users. I work across Python,
-        TypeScript, Rust, SQL, React/Next.js, PyTorch, PostgreSQL, and modern AI/LLM tooling.
-      </p> -->
-
+    <aside class="currently" aria-labelledby="currently-h">
+      <h3 id="currently-h">Now</h3>
       <p>
         Currently, I'm a Member of Technical Staff at
         <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
         and conducting ML research at
         <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
       </p>
-    </div>
+    </aside>
   </div>
+
+  <nav class="home-contents" aria-labelledby="contents-h">
+    <h3 id="contents-h">Contents</h3>
+    <ol class="contents">
+      <li class="contents-row">
+        <span class="contents-no">ii.</span>
+        <a class="contents-title" href="/experience">Work</a>
+        <span class="contents-dots" aria-hidden="true"></span>
+        <span class="contents-end contents-lenses">
+          <span class="sr-only">read for </span>
+          {lenses.map((l) => <a href={`/experience/${l.id}`} title={l.tagline}>{l.label}</a>)}
+        </span>
+      </li>
+      <li>
+        <a class="contents-row" href="/blogs">
+          <span class="contents-no">iii.</span>
+          <span class="contents-title">Blogs</span>
+          <span class="contents-dots" aria-hidden="true"></span>
+          <span class="contents-end">{published} write-ups</span>
+        </a>
+      </li>
+      <li>
+        <a class="contents-row" href="/classes">
+          <span class="contents-no">iv.</span>
+          <span class="contents-title">Classes</span>
+          <span class="contents-dots" aria-hidden="true"></span>
+          <span class="contents-end">{span}</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
 </section>
 
 <script>
@@ -119,30 +155,80 @@ const name = 'Devah';
 </script>
 
 <style>
-  #hero .leading-relaxed {
-    max-width: 42rem;
+  .home {
+    --ink: var(--forest-ink, var(--color-text-muted));
     color: var(--color-text-secondary);
-    font-size: 1rem;
-    line-height: 1.82;
-  }
-
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fade-in {
-    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    font-size: 0.95rem;
+    line-height: 1.75;
   }
 
   .hero-heading {
+    margin: 0 0 0.9rem;
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 600;
-    line-height: 1.82;
+    line-height: 1.6;
     letter-spacing: 0;
-    text-align: left;
+  }
+
+  .home-cols { display: grid; gap: 1.2rem; }
+  .home-intro { margin: 0; }
+
+  /* A boxed notice, the way an almanac sets off the thing to know this
+     month: a ruled frame with its heading set into the top rule. */
+  .currently {
+    position: relative;
+    padding: 1rem 1.1rem 0.9rem;
+    border: calc(1px / var(--zoom)) solid var(--ink);
+    outline: calc(1px / var(--zoom)) solid var(--ink);
+    outline-offset: 0.18rem;
+    margin: 0.2rem;
+  }
+  .currently h3 {
+    position: absolute;
+    left: 0.8rem;
+    top: -0.8rem;
+    margin: 0;
+    padding: 0 0.45rem;
+    background: var(--paper);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    color: var(--color-text);
+  }
+  .currently p { margin: 0; }
+
+  .home-contents { margin-top: 1.7rem; }
+  .home-contents h3 {
+    margin: 0 0 0.2rem;
+    padding-bottom: 0.3rem;
+    border-bottom: calc(1px / var(--zoom)) solid var(--ink);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--color-text);
+  }
+  .contents-lenses { display: inline-flex; gap: 0.2rem; }
+  .contents-lenses a {
+    padding: 0.05rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+    text-underline-offset: 3px;
+  }
+  .contents-lenses a:hover { color: var(--color-text); }
+  .contents-lenses a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
+  a.contents-title { text-decoration: none; }
+  a.contents-title:hover { text-decoration: underline; text-decoration-color: var(--color-pop); }
+
+  @media (min-width: 720px) {
+    .home-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.2rem; align-items: start; }
   }
 
   .hero-name {

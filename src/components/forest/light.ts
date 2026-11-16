@@ -6,7 +6,7 @@
 import { TAU, clamp, lerp, mulberry32, noise1, snoise1 } from './rng';
 import { rgba, type Palette, type RGB } from './palette';
 import type { Layout } from './flora';
-import type { World } from './world';
+import { moonPhase, type World } from './world';
 import { context, surface, type Surface } from './surface';
 
 function radialSprite(size: number, c: RGB, inner: number): Surface {
@@ -121,7 +121,7 @@ export class Light {
     ctx.arc(mx, my, r, 0, TAU);
     ctx.stroke();
     // shadow hatch on the dark limb
-    const phase = (Date.now() / 86400000 / 29.53) % 1; // lunar-ish
+    const phase = moonPhase(Date.now());
     const shade = Math.abs(phase - 0.5) * 2; // 0 full, 1 new
     const dir = left ? -1 : 1;
     ctx.globalAlpha = night * clear * 0.45;

@@ -45,6 +45,11 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = r.right - pad * 0.45;
   }
 
+  // The nav is the almanac's dial (Dial.astro). From lg it stands on a stake
+  // in the left of the clearing and the trees keep to its left: the scene
+  // clears 70u px left of `postX`, so report the dial's left edge plus that.
+  // Below lg it is a half-dial docked at the floor with no ground to clear,
+  // but the owl still sits on its rim. A nav in flow is the old plank.
   let trail: PageInfo['trail'] = 'none', postX = -1;
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) {
@@ -52,7 +57,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     else {
       trail = 'post';
       const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
-      if (r) postX = r.left + r.width / 2;
+      if (r && r.width > 0) postX = r.left + 70 * u;
     }
   }
 

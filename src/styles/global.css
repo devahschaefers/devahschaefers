@@ -36,18 +36,42 @@
   --font-mono: var(--font-primary);
   --default-font-family: var(--font-primary);
   --default-mono-font-family: var(--font-primary);
+  --font-display: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
+/* From lg the zoom is fluid: Layout.astro's head script sets --zoom to
+   innerWidth / 1506 (clamped 1.35 to 2.6), so a 2560 window and a 4K one get
+   the same composition, and a laptop gets a wider page at smaller type. These
+   steps are what a browser without script falls back to. */
 @media (min-width: 768px) {
   :root {
     --zoom: 1.35;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 2100px) {
   :root {
     --zoom: 1.7;
   }
+}
+
+/* The almanac's display face: IM Fell English (Igino Marini, SIL OFL 1.1,
+   licence in public/fonts). Mastheads, titles and drop caps only, never
+   below 20px; everything else stays mono. */
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/im-fell-english-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IM Fell English";
+  src: url("/fonts/im-fell-english-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
 }
 
 html {
@@ -103,30 +127,33 @@ textarea {
 }
 
 /* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+   `main` is the clearing between the trees, and the almanac leaf
+   (Almanac.astro) hangs in it. Below lg it is the whole body width, with room
+   at the foot for the docked half-dial. From lg the leaf is as wide as its
+   page asks (--leaf-w, set by the leaf's size), centred, and never closer
+   than 13.5rem to the left edge: that strip is the ground the dial (Dial.astro)
+   stands on. */
 
 .clearing {
+  --leaf-w: 52rem;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
   width: 100%;
-  padding-inline: 0.5rem;
-  padding-bottom: 0.75rem;
+  padding-inline: 0.25rem;
+  padding-bottom: 6.25rem;
 }
 
-.clearing--top { padding-top: 0; }
+.clearing:has(.leaf--stub) { --leaf-w: 31rem; }
+.clearing:has(.leaf--contents) { --leaf-w: 44rem; }
+.clearing:has(.leaf--essay) { --leaf-w: 55rem; }
 
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
+/* Centred pages hang the leaf mid-clearing: the auto margins on the leaf
    and on the footer split the free space, so the log still rests on the
    floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
+.clearing--centered > .leaf { margin-top: auto; }
+.clearing--centered > .leaf + * { margin-top: auto; }
 
 @media (min-width: 768px) {
   .clearing { padding-inline: 1rem; }
@@ -134,12 +161,11 @@ textarea {
 
 @media (min-width: 1024px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
+    width: min(var(--leaf-w), 100% - 13.5rem - 1.5rem);
+    margin-left: max(13.5rem, 50% - var(--leaf-w) / 2);
+    padding-inline: 0;
+    padding-bottom: 0.75rem;
   }
-
-  .clearing--top { padding-top: 0; }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

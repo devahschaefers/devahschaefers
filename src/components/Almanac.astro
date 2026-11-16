@@ -1,0 +1,422 @@
+---
+// The almanac leaf: every page's copy is printed on one, hung in the
+// clearing by a cord from the canopy. A leaf has a masthead (the almanac's
+// running title, the page's own title in the display face, and the "today"
+// line from the forest's clock), a body, and a folio at the foot.
+//
+// The paper is drawn in three pieces like the old sheet (top edge, stretch
+// middle, bottom edge) so a leaf can be a stub or a long essay. Its left
+// side is the binding edge, with the row of stitch holes it was sewn by; the
+// right side is the fore-edge, where a page may hang thumb-index tabs
+// (slot "tabs"). The forest is painted behind it and, from the front canvas,
+// in front of it.
+import TodayLine from './TodayLine.astro';
+import { inkPart } from './forestInk';
+
+interface Props {
+  /** page title, set in the display face. Home prints the almanac's own name instead. */
+  title?: string;
+  /** the small line over the title (a lens, a post's context) */
+  kicker?: string;
+  /** roman folio at the head and foot */
+  folio?: string;
+  home?: boolean;
+  /** leaf: lists and tables. contents: a narrower list. essay: a long read
+      with a margin. stub: what is left of a torn-out leaf. */
+  size?: 'leaf' | 'contents' | 'essay' | 'stub';
+  class?: string;
+}
+
+const { title, kicker, folio, home = false, size = 'leaf', class: cls } = Astro.props;
+const long = size === 'essay';
+const stub = size === 'stub';
+
+function mulberry(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const f = (n: number) => Math.round(n * 100) / 100;
+
+// Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
+// three pieces meet. Strokes are non-scaling, so stretching only moves the
+// contours, never thickens the pen.
+function tear(seed: number, base: number, amp: number, deep: number, n = 46, slope = 0) {
+  const r = mulberry(seed);
+  const x0 = 4, x1 = 596, step = (x1 - x0) / n;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const inner = i > 0 && i < n;
+    const x = inner ? x0 + i * step + (r() - 0.5) * step * 0.6 : i === 0 ? x0 : x1;
+    let y = base + (r() - 0.5) * amp + slope * (i / n - 0.5);
+    if (inner && r() < 0.13) y += deep * (r() < 0.5 ? 1 : -1) * (0.5 + r() * 0.5);
+    pts.push([f(x), f(y)]);
+  }
+  return pts;
+}
+const poly = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
+
+// The head is a cut edge (a pen-width of waver); the foot is deckled. A stub
+// is torn across on a slant, deep and ragged.
+const TOP_H = 40, BOT_H = stub ? 78 : 48;
+const topCut = tear(11, 17, 2.2, 0, 30);
+const botTear = stub ? tear(71, 40, 15, 20, 58, 30) : tear(23, 27, 8, 10);
+const TOP_FILL = `M4 ${TOP_H} ${poly(topCut).replace('M', 'L')} L596 ${TOP_H}Z`;
+const TOP_INK = `M4 ${TOP_H + 0.5} ${poly(topCut).replace('M', 'L')} L596 ${TOP_H + 0.5}`;
+
+// The long edges: short runs that wander a pen-width or two off true, with
+// the odd nick, enough of them that each is a few lines of text long.
+function edge(seed: number, x: number, n: number) {
+  const r = mulberry(seed);
+  const pts: [number, number][] = [[x, 0]];
+  let drift = 0;
+  for (let i = 1; i < n; i++) {
+    const y = ((i + (r() - 0.5) * 0.7) / n) * 100;
+    drift = drift * 0.55 + (r() - 0.5) * 3.2;
+    let dx = drift;
+    if (r() < 0.11) dx += (r() < 0.6 ? 1 : -1) * (x < 300 ? 1 : -1) * (2.6 + r() * 2.6);
+    pts.push([f(x + dx), Math.round(y * 1000) / 1000]);
+  }
+  pts.push([x, 100]);
+  return pts;
+}
+const runs = stub ? 5 : long ? 230 : 26;
+const leftEdge = edge(37, 4, runs);
+const rightEdge = edge(53, 596, runs);
+const MID_FILL = `${poly(leftEdge)} ${poly([...rightEdge].reverse()).replace('M', 'L')}Z`;
+const MID_INK = `${poly(leftEdge)} ${poly(rightEdge)}`;
+const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z`;
+const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
+
+const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
+---
+
+<div class:list={['leaf', `leaf--${size}`, home && 'leaf--home', cls]} data-sheet>
+  {/* Hung: one cord down from the canopy to a ring, a bridle from the ring
+      to two eyelets in the head of the leaf. */}
+  <svg class="leaf-cord" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+  <svg class="leaf-bridle" viewBox="0 0 160 46" aria-hidden="true">
+    <path d="M80 6 L16 39 M80 6 L144 39" />
+    <circle class="ring" cx="80" cy="5" r="3.2" />
+    <circle class="eyelet" cx="16" cy="40" r="2.6" />
+    <circle class="eyelet" cx="144" cy="40" r="2.6" />
+  </svg>
+
+  <div class="leaf-paper" aria-hidden="true">
+    <svg class="leaf-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
+      <path class="paper" d={TOP_FILL} />
+      <path class="ink" d={TOP_INK} />
+    </svg>
+    <svg class="leaf-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
+      <path class="paper" d={MID_FILL} />
+      <path class="ink" d={MID_INK} />
+    </svg>
+    <svg class="leaf-bottom" viewBox={`0 0 600 ${BOT_H}`} preserveAspectRatio="none">
+      <path class="paper" d={BOT_FILL} />
+      <path class="ink" d={BOT_INK} />
+    </svg>
+    <span class="leaf-stitch"></span>
+  </div>
+
+  <slot name="tabs" />
+
+  <div class="leaf-body">
+    <header class:list={['mast', home && 'mast--home']}>
+      {home ? (
+        <>
+          <p class="mast-over">
+            <span class="mast-over-rule"></span>
+            {sprig && <svg class="mast-sprig" viewBox={sprig.viewBox} set:html={sprig.inner} aria-hidden="true" />}
+            <span class="mast-over-rule"></span>
+          </p>
+          <h1 class="mast-name mast-name--home" data-hero>
+            <span class="mast-initial">D<span class="mast-firefly" aria-hidden="true"></span></span>evah Schaefers&rsquo; Almanac
+          </h1>
+          <p class="mast-sub">of work, writing and classes, with the day&rsquo;s sky</p>
+          <TodayLine variant="band" />
+        </>
+      ) : (
+        <>
+          <p class="mast-run">
+            <a href="/" class="mast-name">Devah Schaefers&rsquo; Almanac</a>
+            {folio && <span class="mast-folio">leaf {folio}</span>}
+          </p>
+          <span class="mast-rule" aria-hidden="true"></span>
+          {kicker && <p class="mast-kicker">{kicker}</p>}
+          <slot name="title">
+            {title && <h1 class="mast-title">{title}</h1>}
+          </slot>
+          <TodayLine />
+        </>
+      )}
+    </header>
+
+    <slot />
+
+    {folio && !stub && <p class="leaf-folio" aria-hidden="true">&mdash; {folio} &mdash;</p>}
+  </div>
+</div>
+
+<style>
+  .leaf {
+    --paper: oklch(26.6% 0.0105 285.6);
+    --ink: var(--forest-ink, var(--color-text-muted));
+    /* muted ink lifted so it clears 4.5:1 on the paper */
+    --color-text-muted: oklch(68.5% 0.0105 78.2);
+    position: relative;
+    width: 100%;
+    margin-top: 3.25rem;
+    color: var(--color-text);
+    /* The leaf turns down into place from its cord, like the page of a wall
+       almanac being let fall. `backwards` so no transform lingers. */
+    transform-origin: 50% 0;
+    animation: leaf-turn 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+
+  @keyframes leaf-turn {
+    from { opacity: 0; transform: perspective(90rem) rotateX(-64deg); }
+    55% { opacity: 1; }
+    to { opacity: 1; transform: perspective(90rem) rotateX(0deg); }
+  }
+
+  .leaf--stub { animation-name: leaf-sway; animation-duration: 0.9s; transform-origin: 50% -2rem; }
+  @keyframes leaf-sway {
+    from { opacity: 0; transform: rotate(-3.2deg); }
+    40% { opacity: 1; transform: rotate(1.6deg); }
+    70% { transform: rotate(-0.6deg); }
+    to { transform: rotate(0deg); }
+  }
+
+  .leaf-cord {
+    position: absolute;
+    left: calc(50% - 2px);
+    bottom: calc(100% + 1.55rem);
+    width: 4px;
+    height: 200rem;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .leaf-bridle {
+    position: absolute;
+    left: calc(50% - 5rem);
+    top: -1.9rem;
+    width: 10rem;
+    height: 2.875rem;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .leaf-paper {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .leaf-paper svg {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+  }
+
+  /* The middle piece runs a pixel under the top and bottom ones: the joins
+     land on fractional device pixels under the page zoom, and two abutting
+     antialiased edges show the forest through as a hairline. */
+  .leaf-top { top: 0; height: 2rem; }
+  .leaf-mid { top: calc(2rem - 1px); height: calc(100% - 4.4rem + 2px); }
+  .leaf-bottom { bottom: 0; height: 2.4rem; }
+  .leaf--stub .leaf-mid { height: calc(100% - 5.9rem + 2px); }
+  .leaf--stub .leaf-bottom { height: 3.9rem; }
+
+  .leaf svg path, .leaf svg circle {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .leaf-cord path { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.9; }
+  .leaf svg .paper { fill: var(--paper); stroke: none; }
+  .leaf svg .eyelet { fill: var(--color-bg); }
+  .leaf svg .ring { fill: var(--color-bg); }
+
+  /* Stitch holes down the binding edge: where the leaf was sewn in. */
+  .leaf-stitch {
+    position: absolute;
+    left: 1.5%;
+    top: 3.2rem;
+    bottom: 3.4rem;
+    width: 0.5rem;
+    background: radial-gradient(circle at 50% 50%, var(--color-bg) 0 0.085rem, var(--ink) 0.09rem 0.125rem, transparent 0.135rem) 0 0 / 100% 1.7rem repeat-y;
+    opacity: 0.9;
+  }
+  .leaf--stub .leaf-stitch { bottom: 4.6rem; }
+
+  .leaf-body {
+    position: relative;
+    padding: 2.6rem 1.15rem 2.6rem 1.6rem;
+  }
+
+  /* ── Masthead ── */
+  .mast { margin-bottom: 1.6rem; }
+
+  .mast-run {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+  }
+
+  .mast-name {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+  a.mast-name:hover { color: var(--color-text); text-decoration: none; }
+  a.mast-name:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  .mast-folio {
+    flex: none;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* A printer's double rule: one heavier line over a hairline. */
+  .mast-rule {
+    display: block;
+    height: 0.28rem;
+    margin: 0.35rem 0 1.05rem;
+    border-top: calc(2px / var(--zoom)) solid var(--ink);
+    border-bottom: calc(1px / var(--zoom)) solid var(--ink);
+  }
+
+  .mast-kicker {
+    margin: 0 0 0.1rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  .mast :global(.mast-title) {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 2.15rem;
+    line-height: 1.14;
+    letter-spacing: 0;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  /* Home: the almanac's own title page. */
+  .mast--home { text-align: center; margin-bottom: 1.5rem; }
+
+  .mast-over {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    margin: 0 0 0.35rem;
+    color: var(--ink);
+  }
+  .mast-over-rule { width: 4.5rem; border-top: calc(1px / var(--zoom)) solid var(--ink); }
+  .mast-sprig { width: 1.9rem; height: 1.1rem; overflow: visible; transform: rotate(-14deg); }
+  .mast-sprig :global(path) { stroke-width: calc(1px / var(--zoom)); }
+
+  .mast-name--home {
+    margin: 0;
+    font-style: normal;
+    font-weight: 400;
+    font-size: clamp(1.9rem, 8.4vw, 3rem);
+    line-height: 1.1;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .mast-sub {
+    margin: 0.3rem 0 1.15rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--color-text-secondary);
+    text-wrap: balance;
+  }
+
+  /* At night a firefly lights the initial. */
+  .mast-initial { position: relative; display: inline-block; transition: color 1.5s ease, text-shadow 1.5s ease; }
+  .mast-firefly {
+    position: absolute;
+    left: -0.16em;
+    top: 0.2em;
+    width: 0.14em;
+    height: 0.14em;
+    border-radius: 50%;
+    background: oklch(86% 0.1 270);
+    box-shadow: 0 0 0.18em 0.06em color-mix(in oklch, var(--color-pop) 80%, transparent);
+    opacity: 0;
+  }
+  :global(html.is-night) .mast-initial {
+    color: oklch(88% 0.05 270);
+    text-shadow: 0 0 0.5em color-mix(in oklch, var(--color-pop) 55%, transparent);
+  }
+  :global(html.is-night) .mast-firefly {
+    opacity: 1;
+    animation: firefly-drift 7s ease-in-out infinite alternate, firefly-glow 2.6s ease-in-out infinite;
+  }
+  @keyframes firefly-drift {
+    0% { transform: translate(0, 0); }
+    35% { transform: translate(0.3em, -0.34em); }
+    70% { transform: translate(0.66em, -0.2em); }
+    100% { transform: translate(0.42em, 0.1em); }
+  }
+  @keyframes firefly-glow {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  .leaf-folio {
+    margin: 2.2rem 0 0;
+    text-align: center;
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: lowercase;
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 768px) {
+    .leaf-body { padding: 2.9rem 2.6rem 2.9rem 3rem; }
+    .leaf-stitch { left: 1.35rem; }
+  }
+
+  @media (min-width: 1024px) {
+    .leaf { margin-top: 3.6rem; }
+    .leaf-body { padding: 3rem 3rem 3rem 3.4rem; }
+  }
+
+  /* A laptop is short: hang the leaf on a shorter cord there. */
+  @media (min-width: 1024px) and (max-height: 960px) {
+    .leaf { margin-top: 2.6rem; }
+    .leaf-body { padding-block: 2.5rem 2.4rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .leaf { animation: none; }
+    .mast-initial { transition: none; }
+    :global(html.is-night) .mast-firefly { animation: none; }
+  }
+</style>

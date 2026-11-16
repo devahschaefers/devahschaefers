@@ -1,8 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Almanac from '../../components/Almanac.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -11,52 +10,51 @@ const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 const posts = workPosts
   .filter((post) => post.data.published)
   .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+const roman = (n: number) => ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'][n] ?? String(n + 1);
 ---
 
 <Layout
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  centered
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
+  <Almanac size="contents" title="Blogs" folio="iii">
+    <section>
+      <p class="contents-lede">
         [WIP] The full write-ups behind my work, and other thoughts.
       </p>
-    </div>
 
-    <div>
-      {posts.map((post) => {
-        const slug = getWorkPostSlug(post);
-        return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
-        );
-      })}
-    </div>
-  </section>
-  </Sheet>
+      <ol class="contents contents--ruled">
+        {posts.map((post, i) => {
+          const slug = getWorkPostSlug(post);
+          return (
+            <li>
+              <a href={`/blogs/${slug}`} class="contents-row">
+                <span class="contents-no">{roman(i)}.</span>
+                <span class="contents-title">{post.data.title}</span>
+                <span class="contents-dots" aria-hidden="true"></span>
+                {post.data.context && <span class="contents-end">{post.data.context}</span>}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  </Almanac>
 
   <Contact />
 </Layout>
+
+<style>
+  .contents-lede {
+    margin: -0.5rem 0 1.4rem;
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+  }
+
+  .contents--ruled {
+    border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+    padding-block: 0.35rem;
+  }
+</style>

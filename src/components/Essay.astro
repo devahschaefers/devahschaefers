@@ -1,0 +1,66 @@
+---
+// The body of a long read, set like an almanac essay: the text in one
+// column (drop cap, section heads under a leaf ornament) and, where the leaf
+// is wide enough, side-notes in the fore-edge margin that stay with the
+// reader: what the entry is, where else it is filed, and its sections.
+// On a narrow leaf the notes sit above the text instead.
+interface Props {
+  /** label / value pairs for the "Entry" note */
+  facts?: { label: string; value: string }[];
+  /** h2 headings of the full text */
+  sections?: { slug: string; text: string }[];
+}
+
+const { facts = [], sections = [] } = Astro.props;
+---
+
+<div class="essay">
+  <div class="essay-main">
+    <slot />
+  </div>
+
+  <aside class="essay-margin" aria-label="Side notes">
+    <div class="essay-margin-inner">
+      {facts.length > 0 && (
+        <section class="margin-note">
+          <h2>Entry</h2>
+          <ul>{facts.map((f) => <li><span class="sr-only">{f.label}: </span>{f.value}</li>)}</ul>
+        </section>
+      )}
+      <slot name="notes" />
+      {sections.length > 1 && (
+        <section class="margin-note margin-note--sections">
+          <h2>In this entry</h2>
+          <ol class="margin-sections" data-sections>
+            {sections.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}
+          </ol>
+        </section>
+      )}
+    </div>
+  </aside>
+</div>
+
+<script>
+  // The margin's section list marks the section being read.
+  let spy: IntersectionObserver | undefined;
+
+  function initSections() {
+    spy?.disconnect();
+    const list = document.querySelector<HTMLElement>('[data-sections]');
+    if (!list || !('IntersectionObserver' in window)) return;
+    const links = new Map<string, HTMLAnchorElement>();
+    for (const a of list.querySelectorAll<HTMLAnchorElement>('a')) links.set(decodeURIComponent(a.hash.slice(1)), a);
+    const heads = [...links.keys()].map((id) => document.getElementById(id)).filter((h): h is HTMLElement => !!h);
+    const mark = () => {
+      let here: HTMLElement | undefined;
+      for (const h of heads) if (h.getBoundingClientRect().top < window.innerHeight * 0.4) here = h;
+      for (const [id, a] of links) a.classList.toggle('is-here', id === here?.id);
+    };
+    spy = new IntersectionObserver(mark, { rootMargin: '0px 0px -60% 0px', threshold: [0, 1] });
+    for (const h of heads) spy.observe(h);
+    mark();
+  }
+
+  document.addEventListener('astro:page-load', initSections);
+  document.addEventListener('astro:before-swap', () => spy?.disconnect());
+</script>

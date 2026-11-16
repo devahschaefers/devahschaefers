@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import Dial from '../components/Dial.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -54,15 +54,34 @@ const faviconVersion = Math.trunc(
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/im-fell-english-400.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
+    {/* Fluid zoom from lg up: the page is composed for a 1506px-wide layout
+        (what a 2560 window shows at 1.7) and scaled to the window, within
+        1.35 to 2.6. Set before first paint; the media-query steps in
+        global.css are the no-script fallback. */}
+    <script is:inline>
+      (() => {
+        const set = () => {
+          const w = window.innerWidth;
+          if (w < 1024) document.documentElement.style.removeProperty('--zoom');
+          else document.documentElement.style.setProperty('--zoom', String(Math.min(2.6, Math.max(1.35, w / 1506)).toFixed(4)));
+        };
+        set();
+        if (window.__zoomBound) return;
+        window.__zoomBound = true;
+        window.addEventListener('resize', set);
+        document.addEventListener('astro:after-swap', set);
+      })();
+    </script>
     <ClientRouter fallback="swap" />
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Dial current={current} />
+    <main id="main" tabindex="-1" data-current={current} class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
   </body>

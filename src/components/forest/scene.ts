@@ -239,6 +239,9 @@ export class Scene {
   /** Board hover: the woodpecker answers with a few taps. */
   peck() { this.creatures.peck(); }
 
+  /** The almanac's weather word was touched: a gust crosses the clearing. */
+  gust() { if (!this.reduce) this.world.wind.stir(this.t, 1.6); }
+
   /**
    * Reduced motion on a phone: the still frame has the owl on the plank, and
    * the plank scrolls, so repaint (no simulation step) as the page moves.

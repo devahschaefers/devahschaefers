@@ -1,0 +1,160 @@
+---
+// A thumb index: the tabs cut into an almanac's fore-edge. From 1180px they
+// hang off the right edge of the leaf, tucked behind the paper, and follow
+// the reader down the page; the chosen tab stands a little further out. On
+// narrower screens there is no margin to hang them in, so they sit in a row
+// under the masthead. A tab is a link (Work's lenses) or a button (a
+// write-up's Full / TLDR).
+interface Tab {
+  label: string;
+  href?: string;
+  active?: boolean;
+  disabled?: boolean;
+  /** extra attributes for the page's own script */
+  attrs?: Record<string, string>;
+}
+
+interface Props {
+  label: string;
+  tabs: Tab[];
+  /** how the chosen tab is announced: a current page, or a pressed button */
+  mode?: 'current' | 'pressed';
+}
+
+const { label, tabs, mode = 'current' } = Astro.props;
+const TAB = 'M0 1.5 L84 2.4 Q97 3 98 13 L98.4 27 Q98 37 85 37.8 L0 38.6';
+---
+
+<div class="thumb" role={mode === 'pressed' ? 'group' : undefined} aria-label={mode === 'pressed' ? label : undefined}>
+  <nav class="thumb-list" aria-label={mode === 'current' ? label : undefined}>
+    {tabs.map((t) => {
+      const Tag = t.href ? 'a' : 'button';
+      return (
+        <Tag
+          class:list={['thumb-tab', t.active && 'is-active', t.disabled && 'is-disabled']}
+          href={t.href}
+          type={t.href ? undefined : 'button'}
+          aria-current={mode === 'current' && t.active ? 'page' : undefined}
+          aria-pressed={mode === 'pressed' ? String(!!t.active) : undefined}
+          disabled={!t.href && t.disabled ? true : undefined}
+          {...t.attrs}
+        >
+          <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d={TAB} /></svg>
+          <span>{t.label}</span>
+        </Tag>
+      );
+    })}
+  </nav>
+</div>
+
+<style>
+  .thumb {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    margin: 0 0 1.4rem;
+  }
+
+  .thumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    border-bottom: calc(1px / var(--zoom)) solid var(--ink);
+  }
+
+  .thumb-tab {
+    position: relative;
+    appearance: none;
+    display: block;
+    margin: 0 0 calc(-1px / var(--zoom));
+    padding: 0.2rem 0.75rem 0.15rem;
+    border: calc(1px / var(--zoom)) solid var(--ink);
+    border-radius: 0.45rem 0.45rem 0 0;
+    background: var(--color-bg);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .thumb-tab svg { display: none; }
+  .thumb-tab span { position: relative; }
+
+  .thumb-tab:hover { color: var(--color-text); text-decoration: none; }
+  .thumb-tab.is-active {
+    background: var(--paper);
+    border-bottom-color: var(--paper);
+    color: var(--color-pop);
+  }
+  /* --color-pop on paper is short of 4.5:1; the chosen tab's word is lifted. */
+  .thumb-tab.is-active { color: oklch(76% 0.1 270); }
+  .thumb-tab.is-disabled { color: var(--color-text-muted); cursor: not-allowed; }
+  .thumb-tab:focus { outline: none; }
+  .thumb-tab:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  @media (min-width: 1180px) {
+    .thumb {
+      position: absolute;
+      left: calc(100% - 0.7rem);
+      top: 7.2rem;
+      bottom: 4rem;
+      width: 4.6rem;
+      margin: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .thumb-list {
+      position: sticky;
+      top: 7.2rem;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.4rem;
+      border: 0;
+      pointer-events: auto;
+    }
+
+    .thumb-tab {
+      width: 4.3rem;
+      height: 2rem;
+      margin: 0;
+      padding: 0 0.4rem 0 1.15rem;
+      border: 0;
+      border-radius: 0 0.5rem 0.5rem 0;
+      background: none;
+      line-height: 2rem;
+      text-align: left;
+      transform: translateX(-0.55rem);
+    }
+
+    .thumb-tab svg {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .thumb-tab path {
+      fill: var(--color-bg);
+      stroke: var(--ink);
+      stroke-width: calc(1px / var(--zoom));
+      vector-effect: non-scaling-stroke;
+      stroke-linejoin: round;
+      transition: fill 0.2s ease;
+    }
+
+    .thumb-tab:hover { transform: translateX(-0.3rem); }
+    .thumb-tab.is-active { background: none; transform: translateX(0); }
+    .thumb-tab.is-active path { fill: var(--paper); stroke: var(--color-text-secondary); }
+    .thumb-tab.is-disabled:hover { transform: translateX(-0.55rem); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumb-tab { transition: color 0.15s ease; }
+  }
+</style>

@@ -16,7 +16,7 @@ export interface Overrides {
 
 // Approximate sunrise / sunset per season (local hours). Close enough for
 // Berkeley and for mood; nobody is navigating by these.
-const SUN: Record<Season, [number, number]> = {
+export const SUN: Record<Season, [number, number]> = {
   spring: [6.5, 19.5],
   summer: [5.9, 20.3],
   autumn: [6.9, 18.6],
@@ -29,6 +29,23 @@ const RAIN_CHANCE: Record<Season, number> = {
   autumn: 0.16,
   winter: 0.24,
 };
+
+/** The weather for a moment: a new roll every 12 minutes of wall-clock time,
+    so a visitor who stays a while sees it turn, and two pages (and the
+    almanac's "today" line) agree. */
+export function weatherAt(ms: number, season: Season): WeatherKind {
+  const r = hash1(Math.floor(ms / (12 * 60 * 1000)) * 31 + 7);
+  if (r < RAIN_CHANCE[season]) return 'rain';
+  if (r < RAIN_CHANCE[season] + 0.3) return 'breezy';
+  return 'clear';
+}
+
+/** The moon's age as a fraction of the synodic month: 0 new, 0.5 full.
+    Counted from the new moon of 6 January 2000, 18:14 UTC. */
+export function moonPhase(ms: number): number {
+  const p = ((ms - 947182440000) / 86400000 / 29.530588853) % 1;
+  return p < 0 ? p + 1 : p;
+}
 
 export function seasonOf(month: number): Season {
   if (month >= 2 && month <= 4) return 'spring';
@@ -137,11 +154,7 @@ export class World {
     // Weather rolls a new state every 12 minutes of wall-clock time, so a
     // visitor who stays a while sees it turn, and two pages agree.
     const slot = Math.floor(Date.now() / (12 * 60 * 1000));
-    const r = hash1(slot * 31 + 7);
-    let kind: WeatherKind = 'clear';
-    if (r < RAIN_CHANCE[this.season]) kind = 'rain';
-    else if (r < RAIN_CHANCE[this.season] + 0.3) kind = 'breezy';
-    this.weather = o.weather ?? kind;
+    this.weather = o.weather ?? weatherAt(Date.now(), this.season);
 
     const rainTarget = this.weather === 'rain' ? 0.55 + hash1(slot * 17 + 3) * 0.45 : 0;
     this.rain += (rainTarget - this.rain) * Math.min(1, dt * 0.12);

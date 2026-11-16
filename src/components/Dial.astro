@@ -1,0 +1,400 @@
+---
+// The dial: the almanac's volvelle, and the site's nav. From lg up it is an
+// inked paper disc on a stake in the lower left of the clearing. Its rim is a
+// 24-hour ring (noon at the top) with tonight's dark hours shaded; a gnomon's
+// shadow lies across it at the real hour; its four sectors are Home, Work,
+// Blogs and Classes, and an index wedge swings round to the one you are on.
+// The owl sits on the rim above that sector. Below lg the same instrument is
+// a half-dial rising from the floor, the four words set along its arc and a
+// sun (a moon by night) riding the rim at the hour.
+//
+// The disc is persisted across page changes so the index turns rather than
+// jumps; `current` is corrected from the URL after each swap (the script
+// below), before the scene re-reads the owl's perch.
+//
+// The hour, shaded night and day/night glyph are written by almanac/today.ts
+// as CSS variables on <html>. The scene (forest/page.ts) reads [data-trail],
+// [data-post] and the active sector's [data-perch].
+interface Props {
+  current?: string;
+}
+
+const { current = 'home' } = Astro.props;
+
+// Sector order is reading order: top-left, top-right, bottom-left, bottom-right.
+// `turn` is how far the index wedge (drawn over the top-left sector) swings;
+// `perch` is where on the upper rim the owl sits, in degrees from the top;
+// `arc` is the word's place along the half-dial, in degrees from its crown.
+const links = [
+  { href: '/', label: 'Home', key: 'home', q: 'nw', turn: 0, perch: -34, arc: -22.5 },
+  { href: '/experience', label: 'Work', key: 'experience', q: 'ne', turn: 90, perch: 34, arc: -7.5 },
+  { href: '/blogs', label: 'Blogs', key: 'blogs', q: 'sw', turn: 270, perch: -12, arc: 7.5 },
+  { href: '/classes', label: 'Classes', key: 'classes', q: 'se', turn: 180, perch: 12, arc: 22.5 },
+] as const;
+
+const f = (n: number) => Math.round(n * 100) / 100;
+
+// The owl's seat for a sector: a point on the upper rim, given as fractions
+// of the disc's width from that sector's own top-left corner (west sectors
+// start 0.14 in, east ones at the centre; likewise north and south).
+function perchAt(l: { q: string; perch: number }) {
+  const a = (l.perch * Math.PI) / 180;
+  const x = 0.5 + (100 / 208) * Math.sin(a), y = 0.5 - (100 / 208) * Math.cos(a);
+  return {
+    x: Math.round((x - (l.q.endsWith('w') ? 0.14 : 0.5)) * 1000) / 1000,
+    y: Math.round((y - (l.q.startsWith('n') ? 0.14 : 0.5)) * 1000) / 1000,
+  };
+}
+const rad = (deg: number) => (deg * Math.PI) / 180;
+// A point on the dial, `deg` clockwise from the top, in the -104..104 box.
+const at = (deg: number, r: number) => `${f(r * Math.sin(rad(deg)))} ${f(-r * Math.cos(rad(deg)))}`;
+
+// Hour ticks: every hour, longer on the sixes.
+const ticks = Array.from({ length: 24 }, (_, h) => {
+  const deg = h * 15;
+  return `M${at(deg, h % 6 === 0 ? 88 : h % 3 === 0 ? 92 : 95)} L${at(deg, 100)}`;
+}).join(' ');
+const numerals = [
+  { n: '12', x: 0, y: -79.4 },
+  { n: '18', x: 81.6, y: 2.6 },
+  { n: '0', x: 0, y: 84.6 },
+  { n: '6', x: -82, y: 2.6 },
+];
+
+// The index: the top-left sector's wedge, with a bracket along its rim.
+const WEDGE = `M${at(-90, 14)} L${at(-90, 75)} A75 75 0 0 1 ${at(0, 75)} L${at(0, 14)} A14 14 0 0 0 ${at(-90, 14)}Z`;
+const BRACKET = `M${at(-86, 70)} L${at(-86, 75)} A75 75 0 0 1 ${at(-4, 75)} L${at(-4, 70)}`;
+
+// The half-dial: a slice off the top of a much larger wheel. 400 wide, the
+// wheel's centre 330 below the crown line, so the rim crosses the box's
+// bottom corners.
+const AC = { x: 200, y: 330, r: 320 };
+const arcAt = (deg: number, r: number) => `${f(AC.x + r * Math.sin(rad(deg)))} ${f(AC.y - r * Math.cos(rad(deg)))}`;
+const arcTicks = Array.from({ length: 25 }, (_, h) => {
+  const deg = (h / 24 - 0.5) * 68;
+  return `M${arcAt(deg, h % 6 === 0 ? 306 : 311)} L${arcAt(deg, 320)}`;
+}).join(' ');
+const ARC_RIM = `M${arcAt(-40, 320)} A320 320 0 0 1 ${arcAt(40, 320)} L400 90 L0 90Z`;
+const ARC_RING = `M${arcAt(-39, 306)} A306 306 0 0 1 ${arcAt(39, 306)}`;
+const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}`).join(' ');
+---
+
+<nav
+  class="dial"
+  aria-label="Almanac dial"
+  data-trail
+  data-current={current}
+  transition:persist="dial"
+>
+  {/* The stake the disc is mounted on, down into the grass. ≥ lg only. */}
+  <div class="dial-stake" aria-hidden="true">
+    <svg class="stake-shaft" viewBox="0 0 9 100" preserveAspectRatio="none">
+      <path class="wood" d="M0.9 0 Q0.6 30 1.1 55 T0.9 100 L8.1 100 Q8.4 70 7.9 45 T8.1 0Z" />
+      <path class="grain" d="M4.1 6 Q3.9 40 4.3 70 T4 96 M6.2 18 L6.4 62" />
+    </svg>
+    <svg class="stake-base" viewBox="0 0 24 9" preserveAspectRatio="none"><path d="M3 9 Q5 4 6.5 1 M17 9 Q18 3 21 0 M10 9 Q11 5 9.5 2 M14 9 Q14.5 5 16 3" /></svg>
+  </div>
+
+  {/* The disc. ≥ lg only. */}
+  <div class="dial-disc" data-post>
+    <svg class="dial-face" viewBox="-104 -104 208 208" aria-hidden="true">
+      <circle class="paper" r="100" />
+      <path class="night" data-dial-night d="" />
+      <circle r="100" />
+      <circle r="88" />
+      <path d={ticks} />
+      <circle class="faint" r="75" />
+      <path class="faint" d={`M${at(-90, 14)} L${at(-90, 75)} M${at(90, 14)} L${at(90, 75)} M${at(0, 14)} L${at(0, 75)} M${at(180, 14)} L${at(180, 75)}`} />
+      {numerals.map((n) => <text x={n.x} y={n.y} text-anchor="middle">{n.n}</text>)}
+      <g class="dial-index">
+        <path class="wedge" d={WEDGE} />
+        <path class="bracket" d={BRACKET} />
+      </g>
+    </svg>
+    {/* The gnomon and its shadow, over the words: thin enough to read through. */}
+    <svg class="dial-hand" viewBox="-104 -104 208 208" aria-hidden="true">
+      <g class="hand">
+        <path class="shadow" d="M-3.4 0 L0 -87 L3.4 0Z" />
+        <path d="M0 0 L0 -87" />
+        <circle class="sun" cx="0" cy="-94" r="3.3" />
+        <path class="moon" d="M1.6 -97.4 A3.6 3.6 0 1 0 1.6 -90.6 A2.9 2.9 0 1 1 1.6 -97.4Z" />
+      </g>
+      <circle class="paper inked" r="9" />
+      <circle class="boss" r="2.6" />
+    </svg>
+  </div>
+
+  {/* The half-dial. < lg only. */}
+  <svg class="dial-arc" viewBox="0 0 400 90" aria-hidden="true">
+    <path class="paper inked" d={ARC_RIM} />
+    <path d={ARC_RING} />
+    <path d={arcTicks} />
+    <path class="faint" d={arcDividers} />
+    <g class="arc-marker">
+      <circle class="sun" cx="200" cy="2.5" r="4.6" />
+      <path class="moon" d="M202.2 -2.2 A5 5 0 1 0 202.2 7.2 A4 4 0 1 1 202.2 -2.2Z" />
+    </g>
+  </svg>
+
+  {links.map((l) => (
+    <a
+      href={l.href}
+      class:list={['sector', `sector--${l.q}`]}
+      style={`--arc:${l.arc}deg;--pl:${perchAt(l).x};--pt:${perchAt(l).y}`}
+      aria-current={current === l.key ? 'page' : undefined}
+      data-board
+      data-key={l.key}
+    >
+      <span class="sector-label">{l.label}</span>
+      <span class="perch" data-perch aria-hidden="true"></span>
+    </a>
+  ))}
+</nav>
+
+<script>
+  import { printToday } from './almanac/today';
+
+  const KEYS: [RegExp, string][] = [
+    [/^\/$/, 'home'],
+    [/^\/experience(\/|$)/, 'experience'],
+    [/^\/blogs(\/|$)/, 'blogs'],
+    [/^\/classes(\/|$)/, 'classes'],
+  ];
+
+  // The dial is persisted, so the page that arrives cannot restate where it
+  // is: read it from the URL. A 404 keeps whatever path was asked for, which
+  // matches nothing, and the index folds away.
+  function turnDial() {
+    const dial = document.querySelector<HTMLElement>('[data-trail]');
+    if (!dial) return;
+    const fresh = document.querySelector<HTMLElement>('main[data-current]')?.dataset.current;
+    const key = fresh ?? KEYS.find(([re]) => re.test(location.pathname))?.[1] ?? 'none';
+    dial.dataset.current = key;
+    for (const a of dial.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      if (a.dataset.key === key) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+  }
+
+  // Hovering a sector makes the woodpecker tap. The dial outlives page
+  // changes, so bind once.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-trail] [data-board]')) {
+    a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+  }
+
+  printToday();
+  document.addEventListener('astro:after-swap', () => { turnDial(); printToday(); });
+  document.addEventListener('astro:page-load', printToday);
+  window.setInterval(printToday, 60000);
+</script>
+
+<style>
+  .dial {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --ink-w: calc(1px / var(--zoom));
+    --paper: oklch(26.6% 0.0105 285.6);
+    --turn: 0deg;
+    font-family: var(--font-heading);
+    font-weight: 500;
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+  }
+
+  .dial[data-current="experience"] { --turn: 90deg; }
+  .dial[data-current="classes"] { --turn: 180deg; }
+  .dial[data-current="blogs"] { --turn: 270deg; }
+
+  .dial svg {
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .dial svg * {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--ink-w);
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dial svg .paper { fill: var(--paper); stroke: none; }
+  .dial svg .paper.inked { stroke: var(--ink); }
+  .dial svg .faint { opacity: 0.55; stroke-width: calc(var(--ink-w) * 0.8); }
+  .dial svg .night { fill: var(--color-bg); stroke: none; }
+  .dial svg .wood { fill: var(--color-bg); }
+  .dial svg .grain { opacity: 0.6; stroke-width: calc(var(--ink-w) * 0.75); }
+  .dial svg .boss { fill: var(--ink); }
+  .dial svg text {
+    fill: var(--color-text-muted);
+    stroke: none;
+    font-size: 7.6px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  /* Day: a sun at the shadow's tip. Night: a crescent. */
+  .dial svg .sun { fill: var(--color-pop); stroke: var(--color-pop); }
+  .dial svg .moon { fill: var(--color-pop); stroke: var(--color-pop); display: none; }
+  :global(html.is-night) .dial svg .sun { display: none; }
+  :global(html.is-night) .dial svg .moon { display: inline; }
+
+  .sector {
+    display: block;
+    text-decoration: none;
+    color: var(--color-text-secondary);
+    transition: color 0.15s ease, background-color 0.2s ease;
+  }
+
+  .sector:hover { color: var(--color-text); }
+  .sector[aria-current="page"] { color: var(--color-text); }
+  .sector:focus { outline: none; }
+  .sector:focus-visible { outline: 2px solid var(--color-pop); outline-offset: -3px; }
+
+  .sector-label { display: block; white-space: nowrap; line-height: 1.5; }
+
+  .perch { position: absolute; width: 0; height: 0; }
+
+  /* ── Half-dial (below lg) ── */
+  .dial {
+    --w: min(100vw, 27rem);
+    --s: calc(var(--w) / 400);
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    z-index: 21;
+    width: var(--w);
+    height: calc(var(--s) * 76);
+    transform: translateX(-50%);
+  }
+
+  .dial-stake, .dial-disc { display: none; }
+
+  .dial-arc {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--s) * 90);
+  }
+
+  .arc-marker {
+    transform-box: view-box;
+    transform-origin: 200px 330px;
+    transform: rotate(var(--dial-arc, 0deg));
+  }
+
+  /* The four words fan along the arc: each is swung about the big wheel's
+     centre, far below the floor. */
+  .sector {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--s) * 27);
+    padding: 0.5rem 0.55rem;
+    transform-origin: 50% calc(var(--s) * 303);
+    transform: translateX(-50%) rotate(var(--arc));
+    border-radius: 6px;
+  }
+
+  .sector[aria-current="page"] .sector-label {
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  .sector .perch { left: 50%; top: calc(var(--s) * -27 + 2px); }
+
+  /* ── The disc on its stake (lg and up) ── */
+  @media (min-width: 1024px) {
+    .dial {
+      --d: 11.5rem;
+      --rise: 4.25rem;
+      left: max(1rem, 50% - 27.5rem - var(--d) - 1.1rem);
+      bottom: 0;
+      z-index: 5;
+      width: var(--d);
+      height: calc(var(--d) + var(--rise));
+      transform: none;
+      font-size: 0.72rem;
+    }
+
+    .dial-arc { display: none; }
+    .dial-stake, .dial-disc { display: block; }
+
+    .dial-disc {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--d);
+      height: var(--d);
+    }
+
+    .dial-face, .dial-hand {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dial-hand { z-index: 2; }
+
+    .hand {
+      transform: rotate(var(--dial-hand, 0deg));
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dial svg .hand .shadow { fill: var(--color-bg); stroke: none; opacity: 0.55; }
+
+    .dial-index {
+      transform: rotate(var(--turn));
+      transition: transform 0.8s cubic-bezier(0.34, 1.3, 0.5, 1), opacity 0.3s ease;
+    }
+    .dial svg .dial-index .wedge { fill: color-mix(in oklch, var(--color-pop) 16%, transparent); stroke: none; }
+    .dial svg .dial-index .bracket { stroke: var(--color-pop); stroke-width: calc(var(--ink-w) * 1.6); }
+    .dial[data-current="none"] .dial-index { opacity: 0; }
+
+    .dial-stake {
+      position: absolute;
+      left: calc(50% - 0.42rem);
+      top: calc(var(--d) - 0.4rem);
+      bottom: 0;
+      width: 0.84rem;
+    }
+    .stake-shaft { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .stake-base { position: absolute; left: -0.7rem; bottom: -0.05rem; width: 2.24rem; height: 0.85rem; }
+
+    /* Each sector is a quarter of the inner disc; the corner radius makes the
+       hit area and the focus ring the sector's own shape. */
+    .sector {
+      left: auto; top: auto;
+      width: calc(var(--d) * 0.36);
+      height: calc(var(--d) * 0.36);
+      padding: 0;
+      transform: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .sector--nw { right: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 100% 0 0 0; padding: 14% 0 0 12%; }
+    .sector--ne { left: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 0 100% 0 0; padding: 14% 12% 0 0; }
+    .sector--sw { right: 50%; top: calc(var(--d) / 2); border-radius: 0 0 0 100%; padding: 0 0 14% 12%; }
+    .sector--se { left: 50%; top: calc(var(--d) / 2); border-radius: 0 0 100% 0; padding: 0 12% 14% 0; }
+
+    .sector:hover { background-color: color-mix(in oklch, var(--color-pop) 8%, transparent); }
+    .sector[aria-current="page"] .sector-label { text-decoration: none; }
+
+    /* The owl's seat on the upper rim (see perchAt above). */
+    .sector .perch { left: calc(var(--d) * var(--pl)); top: calc(var(--d) * var(--pt)); }
+  }
+
+  @media (min-width: 2100px) {
+    .dial { --d: 13.5rem; --rise: 6.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hand, .dial-index { transition: none; }
+  }
+</style>

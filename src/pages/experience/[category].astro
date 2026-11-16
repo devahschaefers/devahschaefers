@@ -1,115 +1,19 @@
 ---
+// A lens is the Work table read for one field: the same leaf, sorted and
+// worded for it. This is the link to send someone.
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
-import { categories } from '../../data/experience';
-import { groupWorkPosts } from '../../data/workContent';
-import { getCollection } from 'astro:content';
+import WorkRegister from '../../components/WorkRegister.astro';
+import { lenses } from '../../data/work';
 
-export async function getStaticPaths() {
-  const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
-
-  return categories.map((cat) => ({
-    params: { category: cat.id },
-    props: {
-      cat,
-      posts: workPosts
-        .filter((post) => post.data.categories.includes(cat.id))
-        .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title)),
-    },
-  }));
+export function getStaticPaths() {
+  return lenses.map((cat) => ({ params: { category: cat.id }, props: { cat } }));
 }
 
-const { cat, posts } = Astro.props;
+const { cat } = Astro.props;
 ---
 
-<Layout title={`Devah Schaefers — ${cat.label} Experience`} description={cat.tagline} current="experience" centered>
-
-  <Sheet>
-  <section class="work-page reveal">
-    <a href="/experience" class="link-internal">
-      ← Back to work
-    </a>
-
-    <header class="work-page-header work-page-title-group">
-      <h1
-        transition:name={`work-category-label-${cat.id}`}
-        class="section-heading text-lg inline-block mb-0!"
-      >
-        {cat.label}
-      </h1>
-      <p
-        transition:name={`work-category-tagline-${cat.id}`}
-        class="text-text-secondary text-sm leading-snug inline-block"
-      >
-        {cat.tagline}
-      </p>
-      <LeafRule class="work-page-rule" />
-    </header>
-
-    <div class="work-page-center">
-    {cat.experiences.length > 0 && (
-      <section class="work-section">
-        <h2 class="work-section-label">Roles</h2>
-        <div>
-          {cat.experiences.map((exp) => (
-            <a
-              href={exp.postSlug ? `/experience/${cat.id}/${exp.postSlug}` : undefined}
-              class:list={['work-row', 'group', 'relative', exp.postSlug && 'work-row--linked']}
-            >
-              <span class="work-row-title">
-                <span
-                  transition:name={exp.postSlug ? `work-experience-line-${cat.id}-${exp.postSlug}` : undefined}
-                  class="work-row-title--transition"
-                >
-                  {exp.role}
-                  <span class="work-row-description">{exp.company} · {exp.dates}</span>
-                </span>
-              </span>
-              {exp.summary && (
-                <span class="work-row-summary" aria-hidden="true">
-                  <span class="work-row-summary-inner">{exp.summary}</span>
-                </span>
-              )}
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    {cat.projects.length > 0 && (
-      <section class="work-section">
-        <h2 class="work-section-label">Projects</h2>
-        <div>
-          {cat.projects.map((project) => (
-            <a
-              href={project.postSlug ? `/experience/${cat.id}/${project.postSlug}` : undefined}
-              class:list={['work-row', project.postSlug && 'work-row--linked']}
-            >
-              <span
-                transition:name={project.postSlug ? `work-post-title-${cat.id}-${project.postSlug}` : undefined}
-                class="work-row-title work-row-title--transition"
-              >
-                {project.title}
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    </div>
-
-    <div class="work-page-related">
-      {categories.filter((c) => c.id !== cat.id).map((c) => (
-        <a href={`/experience/${c.id}`} class="link-internal">
-          {c.label} →
-        </a>
-      ))}
-    </div>
-  </section>
-  </Sheet>
-
+<Layout title={`Devah Schaefers — ${cat.label} Experience`} description={cat.tagline} current="experience">
+  <WorkRegister lens={cat.id} />
   <Contact />
 </Layout>
