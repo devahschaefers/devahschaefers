@@ -1,0 +1,15 @@
+---
+// A drawn specimen (see specimen.ts), inlined so it takes the page's ink.
+import type { Specimen } from './specimen';
+
+interface Props {
+  spec: Specimen;
+  class?: string;
+}
+
+const { spec, class: cls } = Astro.props;
+---
+
+<svg class:list={['plant', cls]} viewBox={spec.viewBox} aria-hidden="true">
+  {spec.parts.map((p) => <path class={p.c} d={p.d} />)}
+</svg>

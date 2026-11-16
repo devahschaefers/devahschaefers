@@ -2,10 +2,10 @@
 const name = 'Devah';
 ---
 
-<section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
+<section id="hero" data-hero>
+  <div>
+    <div class="leading-relaxed text-text space-y-3 text-left">
+      <h1 class="hero-heading text-text">
         <span class="greeting" data-greeting>Hi!</span> I'm
         <span class="hero-name" aria-label={name}>
           {name.split('').map((ch) => (
@@ -120,10 +120,9 @@ const name = 'Devah';
 
 <style>
   #hero .leading-relaxed {
-    max-width: 42rem;
     color: var(--color-text-secondary);
-    font-size: 1rem;
-    line-height: 1.82;
+    font-size: 0.9rem;
+    line-height: 1.7;
   }
 
   @keyframes fadeInUp {
@@ -140,7 +139,7 @@ const name = 'Devah';
     font-family: var(--font-body);
     font-size: 1rem;
     font-weight: 600;
-    line-height: 1.82;
+    line-height: 1.6;
     letter-spacing: 0;
     text-align: left;
   }

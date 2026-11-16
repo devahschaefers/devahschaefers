@@ -1,0 +1,210 @@
+---
+// The Work collection: every role and project is a pressed specimen on its
+// own card, laid out loose under the folio. Its plant is drawn from the slug
+// and its family from the collection it is filed under (ML ferns, SWE oaks,
+// Agents maples, Data grasses; filed under two, it is a mixed sprig).
+//
+// The four ribbons are the tailored views. Choosing one re-orders the cards
+// to that collection's ranking, re-words their labels, slides everything else
+// back into the folio's pocket and puts /experience/<lens> in the address
+// bar, which is also a real page: the link you copy is what its reader sees.
+// Without JS each ribbon is a plain link to that page and each card a plain
+// link to its write-up.
+import Paper from './Paper.astro';
+import Plant from './Plant.astro';
+import Packet from './Packet.astro';
+import SpecimenCard from './SpecimenCard.astro';
+import { catalog } from './catalog';
+import { FAMILY_NAME, FAMILY_OF, glyph } from './specimen';
+import { lenses, type LensId } from '../../data/work';
+import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { getCollection } from 'astro:content';
+
+interface Props {
+  lens?: LensId;
+  /** the title sheet (on the folio's board) or the loose cards (spread below it) */
+  part: 'head' | 'cards';
+}
+const { lens, part } = Astro.props;
+
+const { posts } = groupWorkPosts(await getCollection('work'));
+const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb]));
+
+// A card is in the grid when no lens is chosen, when it is filed under the
+// lens, or when it is the current role; the rest wait in the pocket.
+const inGrid = (a: (typeof catalog)[number]) => !lens || !!a.entry.lenses[lens] || !!a.entry.current;
+const rank = (a: (typeof catalog)[number]) => (a.entry.current ? -1 : lens ? a.entry.lenses[lens]!.rank : a.i);
+const grid = catalog.filter(inGrid).sort((a, b) => rank(a) - rank(b));
+const pocket = catalog.filter((a) => !inGrid(a));
+---
+
+{part === 'head' && (
+<Paper tone="sheet" class="sheet work-head" seed="work-head" wrem={60} runs={6} data-work data-lens={lens ?? 'all'}>
+  <div class="work-head-title">
+    <p class="kicker">The collections</p>
+    <h1 class="page-title">Work</h1>
+    <p class="work-tagline">
+      <span data-tagline="all" hidden={!!lens}>Everything I have pressed so far. Pick a ribbon to see one collection.</span>
+      {lenses.map((l) => <span data-tagline={l.id} hidden={lens !== l.id}>{l.tagline}.</span>)}
+    </p>
+  </div>
+
+  <nav class="ribbons" aria-label="Collections">
+    <a href="/experience" class="ribbon" data-lens-link="all" aria-current={!lens ? 'true' : undefined}>
+      <svg class="ribbon-band" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 1 L99.5 0.6 L93.5 10 L99.5 19.4 L0.5 19 Z" /></svg>
+      <span class="ribbon-name">All</span>
+    </a>
+    {lenses.map((l) => (
+      <a href={`/experience/${l.id}`} class="ribbon" data-lens-link={l.id} aria-current={lens === l.id ? 'true' : undefined}>
+        <svg class="ribbon-band" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 1 L99.5 0.6 L93.5 10 L99.5 19.4 L0.5 19 Z" /></svg>
+        <Plant spec={glyph(FAMILY_OF[l.id])} class="ribbon-glyph" />
+        <span class="ribbon-name">{l.label}</span>
+        <span class="ribbon-family">{FAMILY_NAME[FAMILY_OF[l.id]]}</span>
+      </a>
+    ))}
+  </nav>
+
+  <div class:list={['pocket', pocket.length === 0 && 'is-empty']} data-pocket>
+    <p class="pocket-note">Filed away</p>
+    {pocket.map((a) => <SpecimenCard a={a} lens={lens} blurb={blurbs.get(a.entry.slug)} />)}
+  </div>
+  <p class="sr-only" aria-live="polite" data-work-status></p>
+</Paper>
+)}
+
+{part === 'cards' && (
+<Fragment>
+  <div class="spec-grid" data-grid>
+    {grid.map((a) => <SpecimenCard a={a} lens={lens} blurb={blurbs.get(a.entry.slug)} />)}
+  </div>
+  <Packet class="packet--loose" />
+</Fragment>
+)}
+
+<script>
+  // Lens switching and card opening, both animated by FLIP on `translate`
+  // (the cards' tilt is on `rotate`, so the two never fight). Rects are in
+  // screen px under the page zoom; the factor comes from the element itself.
+  const LENSES = ['ml', 'swe', 'agents', 'data'];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function initWork() {
+    const root = document.querySelector<HTMLElement>('[data-work]');
+    const grid = document.querySelector<HTMLElement>('[data-grid]');
+    const pocket = document.querySelector<HTMLElement>('[data-pocket]');
+    if (!root || !grid || !pocket || root.dataset.ready) return;
+    root.dataset.ready = 'true';
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-spec]')];
+    const status = root.querySelector<HTMLElement>('[data-work-status]');
+
+    const flip = (mutate: () => void) => {
+      if (reduce.matches) { mutate(); return; }
+      const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+      const y0 = window.scrollY;
+      mutate();
+      for (const c of cards) {
+        const a = before.get(c)!, b = c.getBoundingClientRect();
+        const z = c.offsetWidth ? b.width / c.offsetWidth : 1;
+        const dx = (a.left - b.left) / z, dy = (a.top - b.top + (window.scrollY - y0)) / z;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        c.animate(
+          [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+          { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
+    };
+
+    const close = () => {
+      for (const c of cards) {
+        if (!c.classList.contains('is-open')) continue;
+        c.classList.remove('is-open');
+        c.querySelector('[data-spec-toggle]')?.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    const setLens = (lens: string) => {
+      root.dataset.lens = lens;
+      const has = (c: HTMLElement) => (c.dataset.lenses ?? '').split(' ').includes(lens);
+      const inGrid = (c: HTMLElement) => lens === 'all' || has(c) || c.dataset.current === 'true';
+      const rank = (c: HTMLElement) =>
+        c.dataset.current === 'true' ? -1 : lens !== 'all' && has(c) ? Number(c.dataset[`rank${lens[0].toUpperCase()}${lens.slice(1)}`]) : Number(c.dataset.idx);
+      close();
+      const top = cards.filter(inGrid).sort((a, b) => rank(a) - rank(b));
+      const rest = cards.filter((c) => !inGrid(c)).sort((a, b) => Number(a.dataset.idx) - Number(b.dataset.idx));
+      for (const c of top) grid.appendChild(c);
+      for (const c of rest) pocket.appendChild(c);
+      pocket.classList.toggle('is-empty', rest.length === 0);
+      // wording and write-up route follow the lens where the card is filed under it
+      for (const c of cards) {
+        const use = lens !== 'all' && has(c) ? lens : c.dataset.first ?? '';
+        for (const el of c.querySelectorAll<HTMLElement>('[data-for]')) el.hidden = el.dataset.for !== use;
+        if (use) for (const a of c.querySelectorAll<HTMLAnchorElement>('[data-writeup]')) a.href = `/experience/${use}/${c.dataset.slug}`;
+      }
+      for (const el of root.querySelectorAll<HTMLElement>('[data-tagline]')) el.hidden = el.dataset.tagline !== lens;
+      for (const a of root.querySelectorAll<HTMLElement>('[data-lens-link]')) {
+        if (a.dataset.lensLink === lens) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+      if (status) {
+        const name = root.querySelector<HTMLElement>(`[data-lens-link="${lens}"] .ribbon-name`)?.textContent ?? '';
+        status.textContent = lens === 'all' ? `All ${cards.length} specimens` : `${name}: ${top.length} specimens, ${rest.length} filed away`;
+      }
+    };
+
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')) {
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        const lens = a.dataset.lensLink ?? 'all';
+        if (root.dataset.lens === lens) return;
+        flip(() => setLens(lens));
+        // what is in the address bar is what the recipient sees
+        history.replaceState(history.state, '', lens === 'all' ? '/experience' : `/experience/${lens}`);
+        const label = LENSES.includes(lens) ? `${a.querySelector('.ribbon-name')?.textContent} Experience` : 'Work';
+        document.title = `Devah Schaefers — ${label}`;
+      });
+    }
+
+    for (const c of cards) {
+      const hit = c.querySelector<HTMLAnchorElement>('[data-spec-toggle]');
+      if (!hit) continue;
+      hit.setAttribute('role', 'button');
+      hit.setAttribute('aria-expanded', String(c.classList.contains('is-open')));
+      const toggle = () => {
+        const open = !c.classList.contains('is-open');
+        flip(() => {
+          close();
+          if (open) { c.classList.add('is-open'); hit.setAttribute('aria-expanded', 'true'); }
+        });
+        if (open) {
+          const r = c.getBoundingClientRect();
+          if (r.bottom > window.innerHeight || r.top < 0) c.scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+        }
+      };
+      hit.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        // a card filed in the pocket is a plain link to its write-up
+        if (c.parentElement === pocket) return;
+        e.preventDefault();
+        toggle();
+      });
+      hit.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' || c.parentElement === pocket) return;
+        e.preventDefault();
+        toggle();
+      });
+      c.querySelector('[data-spec-close]')?.addEventListener('click', () => { flip(close); hit.focus(); });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !root.isConnected) return;
+      const open = cards.find((c) => c.classList.contains('is-open'));
+      if (!open) return;
+      flip(close);
+      open.querySelector<HTMLElement>('[data-spec-toggle]')?.focus();
+    });
+  }
+
+  initWork();
+  document.addEventListener('astro:page-load', initWork);
+</script>

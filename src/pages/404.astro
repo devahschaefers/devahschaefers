@@ -1,28 +1,28 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Contact from '../components/Contact.astro';
-import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Paper from '../components/herbarium/Paper.astro';
+import Label from '../components/herbarium/Label.astro';
+import Plant from '../components/herbarium/Plant.astro';
+import { missingSpecimen } from '../components/herbarium/specimen';
 ---
 
 <Layout
-  title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  title="Devah Schaefers — Specimen missing"
+  description="That page isn't here. The folio's tabs lead back."
   current="none"
   centered
+  width="40rem"
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
-        </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
-    <Contact />
-  </div>
+  <Paper tone="sheet" class="sheet missing-sheet" seed="missing" wrem={38} runs={12}>
+    {/* only the mounting strips and a few crumbs are left where the plant was */}
+    <Plant spec={missingSpecimen()} class="missing-plant" />
+    <Label head="No. 404" seed="missing-label" wrem={22} runs={5} class="missing-label">
+      <h1 class="page-title page-title--sm">Specimen missing</h1>
+      <p class="missing-copy">
+        There's nothing at this address. It may have moved, or the link that
+        brought you here was mistyped.
+      </p>
+      <a href="/" class="link-internal">← Back to the first sheet</a>
+    </Label>
+  </Paper>
 </Layout>

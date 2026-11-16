@@ -1,0 +1,22 @@
+---
+// A determination label: the typed slip glued to every herbarium sheet. The
+// site's copy is written on these. A printed heading in the label face, a
+// fine printed border, then whatever is typed on it.
+import Paper from './Paper.astro';
+
+interface Props {
+  head?: string;
+  seed?: string;
+  wrem?: number;
+  runs?: number;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { head, seed = 'label', wrem = 26, runs = 6, class: cls, ...rest } = Astro.props;
+---
+
+<Paper tone="label" class:list={['label', cls]} seed={seed} wrem={wrem} runs={runs} {...rest}>
+  {head && <p class="label-head">{head}</p>}
+  <slot />
+</Paper>

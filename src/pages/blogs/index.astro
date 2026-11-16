@@ -1,8 +1,13 @@
 ---
+// The accession ledger: the book a herbarium enters each specimen in as it
+// arrives. One ruled line per published write-up; the empty lines below are
+// the ones still to come.
 import Layout from '../../layouts/Layout.astro';
-import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Paper from '../../components/herbarium/Paper.astro';
+import Plant from '../../components/herbarium/Plant.astro';
+import Packet from '../../components/herbarium/Packet.astro';
+import { accession } from '../../components/herbarium/catalog';
+import { glyph } from '../../components/herbarium/specimen';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -17,46 +22,36 @@ const posts = workPosts
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  width="50rem"
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+  <Paper tone="sheet" class="sheet ledger reveal" seed="ledger" wrem={48} runs={16}>
+    <header class="ledger-head">
+      <p class="kicker">Accession ledger</p>
+      <h1 class="page-title">Blogs</h1>
+      <p class="ledger-note">[WIP] The full write-ups behind my work, and other thoughts.</p>
+    </header>
 
-    <div>
+    <div class="ledger-rows">
+      <div class="ledger-row ledger-row--head" aria-hidden="true">
+        <span>No.</span><span></span><span>Entry</span><span>Collected</span><span></span>
+      </div>
       {posts.map((post) => {
         const slug = getWorkPostSlug(post);
+        const acc = accession(slug);
         return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
+          <a href={`/blogs/${slug}`} class="ledger-row ledger-row--entry">
+            <span class="ledger-no">{acc?.no ?? '—'}</span>
+            <span class="ledger-mark">{acc && <Plant spec={glyph(acc.families[0] ?? 'crozier')} />}</span>
+            <span class="ledger-title">{post.data.title}</span>
+            <span class="ledger-context">{post.data.context}</span>
+            <span class="ledger-arrow" aria-hidden="true">→</span>
           </a>
         );
       })}
+      {[0, 1, 2, 3, 4].map(() => (
+        <div class="ledger-row ledger-row--blank" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      ))}
     </div>
-  </section>
-  </Sheet>
-
-  <Contact />
+    <Packet class="ledger-packet" />
+  </Paper>
 </Layout>

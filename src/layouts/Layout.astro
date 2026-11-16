@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import Folio from '../components/herbarium/Folio.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -12,6 +12,9 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** the folio's max width (a CSS length) and whether it holds a long read */
+  width?: string;
+  tall?: boolean;
 }
 
 const {
@@ -19,13 +22,13 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  width = '58rem',
+  tall = false,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a herbarium folio hung in the clearing (Folio.astro): its index
+// tabs are the nav, the page's sheet lies on its board, and the forest takes
+// everything around it.
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -51,19 +54,36 @@ const faviconVersion = Math.trunc(
     <meta name="color-scheme" content="dark only" />
     <meta name="theme-color" content="#1e1e22" />
     <link rel="icon" type="image/svg+xml" href={`/favicon.svg?v=${faviconVersion}`} />
+    {/* Fluid magnification: the layout is designed about 1506 CSS px wide
+        (Devah's 2560 window at 1.7) and keeps that shape on other desktop
+        widths. The media-query steps in global.css are the no-JS fallback.
+        ClientRouter rewrites <html>'s attributes on each swap, so it is set
+        again after every one. */}
+    <script is:inline>
+      (() => {
+        const set = () => {
+          const w = window.innerWidth;
+          document.documentElement.style.setProperty('--zoom', w < 768 ? '1' : Math.min(2.6, Math.max(1.35, w / 1506)).toFixed(3));
+        };
+        set();
+        window.addEventListener('resize', set);
+        document.addEventListener('astro:after-swap', set);
+      })();
+    </script>
+    <link rel="preload" href="/fonts/IMFeENrm28P.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+  <body class="antialiased">
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Folio current={current} centered={centered} width={width} tall={tall}>
       <slot />
-    </main>
+      <slot name="spread" slot="spread" />
+    </Folio>
   </body>
 </html>

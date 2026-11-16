@@ -1,18 +1,27 @@
 ---
+// Sheet No. 1: a whole fern pressed down the left of the sheet, the name
+// printed across the top, and the introduction typed on the determination
+// label at lower right, with the fragment packet (ways to reach me) beside it.
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
-import Contact from '../components/Contact.astro';
-import Sheet from '../components/Sheet.astro';
+import Paper from '../components/herbarium/Paper.astro';
+import Label from '../components/herbarium/Label.astro';
+import Plant from '../components/herbarium/Plant.astro';
+import Packet from '../components/herbarium/Packet.astro';
+import { heroSpecimen } from '../components/herbarium/specimen';
 ---
 
-<Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
+<Layout current="home" centered width="59rem">
+  <Paper tone="sheet" class="sheet home-sheet" seed="home" wrem={57} runs={14}>
+    <Plant spec={heroSpecimen()} class="home-plant" />
+    <div class="home-mast" aria-hidden="true">
+      <p class="kicker">Herbarium</p>
+      <p class="home-name">Devah Schaefers</p>
+      <p class="home-sub">Sheet No. 1 <span>·</span> Berkeley, California</p>
+    </div>
+    <Label head="Flora of the clearing" seed="home-label" wrem={30} runs={8} class="home-label">
       <Hero />
-    </Sheet>
-    <Contact />
-  </div>
+    </Label>
+    <Packet class="home-packet" />
+  </Paper>
 </Layout>

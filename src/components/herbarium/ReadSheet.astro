@@ -1,0 +1,68 @@
+---
+// The tall sheet of a long read. A vine of the entry's family is pressed
+// down the left margin and draws itself in as the reader scrolls (stem by
+// stroke-dashoffset, leaves by opacity: no canvas, nothing per frame beyond
+// one scroll handler). The copy runs down the middle; the `side` slot is the
+// determination label, which stays in view at the right.
+import Paper from './Paper.astro';
+import { vine, type Family } from './specimen';
+
+interface Props {
+  seed: string;
+  family: Family;
+}
+const { seed, family } = Astro.props;
+const v = vine(seed, family, 5200);
+---
+
+<Paper tone="sheet" class="sheet read" seed={`read-${seed}`} wrem={58} runs={180}>
+  <div class="read-vine" data-vine data-len={v.length} aria-hidden="true">
+    <svg class="plant" viewBox={v.viewBox} style={`width:${v.width / 10}rem;height:${v.length / 10}rem`}>
+      <path class="stem vine-stem" d={v.stem} pathLength={v.length} />
+      {v.nodes.map((n) => (
+        <g class="vine-node" data-y={Math.round(n.at * v.length)}>
+          {n.parts.map((p) => <path class={p.c} d={p.d} />)}
+        </g>
+      ))}
+    </svg>
+  </div>
+  <div class="read-main"><slot /></div>
+  <aside class="read-side"><slot name="side" /></aside>
+</Paper>
+
+<script>
+  // Grow the vine with the reading. It only ever grows: scrolling back up
+  // leaves what has been drawn. Reduced motion (and no JS) shows it whole.
+  let off: (() => void) | undefined;
+
+  function initVine() {
+    off?.();
+    off = undefined;
+    const el = document.querySelector<HTMLElement>('[data-vine]');
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stem = el.querySelector<SVGPathElement>('.vine-stem');
+    const nodes = [...el.querySelectorAll<SVGGElement>('.vine-node')];
+    const len = Number(el.dataset.len);
+    if (!stem) return;
+    el.classList.add('is-live');
+    stem.style.strokeDasharray = `${len} ${len}`;
+    let shown = 0, grown = 0, queued = false;
+    const update = () => {
+      queued = false;
+      const r = el.getBoundingClientRect();
+      const z = el.offsetWidth ? r.width / el.offsetWidth : 1;
+      // a unit of the drawing is 0.1rem
+      grown = Math.max(grown, ((window.innerHeight * 0.78 - r.top) / z / 16) * 10);
+      stem.style.strokeDashoffset = String(Math.max(0, len - grown));
+      while (shown < nodes.length && Number(nodes[shown].dataset.y) < grown - 6) nodes[shown++].classList.add('is-on');
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    off = () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+    update();
+  }
+
+  document.addEventListener('astro:page-load', initVine);
+  document.addEventListener('astro:before-swap', () => { off?.(); off = undefined; });
+</script>

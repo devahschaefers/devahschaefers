@@ -1,0 +1,101 @@
+---
+// The folio: the tied board every page of the collection is kept in. Its
+// four index tabs are the site's navigation; the owl sits on the tab for
+// wherever you are (the scene reads [data-perch] of the current [data-board]).
+// A page's sheet goes in the default slot, on the board. Pages that lay
+// their papers out loose (Work's cards, the seed packets) put those in the
+// `spread` slot, below the board, on the forest floor.
+import Paper from './Paper.astro';
+
+interface Props {
+  current?: string;
+  /** max width of the folio, a CSS length */
+  width?: string;
+  /** hang it mid-clearing (short pages) */
+  centered?: boolean;
+  /** a long read: more runs down the board's edges */
+  tall?: boolean;
+  class?: string;
+}
+
+const { current = 'home', width = '58rem', centered = false, tall = false, class: cls } = Astro.props;
+
+const links = [
+  { href: '/', label: 'Home', key: 'home' },
+  { href: '/experience', label: 'Work', key: 'experience' },
+  { href: '/blogs', label: 'Blogs', key: 'blogs' },
+  { href: '/classes', label: 'Classes', key: 'classes' },
+];
+
+function mulberry(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const f = (n: number) => Math.round(n * 100) / 100;
+
+// An index tab, cut by hand: units are 0.1em of the tab's font size.
+const H = 24;
+function tab(label: string) {
+  const r = mulberry(hash(label));
+  const j = (a = 0.8) => (r() - 0.5) * a;
+  const W = label.length * 6.02 + 22;
+  const d = `M${f(0.6 + j())} ${H} L${f(3 + j())} ${f(4.2 + j())} Q${f(3.6)} ${f(1.2 + j(0.5))} ${f(7 + j())} ${f(1 + j(0.5))} L${f(W - 7 + j())} ${f(1.1 + j(0.5))} Q${f(W - 3.6)} ${f(1.3 + j(0.5))} ${f(W - 3 + j())} ${f(4.4 + j())} L${f(W - 0.6 + j())} ${H}`;
+  return { d, W, em: W / 10 };
+}
+const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l.key, i }));
+---
+
+<div class:list={['folio', centered && 'folio--centered', cls]} style={`--folio-w:${width}`}>
+  <nav class="tabs" aria-label="Folio" data-trail>
+    {tabs.map((t) => (
+      <a
+        href={t.href}
+        class:list={['tab', t.active && 'is-active']}
+        style={`--w:${t.em}em;--i:${t.i}`}
+        aria-current={t.active ? 'page' : undefined}
+        data-board
+      >
+        <svg class="tab-paper" viewBox={`0 0 ${f(t.W)} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path d={t.d} /></svg>
+        <span class="tab-label">{t.label}</span>
+        <span class="perch" data-perch aria-hidden="true"></span>
+      </a>
+    ))}
+  </nav>
+
+  <main id="main" tabindex="-1" class="clearing">
+    <div class="folio-hinge" transition:name="folio">
+      <Paper tone="board" class="folio-case" seed={`board-${current}`} wrem={58} runs={tall ? 140 : 16}>
+        <svg class="folio-string folio-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+        <svg class="folio-string folio-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+        {/* the ties: two loose ribbon ends at the fore-edge */}
+        <svg class="tie tie--a" viewBox="0 0 30 70" aria-hidden="true">
+          <path class="slit" d="M-5 1.5 L-1 1.5" />
+          <path class="band" d="M-1 -1 C9 -3 20 2 20 15 C20 29 9 37 11 51 L12.5 64 L16 59.5 L20 63 C17.5 50 16 41 24 29 C29.5 17 24 -2 5 -5.5 L-1 -5 Z" />
+          <path class="fold" d="M19.5 20 C23 21 25 24 26 26" />
+        </svg>
+        <svg class="tie tie--b" viewBox="0 0 30 70" aria-hidden="true">
+          <path class="slit" d="M-5 1.5 L-1 1.5" />
+          <path class="band" d="M-1 -1 C8 0 14 6 13 18 C12 31 4 40 7 55 L9.5 66 L13 62 L16.5 66 C13 53 12 44 17.5 32 C22 20 19 0 4 -4.5 L-1 -4.5 Z" />
+        </svg>
+        <slot />
+      </Paper>
+    </div>
+    <slot name="spread" />
+  </main>
+</div>
+
+<script>
+  // Touching a tab makes the woodpecker tap. Listeners live on the links so
+  // they go with the old DOM on swap; page-load rebinds the fresh ones.
+  function initTabs() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+  }
+  document.addEventListener('astro:page-load', initTabs);
+</script>

@@ -1,0 +1,1047 @@
+/* ── The Herbarium ─────────────────────────────────────
+   The site is a pressed-plant collection hung in the forest clearing: a tied
+   folio whose index tabs are the nav, mounting sheets, typed determination
+   labels, specimen cards, a ledger, seed packets. Every surface is paper cut
+   in Paper.astro; every plant is drawn in specimen.ts. These classes are
+   shared across the pages, so they live here rather than in scoped blocks. */
+
+:root {
+  /* paper stocks, from the board up to the label, each a shade lighter than
+     the night so stacked papers read as stacked */
+  --stock-board: oklch(25.2% 0.0095 285.6);
+  --stock-sheet: oklch(27.8% 0.011 285.6);
+  --stock-label: oklch(30.4% 0.012 285.3);
+  --stock-packet: oklch(29.2% 0.0125 285.3);
+  --plant-ink: oklch(73% 0.012 82);
+  --leaf: oklch(32% 0.03 283);
+  --ribbon: oklch(68% 0.11 270);
+}
+
+/* ── The clearing ── */
+
+body {
+  min-height: calc(100dvh / var(--zoom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.9rem 0.6rem 4.5rem;
+}
+
+.folio {
+  position: relative;
+  width: min(var(--folio-w, 58rem), 100%);
+  min-width: 0;
+}
+
+.folio--centered { margin-block: auto; }
+
+@media (min-width: 768px) {
+  body { padding: 1.5rem 0 5.5rem; }
+  .folio { width: min(var(--folio-w, 58rem), 100% - 7rem); }
+}
+
+.clearing {
+  position: relative;
+  z-index: 1;
+  container: folio / inline-size;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Paper ── */
+
+.paper {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  --ink: var(--forest-ink, var(--color-text-muted));
+  /* muted ink and the accent lifted so both clear 4.5:1 on every stock */
+  --color-text-muted: oklch(71.5% 0.0105 78.2);
+  --color-pop: oklch(74% 0.105 270);
+  color: var(--color-text);
+}
+
+.paper--board { --paper: var(--stock-board); }
+.paper--sheet, .paper--card { --paper: var(--stock-sheet); }
+.paper--label { --paper: var(--stock-label); }
+.paper--packet { --paper: var(--stock-packet); }
+
+.paper-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+
+.paper-bg svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* The middle piece runs a pixel under the top and bottom ones: the joins
+   land on fractional device pixels under the page zoom, and two abutting
+   antialiased edges show the forest through as a hairline. */
+.paper-top { top: 0; height: 0.8rem; }
+.paper-mid { top: calc(0.8rem - 1px); height: calc(100% - 1.6rem + 2px); }
+.paper-bot { bottom: 0; height: 0.8rem; }
+
+.paper-bg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.paper-bg .fill { fill: var(--paper); stroke: none; }
+
+.sheet { padding: 1.5rem 1.1rem 1.6rem; }
+
+@media (min-width: 768px) {
+  .sheet { padding: 1.9rem 2.2rem 2rem; }
+}
+
+/* ── Plants ── */
+
+.plant {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plant path {
+  fill: none;
+  stroke: var(--plant-ink);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plant .leaf { fill: var(--leaf); }
+.plant .tape { fill: var(--stock-label); }
+.plant .vein, .plant .hair { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.78; }
+
+/* ── Printed type: the label face ── */
+
+.kicker,
+.label-head {
+  font-family: var(--font-label);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.page-title {
+  font-family: var(--font-label);
+  font-size: 2.3rem;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+  color: var(--color-text);
+}
+
+.page-title--sm { font-size: 1.55rem; }
+.page-title--read { font-size: 1.9rem; line-height: 1.12; margin-top: 0.35rem; text-wrap: balance; }
+
+/* ── Labels ── */
+
+.label {
+  padding: 0.85rem 1.1rem 0.95rem;
+}
+
+/* the printed border inside the slip's edge */
+.label::before {
+  content: "";
+  position: absolute;
+  inset: 0.3rem;
+  border: calc(1px / var(--zoom)) solid var(--ink);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.label-head {
+  text-align: center;
+  padding-bottom: 0.38rem;
+  margin-bottom: 0.6rem;
+  border-bottom: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 55%, transparent);
+}
+
+/* ── The folio: index tabs (the nav), board, strings, ties ── */
+
+.tabs {
+  --ink: var(--forest-ink, var(--color-text-muted));
+  position: relative;
+  z-index: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.1em;
+  height: 2.4em;
+  margin: 2.6rem 0 -0.5em;
+  padding-right: 2.6em;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.tab {
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: 2.4em;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  translate: 0 0.42em;
+  transition: translate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+}
+
+.tab:hover { translate: 0 0.12em; color: var(--color-text); text-decoration: none; }
+.tab.is-active { translate: 0 0; color: oklch(74% 0.105 270); }
+
+.tab:focus { outline: none; }
+.tab:focus-visible {
+  outline: 2px solid var(--color-pop);
+  outline-offset: 2px;
+  translate: 0 0.12em;
+}
+
+.tab-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tab-paper path {
+  fill: var(--stock-board);
+  stroke: var(--ink);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tab.is-active .tab-paper path { fill: var(--stock-sheet); }
+
+.tab-label {
+  position: relative;
+  display: block;
+  text-align: center;
+  line-height: 2em;
+  white-space: nowrap;
+}
+
+.perch {
+  position: absolute;
+  left: 50%;
+  top: 0.12em;
+  width: 0;
+  height: 0;
+}
+
+.folio-case { padding: 0.5rem; }
+
+@media (min-width: 768px) {
+  .folio-case { padding: 0.9rem; }
+}
+
+.folio-string {
+  position: absolute;
+  bottom: calc(100% - 0.45rem);
+  width: 4px;
+  height: 200rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.folio-string--l { left: 1.1rem; }
+.folio-string--r { right: 1.1rem; }
+
+.folio-string path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: calc(0.8px / var(--zoom));
+  vector-effect: non-scaling-stroke;
+  opacity: 0.9;
+}
+
+.tie {
+  position: absolute;
+  left: calc(100% - 0.12rem);
+  top: min(22%, 9rem);
+  width: 1.9rem;
+  height: 4.4rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tie--b {
+  left: auto;
+  right: calc(100% - 0.12rem);
+  top: min(64%, 27rem);
+  transform: scaleX(-1);
+}
+
+.tie path {
+  fill: none;
+  stroke: var(--ribbon);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tie .band { fill: color-mix(in oklch, var(--ribbon) 24%, var(--stock-board)); }
+.tie .fold { opacity: 0.7; }
+
+@media (max-width: 767px) {
+  .tabs { padding-right: 1.2em; margin-top: 3.4rem; }
+  .tie { display: none; }
+}
+
+/* The folio closes and reopens between pages: a quick hinge about its
+   spine. (Firefox's view transitions are switched off in global.css.) */
+::view-transition-old(folio) {
+  transform-origin: 0 50%;
+  animation: folio-close 0.2s cubic-bezier(0.5, 0, 0.9, 0.4) both;
+}
+
+::view-transition-new(folio) {
+  transform-origin: 0 50%;
+  animation: folio-open 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.16s both;
+}
+
+::view-transition-group(folio) { animation-duration: 0.36s; }
+
+@keyframes folio-close {
+  to { transform: perspective(90rem) rotateY(-74deg); opacity: 0; }
+}
+
+@keyframes folio-open {
+  from { transform: perspective(90rem) rotateY(-74deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .tab { transition: color 0.15s ease; }
+}
+
+/* ── The fragment packet (contact) ── */
+
+.packet {
+  width: 11.5rem;
+  padding: 1.45rem 0.8rem 0.35rem;
+  text-align: center;
+}
+
+.packet-flap {
+  position: absolute;
+  left: 0.2rem;
+  right: 0.2rem;
+  top: 0.15rem;
+  width: calc(100% - 0.4rem);
+  height: 1.5rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.packet-flap path,
+.seed-flap path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: calc(1px / var(--zoom));
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+}
+
+.packet-head {
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  margin-top: 0.35rem;
+}
+
+.packet-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15rem;
+  margin-top: 0.2rem;
+}
+
+.social-link {
+  --lift: 0px;
+  padding: 0.35rem;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transform: translateY(var(--lift));
+  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.social-link:hover { color: var(--color-pop); --lift: -2px; }
+
+.copy-whisper {
+  min-height: 1.4em;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  margin-inline: -0.6rem;
+}
+
+.copy-whisper.is-visible { opacity: 1; transform: translateY(0); }
+
+.packet--loose {
+  margin: 3.2rem auto 0;
+  rotate: -1.6deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-link { transform: none !important; }
+  .copy-whisper { transform: none; transition: opacity 0.2s ease; }
+}
+
+/* ── Home: sheet no. 1 ── */
+
+.home-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-top: 13.5rem;
+}
+
+.home-plant {
+  position: absolute;
+  left: 50%;
+  top: -3.2rem;
+  height: 17rem;
+  width: auto;
+  aspect-ratio: 3 / 5;
+  translate: -62% 0;
+  rotate: 58deg;
+  transform-origin: 40% 94%;
+  z-index: 1;
+}
+
+.home-mast { text-align: left; }
+
+.home-name {
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 2.5rem;
+  line-height: 1.02;
+  color: var(--color-text);
+  margin: 0.15rem 0 0.4rem;
+}
+
+.home-sub {
+  font-family: var(--font-label);
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+
+.home-sub span { margin-inline: 0.2em; }
+
+.home-packet { align-self: center; rotate: -1.5deg; }
+
+@container folio (min-width: 44rem) {
+  .home-sheet {
+    display: block;
+    height: clamp(27rem, calc(100dvh / var(--zoom) - 13rem), 38.5rem);
+    padding: 0;
+    rotate: -0.3deg;
+  }
+
+  .home-plant {
+    left: -2.4rem;
+    top: auto;
+    bottom: 0.9rem;
+    height: 114%;
+    translate: none;
+    rotate: none;
+  }
+
+  .home-mast {
+    position: absolute;
+    left: 47.5%;
+    right: 2.2rem;
+    top: 2.1rem;
+  }
+
+  .home-name { font-size: 3.7rem; }
+
+  .home-label {
+    position: absolute;
+    right: 2rem;
+    bottom: 1.9rem;
+    width: min(29.5rem, 51%);
+    rotate: 0.5deg;
+  }
+
+  .home-packet {
+    position: absolute;
+    left: 24%;
+    bottom: 1.5rem;
+    rotate: -2.2deg;
+  }
+}
+
+/* ── Work: the title sheet, ribbons and pocket ── */
+
+.work-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 2rem;
+  padding-block: 1.3rem 1.2rem;
+}
+
+.work-tagline {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.ribbons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.5rem;
+  align-items: center;
+}
+
+.ribbon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 1.35rem 0.32rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  rotate: var(--r, 0deg);
+  transition: color 0.15s ease, translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ribbon:nth-child(odd) { --r: -1.2deg; }
+.ribbon:nth-child(even) { --r: 0.9deg; }
+.ribbon:hover { color: var(--color-text); translate: 0.2rem 0; text-decoration: none; }
+
+.ribbon-band {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  overflow: visible;
+}
+
+.ribbon-band path {
+  fill: color-mix(in oklch, var(--ribbon) 15%, var(--stock-sheet));
+  stroke: color-mix(in oklch, var(--ribbon) 75%, var(--stock-sheet));
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.2s ease;
+}
+
+.ribbon[aria-current] { color: var(--color-text); }
+.ribbon[aria-current] .ribbon-band path {
+  fill: color-mix(in oklch, var(--ribbon) 40%, var(--stock-sheet));
+  stroke: var(--ribbon);
+}
+
+.ribbon:focus { outline: none; }
+.ribbon:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+.ribbon-glyph { width: 1.05rem; height: 1.05rem; flex: none; }
+.ribbon-name { font-weight: 600; }
+.ribbon-family { font-family: var(--font-label); font-style: italic; font-size: 0.86rem; }
+
+.pocket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.5rem;
+  padding-top: 0.85rem;
+  border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--ink) 70%, transparent);
+}
+
+.pocket.is-empty { display: none; }
+
+.pocket-note {
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-right: 0.3rem;
+}
+
+@container folio (min-width: 50rem) {
+  .work-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .pocket { grid-column: 1 / -1; }
+}
+
+/* ── Work: the specimen cards ── */
+
+.spec-grid {
+  --cols: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: start;
+  gap: 2.6rem 1.5rem;
+  margin-top: 3.4rem;
+  padding-inline: 0.4rem;
+}
+
+@container folio (min-width: 30rem) { .spec-grid { --cols: 2; } }
+@container folio (min-width: 46rem) { .spec-grid { --cols: 3; } }
+@container folio (min-width: 60rem) { .spec-grid { --cols: 4; } }
+
+.spec {
+  position: relative;
+  min-width: 0;
+}
+
+.spec-grid .spec {
+  rotate: var(--tilt, 0deg);
+  margin-top: var(--dy, 0rem);
+  transition: rotate 0.3s ease;
+}
+
+.spec-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.75rem 0.7rem 0.7rem;
+  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.spec-plant {
+  width: 100%;
+  height: 12rem;
+  margin: -1.9rem 0 0.35rem;
+}
+
+.spec-label { padding: 0.7rem 0.8rem 0.75rem; }
+.spec-label .label-head { font-size: 0.66rem; letter-spacing: 0.12em; margin-bottom: 0.45rem; }
+
+.spec-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.spec-hit { color: var(--color-text); text-decoration: none; }
+.spec-hit:hover { text-decoration: none; }
+.spec-hit:focus { outline: none; }
+
+/* the whole card is the title's link */
+.spec-hit::after {
+  content: "";
+  position: absolute;
+  inset: -1.2rem 0 0;
+  z-index: 1;
+}
+
+.spec:has(.spec-hit:focus-visible) .spec-card {
+  outline: 2px solid var(--color-pop);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.spec-short { display: none; }
+
+.spec-meta {
+  margin-top: 0.12rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.spec-line {
+  margin-top: 0.4rem;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.spec-line:empty { display: none; }
+
+.spec-more { display: none; }
+
+@media (hover: hover) {
+  .spec-grid .spec:not(.is-open):hover { rotate: 0deg; z-index: 2; }
+  .spec-grid .spec:not(.is-open):hover .spec-card { transform: translateY(-0.3rem); }
+  .spec-grid .spec:not(.is-open):hover .spec-title { color: var(--color-pop); }
+  .spec-grid .spec:not(.is-open):hover .spec-hit { color: var(--color-pop); }
+}
+
+/* opened: lifted, squared up, twice as wide, with the collection's wording */
+.spec-grid .spec.is-open { rotate: 0deg; z-index: 3; }
+.spec.is-open .spec-hit::after { display: none; }
+.spec.is-open .spec-hit { text-decoration: underline; text-decoration-color: var(--color-pop); }
+
+.spec.is-open .spec-more {
+  display: block;
+  padding: 0.85rem 0.35rem 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  animation: work-copy-enter 0.3s ease-out 0.1s backwards;
+}
+
+.spec-more ul { list-style: none; }
+.spec-more li { position: relative; padding-left: 1.05rem; }
+.spec-more li + li { margin-top: 0.5rem; }
+
+.spec-more li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.5em;
+  width: 0.5rem;
+  height: 0.28rem;
+  border-radius: 0.5rem 0 0.5rem 0;
+  border: calc(1px / var(--zoom)) solid var(--plant-ink);
+  background: var(--leaf);
+  rotate: -24deg;
+}
+
+.spec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-top: 0.95rem;
+}
+
+.spec-read {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration-color: var(--color-pop);
+}
+
+.spec-close {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.spec-close:hover { color: var(--color-text); }
+.spec-close:focus-visible, .spec-read:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+@container folio (min-width: 30rem) {
+  .spec-grid .spec.is-open { grid-column: span 2; }
+
+  .spec.is-open .spec-card {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.1rem;
+    padding: 1rem 1.1rem 1rem 0.6rem;
+  }
+
+  .spec.is-open .spec-plant {
+    grid-row: 1 / 3;
+    height: 17rem;
+    margin: -2.4rem 0 0;
+    align-self: start;
+  }
+
+  .spec.is-open .spec-more { padding-top: 0.9rem; }
+}
+
+/* filed in the folio's pocket: just the slip's top edge, with its short name */
+.pocket .spec { rotate: none; margin: 0; }
+.pocket .spec-card { padding: 0; display: block; }
+.pocket .spec-card > .paper-bg { display: none; }
+.pocket .spec-plant,
+.pocket .spec-meta,
+.pocket .spec-line,
+.pocket .spec-more,
+.pocket .label-head,
+.pocket .spec-name { display: none; }
+.pocket .spec-short { display: inline; }
+.pocket .spec-label { padding: 0.28rem 0.7rem 0.3rem; }
+.pocket .spec-label::before { display: none; }
+.pocket .spec-title { font-size: 0.74rem; font-weight: 500; line-height: 1.4; }
+.pocket .spec-hit { color: var(--color-text-secondary); }
+.pocket .spec-hit::after { inset: 0; }
+.pocket .spec:hover .spec-hit { color: var(--color-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spec-grid .spec, .spec-card, .ribbon { transition: none; }
+  .spec.is-open .spec-more { animation: none; }
+}
+
+/* ── The long read ── */
+
+.read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem 0;
+}
+
+.read-vine { display: none; }
+.read-side { order: -1; }
+.read-main { min-width: 0; }
+
+.read-header { margin-bottom: 1.5rem; }
+.read-header .kicker { margin-top: 0.9rem; }
+.read-header .work-page-meta { margin-top: 0.5rem; }
+
+.side-label { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.9rem; align-items: start; }
+.side-label .label-head { grid-column: 1 / -1; }
+.side-plant { width: 4.6rem; height: 5.75rem; grid-row: span 3; }
+.side-line { font-size: 0.74rem; line-height: 1.5; color: var(--color-text-secondary); }
+.side-label .tldr-toggle { margin-top: 0.55rem; justify-self: start; }
+.side-links { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.45rem; }
+.side-links .link-internal { font-size: 0.76rem; margin-left: -6px; }
+
+/* headings are label strips gummed across the column */
+.read .work-post h2 {
+  display: table;
+  position: relative;
+  margin-top: 2.1rem;
+  margin-left: -0.75rem;
+  padding: 0.22rem 0.85rem 0.26rem 0.75rem;
+  font-family: var(--font-label);
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.25;
+  background: var(--stock-label);
+  border: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 80%, transparent);
+  border-radius: 1px 3px 2px 1px;
+  rotate: -0.5deg;
+}
+
+.read .work-post h2:nth-of-type(even) { rotate: 0.45deg; margin-left: -0.45rem; }
+
+.read .work-post h3 {
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 1.12rem;
+  font-weight: 400;
+}
+
+.read .work-post code { background: var(--stock-label); }
+.read .work-post th { background: var(--stock-label); }
+
+@container folio (min-width: 40rem) {
+  .read { grid-template-columns: 6.2rem minmax(0, 1fr); column-gap: 1.4rem; padding-left: 0.6rem; }
+
+  .read-vine {
+    display: block;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: relative;
+    /* the leaves run over the sheet's edge and the board's; only the length is cut */
+    clip-path: inset(0 -6rem 0 -8rem);
+    margin-left: -1.6rem;
+  }
+
+  .read-vine svg { position: absolute; left: 0; top: -0.6rem; }
+  .read-side { grid-column: 2; }
+  .read-main { grid-column: 2; }
+}
+
+@container folio (min-width: 56rem) {
+  .read { grid-template-columns: 6.6rem minmax(0, 35.5rem) minmax(0, 1fr); column-gap: 1.6rem; }
+  .read-vine { grid-row: 1; }
+  .read-main { grid-column: 2; grid-row: 1; }
+
+  .read-side {
+    grid-column: 3;
+    grid-row: 1;
+    order: 0;
+    align-self: start;
+    position: sticky;
+    top: 2rem;
+    margin-right: -3.4rem;
+    margin-top: 2.4rem;
+    rotate: 1.1deg;
+  }
+
+  .side-label { display: block; padding-bottom: 1.1rem; }
+  .side-plant { width: 100%; height: 11rem; margin: -0.2rem 0 0.5rem; }
+  .side-label .tldr-toggle { margin-top: 0.8rem; }
+  .side-links { margin-top: 0.6rem; }
+}
+
+/* the vine grows with the reading (ReadSheet's script adds .is-live) */
+.read-vine.is-live .vine-node {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.read-vine.is-live .vine-node.is-on { opacity: 1; }
+
+/* ── Blogs: the accession ledger ── */
+
+.ledger-head { margin-bottom: 1.3rem; }
+.ledger-note { margin-top: 0.5rem; font-size: 0.84rem; color: var(--color-text-secondary); }
+
+.ledger-rows {
+  border-top: calc(1px / var(--zoom)) solid var(--ink);
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 2.4rem 1.7rem minmax(0, 1fr) 1.2rem;
+  column-gap: 0.7rem;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.4rem;
+  border-bottom: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 55%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ledger-row > :nth-child(4) { grid-column: 3; }
+.ledger-row > :nth-child(5) { grid-column: 4; grid-row: 1; }
+
+.ledger-row--head {
+  min-height: 0;
+  padding-block: 0.3rem;
+  font-family: var(--font-label);
+  font-style: italic;
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+  border-bottom-color: var(--ink);
+}
+
+.ledger-row--head > :nth-child(4) { display: none; }
+
+.ledger-no { font-size: 0.8rem; color: var(--color-text-muted); }
+.ledger-mark .plant { width: 1.6rem; height: 1.6rem; }
+.ledger-title { font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+.ledger-context { font-size: 0.78rem; line-height: 1.45; color: var(--color-text-muted); }
+
+.ledger-arrow {
+  color: var(--color-text-muted);
+  transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ledger-row--entry { transition: background-color 0.15s ease; }
+.ledger-row--entry:hover { text-decoration: none; background-color: color-mix(in oklch, var(--color-pop) 8%, transparent); }
+.ledger-row--entry:hover .ledger-arrow { color: var(--color-pop); transform: translateX(4px); }
+.ledger-row--entry:hover .ledger-title { color: var(--color-pop); }
+.ledger-row--entry:focus { outline: none; }
+.ledger-row--entry:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
+
+.ledger-packet { margin: 1.8rem 0 0 auto; rotate: 1.4deg; }
+
+@container folio (min-width: 40rem) {
+  .ledger-row { grid-template-columns: 2.6rem 1.9rem minmax(0, 1.1fr) minmax(0, 1fr) 1.2rem; }
+  .ledger-row > :nth-child(4) { grid-column: auto; }
+  .ledger-row > :nth-child(5) { grid-column: auto; grid-row: auto; }
+  .ledger-row--head > :nth-child(4) { display: block; }
+  /* the ledger's two ruled columns */
+  .ledger-row > :nth-child(3) { border-left: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 45%, transparent); padding-left: 0.8rem; margin-left: -0.2rem; align-self: stretch; display: flex; align-items: center; }
+}
+
+/* ── Classes: the seed bank ── */
+
+.classes-head { padding-block: 1.3rem 1.2rem; }
+
+.seeds {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  align-items: start;
+  gap: 2.4rem 1.7rem;
+  margin-top: 3rem;
+  padding-inline: 0.4rem;
+}
+
+@container folio (min-width: 38rem) { .seeds { --cols: 2; } }
+@container folio (min-width: 58rem) { .seeds { --cols: 3; } }
+
+.seed {
+  padding: 2.5rem 1.15rem 1.2rem;
+  rotate: var(--tilt, 0deg);
+  margin-top: var(--dy, 0rem);
+}
+
+.seed-flap {
+  position: absolute;
+  left: 0.2rem;
+  top: 0.15rem;
+  width: calc(100% - 0.4rem);
+  height: 2.5rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.seed-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.7rem;
+  align-items: center;
+  margin: 0.5rem 0 0.8rem;
+  padding-bottom: 0.65rem;
+  border-bottom: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--ink) 55%, transparent);
+}
+
+.seed-mark { width: 2.3rem; height: 2rem; grid-row: span 2; color: var(--plant-ink); }
+.seed-label { font-family: var(--font-label); font-size: 1.45rem; font-weight: 400; line-height: 1.1; }
+.seed-count { font-family: var(--font-label); font-style: italic; font-size: 0.86rem; color: var(--color-text-muted); line-height: 1.3; }
+
+.seed-courses { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.seed .tl-course { display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.4; }
+.seed .tl-code { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.03em; color: var(--color-text-muted); }
+.seed .tl-title { font-size: 0.82rem; color: var(--color-text-secondary); }
+.seed .tl-at { font-size: 0.76rem; font-style: italic; color: var(--color-text-muted); text-decoration: none; }
+.seed .tl-at:hover { color: var(--color-text); }
+.seed--highschool .seed-label { font-style: italic; }
+
+/* ── 404: specimen missing ── */
+
+.missing-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  rotate: 0.4deg;
+}
+
+.missing-plant { width: 11rem; height: 13.75rem; }
+.missing-label { width: min(24rem, 100%); rotate: -0.8deg; }
+.missing-copy { margin: 0.6rem 0 0.7rem; font-size: 0.86rem; line-height: 1.6; color: var(--color-text-secondary); }
+
+@container folio (min-width: 34rem) {
+  .missing-sheet { flex-direction: row; align-items: flex-end; gap: 1.4rem; padding-block: 2.2rem; }
+  .missing-plant { flex: none; width: 12rem; height: 15rem; }
+}

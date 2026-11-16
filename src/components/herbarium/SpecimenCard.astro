@@ -1,0 +1,83 @@
+---
+// One specimen card: the plant, and a typed label with the entry's name,
+// where and when, and a line about it. Opened (WorkFolio's script), it grows
+// to show the wording for the chosen collection and a link to the write-up.
+import Paper from './Paper.astro';
+import Label from './Label.astro';
+import Plant from './Plant.astro';
+import { hash } from './specimen';
+import type { Accession } from './catalog';
+import type { LensId } from '../../data/work';
+
+interface Props {
+  a: Accession;
+  lens?: LensId;
+  blurb?: string;
+}
+const { a, lens, blurb } = Astro.props;
+const { entry } = a;
+
+const use = lens && entry.lenses[lens] ? lens : a.first;
+const href = entry.link ?? (use ? `/experience/${use}/${entry.slug}` : undefined);
+const r = ((hash(entry.slug) >>> 0) % 1000) / 1000;
+const r2 = ((hash(entry.slug + 'y') >>> 0) % 1000) / 1000;
+const tilt = ((r - 0.5) * 3.2).toFixed(2);
+const dy = (r2 * 1.1).toFixed(2);
+const short = entry.kind === 'role' ? (a.first ? entry.lenses[a.first]!.summary ?? entry.title : entry.company ?? entry.title) : entry.title;
+const meta = entry.kind === 'role' ? [entry.company, entry.dates].filter(Boolean).join(' · ') : 'Project';
+const ranks = Object.fromEntries(a.filed.map((id) => [`data-rank-${id}`, entry.lenses[id]!.rank]));
+---
+
+<article
+  class="spec"
+  data-spec
+  data-slug={entry.slug}
+  data-idx={a.i}
+  data-lenses={a.filed.join(' ')}
+  data-first={a.first}
+  data-current={entry.current ? 'true' : undefined}
+  style={`--tilt:${tilt}deg;--dy:${dy}rem`}
+  {...ranks}
+>
+  <Paper tone="card" class="spec-card" seed={entry.slug} wrem={14} runs={9}>
+    <Plant spec={a.spec} class="spec-plant" />
+    <Label head={`No. ${a.no} · ${a.family}`} seed={`l-${entry.slug}`} wrem={13} runs={4} class="spec-label">
+      <h2 class="spec-title">
+        {entry.link ? (
+          <a class="spec-hit" href={entry.link} target="_blank" rel="noopener noreferrer">
+            <span class="spec-name">{entry.title}</span><span class="spec-short">{short}</span>
+          </a>
+        ) : (
+          <a class="spec-hit" href={href} data-spec-toggle data-writeup>
+            <span class="spec-name">{entry.title}</span><span class="spec-short">{short}</span>
+          </a>
+        )}
+      </h2>
+      <p class="spec-meta">{meta}</p>
+      <p class="spec-line">
+        {entry.current && 'Where I work now.'}
+        {entry.kind === 'role' && a.filed.map((id) => (
+          <span data-for={id} hidden={id !== use}>{entry.lenses[id]!.summary}</span>
+        ))}
+        {entry.kind === 'project' && blurb}
+      </p>
+    </Label>
+    {!entry.link && (
+      <div class="spec-more">
+        {a.filed.map((id) => {
+          const w = entry.lenses[id]!;
+          return (
+            <div data-for={id} hidden={id !== use}>
+              {w.bullets && <ul>{w.bullets.map((b) => <li>{b}</li>)}</ul>}
+              {w.description && <p>{w.description}</p>}
+            </div>
+          );
+        })}
+        <p class="spec-actions">
+          <a class="spec-read" href={href} data-writeup>Read the write-up <span aria-hidden="true">→</span></a>
+          <button type="button" class="spec-close" data-spec-close>put back</button>
+        </p>
+      </div>
+    )}
+  </Paper>
+</article>
