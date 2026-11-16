@@ -1,6 +1,6 @@
 ---
-// Site-wide "little things": a tab title that asks you back when you switch
-// away, a last-visit stamp the Hero greeting reads, the back-to-top scroll.
+// Site-wide "little things": a last-visit stamp the Hero greeting reads and
+// the back-to-top scroll.
 // Nothing here is UI — no buttons, no boxes — just quiet reactions to how
 // you browse. (The "bears" easter egg lives in the forest, and reading
 // progress is the woodpecker climbing its trunk: see Forest.astro.)
@@ -8,29 +8,6 @@
 
 <script>
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // ── Tab title: ask the visitor back ──
-  // Bound once at the document level; survives view-transition swaps because
-  // the document itself persists. The original title is re-read on every
-  // hide, since each page sets its own <title>.
-  const AWAY_TITLES = ['come back :)', 'still here :)', 'miss you already'];
-  let restoreTitle: string | undefined;
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      restoreTitle = document.title;
-      document.title = AWAY_TITLES[Math.floor(Math.random() * AWAY_TITLES.length)];
-    } else if (restoreTitle !== undefined) {
-      document.title = restoreTitle;
-      restoreTitle = undefined;
-    }
-  });
-
-  // If the tab is hidden during a navigation, the new page's <title> gets
-  // swapped in under our away-title; make sure we restore to the right one.
-  document.addEventListener('astro:after-swap', () => {
-    if (document.hidden) restoreTitle = document.title;
-  });
 
   // ── Last-visit stamp ──
   // Written after the Hero has had a chance to read it (page-load fires
