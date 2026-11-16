@@ -343,7 +343,12 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
 
 <script>
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KEYS = ['home', 'experience', 'blogs', 'classes'];
+  const TITLES: Record<string, string> = {
+    home: 'Devah Schaefers',
+    experience: 'Devah Schaefers — Work',
+    blogs: 'Devah Schaefers — Blogs',
+    classes: 'Devah Schaefers — Classes',
+  };
   let off: (() => void) | null = null;
 
   function initTree() {
@@ -386,6 +391,7 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       if (doc.bottom - window.innerHeight < 4) zone = floor;
       const key = zone.dataset.key!;
       setUrl(pathFor(zone));
+      document.title = TITLES[key] ?? document.title;
       if (key === here) return;
       const first = here === '';
       here = key;

@@ -169,20 +169,21 @@ export function crownTip(w: number, h: number, seed: number) {
   const cx = w / 2;
   const lean = (r() - 0.5) * 14;
   const tipX = cx + lean, tipY = 6;
-  const left = `M${f(inset)} ${h + 1}C${f(inset + 4)} ${f(h * 0.62)} ${f(cx - 9)} ${f(h * 0.42)} ${f(tipX - 1.2)} ${tipY}`;
-  const right = `M${f(w - inset)} ${h + 1}C${f(w - inset - 5)} ${f(h * 0.64)} ${f(cx + 10)} ${f(h * 0.4)} ${f(tipX + 1.2)} ${tipY}`;
-  const fill = `${left}L${f(tipX + 1.2)} ${tipY}C${f(cx + 10)} ${f(h * 0.4)} ${f(w - inset - 5)} ${f(h * 0.64)} ${f(w - inset)} ${h + 1}Z`;
+  // the trunk draws in quickly, then runs on as a long thin leader
+  const left = `M${f(inset)} ${h + 1}C${f(inset + 9)} ${f(h * 0.74)} ${f(cx - 7)} ${f(h * 0.8)} ${f(tipX - 1.2)} ${tipY}`;
+  const right = `M${f(w - inset)} ${h + 1}C${f(w - inset - 10)} ${f(h * 0.76)} ${f(cx + 8)} ${f(h * 0.8)} ${f(tipX + 1.2)} ${tipY}`;
+  const fill = `${left}L${f(tipX + 1.2)} ${tipY}C${f(cx + 8)} ${f(h * 0.8)} ${f(w - inset - 10)} ${f(h * 0.76)} ${f(w - inset)} ${h + 1}Z`;
   // side forks, drawn as single pen lines that thin out
   const forks = [
     `M${f(cx - 12)} ${f(h * 0.6)}Q${f(cx - 40)} ${f(h * 0.42)} ${f(cx - 58)} ${f(h * 0.2)}`,
     `M${f(cx + 13)} ${f(h * 0.5)}Q${f(cx + 44)} ${f(h * 0.36)} ${f(cx + 66)} ${f(h * 0.16)}`,
     `M${f(cx - 4)} ${f(h * 0.34)}Q${f(cx - 22)} ${f(h * 0.2)} ${f(cx - 26)} ${f(h * 0.04)}`,
   ].join('');
-  const grain = `M${f(cx - 8)} ${f(h * 0.95)}q${f(3)} ${f(-h * 0.2)} ${f(5)} ${f(-h * 0.36)}M${f(cx + 12)} ${f(h * 0.9)}q${f(-4)} ${f(-h * 0.16)} ${f(-6)} ${f(-h * 0.3)}`;
+  const grain = `M${f(cx - 8)} ${f(h * 0.98)}q${f(3)} ${f(-h * 0.08)} ${f(6)} ${f(-h * 0.2)}M${f(cx + 10)} ${f(h * 0.96)}q${f(-3)} ${f(-h * 0.07)} ${f(-6)} ${f(-h * 0.17)}`;
   let hatch = '';
-  for (let yy = h * 0.5; yy < h; yy += 5.5) {
-    const t = yy / h;
-    hatch += `M${f(w - inset - (1 - t) * (w * 0.36) - 1)} ${f(yy)}l${f(-(5 + r() * 8) * t)} ${f(4 * t + 1)}`;
+  for (let yy = h * 0.86; yy < h; yy += 5) {
+    const t = (yy - h * 0.86) / (h * 0.14);
+    hatch += `M${f(w - inset - (1 - t) * (w * 0.2) - 1)} ${f(yy)}l${f(-(4 + r() * 6) * (0.4 + t * 0.6))} ${f(3 + t)}`;
   }
   return { fill, edges: `${left}${right}`, forks, grain, hatch, tip: [tipX, tipY] as const };
 }
