@@ -55,10 +55,12 @@ export const landmarkOf: Record<string, string> = {
 /** How each trail is dashed: the map key, and the only thing besides colour
     that tells four pencil lines apart. Units are CSS px at the map's own size. */
 export const dashOf: Record<LensId, { dash: string; cap: 'butt' | 'round'; w: number }> = {
-  ml: { dash: '7 4', cap: 'butt', w: 1 },
-  swe: { dash: '0.1 4', cap: 'round', w: 1.45 },
-  agents: { dash: '8 3 0.1 3', cap: 'round', w: 1.15 },
-  data: { dash: '2.6 3', cap: 'butt', w: 1 },
+  // long dashes, dots, dash-dot, short dashes: kept far apart in rhythm so
+  // the four read apart in pencil, not only once one is inked
+  ml: { dash: '10 4', cap: 'butt', w: 1.1 },
+  swe: { dash: '0.1 4.4', cap: 'round', w: 1.8 },
+  agents: { dash: '8 3 0.1 3', cap: 'round', w: 1.2 },
+  data: { dash: '2.2 3.4', cap: 'butt', w: 1.1 },
 };
 
 /** Shared runs are drawn side by side, each lens a hair off the centre line. */
@@ -119,45 +121,45 @@ const wide: MapLayout = {
 // a straight outer lane beside it rather than swinging round it.
 const tall: MapLayout = {
   w: 326,
-  h: 900,
+  h: 840,
   head: { x: 40, y: 104, side: 'right' },
-  compass: [286, 856],
+  compass: [286, 797],
   waypoints: {
     'open-project-platform': { x: 44, y: 206, side: 'right' },
-    'neurotech-eeg': { x: 282, y: 272, side: 'left' },
-    'chess-rag': { x: 44, y: 338, side: 'right' },
-    'classroom-scraper': { x: 282, y: 404, side: 'left' },
-    'resume-editing-agent': { x: 44, y: 470, side: 'right' },
-    'chip-power-gnn': { x: 282, y: 536, side: 'left' },
-    cubesat: { x: 44, y: 602, side: 'right' },
-    'disaster-nlp': { x: 282, y: 668, side: 'left' },
-    'ai-file-organizer': { x: 44, y: 734, side: 'right' },
-    'disinfo-detection': { x: 282, y: 800, side: 'left' },
-    'raycast-calendar': { x: 44, y: 866, side: 'right' },
+    'neurotech-eeg': { x: 282, y: 266, side: 'left' },
+    'chess-rag': { x: 44, y: 326, side: 'right' },
+    'classroom-scraper': { x: 282, y: 386, side: 'left' },
+    'resume-editing-agent': { x: 44, y: 446, side: 'right' },
+    'chip-power-gnn': { x: 282, y: 506, side: 'left' },
+    cubesat: { x: 44, y: 566, side: 'right' },
+    'disaster-nlp': { x: 282, y: 626, side: 'left' },
+    'ai-file-organizer': { x: 44, y: 686, side: 'right' },
+    'disinfo-detection': { x: 282, y: 746, side: 'left' },
+    'raycast-calendar': { x: 44, y: 806, side: 'right' },
   },
   trails: {
     swe: [
       'abundant', 'open-project-platform', 'chess-rag',
-      [60, 366], [180, 372], [262, 378],
+      [60, 351], [180, 357], [262, 362],
       'classroom-scraper',
       // back across between the tent and the bridge, not round the bridge
-      [280, 458], [250, 498], [120, 503], [64, 512],
+      [280, 435], [250, 471], [120, 476], [64, 484],
       'cubesat', 'ai-file-organizer', 'raycast-calendar',
     ],
     agents: [
-      'abundant', [20, 160], [15, 210], [20, 262],
+      'abundant', [20, 160], [15, 210], [20, 257],
       'chess-rag', 'resume-editing-agent',
-      [20, 546], [15, 602], [20, 658],
+      [20, 515], [15, 566], [20, 617],
       'ai-file-organizer',
     ],
     ml: [
-      'abundant', [64, 158], [130, 170], [228, 176], [278, 220],
+      'abundant', [64, 158], [130, 170], [228, 176], [278, 219],
       'neurotech-eeg',
-      [292, 338], [312, 382], [312, 430], [292, 478],
+      [292, 326], [312, 366], [312, 410], [292, 453],
       'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
     data: [
-      'abundant', [66, 146], [130, 154], [236, 156], [298, 190], [314, 238], [314, 308], [298, 356],
+      'abundant', [66, 146], [130, 154], [236, 156], [298, 190], [314, 235], [314, 299], [298, 342],
       'classroom-scraper', 'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
   },
@@ -168,8 +170,8 @@ const tall: MapLayout = {
     data: { abundant: 2.2, 'classroom-scraper': 2.2, default: -2.2 },
   },
   trees: [
-    [92, 272, 1], [76, 278, 0], [170, 440, 0],
-    [128, 640, 0], [150, 650, 1], [190, 836, 0], [160, 770, 1], [120, 520, 1],
+    [92, 266, 1], [76, 271, 0], [170, 419, 0],
+    [128, 601, 0], [150, 610, 1], [190, 779, 0], [160, 719, 1], [120, 491, 1],
   ],
 };
 

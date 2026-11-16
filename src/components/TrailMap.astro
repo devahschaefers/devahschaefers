@@ -48,6 +48,8 @@ const projects = stops.filter((e) => e.kind === 'project');
 
 const FOX = 'M6.5 5.6 Q9.4 6 9.6 8.6 Q8 10.2 6.5 9.6 Q5 10.2 3.4 8.6 Q3.6 6 6.5 5.6Z M2.6 3.6 a1 1.3 -20 1 0 0.01 0Z M5 1.6 a1 1.3 -6 1 0 0.01 0Z M8 1.6 a1 1.3 6 1 0 0.01 0Z M10.4 3.6 a1 1.3 20 1 0 0.01 0Z';
 const LEAF = 'M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z';
+// A pen loop round the trail being read: one stroke that overshoots its start.
+const RING = 'M16 6 C40 0 80 1 94 8 C102 13 100 29 85 34 C62 40 26 39 10 33 C-1 28 -1 13 11 8 C19 4 30 3 42 3';
 
 // Per-lens state rules. The map's data-show is the lens being shown: the
 // route's own, or one being previewed from the sign.
@@ -56,10 +58,13 @@ const lensCss = allIds.map((l) => `
 .tm[data-show="${l}"] .tm-n[data-v~="${l}"]{display:grid}
 .tm[data-show="${l}"] .tm-trail--${l} .tm-trail-ink{opacity:1}
 .tm[data-show="${l}"] .tm-draw--${l}{animation:tm-ink 1.15s cubic-bezier(.45,.05,.3,1) both}
-.tm[data-show="${l}"] .tm-wp:not([data-l~="${l}"]){--wp-ink:.42;--wp-name:var(--color-text-muted)}
-.tm[data-show="${l}"] .tm-sign-link[data-preview="${l}"]{color:var(--color-pop)}
+.tm[data-show="${l}"] .tm-wp:not([data-l~="${l}"]){--wp-ink:.42;--wp-name:var(--color-text-muted);--wp-ul:12%}
 .tm[data-show="${l}"] .tm-sign-link[data-preview="${l}"] .tm-key path{stroke:var(--color-pop);opacity:1}
-@media (prefers-reduced-motion: reduce){.tm[data-show="${l}"] .tm-draw--${l}{animation:none;stroke-dashoffset:0}}`).join('');
+@media (prefers-reduced-motion: reduce){.tm[data-show="${l}"] .tm-draw--${l}{animation:none;stroke-dashoffset:0}}`).join('')
+  // the sign word for the trail being shown is inked and ringed, "All" too
+  + ['all', ...allIds].map((l) => `
+.tm[data-show="${l}"] .tm-sign-link[data-preview="${l}"]{color:var(--color-pop)}
+.tm[data-show="${l}"] .tm-sign-link[data-preview="${l}"] .tm-ring path{stroke-dashoffset:0;opacity:1}`).join('');
 ---
 
 <section class="tm" data-trail-map data-lens={show} data-show={show}>
@@ -67,35 +72,40 @@ const lensCss = allIds.map((l) => `
     <div class="tm-head">
       <h1 class="section-heading section-heading--accent tm-title">Work</h1>
 
-      {/* The trailhead sign: the map key and the lens links in one. */}
-      <nav class="tm-sign" aria-label="Trails">
-        <svg class="tm-sign-plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
-          <path class="wood" d="M0 1.1 Q200 0.2 400 0.9 L400 16.6 Q200 17.4 0 16.8Z" />
-          <path class="grain" d="M14 3.1 Q110 3.6 190 3.1 M214 3.2 L384 2.8 M24 14.6 L150 14.8 M172 14.7 Q290 14.2 378 14.7" />
-          <path class="nail" d="M7 7.6 a1.1 1.1 0 1 0 0.01 0Z M393 7.6 a1.1 1.1 0 1 0 0.01 0Z" />
-        </svg>
-        <svg class="tm-sign-leg tm-sign-leg--l" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 0 L3.6 20 M8 0 L8.4 20 M0 20 l2 -5 M12 20 l-2 -4" /></svg>
-        <svg class="tm-sign-leg tm-sign-leg--r" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 0 L3.6 20 M8 0 L8.4 20 M0 20 l2 -4 M12 20 l-2 -5" /></svg>
-        <a
-          href="/experience"
-          class="tm-sign-link"
-          data-preview="all"
-          aria-current={!lens ? 'page' : undefined}
-        >All</a>
-        {lenses.map((l) => (
-          <a
-            href={`/experience/${l.id}`}
-            class="tm-sign-link"
-            data-preview={l.id}
-            aria-current={lens === l.id ? 'page' : undefined}
-          >
-            <svg class="tm-key" viewBox="0 0 18 6" aria-hidden="true">
-              <path d="M1 3 L17 3" stroke-dasharray={dashOf[l.id].dash} stroke-linecap={dashOf[l.id].cap} style={`stroke-width:${dashOf[l.id].w + 0.3}`} />
-            </svg>
-            {l.label}
-          </a>
-        ))}
-      </nav>
+      {/* The trailhead post: the sign (map key and lens links in one), and
+          a line pencilled at its foot saying what the sign and map are for. */}
+      <div class="tm-post">
+        <nav class="tm-sign" aria-label="Trails">
+          <svg class="tm-sign-plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
+            <path class="wood" d="M0 1.1 Q200 0.2 400 0.9 L400 16.6 Q200 17.4 0 16.8Z" />
+            <path class="grain" d="M14 3.1 Q110 3.6 190 3.1 M214 3.2 L384 2.8 M24 14.6 L150 14.8 M172 14.7 Q290 14.2 378 14.7" />
+            <path class="nail" d="M7 7.6 a1.1 1.1 0 1 0 0.01 0Z M393 7.6 a1.1 1.1 0 1 0 0.01 0Z" />
+          </svg>
+          <svg class="tm-sign-leg tm-sign-leg--l" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 0 L3.6 20 M8 0 L8.4 20 M0 20 l2 -5 M12 20 l-2 -4" /></svg>
+          <svg class="tm-sign-leg tm-sign-leg--r" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 0 L3.6 20 M8 0 L8.4 20 M0 20 l2 -4 M12 20 l-2 -5" /></svg>
+          {[{ id: 'all', label: 'All', href: '/experience', here: !lens }, ...lenses.map((l) => ({ id: l.id, label: l.label, href: `/experience/${l.id}`, here: lens === l.id }))].map((s) => (
+            <a href={s.href} class="tm-sign-link" data-preview={s.id} aria-current={s.here ? 'page' : undefined}>
+              <span class="tm-sign-word">
+                {s.id !== 'all' && (
+                  <svg class="tm-key" viewBox="0 0 18 6" aria-hidden="true">
+                    <path d="M1 3 L17 3" stroke-dasharray={dashOf[s.id as LensId].dash} stroke-linecap={dashOf[s.id as LensId].cap} style={`stroke-width:${dashOf[s.id as LensId].w + 0.3}`} />
+                  </svg>
+                )}
+                {s.label}
+                <svg class="tm-ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={RING} pathLength="1" />
+                </svg>
+              </span>
+            </a>
+          ))}
+        </nav>
+        <p class="tm-hint">
+          {lens
+            ? 'Choose a landmark to read about it, or another trail.'
+            : 'Choose a trail on the sign, then a landmark to read about it.'}
+          <span class="tm-hint-more">Every stop is listed under the map.</span>
+        </p>
+      </div>
     </div>
 
     {(Object.keys(layouts) as LayoutId[]).map((id) => {
@@ -375,14 +385,22 @@ const lensCss = allIds.map((l) => `
      and its icons and lettering grow by less, so there is more room between
      them rather than just a bigger picture. */
   .tm-ground {
+    /* the sign's type size; the plank, legs and the room kept for them
+       above the map all hang off it */
+    --sign-fs: 0.8rem;
+    --sign-pad: 0.7em;
+    /* How far down the head reaches before its hint line: the bottom of the
+       sign's legs. The map is pulled up under the head by this much, so the
+       space it always kept clear for the title and sign takes them again, and
+       only the hint line pushes it down. Title, row gap, plank, legs. */
+    --head-reserve: calc(1.75rem + 0.6rem + 2.85 * var(--sign-fs));
     position: relative;
     margin-inline: -0.5rem;
     container-type: inline-size;
   }
 
   .tm-head {
-    position: absolute;
-    inset: 0 0 auto 0;
+    position: relative;
     z-index: 3;
     display: flex;
     flex-wrap: wrap;
@@ -390,6 +408,8 @@ const lensCss = allIds.map((l) => `
     justify-content: space-between;
     gap: 0.6rem 1rem;
     padding-inline: 0.5rem;
+    /* the head lies over the map's top; only the sign takes the pointer */
+    pointer-events: none;
   }
 
   .tm-title {
@@ -397,18 +417,32 @@ const lensCss = allIds.map((l) => `
     line-height: 1.75rem;
   }
 
+  .tm-post { flex: 1 1 100%; min-width: 0; }
+
   /* ── Trailhead sign ── */
   .tm-sign {
     position: relative;
     display: flex;
-    flex: 1 1 100%;
-    justify-content: space-evenly;
     height: 1.75em;
-    padding-inline: 0.7em;
-    font-size: 0.8rem;
+    padding-inline: var(--sign-pad);
+    font-size: var(--sign-fs);
     font-weight: 500;
     opacity: var(--forest-lm, 1);
+    pointer-events: auto;
   }
+
+  /* Pencilled at the foot of the post, under its legs. */
+  .tm-hint {
+    margin: calc(1.1 * var(--sign-fs) + 0.25rem) -0.25rem 0.35rem;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-style: italic;
+    line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .tm-hint-more { display: none; }
 
   .tm-sign svg { display: block; overflow: visible; pointer-events: none; }
 
@@ -431,11 +465,14 @@ const lensCss = allIds.map((l) => `
   .tm-sign path.grain { opacity: 0.6; }
   .tm-sign path.nail { fill: var(--ink); }
 
+  /* Every trail an equal share of the plank. */
   .tm-sign-link {
     position: relative;
-    display: inline-flex;
+    display: flex;
+    flex: 1 1 0;
+    min-width: max-content;
     align-items: center;
-    gap: 0.4em;
+    justify-content: center;
     padding: 0 0.35em;
     line-height: 1.75em;
     white-space: nowrap;
@@ -443,6 +480,28 @@ const lensCss = allIds.map((l) => `
     color: var(--color-text-secondary);
     border-radius: 3px;
     transition: color 0.15s ease;
+  }
+
+  /* A finger-sized target: past the plank's top and bottom edges, and out
+     to its ends for the first and last trail. */
+  .tm-sign-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    top: 50%;
+    bottom: auto;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+
+  .tm-sign-link:first-of-type::before { left: calc(-1 * var(--sign-pad)); }
+  .tm-sign-link:last-of-type::before { right: calc(-1 * var(--sign-pad)); }
+
+  .tm-sign-word {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
   }
 
   .tm-sign-link:hover { color: var(--color-text); text-decoration: none; }
@@ -454,13 +513,34 @@ const lensCss = allIds.map((l) => `
   .tm-key path { vector-effect: none; opacity: 0.9; transition: stroke 0.15s ease; }
   .tm-sign-link[aria-current] .tm-key path { stroke: var(--color-pop); opacity: 1; }
 
+  /* The pen loop round the trail being shown; drawn on when the map shows
+     it, wiped off when it moves to another. */
+  .tm-sign .tm-ring {
+    position: absolute;
+    left: -0.5em;
+    top: 0.08em;
+    width: calc(100% + 1em);
+    height: calc(100% - 0.16em);
+  }
+
+  .tm-sign .tm-ring path {
+    stroke: var(--color-pop);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    vector-effect: none;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 0.45s cubic-bezier(0.45, 0.05, 0.3, 1), opacity 0.2s ease;
+  }
+
   /* ── The map ── */
   .tm-map {
     /* landmark size; label offsets and stop numbers hang off it */
     --ic: 28px;
     position: relative;
     width: 100%;
-    margin-inline: auto;
+    margin: calc(-1 * var(--head-reserve)) auto 0;
     font-size: 0.8rem;
     line-height: 1.28;
   }
@@ -503,7 +583,7 @@ const lensCss = allIds.map((l) => `
 
   .tm-trail-pencil,
   .tm-ink .tm-trail-ink { stroke-width: calc(var(--w) * var(--pen-u, 1px)); }
-  .tm-trail-pencil { opacity: 0.8; transition: opacity 0.3s ease; }
+  .tm-trail-pencil { opacity: 1; transition: opacity 0.3s ease; }
   .tm:not([data-show="all"]) .tm-trail-pencil { opacity: 0.34; }
 
   .tm-ink .tm-trail-ink {
@@ -538,6 +618,8 @@ const lensCss = allIds.map((l) => `
   .tm-wp {
     --wp-ink: 1;
     --wp-name: var(--color-text);
+    /* strength of the name's link underline */
+    --wp-ul: 30%;
     position: absolute;
     z-index: 1;
     width: 0;
@@ -613,6 +695,16 @@ const lensCss = allIds.map((l) => `
     transition: color 0.3s ease;
   }
 
+  /* A faint copy of the site's violet link underline, so a name reads as
+     something to follow; fainter off the trail being shown, full on hover. */
+  .tm-wp-name > span {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, var(--color-pop) var(--wp-ul), transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.3s ease;
+  }
+
   .tm-wp-sub {
     color: var(--color-text-muted);
     font-size: 0.8em;
@@ -662,8 +754,8 @@ const lensCss = allIds.map((l) => `
   .tm-wp.is-hot .tm-wp-icon path { stroke: var(--color-pop); }
   .tm-wp:hover .tm-wp-name,
   .tm-wp.is-hot .tm-wp-name { color: var(--color-text); }
-  .tm-wp:hover .tm-wp-name span,
-  .tm-wp.is-hot .tm-wp-name span { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
+  .tm-wp:hover .tm-wp-name > span,
+  .tm-wp.is-hot .tm-wp-name > span { text-decoration-color: var(--color-pop); }
 
   /* The fox print. It walks in steps, not a glide. */
   .tm-fox {
@@ -682,7 +774,7 @@ const lensCss = allIds.map((l) => `
   .tm-fox path { fill: var(--color-pop); }
 
   /* ── Legend ── */
-  .tm-legend { margin-top: 1.6rem; }
+  .tm-legend { margin-top: 1rem; }
 
   .tm-legend-head {
     display: flex;
@@ -748,9 +840,8 @@ const lensCss = allIds.map((l) => `
 
   .tm-stop-arrow {
     margin-left: auto;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-weight: 400;
-    opacity: 0.6;
     transition: color 0.15s ease, opacity 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
@@ -813,21 +904,36 @@ const lensCss = allIds.map((l) => `
     .tm-wp-sub { font-size: 0.86em; }
     .tm-wp-kicker { font-size: 0.8em; }
     .tm-n { font-size: 0.74rem; }
+    /* the strip runs past the first screen; say the list is below it */
+    .tm-hint-more { display: inline; }
+    .tm-hint-more::before { content: " "; }
+    /* a shorter key and less padding, so five equal shares fit the plank */
+    .tm-sign-link { padding: 0 0.15em; }
+    .tm-sign-word { gap: 0.3em; }
+    .tm-key { width: 1.2em; }
   }
 
   @media (max-width: 379px) {
-    .tm-sign { padding-inline: 0.4em; font-size: 0.74rem; }
-    .tm-sign-link { gap: 0.25em; padding: 0 0.1em; }
+    .tm-ground { --sign-fs: 0.74rem; --sign-pad: 0.4em; }
+    .tm-sign-link { padding: 0 0.1em; }
+    .tm-sign-word { gap: 0.25em; }
     .tm-key { width: 1.1em; }
   }
 
   /* ── Tablet and up: the wide map, sign beside the title ── */
   @media (min-width: 768px) {
-    .tm-ground { margin-inline: -1rem; }
+    .tm-ground {
+      --sign-fs: 0.75rem;
+      /* the plank is centred on the title line; its legs end below it */
+      --head-reserve: calc((1.75rem - 1.75 * var(--sign-fs)) / 2 + 2.85 * var(--sign-fs));
+      margin-inline: -1rem;
+    }
     .tm-map--wide { display: block; }
     .tm-map--tall { display: none; }
-    .tm-head { flex-wrap: nowrap; align-items: center; padding-inline: 1rem; }
-    .tm-sign { flex: 0 1 22.5rem; font-size: 0.75rem; }
+    .tm-head { flex-wrap: nowrap; padding-inline: 1rem; }
+    .tm-post { flex: 0 1 22.5rem; margin-top: calc((1.75rem - 1.75 * var(--sign-fs)) / 2); }
+    /* the "you are here" label stands right under the hint on the wide map */
+    .tm-hint { margin-bottom: 0.6rem; }
   }
 
   @media (hover: none) {
@@ -837,6 +943,7 @@ const lensCss = allIds.map((l) => `
   @media (prefers-reduced-motion: reduce) {
     .tm-fox,
     .tm-wp-icon,
+    .tm-sign .tm-ring path,
     .tm-stop-arrow { transition: none; }
     .tm-wp:hover .tm-wp-icon,
     .tm-wp.is-hot .tm-wp-icon { transform: none; }
