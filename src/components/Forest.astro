@@ -193,13 +193,6 @@
       const d = (e as CustomEvent<{ x: number; y: number }>).detail;
       send({ type: 'click', x: d.x, y: d.y });
     });
-    // A page swap replaces <html>'s attributes, inline style included: put
-    // the night's ink back before the new page paints.
-    document.addEventListener('astro:after-swap', () => {
-      const root = document.documentElement.style;
-      if (lastInk) root.setProperty('--forest-ink', lastInk);
-      if (lastLm) root.setProperty('--forest-lm', lastLm);
-    });
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
   }
