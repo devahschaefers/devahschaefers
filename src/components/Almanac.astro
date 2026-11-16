@@ -86,8 +86,14 @@ function edge(seed: number, x: number, n: number) {
 const runs = stub ? 5 : long ? 230 : 26;
 const leftEdge = edge(37, 4, runs);
 const rightEdge = edge(53, 596, runs);
-const MID_FILL = `${poly(leftEdge)} ${poly([...rightEdge].reverse()).replace('M', 'L')}Z`;
-const MID_INK = `${poly(leftEdge)} ${poly(rightEdge)}`;
+// The middle is a plain paper rectangle with the two hand-cut edges drawn in
+// narrow SVG strips over its sides (18 units of the 600, wider than any
+// nick). One SVG the size of an essay leaf is thousands of pixels tall, and
+// Firefox rasterises it again as each stretch scrolls into view; two thin
+// strips cost almost nothing.
+const STRIP = 18;
+const L_FILL = `${poly(leftEdge)} L${STRIP} 100 L${STRIP} 0Z`;
+const R_FILL = `${poly(rightEdge)} L${600 - STRIP} 100 L${600 - STRIP} 0Z`;
 const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z`;
 const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
 
@@ -110,10 +116,17 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
       <path class="paper" d={TOP_FILL} />
       <path class="ink" d={TOP_INK} />
     </svg>
-    <svg class="leaf-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
-      <path class="paper" d={MID_FILL} />
-      <path class="ink" d={MID_INK} />
-    </svg>
+    <div class="leaf-mid">
+      <span class="leaf-mid-fill"></span>
+      <svg class="leaf-edge leaf-edge--l" viewBox={`0 0 ${STRIP} 100`} preserveAspectRatio="none">
+        <path class="paper" d={L_FILL} />
+        <path class="ink" d={poly(leftEdge)} />
+      </svg>
+      <svg class="leaf-edge leaf-edge--r" viewBox={`${600 - STRIP} 0 ${STRIP} 100`} preserveAspectRatio="none">
+        <path class="paper" d={R_FILL} />
+        <path class="ink" d={poly(rightEdge)} />
+      </svg>
+    </div>
     <svg class="leaf-bottom" viewBox={`0 0 600 ${BOT_H}`} preserveAspectRatio="none">
       <path class="paper" d={BOT_FILL} />
       <path class="ink" d={BOT_INK} />
@@ -231,7 +244,11 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
      land on fractional device pixels under the page zoom, and two abutting
      antialiased edges show the forest through as a hairline. */
   .leaf-top { top: 0; height: 2rem; }
-  .leaf-mid { top: calc(2rem - 1px); height: calc(100% - 4.4rem + 2px); }
+  .leaf-mid { position: absolute; left: 0; width: 100%; top: calc(2rem - 1px); height: calc(100% - 4.4rem + 2px); }
+  /* the rectangle tucks a few px under each strip, so no seam shows */
+  .leaf-mid-fill { position: absolute; inset: 0 2.7%; background: var(--paper); }
+  .leaf-paper .leaf-edge { top: 0; height: 100%; width: 3%; }
+  .leaf-paper .leaf-edge--r { left: auto; right: 0; }
   .leaf-bottom { bottom: 0; height: 2.4rem; }
   .leaf--stub .leaf-mid { height: calc(100% - 5.9rem + 2px); }
   .leaf--stub .leaf-bottom { height: 3.9rem; }
@@ -378,9 +395,13 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
     color: oklch(88% 0.05 270);
     text-shadow: 0 0 0.5em color-mix(in oklch, var(--color-pop) 55%, transparent);
   }
+  /* It drifts about the initial for a while after the page arrives, then
+     settles on it, lit. An endless loop here kept Firefox restyling the page
+     every frame (half the frame rate whenever anything read layout, as the
+     scroll handler does). */
   :global(html.is-night) .mast-firefly {
     opacity: 1;
-    animation: firefly-drift 7s ease-in-out infinite alternate, firefly-glow 2.6s ease-in-out infinite;
+    animation: firefly-drift 7s ease-in-out 2 alternate both, firefly-glow 2.6s ease-in-out 4.5 both;
   }
   @keyframes firefly-drift {
     0% { transform: translate(0, 0); }
