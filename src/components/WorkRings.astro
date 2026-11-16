@@ -117,7 +117,7 @@ const firstAlso = rows.findIndex((r) => r.group === 'also');
             aria-label={l.id === lens ? `${l.label} (showing; select to show everything)` : `Cut for ${l.label}`}
             data-lens-link
           >
-            <svg viewBox="0 0 64 40" aria-hidden="true">
+            <svg viewBox="0 0 64 40" preserveAspectRatio="none" aria-hidden="true">
               <path class="steel" d="M3 2.5 Q32 1 61 2.8 L49 37.5 Q32 39 15 37.4Z" />
               <path class="struck" d="M9 6.5 Q32 5.4 55 6.8" />
             </svg>
@@ -219,11 +219,14 @@ const firstAlso = rows.findIndex((r) => r.group === 'also');
     padding-bottom: 0.55rem;
   }
 
+  /* as wide as its word (AGENTS is the long one), never narrower than a
+     wedge: the steel stretches, the pen line does not */
   .wedge {
     position: relative;
     z-index: 1;
     display: block;
-    width: 4.3rem;
+    min-width: 4.3rem;
+    padding-inline: 0.85rem;
     height: 2.6rem;
     text-decoration: none;
     color: var(--color-text);
@@ -415,7 +418,7 @@ const firstAlso = rows.findIndex((r) => r.group === 'also');
   @media (max-width: 639px) {
     .wp-summary, .wp-bullets, .wp-desc, .wp-filed { margin-left: 0; }
     .planks :global(.wp) { margin-inline: 0 !important; }
-    .wedge { width: 3.9rem; }
+    .wedge { min-width: 3.6rem; padding-inline: 0.7rem; }
     .wedges { gap: 0.3rem; }
   }
 </style>
