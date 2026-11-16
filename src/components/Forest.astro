@@ -23,16 +23,77 @@
 </div>
 
 <script>
-  import { Scene } from './forest/scene';
+  import { measurePage, saveTier, savedTier, scrollMax } from './forest/page';
+  import { readPalette } from './forest/palette';
+  import type { CallName, FromScene, ToScene } from './forest/protocol';
   import type { Overrides, Season, WeatherKind } from './forest/world';
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let scene: Scene | null = null;
+  // The scene draws in a worker wherever the browser can hand it the two
+  // canvases, so a slow frame (Firefox often rasterises canvas on the CPU)
+  // never holds up scrolling, links or text. Otherwise it runs here, through
+  // the same messages.
+  interface Driver { canvas: HTMLCanvasElement; front: HTMLCanvasElement; send(m: ToScene): void; end(): void }
+  let driver: Driver | null = null;
+
+  // ── What comes back: the night's ink for the DOM wood, the tier to keep,
+  //    the first frame, answers to the dev hooks.
+  let lastInk = '', lastLm = '';
+  const replies = new Map<number, (v: unknown) => void>();
+  let nextId = 0;
+  function receive(m: FromScene) {
+    if (m.type === 'ink') {
+      const root = document.documentElement.style;
+      if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
+      if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
+    } else if (m.type === 'tier') saveTier(m.t, m.lock);
+    else if (m.type === 'ready') {
+      // The first frame is on the canvases; let them come up out of the dark
+      // rather than pop in over a page that is already there.
+      for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
+    } else if (m.type === 'reply') {
+      replies.get(m.id)?.(m.v);
+      replies.delete(m.id);
+    }
+  }
+
+  function call(name: CallName, ...args: unknown[]): Promise<unknown> {
+    if (!driver) return Promise.resolve(undefined);
+    const id = ++nextId;
+    return new Promise((resolve) => {
+      replies.set(id, resolve);
+      driver!.send({ type: 'call', id, name, args });
+    });
+  }
+
+  function send(m: ToScene) { driver?.send(m); }
+
+  async function start(canvas: HTMLCanvasElement, front: HTMLCanvasElement) {
+    const init = {
+      type: 'init' as const, reduce: reduceMotion, pal: readPalette(), page: measurePage(canvas),
+      saved: savedTier(), overrides: { ...overrides }, run: !document.hidden,
+    };
+    if ('transferControlToOffscreen' in canvas) {
+      try {
+        const worker = new Worker(new URL('./forest/worker.ts', import.meta.url), { type: 'module' });
+        worker.onmessage = (e: MessageEvent<FromScene>) => receive(e.data);
+        const c = canvas.transferControlToOffscreen(), f = front.transferControlToOffscreen();
+        worker.postMessage({ ...init, canvas: c, front: f, offThread: true }, [c, f]);
+        driver = { canvas, front, send: (m) => worker.postMessage(m), end: () => worker.terminate() };
+        return;
+      } catch { /* no worker here: draw on the page */ }
+    }
+    const { sceneHandler } = await import('./forest/protocol');
+    const handle = sceneHandler(receive);
+    handle({ ...init, canvas, front, offThread: false });
+    driver = { canvas, front, send: handle, end: () => handle({ type: 'run', on: false }) };
+  }
 
   // Dev / screenshot hook, also reachable from the console:
   //   forest.hour(21); forest.weather('rain'); forest.season('autumn'); forest.bear()
-  // or ?forest=hour:21,weather:rain,season:winter
+  // or ?forest=hour:21,weather:rain,season:winter. profile/inspect/quality
+  // return promises (the scene may be in a worker).
   const overrides: Overrides = {};
   function readQuery() {
     const q = new URLSearchParams(location.search).get('forest');
@@ -46,29 +107,29 @@
   }
 
   function installHooks() {
-    const apply = () => { if (scene) scene.overrides = { ...overrides }; };
+    const apply = () => send({ type: 'overrides', o: { ...overrides } });
     (window as any).forest = {
       hour: (h?: number) => { if (h === undefined) delete overrides.hour; else overrides.hour = h; apply(); },
       season: (s?: Season) => { if (s === undefined) delete overrides.season; else overrides.season = s; apply(); },
       weather: (w?: WeatherKind) => { if (w === undefined) delete overrides.weather; else overrides.weather = w; apply(); },
-      bear: () => scene?.summonBear(),
-      fox: () => scene?.summonFox(),
-      deer: () => scene?.summonDeer(),
-      profile: (flush?: boolean) => scene?.profile(flush),
-      quality: (tier?: number) => scene?.quality(tier),
-      inspect: () => scene?.inspect(),
+      bear: () => call('summonBear'),
+      fox: () => call('summonFox'),
+      deer: () => call('summonDeer'),
+      profile: (flush?: boolean) => call('profile', flush),
+      quality: (tier?: number) => call('quality', tier),
+      inspect: () => call('inspect'),
     };
   }
 
   // ── Pointer: grass parts, fireflies gather, the owl and bear look over
-  function onMove(e: PointerEvent) { scene?.pointer(e.clientX, e.clientY); }
-  function onLeave() { scene?.pointerGone(); }
+  function onMove(e: PointerEvent) { send({ type: 'pointer', x: e.clientX, y: e.clientY }); }
+  function onLeave() { send({ type: 'gone' }); }
 
   // ── Click on empty page: shake a tree, hoot the owl
   function onClick(e: MouseEvent) {
     const t = e.target as HTMLElement | null;
     if (t && t.closest('a, button, input, textarea, select, label, [role="button"]')) return;
-    scene?.click(e.clientX, e.clientY);
+    send({ type: 'click', x: e.clientX, y: e.clientY });
   }
 
   // ── "bears": the bear ambles through. Typing into a field never triggers it.
@@ -81,23 +142,24 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
-    scene?.summonBear();
+    call('summonBear');
   }
 
-  function onVisibility() {
-    if (!scene) return;
-    if (document.hidden) scene.stop();
-    else scene.start();
+  function onVisibility() { send({ type: 'run', on: !document.hidden }); }
+
+  // The page moved under the scene: re-measure (debounced for resizes).
+  let relayoutTimer = 0;
+  function relayout(hop = false) {
+    if (driver) send({ type: 'layout', page: measurePage(driver.canvas), hop });
+  }
+  function onResize() {
+    window.clearTimeout(relayoutTimer);
+    relayoutTimer = window.setTimeout(relayout, 160);
   }
 
-  function onResize() { scene?.resize(); }
-
-  let scrollTick = false;
-  function onScroll() {
-    if (scrollTick) return;
-    scrollTick = true;
-    requestAnimationFrame(() => { scrollTick = false; scene?.scrolled(); });
-  }
+  // Scrolling is walking through the clearing (wind, the woodpecker's climb,
+  // the owl on the phone plank). Scroll events come at most once a frame.
+  function onScroll() { send({ type: 'scroll', y: window.scrollY, max: scrollMax() }); }
 
   function bindOnce() {
     document.addEventListener('pointermove', onMove, { passive: true });
@@ -105,10 +167,10 @@
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', onVisibility);
-    document.addEventListener('forest:bear', () => scene?.summonBear());
-    document.addEventListener('forest:peck', () => scene?.peck());
+    document.addEventListener('forest:bear', () => call('summonBear'));
+    document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
-    if (reduceMotion) window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
 
   let firstLoad = true;
@@ -117,24 +179,17 @@
     const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
     const front = document.querySelector<HTMLCanvasElement>('[data-forest-front-canvas]');
     if (!canvas || !front) return;
-    if (scene && scene.canvas === canvas && scene.front === front) {
+    if (driver && driver.canvas === canvas && driver.front === front) {
       // Persisted across the swap: the loop never stopped, just re-measure
       // the column for the new page. The first page-load only confirms the
       // layout the scene was built on, so the owl stays put instead of hopping.
-      scene.pageLoad(!firstLoad);
+      relayout(!firstLoad);
       return;
     }
-    if (!scene) { bindOnce(); readQuery(); }
-    scene?.stop();
-    scene = new Scene(canvas, front, reduceMotion);
-    scene.overrides = { ...overrides };
-    installHooks();
-    if (!document.hidden) scene.start();
-    // The first frame is on the canvases; let them come up out of the dark
-    // rather than pop in over a page that is already there.
-    requestAnimationFrame(() => {
-      for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
-    });
+    if (!driver) { bindOnce(); readQuery(); installHooks(); }
+    driver?.end();
+    driver = null;
+    start(canvas, front);
   }
 
   // Module scripts run once the document is parsed and its stylesheets are
@@ -145,7 +200,7 @@
   document.addEventListener('astro:page-load', () => { init(); firstLoad = false; });
   // The plank's words are laid out by their glyph widths, so the owl's perch
   // moves when the webfont swaps in.
-  document.fonts?.ready.then(() => scene?.resize());
+  document.fonts?.ready.then(() => onResize());
 </script>
 
 <style>

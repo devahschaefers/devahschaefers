@@ -17,20 +17,43 @@ import trunk2Svg from '../../../public/worlds/forest/trunk-2.svg?raw';
 type Color = 'none' | 'paper' | 'ink' | 'violet';
 interface Mark { path: Path2D; fill: Color; stroke: Color; width: number; alpha: number }
 export type Part = readonly Mark[];
+
+type Attrs = Record<string, string>;
+/**
+ * The masters are our own flat SVG, read with a small tag scanner rather than
+ * DOMParser, which a worker does not have. Like `group.querySelectorAll('path')`
+ * it gives every <path> under each [data-part] element, in document order.
+ */
+function scan(source: string): { parts: Record<string, Attrs[]>; paths: Attrs[] } {
+  const parts: Record<string, Attrs[]> = {}, paths: Attrs[] = [];
+  const open: (string | null)[] = [];
+  const body = source.replace(/<!--[\s\S]*?-->/g, '').replace(/<[?!][\s\S]*?>/g, '');
+  for (const m of body.matchAll(/<(\/?)([\w:-]+)((?:[^>"]|"[^"]*")*?)(\/?)>/g)) {
+    if (m[1]) { open.pop(); continue; }
+    const a: Attrs = {};
+    for (const at of m[3].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) a[at[1]] = at[2];
+    if (m[2] === 'path') {
+      paths.push(a);
+      for (const p of open) if (p) parts[p].push(a);
+    }
+    const part = a['data-part'] ?? null;
+    if (part) parts[part] = [];
+    if (!m[4]) open.push(part);
+  }
+  return { parts, paths };
+}
+
 class Drawing {
   private parts: Record<string, Part> = {};
   constructor(source: string) {
-    const svg = new DOMParser().parseFromString(source, 'image/svg+xml');
-    for (const group of svg.querySelectorAll('[data-part]')) {
-      const marks: Mark[] = [];
-      for (const p of group.querySelectorAll('path')) marks.push({
-        path: new Path2D(p.getAttribute('d')!),
-        fill: p.getAttribute('data-fill') as Color,
-        stroke: p.getAttribute('data-stroke') as Color,
-        width: Number(p.getAttribute('stroke-width')),
-        alpha: Number(p.getAttribute('opacity') ?? 1),
-      });
-      this.parts[group.getAttribute('data-part')!] = marks;
+    for (const [name, paths] of Object.entries(scan(source).parts)) {
+      this.parts[name] = paths.map((p) => ({
+        path: new Path2D(p.d),
+        fill: p['data-fill'] as Color,
+        stroke: p['data-stroke'] as Color,
+        width: Number(p['stroke-width'] ?? null),
+        alpha: Number(p.opacity ?? 1),
+      }));
     }
   }
   part(name: string) { return this.parts[name]; }
@@ -146,8 +169,7 @@ export function place(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, i
 }
 
 /** Commands from the SVG bough, retained as numbers for batched pen strokes. */
-const branchCommands = Array.from(new DOMParser().parseFromString(source.branch, 'image/svg+xml')
-  .querySelectorAll('path'), (path) => path.getAttribute('d')!.match(/[MLQZ]|-?\d*\.?\d+/g)!);
+const branchCommands = scan(source.branch).paths.map((path) => path.d.match(/[MLQZ]|-?\d*\.?\d+/g)!);
 export type BranchInk = readonly Float32Array[];
 
 export function bough(length: number, curve: number, width: number): BranchInk {

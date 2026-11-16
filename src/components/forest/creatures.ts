@@ -87,7 +87,7 @@ export class Creatures {
   constructor(
     private flora: Flora,
     private pal: Palette,
-    private glow: HTMLCanvasElement,
+    private glow: CanvasImageSource,
     private particles: Particles,
   ) {
     const L = flora.L;

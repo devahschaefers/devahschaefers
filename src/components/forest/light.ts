@@ -7,11 +7,11 @@ import { TAU, clamp, lerp, mulberry32, noise1, snoise1 } from './rng';
 import { rgba, type Palette, type RGB } from './palette';
 import type { Layout } from './flora';
 import type { World } from './world';
+import { context, surface, type Surface } from './surface';
 
-function radialSprite(size: number, c: RGB, inner: number): HTMLCanvasElement {
-  const s = document.createElement('canvas');
-  s.width = s.height = size;
-  const g = s.getContext('2d')!;
+function radialSprite(size: number, c: RGB, inner: number): Surface {
+  const s = surface(size, size);
+  const g = context(s);
   const r = size / 2;
   const grad = g.createRadialGradient(r, r, 0, r, r, r);
   grad.addColorStop(0, rgba(c, inner));
@@ -23,11 +23,10 @@ function radialSprite(size: number, c: RGB, inner: number): HTMLCanvasElement {
 }
 
 /** A tall soft-edged shaft: fades along its length and feathers at the sides. */
-function beamSprite(c: RGB): HTMLCanvasElement {
+function beamSprite(c: RGB): Surface {
   const w = 96, h = 512;
-  const s = document.createElement('canvas');
-  s.width = w; s.height = h;
-  const g = s.getContext('2d')!;
+  const s = surface(w, h);
+  const g = context(s);
   const img = g.createImageData(w, h);
   const d = img.data;
   for (let y = 0; y < h; y++) {
@@ -46,11 +45,11 @@ function beamSprite(c: RGB): HTMLCanvasElement {
 }
 
 export class Light {
-  private beamWarm: HTMLCanvasElement;
-  private beamCool: HTMLCanvasElement;
-  private glowWarm: HTMLCanvasElement;
-  private glowViolet: HTMLCanvasElement;
-  private mist: HTMLCanvasElement;
+  private beamWarm: Surface;
+  private beamCool: Surface;
+  private glowWarm: Surface;
+  private glowViolet: Surface;
+  private mist: Surface;
   private stars: Float32Array;
   private dapples: Float32Array;
   private shootAt = 20;
