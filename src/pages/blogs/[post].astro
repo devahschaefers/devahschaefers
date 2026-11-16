@@ -1,7 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
+import GuideHead from '../../components/GuideHead.astro';
+import Marginalia from '../../components/Marginalia.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
@@ -23,39 +24,25 @@ const { Content } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
-  <article class="reveal">
-    <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
-      </a>
-
-      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            transition:name={`blog-post-context-${slug}`}
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
-        <h1
-          transition:name={`blog-post-title-${slug}`}
-          class="section-heading inline-block max-w-full mb-0!"
-        >
-          {post.data.title}
-        </h1>
+  <Sheet long margin>
+  <article class="work-page reveal">
+    <GuideHead no="Journal" title={post.data.title} entry>
+      <dl class="entry-facts">
+        {post.data.context && <div><dt class="guide-label">Recorded</dt><dd>{post.data.context}</dd></div>}
+      </dl>
+      <div class="work-page-topline">
+        <a href="/blogs" class="link-internal">← The journal</a>
       </div>
-      <LeafRule />
-    </div>
+    </GuideHead>
 
     <div class="work-post work-copy">
       <Content />
     </div>
 
-    <BackToTop />
+    <div data-entry-end><BackToTop /></div>
   </article>
   </Sheet>
 
   <Contact />
+  <Marginalia />
 </Layout>

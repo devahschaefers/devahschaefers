@@ -1,21 +1,24 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
-import LeafRule from '../components/LeafRule.astro';
+import GuideHead from '../components/GuideHead.astro';
 import Sheet from '../components/Sheet.astro';
 ---
 
 <Layout
-  title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  title="Devah Schaefers — Not recorded in this region"
+  description="That page isn't in the guide. The trail back starts at the fingerpost."
   current="none"
   centered
 >
   <div class="reveal contents">
     <Sheet note>
       <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
+        <GuideHead no="No. ?" title="Not recorded in this region" entry />
+        <dl class="entry-facts mb-4">
+          <div><dt class="guide-label">Range</dt><dd>None on record</dd></div>
+          <div><dt class="guide-label">Status</dt><dd>404, never sighted</dd></div>
+        </dl>
         <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
           There's nothing at this address. It may have moved, or the link that
           brought you here was mistyped.

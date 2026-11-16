@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
+import GuideHead from '../../components/GuideHead.astro';
 import SeasonMark from '../../components/SeasonMark.astro';
 import Sheet from '../../components/Sheet.astro';
 import { semesters } from '../../data/classes';
@@ -36,8 +36,9 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 <Layout title="Devah Schaefers — Classes" current="classes">
   <Sheet>
   <section>
-    <h1 class="section-heading section-heading--accent">Classes</h1>
-    <LeafRule />
+    <GuideHead no="No. 4" title="Classes">
+      <p class="guide-sub">A checklist by season. Ticked means taken; an open box is still ahead.</p>
+    </GuideHead>
 
     <div class="timeline">
       {semesters.map((sem) => {
@@ -52,6 +53,8 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
             <div class="tl-courses">
               {sem.courses.map((course) => (
                 <div class="tl-course">
+                  <span class:list={['tl-tick', isFuture ? 'tl-tick--open' : isActive ? 'tl-tick--now' : 'tl-tick--done']} aria-hidden="true"></span>
+                  <span class="sr-only">{isFuture ? 'Planned: ' : isActive ? 'In progress: ' : 'Taken: '}</span>
                   <span class="tl-code">{course.code}</span>
                   <span class="tl-title">{course.title}</span>
                   {course.taughtAt && (
@@ -158,6 +161,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 
 <style>
   .timeline {
+    margin-top: 1.4rem;
     position: relative;
     margin-left: 1.1rem;
     padding-left: 1.75rem;
@@ -260,6 +264,36 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     opacity: 1;
     translate: 0 0;
   }
+
+  /* The checklist box: ticked in pen for a class taken, half-ticked for the
+     season under way, open for one still ahead. */
+  .tl-tick {
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 0.68rem;
+    height: 0.68rem;
+    margin-right: 0.1rem;
+    border: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+    border-radius: 2px 3px 2px 3px;
+  }
+
+  .tl-tick--done::after, .tl-tick--now::after {
+    content: '';
+    position: absolute;
+    left: 0.14rem;
+    top: -0.22rem;
+    width: 0.72rem;
+    height: 0.4rem;
+    border-left: calc(1.5px / var(--zoom)) solid var(--color-pop);
+    border-bottom: calc(1.5px / var(--zoom)) solid var(--color-pop);
+    transform: rotate(-50deg);
+    transform-origin: 0 100%;
+    translate: 0.1rem 0.28rem;
+  }
+
+  .tl-tick--now::after { width: 0; opacity: 0.9; }
+  .tl-tick--open { border-style: dashed; opacity: 0.7; }
 
   .tl-code {
     font-family: var(--font-heading);

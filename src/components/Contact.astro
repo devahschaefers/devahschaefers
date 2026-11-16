@@ -2,12 +2,33 @@
 // The sign-off: four ways to reach me, resting on a fallen log at the edge
 // of the clearing. The log is the forest's drawing (public/worlds/forest/
 // log.svg) inlined so it scrolls with the page and takes the night's ink.
-import { inkPart } from './forestInk';
+//
+// On Home, once the visitor's field card is full (FieldCard.astro), the six
+// residents gather here: the bear and the owl on one side of the log, the
+// fox, the doe and the woodpecker on the other, a firefly over the middle.
+import { inkCreature, inkPart } from './forestInk';
 
+interface Props {
+  gather?: boolean;
+}
+
+const { gather = false } = Astro.props;
 const log = inkPart('log.svg', 'log');
+const guests = gather
+  ? ['bear', 'owl', 'firefly', 'woodpecker', 'fox', 'deer'].map((id) => ({ id, art: inkCreature(`${id}.svg`)! }))
+  : [];
 ---
 
-<footer class="perch-log">
+<footer class:list={['perch-log', gather && 'perch-log--gather']}>
+  {gather && (
+    <div class="gathering" aria-hidden="true">
+      {guests.map((g, i) => (
+        <span class:list={['guest', `guest--${g.id}`]} style={`--i:${i}`}>
+          <svg viewBox={g.art.viewBox} set:html={g.art.inner} />
+        </span>
+      ))}
+    </div>
+  )}
   <div class="flex items-center justify-center gap-0.5 mt-2 relative z-[1]">
     <a
       href="mailto:devah.schaefers@gmail.com"
@@ -109,6 +130,90 @@ const log = inkPart('log.svg', 'log');
   /* Short laptop viewports: see the matching rule in Sheet.astro. */
   @media (min-width: 1024px) and (max-height: 860px) {
     .perch-log { padding-top: 1.25rem; }
+  }
+
+  .perch-log { position: relative; }
+
+  /* ── The gathering (Home, full field card) ── */
+  .gathering {
+    display: none;
+    color: var(--forest-ink, var(--color-text-muted));
+    pointer-events: none;
+  }
+
+  :global(html[data-spotted-all]) .gathering { display: flex; }
+
+  .guest {
+    display: block;
+    flex: none;
+    width: calc(var(--w) * 1em);
+    animation: guest-arrive 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(0.3s + var(--i) * 0.22s);
+  }
+
+  .guest svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .guest :global(path) { stroke-width: calc(1px / var(--zoom)); }
+
+  .guest--bear { --w: 9.4; --from: -2.5em; }
+  .guest--owl { --w: 2.5; --from: 0em; }
+  .guest--firefly { --w: 1; --from: 0em; }
+  .guest--woodpecker { --w: 1.9; --from: 0em; }
+  .guest--fox { --w: 7.2; --from: 2.5em; }
+  .guest--deer { --w: 5.6; --from: 2.5em; }
+  .guest--fox svg, .guest--deer svg { transform: scaleX(-1); }
+
+  @keyframes guest-arrive {
+    from { opacity: 0; transform: translateX(var(--from)) translateY(0.3em); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes firefly-drift {
+    0%, 100% { translate: 0 0; }
+    35% { translate: 0.5em -0.45em; }
+    70% { translate: -0.35em 0.2em; }
+  }
+
+  /* Phones: a row along the top of the log. */
+  .gathering {
+    font-size: 0.5rem;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.7em;
+    margin-bottom: 0.4rem;
+  }
+
+  .guest--firefly { align-self: flex-start; animation: guest-arrive 0.9s 1s backwards, firefly-drift 7s 2s ease-in-out infinite; }
+
+  /* From md: stood around the log itself. */
+  @media (min-width: 768px) {
+    .gathering {
+      position: absolute;
+      left: 50%;
+      bottom: 1.95rem;
+      width: 0;
+      height: 0;
+      font-size: 1rem;
+      margin: 0;
+    }
+    .guest { position: absolute; bottom: 0; }
+    .guest--bear { right: 8.9rem; }
+    .guest--owl { right: 5.4rem; bottom: 1.55rem; }
+    .guest--firefly { left: -0.4rem; bottom: 4.6rem; }
+    .guest--woodpecker { left: 5.9rem; bottom: 1.35rem; rotate: 12deg; }
+    .guest--fox { left: 8.9rem; }
+    .guest--deer { left: 14.2rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guest, .guest--firefly { animation: none; }
   }
 
   .log {

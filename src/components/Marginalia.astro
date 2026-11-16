@@ -1,0 +1,126 @@
+---
+// Marginalia for the long entries: small ink studies in the sheet's left
+// margin, one beside each section heading, drawn in as the reader reaches
+// it. The drawings are lifted from the forest's own plates. The script
+// places them (the headings come out of MDX); without it the margin is
+// simply empty.
+import { inkCreature, inkPart } from './forestInk';
+
+const figs = [
+  { name: 'beech leaf', art: inkPart('botanical.svg', 'leaf', '-1 -10 27 16') },
+  { name: 'acorn', art: inkPart('acorn.svg', 'acorn') },
+  { name: 'butterfly', art: inkCreature('butterfly.svg') },
+  { name: 'oak leaf', art: inkPart('botanical.svg', 'oak', '-1 -16 33 28') },
+  { name: 'fiddlehead', art: inkPart('fiddlehead.svg', 'fiddlehead') },
+  { name: 'beech bud', art: inkPart('bud.svg', 'bud') },
+  { name: 'river stone', art: inkPart('botanical.svg', 'pebble', '-9 -10 20 12') },
+  { name: 'firefly', art: inkCreature('firefly.svg') },
+].filter((f) => f.art);
+---
+
+<template data-marginalia>
+  {figs.map((f) => (
+    <span class="margin-fig" aria-hidden="true">
+      <svg viewBox={f.art!.viewBox} set:html={f.art!.inner} />
+      <span class="margin-cap">{f.name}</span>
+    </span>
+  ))}
+</template>
+
+<script>
+  let observer: IntersectionObserver | undefined;
+
+  function initMarginalia() {
+    observer?.disconnect();
+    const tpl = document.querySelector<HTMLTemplateElement>('template[data-marginalia]');
+    if (!tpl) return;
+    const figs = [...tpl.content.children];
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    observer = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        en.target.classList.add('is-seen');
+        observer?.unobserve(en.target);
+      }
+    }, { rootMargin: '0px 0px -18% 0px' });
+    let n = 0;
+    for (const h of document.querySelectorAll<HTMLElement>('.work-post h2')) {
+      if (h.querySelector('.margin-fig')) continue;
+      const fig = figs[n % figs.length].cloneNode(true) as HTMLElement;
+      fig.dataset.k = String(n % 4);
+      fig.insertAdjacentHTML('beforeend', `<span class="margin-no">fig. ${n + 1}</span>`);
+      h.classList.add('has-fig');
+      h.append(fig);
+      if (still) fig.classList.add('is-seen');
+      else observer.observe(fig);
+      n++;
+    }
+  }
+
+  document.addEventListener('astro:page-load', initMarginalia);
+  document.addEventListener('astro:before-swap', () => observer?.disconnect());
+</script>
+
+<style is:global>
+  .work-post h2.has-fig { position: relative; }
+
+  .margin-fig {
+    position: absolute;
+    right: 0;
+    bottom: 0.1em;
+    width: 1.5rem;
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: 0;
+    transform: translateY(5px) rotate(-10deg) scale(0.85);
+    transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.34, 1.4, 0.64, 1);
+    pointer-events: none;
+    --creature-paper: var(--paper, var(--color-bg));
+  }
+
+  .margin-fig.is-seen { opacity: 1; transform: rotate(var(--tilt, -6deg)); }
+
+  .margin-fig svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .margin-fig path { stroke-width: calc(1px / var(--zoom)); }
+  .margin-cap, .margin-no { display: none; }
+
+  /* With a real margin (the long sheet from lg), the studies stand in it,
+     now tucked against the text, now out over the paper's torn edge. */
+  @media (min-width: 1024px) {
+    .margin-fig {
+      right: auto;
+      bottom: auto;
+      top: -0.55rem;
+      left: calc(-4.3rem + var(--dx, 0rem));
+      width: 2.7rem;
+    }
+    .margin-fig[data-k="0"] { --dx: 0.3rem; --tilt: -8deg; }
+    .margin-fig[data-k="1"] { --dx: -1.3rem; --tilt: 7deg; width: 2.4rem; }
+    .margin-fig[data-k="2"] { --dx: 0.6rem; --tilt: 4deg; }
+    .margin-fig[data-k="3"] { --dx: -0.9rem; --tilt: -12deg; width: 2.5rem; }
+
+    .margin-no {
+      display: block;
+      margin-top: 0.3rem;
+      font-family: var(--font-guide);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 0.72rem;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--color-text-muted);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .margin-fig { transition: none; }
+  }
+</style>

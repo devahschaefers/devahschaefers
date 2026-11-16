@@ -1,0 +1,22 @@
+---
+// The top of every page of the guide: a running head (the guide's name on
+// the left, this page's number on the right), the title in the display face,
+// and the leaf rule.
+import LeafRule from './LeafRule.astro';
+
+interface Props {
+  /** right-hand running head, e.g. "No. 2" */
+  no: string;
+  title: string;
+  entry?: boolean;
+}
+
+const { no, title, entry = false } = Astro.props;
+---
+
+<header class="guide-head">
+  <p class="guide-kicker"><span>Spotter's guide</span><span>{no}</span></p>
+  <h1 class:list={['guide-title', entry && 'guide-title--entry']}>{title}</h1>
+  <LeafRule />
+  <slot />
+</header>
