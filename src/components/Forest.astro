@@ -112,7 +112,7 @@
       hour: (h?: number) => { if (h === undefined) delete overrides.hour; else overrides.hour = h; apply(); },
       season: (s?: Season) => { if (s === undefined) delete overrides.season; else overrides.season = s; apply(); },
       weather: (w?: WeatherKind) => { if (w === undefined) delete overrides.weather; else overrides.weather = w; apply(); },
-      bear: () => call('summonBear'),
+      bear: () => bear(),
       fox: () => call('summonFox'),
       deer: () => call('summonDeer'),
       profile: (flush?: boolean) => call('profile', flush),
@@ -142,7 +142,22 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
+    bear();
+  }
+
+  // The bear ambles in from the left; a little later it is passing whatever
+  // hangs in the clearing, which swings (Sheet.astro, HangTag.astro).
+  let nudgeTimer = 0;
+  function bear() {
     call('summonBear');
+    window.clearTimeout(nudgeTimer);
+    nudgeTimer = window.setTimeout(() => {
+      for (const el of document.querySelectorAll('[data-sheet], [data-htag]')) {
+        el.classList.remove('is-nudged');
+        void (el as HTMLElement).offsetWidth;
+        el.classList.add('is-nudged');
+      }
+    }, 2600);
   }
 
   // ── Away: the tab is hidden, or another window or app has the focus. The
@@ -180,7 +195,7 @@
     document.addEventListener('visibilitychange', onAway);
     window.addEventListener('blur', onAway);
     window.addEventListener('focus', onAway);
-    document.addEventListener('forest:bear', () => call('summonBear'));
+    document.addEventListener('forest:bear', bear);
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });

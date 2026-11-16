@@ -1,15 +1,19 @@
 ---
-// The trail. From lg up this is a fingerpost standing in the left gutter of
-// the clearing: a post planted at the viewport floor with four hand-cut arrow
-// boards nailed to it at eye height, alternating direction the way a real
-// fingerpost fans, the owl perched on the board for wherever you are. Below
-// lg there is no gutter to stand it in, so the same four links sit on one
-// plank nailed between the two edge trunks, in flow at the top.
+// The bough. From 1100px up, one long inked limb comes out of the left-hand
+// trees and reaches across the top of the window, fixed in place, and the
+// whole site hangs from it: the four nav words are wooden tags on strings
+// at its thick end (the owl perches above the one for wherever you are),
+// the page's sheet hangs from its middle (Sheet.astro) and the contact
+// icons from its tip (Contact.astro). Below 1100px there is no room for a
+// limb, so the same four links sit on one plank nailed between the edge
+// trunks, in flow at the top.
 //
-// The wood is inline SVG drawn here from the label length, so the outline,
-// grain and nail sit exactly under the text with no stretching. The scene
-// (Forest.astro) reads `[data-perch]` of the active link for the owl and sets
-// --forest-ink / --forest-lm on <html> so the boards dim with the trunks.
+// The wood is inline SVG drawn here from bough.ts, so the tags' strings, the
+// owl's perch and the outline all agree. The scene (Forest.astro) reads
+// `[data-perch]` of the active link for the owl and sets --forest-ink /
+// --forest-lm on <html> so the wood dims with the trunks.
+import { X0, X1, cy, hh, topY, botY, mulberry, f } from './bough';
+
 interface Props {
   current?: string;
 }
@@ -17,116 +21,213 @@ interface Props {
 const { current = 'home' } = Astro.props;
 
 const links = [
-  { href: '/', label: 'Home', key: 'home', dir: 'l' },
-  { href: '/experience', label: 'Work', key: 'experience', dir: 'r' },
-  { href: '/blogs', label: 'Blogs', key: 'blogs', dir: 'l' },
-  { href: '/classes', label: 'Classes', key: 'classes', dir: 'r' },
+  { href: '/', label: 'Home', key: 'home', x: 70, len: 34 },
+  { href: '/experience', label: 'Work', key: 'experience', x: 142, len: 66 },
+  { href: '/blogs', label: 'Blogs', key: 'blogs', x: 218, len: 40 },
+  { href: '/classes', label: 'Classes', key: 'classes', x: 300, len: 72 },
 ] as const;
 
-// Deterministic jitter per label so each board is cut a little differently
-// and stays the same across builds.
-function mulberry(seed: number) {
-  return () => {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
-const f = (n: number) => Math.round(n * 100) / 100;
 
-// Units are 0.1em of the trail font size. Boards are 1.75em tall; the post
-// is 0.9em wide and a board's post end overlaps it fully (face-nailed).
-const H = 17.5;
-const TIP = 5.5;
-const POST = 9;
-const PAD_POST = 12.5; // post (9) + a little air before the text
-const PAD_TIP = 6;
-
-function board(label: string, dir: 'l' | 'r') {
-  const r = mulberry(hash(label));
-  const j = (a = 0.9) => (r() - 0.5) * a;
-  const R = label.length * 6 + PAD_POST + PAD_TIP; // rectangular length
-  const W = R + TIP;
-  // Outline. Right-pointing: rectangle 0..R, tip at W. Left: tip at 0.
-  const outline = dir === 'r'
-    ? `M0 ${f(0.7 + j())} Q${f(R * 0.5)} ${f(0.1 + j(0.6))} ${R} ${f(0.6 + j())} L${W} ${f(H / 2 + j())} L${R} ${f(H - 0.6 + j())} Q${f(R * 0.5)} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.7 + j())}Z`
-    : `M${W} ${f(0.7 + j())} Q${f(TIP + R * 0.5)} ${f(0.1 + j(0.6))} ${TIP} ${f(0.6 + j())} L0 ${f(H / 2 + j())} L${TIP} ${f(H - 0.6 + j())} Q${f(TIP + R * 0.5)} ${f(H - 0.1 + j(0.6))} ${W} ${f(H - 0.7 + j())}Z`;
-  // Two broken grain lines along the length.
-  const gx0 = dir === 'r' ? POST + 1.5 : TIP + 2;
-  const gx1 = dir === 'r' ? R - 1.5 : W - POST - 1.5;
-  const g1y = 5 + j(1.2), g2y = 12.2 + j(1.2);
-  const mid = (gx0 + gx1) / 2;
-  const grain = `M${f(gx0)} ${f(g1y)} Q${f(mid - 6)} ${f(g1y + j(1.4))} ${f(mid + 2)} ${f(g1y + 0.3)} M${f(mid + 7)} ${f(g1y + 0.4)} L${f(gx1)} ${f(g1y - 0.2)} ` +
-    `M${f(gx0 + 4)} ${f(g2y)} L${f(mid - 9)} ${f(g2y + 0.3)} M${f(mid - 3)} ${f(g2y + 0.2)} Q${f(mid + 8)} ${f(g2y + j(1.4))} ${f(gx1 - 2)} ${f(g2y - 0.3)}`;
-  // Nail in the post's centre line, with a tick of shadow under it.
-  const nx = dir === 'r' ? POST / 2 : W - POST / 2;
-  const nail = `M${f(nx)} ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${f(nx + 0.6)} ${f(H / 2 + 1.6)} l0.9 0.4`;
-  return { d: outline, grain, nail, W, em: W / 10 };
+// ── The limb ───────────────────────────────────────────────────────────
+const r = mulberry(4129);
+const j = (a = 1) => (r() - 0.5) * a;
+type P = [number, number];
+const top: P[] = [], bot: P[] = [];
+for (let x = X0; x <= X1; x += 27) {
+  const k = Math.min(1, hh(x) / 9);
+  top.push([x + j(8), topY(x) + j(2.2) * k]);
+  bot.push([x + j(8), botY(x) + j(2.4) * k]);
 }
+const through = (pts: P[]) => {
+  let d = '';
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    d += ` Q${f(ax)} ${f(ay)} ${f((ax + bx) / 2)} ${f((ay + by) / 2)}`;
+  }
+  return d;
+};
+const tip: P = [X1 + 16, cy(X1) + 3];
+const FAR = -3200; // the limb carries on to the left on very wide windows
+const topD = `L${f(top[0][0])} ${f(top[0][1])}${through(top)} L${f(tip[0])} ${f(tip[1])}`;
+const botRev = [...bot].reverse();
+const botD = `L${f(botRev[0][0])} ${f(botRev[0][1])}${through(botRev)} L${FAR} ${f(bot[0][1])}`;
+const LIMB_FILL = `M${FAR} ${f(top[0][1])} ${topD} ${botD}Z`;
+const LIMB_INK = `M${FAR} ${f(top[0][1])} ${topD} M${f(tip[0])} ${f(tip[1])} ${botD}`;
+
+// Above the limb, over the middle of the stage, nothing shows: a sheet being
+// scrolled is reeled up behind the limb and must not come out on top of it.
+let COVER = 'M318 -40';
+for (let x = 318; x <= 1074; x += 42) COVER += ` L${x} ${f(cy(x))}`;
+COVER += ' L1074 -40Z';
+
+// Bark: short strokes along the grain, more of them low on the limb where
+// the light does not reach, plus two knots.
+let BARK = '';
+for (let x = X0 + 10; x < X1 - 120; x += 9 + r() * 22) {
+  const h = hh(x);
+  if (h < 4) continue;
+  const low = r() < 0.68;
+  const off = low ? h * (0.25 + r() * 0.55) : -h * (0.1 + r() * 0.6);
+  const len = 7 + r() * (low ? 26 : 16);
+  const y0 = cy(x) + off, y1 = cy(x + len) + off * (hh(x + len) / h);
+  BARK += `M${f(x)} ${f(y0)} Q${f(x + len / 2)} ${f((y0 + y1) / 2 + j(1.6))} ${f(x + len)} ${f(y1)} `;
+}
+const knot = (x: number, s: number) => {
+  const y = cy(x) + 1;
+  return `M${f(x - 5 * s)} ${f(y)} Q${f(x)} ${f(y - 3.4 * s)} ${f(x + 5 * s)} ${f(y)} Q${f(x)} ${f(y + 3.4 * s)} ${f(x - 5 * s)} ${f(y)}Z M${f(x - 1.6 * s)} ${f(y)} a${f(1.6 * s)} ${f(1 * s)} 0 1 0 ${f(3.2 * s)} 0 M${f(x - 9 * s)} ${f(y - 1)} Q${f(x)} ${f(y - 6.5 * s)} ${f(x + 9 * s)} ${f(y - 0.5)} M${f(x - 8 * s)} ${f(y + 1.5)} Q${f(x)} ${f(y + 6 * s)} ${f(x + 9 * s)} ${f(y + 1)}`;
+};
+const KNOTS = `${knot(455, 1)} ${knot(-8, 1.25)} ${knot(788, 0.62)}`;
+
+// ── Twigs and leaves ────────────────────────────────────────────────────
+const LEAF = 'M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z';
+const VEIN = 'M0 0 Q12 -2 22 -6 M7 -1 L8 -5 M12 -3 L13 -6 M7 -1 L10 2 M12 -3 L15 0';
+interface Leaf { x: number; y: number; a: number; s: number; violet: boolean }
+interface Twig { d: string; ox: number; oy: number; leaves: Leaf[]; dur: number; delay: number }
+
+function twig(x: number, dir: -1 | 1, len: number, lean: number, n: number, from?: P): Twig {
+  const by = from ? from[1] : dir < 0 ? topY(x) + 1.2 : botY(x) - 1.2;
+  const bx = from ? from[0] : x;
+  const a = dir < 0 ? -Math.PI / 2 + lean : Math.PI / 2 - lean;
+  const ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
+  const bow = len * (0.1 + r() * 0.12) * (lean > 0 ? -1 : 1) * dir;
+  const mx = (bx + ex) / 2 - Math.sin(a) * bow, my = (by + ey) / 2 + Math.cos(a) * bow;
+  const at = (t: number): [number, number, number] => {
+    const m = 1 - t;
+    const px = m * m * bx + 2 * m * t * mx + t * t * ex, py = m * m * by + 2 * m * t * my + t * t * ey;
+    const dx = 2 * m * (mx - bx) + 2 * t * (ex - mx), dy = 2 * m * (my - by) + 2 * t * (ey - my);
+    return [px, py, Math.atan2(dy, dx)];
+  };
+  const leaves: Leaf[] = [];
+  let d = `M${f(bx)} ${f(by)} Q${f(mx)} ${f(my)} ${f(ex)} ${f(ey)}`;
+  for (let i = 0; i < n; i++) {
+    const end = i === n - 1;
+    const [px, py, ang] = at(end ? 1 : 0.28 + (0.68 * i) / Math.max(1, n - 1));
+    const side = i % 2 === 0 ? 1 : -1;
+    const la = end ? ang + j(0.5) : ang + side * (0.75 + r() * 0.5);
+    leaves.push({ x: f(px), y: f(py), a: f((la * 180) / Math.PI), s: f(0.4 + r() * 0.26), violet: r() < 0.4 });
+  }
+  return { d, ox: f(bx), oy: f(by), leaves, dur: f(5 + r() * 4), delay: f(-r() * 6) };
+}
+
+const twigs: Twig[] = [
+  twig(18, -1, 34, 0.9, 4),
+  twig(108, -1, 30, -0.7, 3),
+  twig(180, -1, 44, 1.05, 5),
+  twig(262, -1, 28, 0.8, 3),
+  twig(338, 1, 50, 0.35, 5),
+  twig(392, -1, 40, 1.1, 4),
+  twig(520, -1, 30, -0.9, 3),
+  twig(612, -1, 46, 1.0, 5),
+  twig(735, -1, 34, 0.75, 4),
+  twig(858, -1, 42, 1.05, 4),
+  twig(960, -1, 30, -0.6, 3),
+  twig(1012, 1, 30, 0.5, 3),
+  twig(1062, -1, 36, 0.9, 4),
+  // the tip fans out
+  twig(X1, -1, 44, 1.2, 5, tip),
+  twig(X1, 1, 40, 1.15, 4, tip),
+  twig(X1, -1, 30, 0.45, 3, [X1 - 22, topY(X1 - 22) + 1]),
+];
+
+// ── The nav tags ────────────────────────────────────────────────────────
+const TH = 34;
+function tag(label: string) {
+  const q = mulberry(hash(label));
+  const k = (a = 0.9) => (q() - 0.5) * a;
+  const W = Math.round(label.length * 7.8 + 26);
+  const d = `M${f(7 + k())} ${f(1 + k(0.6))} L${f(W - 7 + k())} ${f(1 + k(0.6))} L${f(W - 1)} ${f(8 + k())} L${f(W - 1 + k(0.6))} ${f(TH - 1.4 + k())} Q${f(W / 2)} ${f(TH - 0.4 + k(0.6))} ${f(1 + k(0.6))} ${f(TH - 1.2 + k())} L1 ${f(8 + k())}Z`;
+  const grain = `M4 ${f(13 + k())} L${f(9 + q() * 4)} ${f(13.4 + k())} M${f(W - 12 - q() * 4)} ${f(17 + k())} L${W - 4} ${f(16.6 + k())} M5 ${f(27.5 + k())} Q${f(W * 0.3)} ${f(28.6 + k())} ${f(W * 0.45)} ${f(28 + k())} M${f(W * 0.62)} ${f(29 + k(0.5))} L${f(W - 6)} ${f(28.2 + k())}`;
+  const hole = `M${f(W / 2 - 1.9)} 6.6 a1.9 1.9 0 1 0 3.8 0 a1.9 1.9 0 1 0 -3.8 0Z`;
+  return { W, d, grain, hole };
+}
+
+function string(x: number, len: number) {
+  const h2 = hh(x) * 2 + 1;
+  // a loop over the limb, a knot under it, then down to the hole in the tag
+  return `M-1.7 ${f(-h2)} Q-2.6 ${f(-h2 / 2)} -1 2.5 L0 5 M1.9 ${f(-h2 + 0.4)} Q2.7 ${f(-h2 / 2)} 1.1 2.5 L0 5 M0 5 Q${f(0.8)} ${f(len / 2)} 0 ${f(len + 5.6)} M-1.6 4.2 L1.7 5.6`;
+}
+
+const boards = links.map((l, i) => ({
+  ...l, ...tag(l.label), active: current === l.key,
+  top: f(botY(l.x)), up: f(hh(l.x) * 2), string: string(l.x, l.len), i,
+}));
 
 // The phone plank: one board the width of the column, nails at both ends.
-// Drawn in a 400-wide box and stretched; strokes are non-scaling so only the
-// geometry, which is nearly straight, gets wider.
+const H = 17.5;
 function plank() {
-  const r = mulberry(hash('plank'));
-  const j = (a = 0.9) => (r() - 0.5) * a;
+  const q = mulberry(hash('plank'));
+  const k = (a = 0.9) => (q() - 0.5) * a;
   const W = 400;
-  const d = `M0 ${f(0.8 + j())} Q${W * 0.5} ${f(0.1 + j(0.6))} ${W} ${f(0.7 + j())} L${W} ${f(H - 0.7 + j())} Q${W * 0.5} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.8 + j())}Z`;
-  const grain = `M14 ${f(5 + j())} Q110 ${f(5.6 + j(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + j())} M24 ${f(12.3 + j())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + j(1.6))} ${W - 22} ${f(12.6 + j())}`;
+  const d = `M0 ${f(0.8 + k())} Q${W * 0.5} ${f(0.1 + k(0.6))} ${W} ${f(0.7 + k())} L${W} ${f(H - 0.7 + k())} Q${W * 0.5} ${f(H - 0.1 + k(0.6))} 0 ${f(H - 0.8 + k())}Z`;
+  const grain = `M14 ${f(5 + k())} Q110 ${f(5.6 + k(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + k())} M24 ${f(12.3 + k())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + k(1.6))} ${W - 22} ${f(12.6 + k())}`;
   const nail = `M7 ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${W - 7} ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z`;
   return { d, grain, nail };
 }
-
-const boards = links.map((l) => ({ ...l, ...board(l.label, l.dir), active: current === l.key }));
 const pl = plank();
 ---
 
-{/* No transition:name here. From lg the nav's own box is zero-wide (the post
-    and boards hang off a centre line), and a named view-transition group
-    takes its size from that box, so the whole fingerpost was scaled to
-    nothing for the length of every page change. Left in the root snapshot it
-    simply stays put. */}
-<nav class="trail" aria-label="Trail" data-trail>
-  {/* The post: cap, shaft (stretched to the floor), base with grass. ≥ lg only. */}
-  <div class="post" data-post aria-hidden="true">
-    <svg class="post-cap" viewBox="0 0 9 6" preserveAspectRatio="none"><path d="M0.9 6 L0.9 2.4 L4.5 0.5 L8.1 2.4 L8.1 6Z" /></svg>
-    <svg class="post-shaft" viewBox="0 0 9 100" preserveAspectRatio="none">
-      <path class="wood" d="M0.9 0 Q0.6 30 1.1 55 T0.9 100 L8.1 100 Q8.4 70 7.9 45 T8.1 0Z" />
-      <path class="grain" d="M4.1 6 Q3.9 40 4.3 70 T4 96 M6.2 18 L6.4 62" />
+<header class="bough-wrap" data-trail>
+  <div class="stage">
+    <svg class="bough" viewBox="0 0 1200 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="bough-cover" x1="318" x2="1074" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-opacity="0" /><stop offset="0.04" stop-opacity="1" />
+          <stop offset="0.955" stop-opacity="1" /><stop offset="1" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path class="cover" d={COVER} fill="url(#bough-cover)" />
+      <g class="twigs">
+        {twigs.map((t) => (
+          <g class="twig" style={`transform-origin:${t.ox}px ${t.oy}px;--dur:${t.dur}s;--delay:${t.delay}s`}>
+            <path class="stem" d={t.d} />
+            {t.leaves.map((l) => (
+              <g transform={`translate(${l.x} ${l.y}) rotate(${l.a}) scale(${l.s})`} class:list={['leaf', l.violet && 'leaf--violet']}>
+                <path class="blade" d={LEAF} />
+                <path class="vein" d={VEIN} />
+              </g>
+            ))}
+          </g>
+        ))}
+      </g>
+      <path class="wood" d={LIMB_FILL} />
+      <path class="limb" d={LIMB_INK} />
+      <path class="bark" d={BARK} />
+      <path class="bark knot" d={KNOTS} />
     </svg>
-    <svg class="post-base" viewBox="0 0 24 9" preserveAspectRatio="none"><path d="M3 9 Q5 4 6.5 1 M17 9 Q18 3 21 0 M10 9 Q11 5 9.5 2 M14 9 Q14.5 5 16 3" /></svg>
-  </div>
 
-  {/* The phone plank, behind the four words. < lg only. */}
-  <svg class="plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
-    <path class="wood" d={pl.d} />
-    <path class="grain" d={pl.grain} />
-    <path class="nail" d={pl.nail} />
-  </svg>
-
-  {boards.map((b, i) => (
-    <a
-      href={b.href}
-      class:list={['board', `board--${b.dir}`, b.active && 'is-active']}
-      style={`--w:${b.em}em;--i:${i}`}
-      aria-current={b.active ? 'page' : undefined}
-      data-board
-    >
-      <svg class="board-wood" viewBox={`0 0 ${b.W} ${H}`} aria-hidden="true">
-        <path class="wood" d={b.d} />
-        <path class="grain" d={b.grain} />
-        <path class="nail" d={b.nail} />
+    <nav class="trail" aria-label="Trail">
+      {/* The phone plank, behind the four words. Below 1100px only. */}
+      <svg class="plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
+        <path class="wood" d={pl.d} />
+        <path class="grain" d={pl.grain} />
+        <path class="nail" d={pl.nail} />
       </svg>
-      <span class="label">{b.label}</span>
-      <span class="perch" data-perch aria-hidden="true"></span>
-    </a>
-  ))}
-</nav>
+
+      {boards.map((b) => (
+        <a
+          href={b.href}
+          class:list={['board', b.active && 'is-active']}
+          style={`--x:${b.x}px;--top:${b.top}px;--len:${b.len}px;--w:${b.W}px;--up:${b.up}px;--i:${b.i}`}
+          aria-current={b.active ? 'page' : undefined}
+          data-board
+        >
+          <svg class="board-string" viewBox="0 0 1 1" aria-hidden="true"><path d={b.string} /></svg>
+          <svg class="board-wood" viewBox={`0 0 ${b.W} ${TH}`} aria-hidden="true">
+            <path class="wood" d={b.d} />
+            <path class="grain" d={b.grain} />
+            <path class="hole" d={b.hole} />
+          </svg>
+          <span class="label">{b.label}</span>
+          <span class="perch" data-perch aria-hidden="true"></span>
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
 
 <script>
-  // Hovering a board makes the woodpecker tap. Listeners live on the links so
+  // Hovering a tag makes the woodpecker tap. Listeners live on the links so
   // they go with the old DOM on swap; page-load rebinds the fresh ones.
   function initTrail() {
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
@@ -138,33 +239,40 @@ const pl = plank();
 
 <style>
   /* ── Shared ── */
-  .trail {
+  .bough-wrap {
     --ink: var(--forest-ink, var(--color-text-muted));
+    /* the wood dims with the trunks, but stays opaque: copy slides behind it */
+    --ink-dim: color-mix(in oklch, var(--ink) calc(var(--forest-lm, 1) * 100%), var(--color-bg));
     --ink-w: calc(1px / var(--zoom));
+    position: relative;
+    z-index: 5;
+  }
+
+  .trail {
     font-family: var(--font-heading);
     font-weight: 500;
     letter-spacing: 0.01em;
-    opacity: var(--forest-lm, 1);
-    transition: opacity 2s linear;
   }
 
-  .trail svg {
+  .bough-wrap svg {
     display: block;
     overflow: visible;
     pointer-events: none;
   }
 
-  .trail path {
+  .bough-wrap path {
     fill: none;
-    stroke: var(--ink);
+    stroke: var(--ink-dim);
     stroke-width: var(--ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     transition: stroke 0.25s ease;
   }
 
-  .trail path.wood { fill: var(--color-bg); }
-  .trail path.grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.6; }
-  .trail path.nail { fill: var(--ink); stroke-width: calc(var(--ink-w) * 0.75); }
+  .bough-wrap path.wood { fill: var(--color-bg); }
+  .bough-wrap path.grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.6; }
+  .bough-wrap path.nail { fill: var(--ink-dim); stroke-width: calc(var(--ink-w) * 0.75); }
 
   .board {
     position: relative;
@@ -172,13 +280,12 @@ const pl = plank();
     text-decoration: none;
     color: var(--color-text-secondary);
     border-radius: 3px;
-    transition: color 0.15s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: color 0.15s ease, transform 0.5s cubic-bezier(0.34, 1.8, 0.5, 1);
   }
 
   .board:hover { color: var(--color-text); }
   .board.is-active { color: var(--color-pop); }
   .board.is-active path { stroke: var(--color-text-secondary); }
-  .board.is-active path.nail { fill: var(--color-text-secondary); }
 
   .board:focus { outline: none; }
   .board:focus-visible {
@@ -196,14 +303,14 @@ const pl = plank();
   .perch {
     position: absolute;
     top: 0;
+    left: 50%;
     width: 0;
     height: 0;
   }
 
-  /* ── Plank (below lg) ── */
+  /* ── Plank (below 1100px) ── */
   .trail {
     position: relative;
-    z-index: 5;
     display: flex;
     justify-content: space-evenly;
     align-items: stretch;
@@ -219,76 +326,138 @@ const pl = plank();
     height: 100%;
   }
 
-  .trail .post, .trail .board-wood { display: none; }
-
+  .bough, .board-string, .board-wood { display: none !important; }
   .board { padding: 0 0.4em; }
-  .perch { left: 50%; }
 
-  /* ── Fingerpost (lg and up) ── */
-  @media (min-width: 1024px) {
-    .trail {
+  /* ── The bough (1100px and up) ── */
+  @media (min-width: 1100px) {
+    .bough-wrap {
       position: fixed;
-      /* post centre line: 2.9rem left of the clearing's left edge, which is
-         max(8.5rem, 50% - 18rem) in global.css, so the right-hand board tips
-         just overlap the sheet's torn edge. */
-      left: calc(max(8.5rem, 50% - 18rem) - 2.9rem);
-      top: 26%;
-      bottom: 0;
-      width: 0;
-      height: auto;
-      margin: 0;
+      inset: 0 0 auto 0;
+      height: 190px;
+      pointer-events: none;
+      view-transition-name: bough;
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1200px;
+      height: 100%;
+      margin-left: -600px;
+    }
+
+    .bough {
+      display: block !important;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1200px;
+      height: 120px;
+    }
+
+    /* soft ends (the gradient), so a canopy frond is never cut on a ruled line */
+    .bough path.cover { fill: url(#bough-cover); stroke: none; }
+    .bough stop { stop-color: var(--color-bg); }
+    .bough path.limb { stroke-width: calc(var(--ink-w) * 1.35); }
+    .bough path.bark { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.7; }
+    .bough path.knot { opacity: 0.9; }
+    .bough path.stem { stroke-width: calc(var(--ink-w) * 1.1); }
+    .bough .blade {
+      fill: color-mix(in oklch, var(--color-pop) 9%, var(--color-bg));
+      stroke: color-mix(in oklch, var(--color-pop) 30%, var(--ink-dim));
+    }
+    .bough .leaf--violet .blade {
+      fill: color-mix(in oklch, var(--color-pop) 20%, var(--color-bg));
+      stroke: color-mix(in oklch, var(--color-pop) 62%, var(--ink-dim));
+    }
+    .bough .vein {
+      stroke: color-mix(in oklch, var(--color-pop) 35%, var(--ink-dim));
+      stroke-width: calc(var(--ink-w) * 0.6);
+      opacity: 0.8;
+    }
+
+    /* each twig nods on its own time, like the canopy behind it */
+    .twig { animation: twig-nod var(--dur) ease-in-out var(--delay) infinite alternate; }
+
+    .trail {
+      position: static;
       display: block;
-      font-size: 0.75rem;
-      z-index: 5;
+      height: 0;
+      margin: 0;
+      font-size: 13px;
     }
 
     .trail .plank { display: none; }
-    .trail .post, .trail .board-wood { display: block; }
+    .board-string, .board-wood { display: block !important; }
 
-    .post {
-      position: absolute;
-      left: -0.45em;
-      top: -1.15em;
-      bottom: 0;
-      width: 0.9em;
-    }
-    .post-cap { position: absolute; left: 0; top: -0.55em; width: 100%; height: 0.6em; }
-    .post-shaft { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-    .post-base { position: absolute; left: -0.75em; bottom: -0.05em; width: 2.4em; height: 0.9em; }
-
+    /* A tag: its box runs from the underside of the limb to the bottom of
+       the wood, and it swings about the middle of the limb above it. */
     .board {
       position: absolute;
-      top: calc(var(--i) * 3em);
+      left: calc(var(--x) - var(--w) / 2);
+      top: var(--top);
       width: var(--w);
-      height: 1.75em;
+      height: calc(var(--len) + 34px);
       padding: 0;
+      pointer-events: auto;
+      transform-origin: 50% calc(var(--up) / -2);
+      animation: tag-sway calc(6s + var(--i) * 0.9s) ease-in-out calc(var(--i) * -1.7s) infinite alternate;
     }
-    .board--r { left: -0.45em; transform-origin: 0.45em 50%; }
-    .board--l { right: -0.45em; transform-origin: calc(100% - 0.45em) 50%; }
+
+    .board-string {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1px;
+      height: 1px;
+    }
+    .board-string path { stroke-width: calc(var(--ink-w) * 0.9); }
 
     .board-wood {
       position: absolute;
-      inset: 0;
+      left: 0;
+      top: var(--len);
       width: 100%;
-      height: 100%;
+      height: 34px;
+    }
+    .board-wood .hole { fill: var(--color-bg); }
+
+    .label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--len) + 10px);
+      line-height: 21px;
+      text-align: center;
     }
 
-    .board--r .label { padding-left: 1.25em; text-align: left; }
-    .board--l .label { padding-right: 1.25em; text-align: right; }
+    /* the owl sits on top of the limb, a step along from the string */
+    .perch {
+      left: calc(50% + 17px);
+      top: calc(var(--up) * -1 + 1px);
+    }
 
-    /* A nailed board swings a hair about its nail when touched. */
     @media (hover: hover) {
-      .board--r:hover { transform: rotate(1.4deg); }
-      .board--l:hover { transform: rotate(-1.4deg); }
+      .board:hover { transform: rotate(5deg); }
+      .board:nth-child(odd):hover { transform: rotate(-5deg); }
     }
+  }
 
-    .board--r .perch { left: 2.3em; right: auto; }
-    .board--l .perch { right: 2.3em; left: auto; }
+  @keyframes twig-nod {
+    from { transform: rotate(-1.6deg); }
+    to { transform: rotate(1.9deg); }
+  }
+
+  @keyframes tag-sway {
+    from { rotate: -1.1deg; }
+    to { rotate: 1.1deg; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .board { transition: color 0.15s ease; }
-    .board:hover { transform: none; }
-    .trail { transition: none; }
+    .board { transition: color 0.15s ease; animation: none !important; }
+    .board:hover { transform: none !important; }
+    .twig { animation: none !important; }
   }
 </style>

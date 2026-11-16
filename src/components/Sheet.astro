@@ -12,9 +12,18 @@ interface Props {
   note?: boolean;
   /** a post-length sheet: the side edges get enough runs to stay hand-cut */
   long?: boolean;
+  /** a reading sheet, about 68 characters to the line under the bough */
+  wide?: boolean;
+  /** the widest sheet, for content laid out in columns (classes) */
+  full?: boolean;
+  /** one string has snapped: the sheet hangs askew from the other (404) */
+  snapped?: boolean;
 }
 
-const { class: cls, note = false, long = false } = Astro.props;
+// From 1100px up the sheet hangs from the bough (Nav.astro) with whatever
+// the page puts in the `side` slot hung beside it: a tag, a chain of tags, a
+// contents strip. Below that the side pieces hang under the sheet instead.
+const { class: cls, note = false, long = false, wide = false, full = false, snapped = false } = Astro.props;
 
 // Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
 // three pieces meet. Strokes are non-scaling, so stretching only moves the
@@ -82,27 +91,40 @@ const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z
 const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
 ---
 
-<div class:list={['sheet', note && 'sheet--note', cls]} data-sheet>
-  <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
-  <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
-  <div class="sheet-paper" aria-hidden="true">
-    <svg class="sheet-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
-      <path class="paper" d={TOP_FILL} />
-      <path class="ink" d={TOP_INK} />
-      <path class="pin" d={PINS} />
-    </svg>
-    <svg class="sheet-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
-      <path class="paper" d={MID_FILL} />
-      <path class="ink" d={MID_INK} />
-    </svg>
-    <svg class="sheet-bottom" viewBox={`0 0 600 ${BOT_H}`} preserveAspectRatio="none">
-      <path class="paper" d={BOT_FILL} />
-      <path class="ink" d={BOT_INK} />
-    </svg>
+<div class="hang" data-hang>
+  <div class:list={['sheet', note && 'sheet--note', wide && 'sheet--wide', full && 'sheet--full', snapped && 'sheet--snapped', cls]} data-sheet>
+    <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+    {snapped ? (
+      <svg class="sheet-frayed" viewBox="0 0 30 40" aria-hidden="true"><path d="M27 40 Q29 24 24 14 Q19 5 11 9 Q5 12 7 19 M7 19 L4.6 21.4 M7 19 L7.6 22.6 M7 19 L9.8 21" /></svg>
+    ) : (
+      <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
+    )}
+    <div class="sheet-swing">
+      <div class="sheet-paper" aria-hidden="true">
+        <svg class="sheet-top" viewBox={`0 0 600 ${TOP_H}`} preserveAspectRatio="none">
+          <path class="paper" d={TOP_FILL} />
+          <path class="ink" d={TOP_INK} />
+          <path class="pin" d={PINS} />
+        </svg>
+        <svg class="sheet-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
+          <path class="paper" d={MID_FILL} />
+          <path class="ink" d={MID_INK} />
+        </svg>
+        <svg class="sheet-bottom" viewBox={`0 0 600 ${BOT_H}`} preserveAspectRatio="none">
+          <path class="paper" d={BOT_FILL} />
+          <path class="ink" d={BOT_INK} />
+        </svg>
+      </div>
+      <div class="sheet-body">
+        <slot />
+      </div>
+    </div>
   </div>
-  <div class="sheet-body">
-    <slot />
-  </div>
+  {Astro.slots.has('side') && (
+    <div class="hang-side">
+      <slot name="side" />
+    </div>
+  )}
 </div>
 
 <style>
@@ -120,6 +142,42 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     max-width: 29rem;
     margin-inline: auto;
   }
+
+  .hang {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .sheet-swing { position: relative; }
+
+  /* Under the plank the side pieces hang below the sheet, from the sheet. */
+  .hang-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1.5rem;
+    --string-h: 2.2rem;
+  }
+
+  /* ── 404: the right-hand string has snapped ── */
+  .sheet-frayed {
+    position: absolute;
+    right: calc(2.33% - 4px);
+    bottom: calc(100% - 1.35rem);
+    width: 1.5rem;
+    height: 2rem;
+    overflow: visible;
+    pointer-events: none;
+    transform: rotate(5deg);
+    transform-origin: 90% 100%;
+  }
+
+  .sheet--snapped .sheet-swing {
+    transform-origin: 2.33% 1.15rem;
+    transform: rotate(5deg);
+  }
+  .sheet--snapped .sheet-frayed { transform-origin: 0 0; }
 
   .sheet-string {
     position: absolute;
@@ -175,14 +233,50 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     .sheet-body { padding: 2.2rem 2rem 2.4rem; }
   }
 
-  @media (min-width: 1024px) {
-    .sheet { margin-top: 3.5rem; }
+  /* ── Under the bough ──
+     The sheet and its side pieces hang in a row from the limb, each on its
+     own strings; the row starts where the nav tags end. */
+  @media (min-width: 1100px) {
+    .hang {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 34px;
+      view-transition-name: sheet;
+    }
+
+    .sheet { margin-top: 0; flex: none; width: 590px; max-width: 100%; }
+    .sheet--note { width: 470px; margin-inline: 30px 0; }
+    .sheet--wide { width: 680px; }
+    .sheet--full { width: 800px; }
+
+    .sheet-body { padding: 2.4rem 2.5rem 2.7rem; }
+
+    .hang-side {
+      position: sticky;
+      flex: none;
+      align-items: flex-start;
+      /* fixed from the first pixel of scroll, so its string always ends in the limb */
+      top: 186px;
+      padding-top: 46px;
+    }
   }
 
-  /* A 13-inch laptop leaves about 790px under the browser's own chrome, and
-     at this zoom the home note plus the log is just taller than that. Hang
-     the sheet on shorter strings there so the sign-off stays in view. */
-  @media (min-width: 1024px) and (max-height: 860px) {
-    .sheet { margin-top: 2rem; }
+  /* The bear went by (Forest.astro sends forest:nudge): the sheet swings. */
+  .sheet:global(.is-nudged) .sheet-swing {
+    transform-origin: 50% -6rem;
+    animation: sheet-nudge 2.6s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  @keyframes sheet-nudge {
+    0% { transform: rotate(0); }
+    18% { transform: rotate(0.9deg); }
+    42% { transform: rotate(-0.7deg); }
+    64% { transform: rotate(0.4deg); }
+    82% { transform: rotate(-0.2deg); }
+    100% { transform: rotate(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet:global(.is-nudged) .sheet-swing { animation: none; }
   }
 </style>

@@ -6,6 +6,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
+import Contact from '../components/Contact.astro';
 
 interface Props {
   title?: string;
@@ -21,11 +22,12 @@ const {
   centered = false,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a clearing. Below 1100px the body is the whole clearing with
+// the plank nav in flow at the top and the contact log at the foot. From
+// 1100px the page is laid out on a 1200px-wide stage that the zoom below
+// scales to the window, so the composition is the same on a laptop and on a
+// very large window: the bough (Nav.astro) runs across the top, fixed, and
+// <main> starts to the right of the nav tags that hang from it.
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -55,9 +57,30 @@ const faviconVersion = Math.trunc(
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
     <title>{title}</title>
+    {/* Fluid zoom: from 1100px wide the 1200px stage fills the window. The
+        media-query steps in global.css are the no-JS fallback. The router
+        replaces <html>'s attributes on every navigation, so the inline style
+        (this, and the scene's ink) is carried over the swap. */}
+    <script is:inline>
+      (() => {
+        const d = document.documentElement;
+        const fit = () => {
+          const w = window.innerWidth;
+          if (w >= 1100) d.style.setProperty('--zoom', Math.min(2.6, w / 1200).toFixed(4));
+          else d.style.removeProperty('--zoom');
+        };
+        fit();
+        if (window.__zoomBound) return;
+        window.__zoomBound = true;
+        let kept = '';
+        window.addEventListener('resize', fit);
+        document.addEventListener('astro:before-swap', () => { kept = d.style.cssText; });
+        document.addEventListener('astro:after-swap', () => { d.style.cssText = kept; fit(); });
+      })();
+    </script>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+  <body class="page antialiased">
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
@@ -65,5 +88,7 @@ const faviconVersion = Math.trunc(
     <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
+    <Contact />
+    <div class="clear-band" data-clear aria-hidden="true"></div>
   </body>
 </html>

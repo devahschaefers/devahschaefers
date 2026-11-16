@@ -1,0 +1,161 @@
+---
+// A paper tag on one string: the small things that hang beside a sheet (the
+// "now" tag, the Work lenses, a post's contents strip). The first tag in a
+// side column hangs from the bough, so it is told the stage x of its string
+// and cuts the string to end inside the limb; a `chain` tag hangs from the
+// tag above it. Under the plank every tag hangs from what is above it.
+import { cy, SIDE_TOP } from './bough';
+
+interface Props {
+  class?: string;
+  /** stage x of the string (1100px and up), for a tag hanging from the bough */
+  x?: number;
+  /** hangs from the tag above it */
+  chain?: boolean;
+  /** a resting tilt in degrees, about the hole */
+  tilt?: number;
+  /** render the tag itself as a link */
+  href?: string;
+  /** width in px under the bough */
+  width?: number;
+  [key: string]: unknown;
+}
+
+const { class: cls, x, chain = false, tilt = 0, href, width = 170, ...rest } = Astro.props;
+const Body = href ? 'a' : 'div';
+// from the hole (9px into the tag) up to the limb's centre line
+const reach = x === undefined ? undefined : Math.round(SIDE_TOP + 9 - cy(x));
+---
+
+<div
+  class:list={['htag', chain && 'htag--chain', cls]}
+  style={`--tilt:${tilt}deg;--tag-w:${width}px;${reach ? `--reach:${reach}px;` : ''}`}
+  data-htag
+>
+  <svg class="htag-string" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 Q2.6 50 2 100" /></svg>
+  <Body class="htag-body" href={href} {...rest}>
+    <span class="htag-paper" aria-hidden="true">
+      <svg class="htag-top" viewBox="0 0 200 22" preserveAspectRatio="none">
+        <path class="paper" d="M1.5 22 L1.5 12.6 L15 1.6 L185.5 1.2 L198.5 12 L198.5 22Z" />
+        <path class="ink" d="M1.5 22.5 L1.5 12.6 L15 1.6 L185.5 1.2 L198.5 12 L198.5 22.5" />
+      </svg>
+      <svg class="htag-mid" viewBox="0 0 200 100" preserveAspectRatio="none">
+        <path class="paper" d="M1.5 0 L1.5 100 L198.5 100 L198.5 0Z" />
+        <path class="ink" d="M1.5 0 Q0.6 30 1.9 55 T1.5 100 M198.5 0 Q199.4 42 198 70 T198.5 100" />
+      </svg>
+      <svg class="htag-bottom" viewBox="0 0 200 12" preserveAspectRatio="none">
+        <path class="paper" d="M1.5 0 L1.5 8.6 Q60 10.6 104 9.4 T198.5 9 L198.5 0Z" />
+        <path class="ink" d="M1.5 -0.5 L1.5 8.6 Q60 10.6 104 9.4 T198.5 9 L198.5 -0.5" />
+      </svg>
+      <svg class="htag-hole" viewBox="-6 -6 12 12">
+        <path class="ring" d="M-4.2 0 a4.2 4.2 0 1 0 8.4 0 a4.2 4.2 0 1 0 -8.4 0Z" />
+        <path class="punch" d="M-1.9 0 a1.9 1.9 0 1 0 3.8 0 a1.9 1.9 0 1 0 -3.8 0Z" />
+      </svg>
+    </span>
+    <span class="htag-in"><slot /></span>
+  </Body>
+</div>
+
+<style>
+  .htag {
+    --paper: oklch(26.6% 0.0105 285.6);
+    --color-text-muted: oklch(67.5% 0.0105 78.2);
+    --ink: var(--forest-ink, var(--color-text-muted));
+    position: relative;
+    width: 100%;
+    max-width: 22rem;
+  }
+
+  .htag + :global(.htag) { margin-top: 1.1rem; }
+
+  .htag-string {
+    position: absolute;
+    left: calc(50% - 2px);
+    bottom: calc(100% - 9px);
+    width: 4px;
+    height: var(--string-h, 2.2rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .htag--chain .htag-string { height: calc(1.1rem + 14px); }
+
+  .htag-body {
+    position: relative;
+    display: block;
+    color: var(--color-text);
+    text-decoration: none;
+    transform-origin: 50% 9px;
+    transform: rotate(var(--tilt));
+    transition: transform 0.6s cubic-bezier(0.34, 1.8, 0.5, 1);
+  }
+
+  .htag-paper {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .htag-paper svg {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .htag-top { top: 0; height: 22px; }
+  .htag-mid { top: 21px; height: calc(100% - 31px); }
+  .htag-bottom { bottom: 0; height: 12px; }
+  .htag-paper .htag-hole { left: calc(50% - 6px); top: 3px; width: 12px; height: 12px; }
+
+  .htag svg path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .htag-string path { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.9; }
+  .htag svg .paper { fill: var(--paper); stroke: none; }
+  .htag svg .ring { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.7; }
+  .htag svg .punch { fill: var(--color-bg); }
+
+  .htag-in {
+    position: relative;
+    display: block;
+    padding: 1.55rem 0.95rem 1rem;
+  }
+
+  a.htag-body:focus { outline: none; }
+  a.htag-body:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; border-radius: 4px; }
+
+  @media (hover: hover) {
+    a.htag-body:hover { transform: rotate(calc(var(--tilt) + 2.2deg)); }
+  }
+
+  .htag:global(.is-nudged) .htag-body { animation: htag-nudge 2.8s cubic-bezier(0.3, 0, 0.3, 1); }
+
+  @keyframes htag-nudge {
+    0% { transform: rotate(var(--tilt)); }
+    16% { transform: rotate(calc(var(--tilt) + 3.5deg)); }
+    38% { transform: rotate(calc(var(--tilt) - 2.6deg)); }
+    60% { transform: rotate(calc(var(--tilt) + 1.5deg)); }
+    80% { transform: rotate(calc(var(--tilt) - 0.6deg)); }
+    100% { transform: rotate(var(--tilt)); }
+  }
+
+  @media (min-width: 1100px) {
+    .htag { width: var(--tag-w); max-width: none; }
+    /* the first tag's string is cut to end inside the limb */
+    .htag:not(.htag--chain) .htag-string { height: var(--reach, var(--string-h, 6rem)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .htag-body { transition: none; }
+    a.htag-body:hover { transform: rotate(var(--tilt)); }
+    .htag:global(.is-nudged) .htag-body { animation: none; }
+  }
+</style>

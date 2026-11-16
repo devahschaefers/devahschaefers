@@ -15,7 +15,7 @@ export interface PageInfo {
   /** the text column, so the scenery keeps clear of it */
   colL: number;
   colR: number;
-  /** the nav: fingerpost in the gutter (post), plank at the top (plank), or none */
+  /** the nav: fixed in place (post: the bough; postX only if a `[data-post]` stands in the gutter), plank at the top (plank), or none */
   trail: 'post' | 'plank' | 'none';
   postX: number;
   /** the active board's perch, and where the key sunbeam lands (the hero) */
@@ -37,8 +37,16 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
 
   let colL = W * 0.1, colR = W * 0.9;
+  // Under the bough the page is not one centred column: the layout names the
+  // band the scenery keeps out of (`[data-clear]`, the same on every page so
+  // the trees never depend on where the visitor came in). Without one, it is
+  // <main>.
+  const clear = document.querySelector<HTMLElement>('[data-clear]');
   const main = document.querySelector('main');
-  if (main) {
+  if (clear && clear.getClientRects().length) {
+    const r = clear.getBoundingClientRect();
+    colL = r.left; colR = r.right;
+  } else if (main) {
     const r = main.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
     colL = r.left + pad * 0.45;

@@ -44,11 +44,20 @@
   }
 }
 
-@media (min-width: 1024px) {
-  :root {
-    --zoom: 1.7;
-  }
-}
+/* From 1100px the layout is a 1200px stage and the zoom is window / 1200,
+   set exactly by the inline script in Layout.astro. These steps are the
+   no-JS fallback; each keeps the stage inside the window. */
+@media (min-width: 1100px) { :root { --zoom: 0.9167; } }
+@media (min-width: 1200px) { :root { --zoom: 1; } }
+@media (min-width: 1320px) { :root { --zoom: 1.1; } }
+@media (min-width: 1440px) { :root { --zoom: 1.2; } }
+@media (min-width: 1600px) { :root { --zoom: 1.3333; } }
+@media (min-width: 1760px) { :root { --zoom: 1.4667; } }
+@media (min-width: 1920px) { :root { --zoom: 1.6; } }
+@media (min-width: 2240px) { :root { --zoom: 1.8667; } }
+@media (min-width: 2560px) { :root { --zoom: 2.1333; } }
+@media (min-width: 2880px) { :root { --zoom: 2.4; } }
+@media (min-width: 3120px) { :root { --zoom: 2.6; } }
 
 html {
   zoom: var(--zoom);
@@ -103,12 +112,18 @@ textarea {
 }
 
 /* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+   `main` is the clearing between the trees. Below 1100px it is one column
+   (36rem at most, centred) under the plank. From 1100px it is the part of
+   the 1200px stage to the right of the nav tags: sheets hang from the bough
+   starting at x = 350 and 140px down (bough.ts has the same numbers). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh / var(--zoom));
+  margin-inline: 1rem;
+  padding-top: 1rem;
+}
 
 .clearing {
   display: flex;
@@ -120,26 +135,78 @@ textarea {
   padding-bottom: 0.75rem;
 }
 
-.clearing--top { padding-top: 0; }
+.clearing--centered { justify-content: center; }
 
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
+.clear-band { display: none; }
 
-@media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
+@media (min-width: 640px) {
+  .page { margin-inline: 1.5rem; }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
+    width: min(36rem, 100%);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .page { margin-inline: 0; padding-top: 0; }
+
+  .clearing {
+    width: 1200px;
+    max-width: 100%;
+    padding: 140px 12px 76px 350px;
   }
 
-  .clearing--top { padding-top: 0; }
+  .clearing--centered { justify-content: flex-start; }
+
+  /* What the scenery keeps clear of (forest/page.ts): the same band on every
+     page, so the trees stand where they stand however the visitor came in. */
+  .clear-band {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: calc(50% - 600px + 350px);
+    width: 690px;
+    height: 0;
+    pointer-events: none;
+  }
+}
+
+/* ── Changing page under the bough ─────────────────────
+   The limb stays; the old sheet (and what hangs beside it) is reeled up
+   behind it and the new one is lowered. Firefox opts out further down. */
+
+::view-transition-group(bough) { animation: none; }
+::view-transition-old(bough) { animation: none; opacity: 0; }
+::view-transition-new(bough) { animation: none; }
+::view-transition-group(sheet) { animation: none; }
+::view-transition-image-pair(sheet) { isolation: auto; }
+
+::view-transition-old(sheet) {
+  animation: sheet-reel-up 0.34s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(sheet) {
+  animation: sheet-lower 0.62s cubic-bezier(0.2, 0.85, 0.25, 1.12) 0.2s both;
+  mix-blend-mode: normal;
+}
+
+@keyframes sheet-reel-up {
+  to { transform: translateY(-110vh); }
+}
+
+@keyframes sheet-lower {
+  from { transform: translateY(-110vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(sheet),
+  ::view-transition-new(sheet) { animation: none; }
+  ::view-transition-old(sheet) { opacity: 0; }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

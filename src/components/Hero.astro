@@ -5,7 +5,7 @@ const name = 'Devah';
 <section class="fade-in" id="hero" data-hero>
   <div class="flex flex-col items-center">
     <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
+      <h1 class="hero-heading mb-4 text-text">
         <span class="greeting" data-greeting>Hi!</span> I'm
         <span class="hero-name" aria-label={name}>
           {name.split('').map((ch) => (
@@ -68,12 +68,8 @@ const name = 'Devah';
         TypeScript, Rust, SQL, React/Next.js, PyTorch, PostgreSQL, and modern AI/LLM tooling.
       </p> -->
 
-      <p>
-        Currently, I'm a Member of Technical Staff at
-        <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
-        and conducting ML research at
-        <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
-      </p>
+      {/* The "Currently, …" sentence hangs beside the note as the "now" tag
+          (pages/index.astro), from the bough or, on a phone, from the note. */}
     </div>
   </div>
 </section>
@@ -119,6 +115,10 @@ const name = 'Devah';
 </script>
 
 <style>
+  @media (min-width: 1100px) {
+    .hero-heading { font-size: 1.6rem; margin-bottom: 1.1rem; }
+  }
+
   #hero .leading-relaxed {
     max-width: 42rem;
     color: var(--color-text-secondary);
@@ -138,9 +138,9 @@ const name = 'Devah';
   .hero-heading {
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: 1.3rem;
     font-weight: 600;
-    line-height: 1.82;
+    line-height: 1.5;
     letter-spacing: 0;
     text-align: left;
   }

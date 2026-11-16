@@ -1,18 +1,45 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
-import Contact from '../components/Contact.astro';
 import Sheet from '../components/Sheet.astro';
+import HangTag from '../components/HangTag.astro';
+import { SHEET_X, SIDE_GAP } from '../components/bough';
+
+// the note is 470 wide and starts 30 in; the tag hangs beside it
+const NOW_W = 232;
+const nowX = SHEET_X + 30 + 470 + SIDE_GAP + NOW_W / 2;
 ---
 
 <Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
-      <Hero />
-    </Sheet>
-    <Contact />
-  </div>
+  <Sheet note>
+    <Hero />
+    <HangTag slot="side" class="now" x={nowX} width={NOW_W} tilt={1.6}>
+      <span class="now-label">Now</span>
+      <span class="now-text">
+        Currently, I'm a Member of Technical Staff at
+        <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
+        and conducting ML research at
+        <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
+      </span>
+    </HangTag>
+  </Sheet>
 </Layout>
+
+<style>
+  .now-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--color-pop);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .now-text {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+</style>
