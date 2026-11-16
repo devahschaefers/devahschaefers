@@ -307,6 +307,27 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
     were left at). */}
 <script is:inline>
   (() => {
+    // A lens's boards hang from its bough and, when strung between two,
+    // from the bough above it: frame them all with the bough, centred when
+    // they fit and from the top when they don't (under the phone's plank).
+    const frame = (id, behavior) => {
+      const tree = document.querySelector('[data-tree]');
+      const branch = document.getElementById('branch-' + id);
+      if (!tree || !branch) return false;
+      let top = Infinity, bottom = -Infinity;
+      for (const el of [branch, ...tree.querySelectorAll('.plank--work[data-lenses~="' + id + '"]')]) {
+        const r = el.getBoundingClientRect();
+        top = Math.min(top, r.top);
+        bottom = Math.max(bottom, r.bottom);
+      }
+      const vh = window.innerHeight;
+      const lid = window.innerWidth < 768 ? 64 : vh * 0.05;
+      const fits = bottom - top <= vh - lid * 2;
+      const y = window.scrollY + (fits ? (top + bottom) / 2 - vh / 2 : top - lid);
+      window.scrollTo({ top: y, behavior });
+      return true;
+    };
+    window.__treeFrame = frame;
     const place = (smooth) => {
       const tree = document.querySelector('[data-tree]');
       if (!tree) return;
@@ -315,10 +336,7 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       const lens = tree.dataset.lens;
       const board = hash && document.getElementById(hash);
       if (board) { board.scrollIntoView({ block: 'center', behavior }); return; }
-      // a lens's link opens with its bough near the top (its scroll-margin)
-      // and the boards hanging from it filling the window below
-      const branch = tree.dataset.start === 'work' && lens && document.getElementById('branch-' + lens);
-      if (branch) { branch.scrollIntoView({ block: 'start', behavior }); return; }
+      if (tree.dataset.start === 'work' && lens && frame(lens, behavior)) return;
       const zone = tree.querySelector('[data-zone="' + tree.dataset.start + '"]');
       if (!zone || tree.dataset.start === 'floor') {
         window.scrollTo({ top: document.documentElement.scrollHeight * 3, behavior });
@@ -462,17 +480,15 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       }
       if (!id || id === was) return;
       const tier = tree.querySelector<HTMLElement>(`[data-tier="${id}"]`);
-      const branch = document.getElementById(`branch-${id}`);
       if (!reduce && tier) {
         tier.classList.remove('is-swung');
         void tier.offsetWidth;
         tier.classList.add('is-swung');
       }
       // From its own tag the branch is already under the pointer. From the
-      // picker it may be a screen away: climb to it, its bough near the top
-      // and its boards below.
+      // picker it may be a screen away: climb to it and its boards.
       if (from?.classList.contains('lens-tag')) return;
-      branch?.scrollIntoView({ block: 'start', behavior: reduce || !from ? 'instant' : 'smooth' });
+      (window as any).__treeFrame?.(id, reduce || !from ? 'instant' : 'smooth');
     };
     tree.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-lens-pick]');

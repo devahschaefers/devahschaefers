@@ -176,8 +176,6 @@
   pointer-events: none;
 }
 
-.bough[id] { scroll-margin-top: calc(var(--vh) * 0.1); }
-
 .limb {
   position: absolute;
   top: -1.25rem;
@@ -1026,8 +1024,6 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .rope-tag:hover, .rope-tag:nth-of-type(even):hover { transform: none; }
   .rope-label { padding: 0; }
   .rope .perch { left: 50%; }
-
-  .bough[id] { scroll-margin-top: 4.5rem; }
 
   .zone > .ladder { display: none; }
   .zone--read > .read-r { padding: 0 0.7rem 0 0.4rem; }
