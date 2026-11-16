@@ -66,9 +66,9 @@ const lane: Record<LensId, number> = { ml: -2.2, data: 2.2, swe: -2.2, agents: 2
 
 const wide: MapLayout = {
   w: 504,
-  h: 420,
+  h: 430,
   head: { x: 252, y: 60, side: 'right' },
-  compass: [262, 392],
+  compass: [300, 408],
   waypoints: {
     'open-project-platform': { x: 30, y: 112, side: 'right' },
     'chess-rag': { x: 30, y: 180, side: 'right' },
@@ -76,7 +76,7 @@ const wide: MapLayout = {
     'ai-file-organizer': { x: 30, y: 316, side: 'right' },
     'raycast-calendar': { x: 30, y: 384, side: 'right' },
     'classroom-scraper': { x: 250, y: 198, side: 'right' },
-    cubesat: { x: 250, y: 300, side: 'below' },
+    cubesat: { x: 262, y: 310, side: 'below' },
     'neurotech-eeg': { x: 474, y: 124, side: 'left' },
     'chip-power-gnn': { x: 474, y: 242, side: 'left' },
     'disaster-nlp': { x: 474, y: 310, side: 'left' },
@@ -109,7 +109,7 @@ const wide: MapLayout = {
   },
   trees: [
     [112, 52, 0], [92, 60, 1], [132, 58, 1], [378, 270, 0], [394, 274, 1],
-    [196, 394, 1], [326, 400, 0], [342, 406, 1], [386, 340, 0], [400, 344, 1],
+    [196, 404, 1], [352, 414, 0], [368, 418, 1], [386, 342, 0], [400, 346, 1],
   ],
 };
 

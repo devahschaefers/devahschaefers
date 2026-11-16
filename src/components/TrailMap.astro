@@ -71,7 +71,7 @@ const lensCss = allIds.map((l) => `
       <nav class="tm-sign" aria-label="Trails">
         <svg class="tm-sign-plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
           <path class="wood" d="M0 1.1 Q200 0.2 400 0.9 L400 16.6 Q200 17.4 0 16.8Z" />
-          <path class="grain" d="M14 5.2 Q110 5.9 190 5.3 M214 5.4 L384 4.9 M24 12.4 L150 12.6 M172 12.4 Q290 11.8 378 12.5" />
+          <path class="grain" d="M14 3.1 Q110 3.6 190 3.1 M214 3.2 L384 2.8 M24 14.6 L150 14.8 M172 14.7 Q290 14.2 378 14.7" />
           <path class="nail" d="M7 7.6 a1.1 1.1 0 1 0 0.01 0Z M393 7.6 a1.1 1.1 0 1 0 0.01 0Z" />
         </svg>
         <svg class="tm-sign-leg tm-sign-leg--l" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 0 L3.6 20 M8 0 L8.4 20 M0 20 l2 -5 M12 20 l-2 -4" /></svg>
@@ -595,10 +595,14 @@ const lensCss = allIds.map((l) => `
   .tm-wp-name,
   .tm-wp-sub { display: block; }
 
-  /* Labels knock the trails out behind them, the way a map's lettering does. */
+  /* The trails are routed clear of the lettering; a paper halo round the
+     letters keeps a pencil tree or a near pass from touching them, the way
+     a map's lettering is knocked out. (A paper box behind each line did the
+     same, but its edge lands on a fractional pixel under the centring
+     transform and leaves a see-through row in screenshots.) */
   .tm-wp-label span span {
-    background: var(--paper);
     padding: 0.05em 0.2em;
+    text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
@@ -822,7 +826,7 @@ const lensCss = allIds.map((l) => `
     .tm-ground { margin-inline: -1rem; }
     .tm-map--wide { display: block; }
     .tm-map--tall { display: none; }
-    .tm-head { flex-wrap: nowrap; padding-inline: 1rem; }
+    .tm-head { flex-wrap: nowrap; align-items: center; padding-inline: 1rem; }
     .tm-sign { flex: 0 1 22.5rem; font-size: 0.75rem; }
   }
 
