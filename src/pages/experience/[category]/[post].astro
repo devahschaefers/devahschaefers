@@ -45,7 +45,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        <a href={`/experience/${cat.id}`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
 
@@ -207,11 +207,29 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       });
     };
 
+    // "Back" returns to the reading of the register the visitor came from
+    // (WorkList.astro notes it); without that it is this write-up's own lens.
+    const setupWorkBack = () => {
+      const back = document.querySelector('[data-work-back]');
+      if (!(back instanceof HTMLAnchorElement)) return;
+      try {
+        const from = JSON.parse(window.sessionStorage.getItem('work-from') ?? 'null');
+        if (from && typeof from.href === 'string' && /^\/experience(\/[a-z]+)?\/?$/.test(from.href) && typeof from.label === 'string') {
+          back.href = from.href;
+          back.textContent = `← Back to ${from.label}`;
+        }
+      } catch {
+        // Storage unavailable: the lens link already there is right enough.
+      }
+    };
+
     setupWorkModeToggles();
+    setupWorkBack();
 
     if (document.documentElement.dataset.workToggleBound !== 'true') {
       document.documentElement.dataset.workToggleBound = 'true';
       document.addEventListener('astro:page-load', setupWorkModeToggles);
+      document.addEventListener('astro:page-load', setupWorkBack);
     }
   </script>
 </Layout>
