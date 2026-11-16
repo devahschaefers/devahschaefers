@@ -87,6 +87,7 @@ export class Scene {
   // page and the ground to its foot, so both leave as the visitor climbs
   private above = 0;
   private below = 0;
+  private stillNear = true;
   private deviceDpr = 1;
   private readied = false;
   private lastScrollY = 0;
@@ -254,7 +255,11 @@ export class Scene {
   private scrolled() {
     if (!this.reduce) return;
     if (this.trailMode !== 'plank') {
-      // the ground and the fringe still belong to the page: one repaint
+      // the ground and the fringe still belong to the page: repaint while
+      // either is in view, and once more when both have left
+      const near = this.above < this.H * 1.3 || this.below < this.H * 0.8;
+      if (!near && !this.stillNear) return;
+      this.stillNear = near;
       this.flora.simulate(this.t, 0, this.world.wind, this.px, this.py, this.above);
       this.creatures.climb(this.scrollProgress());
       this.creatures.update(0, this.t, this.world, this.px, this.py);
