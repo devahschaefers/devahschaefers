@@ -648,7 +648,7 @@
 .splitlog .work-page-header { margin-bottom: 0; }
 .splitlog .work-page-related { margin-top: 1rem; padding-top: 0; border-top: 0; }
 .splitlog .work-page-related:empty { display: none; }
-.splitlog .back-to-top { margin-top: 0; }
+.splitlog .splitlog-foot .back-to-top { margin-top: 0; }
 
 .splitlog-foot {
   display: flex;
