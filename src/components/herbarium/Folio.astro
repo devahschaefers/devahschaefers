@@ -47,6 +47,32 @@ function tab(label: string) {
   const d = `M${f(0.6 + j())} ${H} L${f(3 + j())} ${f(4.2 + j())} Q${f(3.6)} ${f(1.2 + j(0.5))} ${f(7 + j())} ${f(1 + j(0.5))} L${f(W - 7 + j())} ${f(1.1 + j(0.5))} Q${f(W - 3.6)} ${f(1.3 + j(0.5))} ${f(W - 3 + j())} ${f(4.4 + j())} L${f(W - 0.6 + j())} ${H}`;
   return { d, W, em: W / 10 };
 }
+// A loose ribbon end: a band of even width along a wandering centre line,
+// cut to a swallowtail.
+function ribbon(pts: [number, number][], w: number) {
+  const at = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  const L: string[] = [], R: string[] = [];
+  let tail = '';
+  const N = (pts.length - 1) * 6;
+  for (let k = 0; k <= N; k++) {
+    const i = Math.min(pts.length - 2, Math.floor(k / 6)), t = k / 6 - i;
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const c = (a: number, b: number, cc: number, d: number) =>
+      0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t * t + (-a + 3 * b - 3 * cc + d) * t * t * t);
+    const dc = (a: number, b: number, cc: number, d: number) =>
+      0.5 * ((-a + cc) + 2 * (2 * a - 5 * b + 4 * cc - d) * t + 3 * (-a + 3 * b - 3 * cc + d) * t * t);
+    const x = c(p0[0], p1[0], p2[0], p3[0]), y = c(p0[1], p1[1], p2[1], p3[1]);
+    let dx = dc(p0[0], p1[0], p2[0], p3[0]), dy = dc(p0[1], p1[1], p2[1], p3[1]);
+    const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+    L.push(`${f(x - dy * w)} ${f(y + dx * w)}`);
+    R.push(`${f(x + dy * w)} ${f(y - dx * w)}`);
+    if (k === N) tail = `L${f(x - dx * w * 1.5)} ${f(y - dy * w * 1.5)}`;
+  }
+  return `M${L.join('L')}${tail}L${R.reverse().join('L')}Z`;
+}
+const TIE_A = ribbon([[-2, 0], [8, -1], [15, 6], [15, 20], [10, 33], [13, 47], [11, 61]], 2.7);
+const TIE_B = ribbon([[-2, 0], [6, 1], [11, 9], [8, 23], [11, 38], [8, 52]], 2.7);
+
 const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l.key, i }));
 ---
 
@@ -73,15 +99,8 @@ const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l
         <svg class="folio-string folio-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
         <svg class="folio-string folio-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
         {/* the ties: two loose ribbon ends at the fore-edge */}
-        <svg class="tie tie--a" viewBox="0 0 30 70" aria-hidden="true">
-          <path class="slit" d="M-5 1.5 L-1 1.5" />
-          <path class="band" d="M-1 -1 C9 -3 20 2 20 15 C20 29 9 37 11 51 L12.5 64 L16 59.5 L20 63 C17.5 50 16 41 24 29 C29.5 17 24 -2 5 -5.5 L-1 -5 Z" />
-          <path class="fold" d="M19.5 20 C23 21 25 24 26 26" />
-        </svg>
-        <svg class="tie tie--b" viewBox="0 0 30 70" aria-hidden="true">
-          <path class="slit" d="M-5 1.5 L-1 1.5" />
-          <path class="band" d="M-1 -1 C8 0 14 6 13 18 C12 31 4 40 7 55 L9.5 66 L13 62 L16.5 66 C13 53 12 44 17.5 32 C22 20 19 0 4 -4.5 L-1 -4.5 Z" />
-        </svg>
+        <svg class="tie tie--a" viewBox="0 0 30 70" aria-hidden="true"><path class="band" d={TIE_A} /></svg>
+        <svg class="tie tie--b" viewBox="0 0 30 70" aria-hidden="true"><path class="band" d={TIE_B} /></svg>
         <slot />
       </Paper>
     </div>

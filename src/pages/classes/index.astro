@@ -4,6 +4,8 @@
 import Layout from '../../layouts/Layout.astro';
 import SeasonMark from '../../components/SeasonMark.astro';
 import Paper from '../../components/herbarium/Paper.astro';
+import Plant from '../../components/herbarium/Plant.astro';
+import { specimen } from '../../components/herbarium/specimen';
 import Packet from '../../components/herbarium/Packet.astro';
 import { semesters } from '../../data/classes';
 
@@ -18,6 +20,7 @@ const tilts = [-1.1, 0.8, -0.5, 1.2, -0.9, 0.6, -1.3, 0.9];
 
 <Layout title="Devah Schaefers — Classes" current="classes" width="63rem">
   <Paper tone="sheet" class="sheet classes-head reveal" seed="classes-head" wrem={60} runs={5}>
+    <Plant spec={specimen('seed-bank', ['oak'])} class="classes-sprig" />
     <p class="kicker">The seed bank</p>
     <h1 class="page-title">Classes</h1>
     <p class="work-tagline">One packet a semester, newest first.</p>

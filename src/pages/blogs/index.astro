@@ -7,7 +7,7 @@ import Paper from '../../components/herbarium/Paper.astro';
 import Plant from '../../components/herbarium/Plant.astro';
 import Packet from '../../components/herbarium/Packet.astro';
 import { accession } from '../../components/herbarium/catalog';
-import { glyph } from '../../components/herbarium/specimen';
+import { glyph, specimen } from '../../components/herbarium/specimen';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -25,6 +25,7 @@ const posts = workPosts
   width="50rem"
 >
   <Paper tone="sheet" class="sheet ledger reveal" seed="ledger" wrem={48} runs={16}>
+    <Plant spec={specimen('ledger-sprig', ['grass'])} class="ledger-sprig" />
     <header class="ledger-head">
       <p class="kicker">Accession ledger</p>
       <h1 class="page-title">Blogs</h1>

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import Paper from '../components/herbarium/Paper.astro';
 import Label from '../components/herbarium/Label.astro';
 import Plant from '../components/herbarium/Plant.astro';
-import { missingSpecimen } from '../components/herbarium/specimen';
+import { missingSpecimen, specimen } from '../components/herbarium/specimen';
 ---
 
 <Layout
@@ -15,7 +15,10 @@ import { missingSpecimen } from '../components/herbarium/specimen';
 >
   <Paper tone="sheet" class="sheet missing-sheet" seed="missing" wrem={38} runs={12}>
     {/* only the mounting strips and a few crumbs are left where the plant was */}
-    <Plant spec={missingSpecimen()} class="missing-plant" />
+    <div class="missing-mount">
+      <Plant spec={specimen('gone', ['fern'])} class="missing-ghost" />
+      <Plant spec={missingSpecimen()} class="missing-plant" />
+    </div>
     <Label head="No. 404" seed="missing-label" wrem={22} runs={5} class="missing-label">
       <h1 class="page-title page-title--sm">Specimen missing</h1>
       <p class="missing-copy">

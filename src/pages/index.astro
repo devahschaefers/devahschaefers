@@ -8,7 +8,8 @@ import Paper from '../components/herbarium/Paper.astro';
 import Label from '../components/herbarium/Label.astro';
 import Plant from '../components/herbarium/Plant.astro';
 import Packet from '../components/herbarium/Packet.astro';
-import { heroSpecimen } from '../components/herbarium/specimen';
+import { FAMILY_NAME, FAMILY_OF, heroSpecimen, specimen } from '../components/herbarium/specimen';
+import { lenses } from '../data/work';
 ---
 
 <Layout current="home" centered width="59rem">
@@ -19,6 +20,16 @@ import { heroSpecimen } from '../components/herbarium/specimen';
       <p class="home-name">Devah Schaefers</p>
       <p class="home-sub">Sheet No. 1 <span>·</span> Berkeley, California</p>
     </div>
+    {/* the four collections, a sprig of each: straight to that view of Work */}
+    <nav class="home-shelf" aria-label="Collections">
+      {lenses.map((l) => (
+        <a href={`/experience/${l.id}`} class="shelf-item">
+          <Plant spec={specimen(`shelf-${l.id}`, [FAMILY_OF[l.id]])} />
+          <span class="shelf-name">{l.label}</span>
+          <span class="shelf-family">{FAMILY_NAME[FAMILY_OF[l.id]]}</span>
+        </a>
+      ))}
+    </nav>
     <Label head="Flora of the clearing" seed="home-label" wrem={30} runs={8} class="home-label">
       <Hero />
     </Label>

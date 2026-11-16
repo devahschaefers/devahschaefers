@@ -284,8 +284,8 @@ body {
   position: absolute;
   left: calc(100% - 0.12rem);
   top: min(22%, 9rem);
-  width: 1.9rem;
-  height: 4.4rem;
+  width: 2.5rem;
+  height: 5.8rem;
   overflow: visible;
   pointer-events: none;
 }
@@ -306,8 +306,7 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
-.tie .band { fill: color-mix(in oklch, var(--ribbon) 24%, var(--stock-board)); }
-.tie .fold { opacity: 0.7; }
+.tie .band { fill: color-mix(in oklch, var(--ribbon) 26%, var(--stock-board)); }
 
 @media (max-width: 767px) {
   .tabs { padding-right: 1.2em; margin-top: 3.4rem; }
@@ -511,6 +510,45 @@ body {
   }
 }
 
+.home-shelf { display: none; }
+
+.shelf-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+}
+
+.shelf-item .plant { width: 5.4rem; height: 6.75rem; }
+.shelf-name { font-size: 0.8rem; font-weight: 600; line-height: 1.3; margin-top: 0.3rem; }
+.shelf-family { font-family: var(--font-label); font-style: italic; font-size: 0.86rem; line-height: 1.2; color: var(--color-text-muted); }
+.shelf-item:hover { color: var(--color-pop); text-decoration: none; transform: translateY(-0.25rem) rotate(-1.5deg); }
+.shelf-item:nth-child(even):hover { transform: translateY(-0.25rem) rotate(1.5deg); }
+.shelf-item:focus { outline: none; }
+.shelf-item:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; border-radius: 2px; }
+
+/* room for the shelf only where the sheet is tall enough to leave a band
+   between the name and the label */
+@media (min-height: 1080px) and (max-aspect-ratio: 19/10) {
+  @container folio (min-width: 44rem) {
+    .home-shelf {
+      position: absolute;
+      left: 47.5%;
+      right: 2.4rem;
+      top: 12.1rem;
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-item { transition: color 0.15s ease; }
+  .shelf-item:hover, .shelf-item:nth-child(even):hover { transform: none; }
+}
+
 /* ── Work: the title sheet, ribbons and pocket ── */
 
 .work-head {
@@ -615,8 +653,8 @@ body {
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   grid-auto-flow: dense;
   align-items: start;
-  gap: 2.6rem 1.5rem;
-  margin-top: 3.4rem;
+  gap: 2rem 1.5rem;
+  margin-top: 2.9rem;
   padding-inline: 0.4rem;
 }
 
@@ -644,8 +682,8 @@ body {
 
 .spec-plant {
   width: 100%;
-  height: 12rem;
-  margin: -1.9rem 0 0.35rem;
+  height: 12.2rem;
+  margin: -3.1rem 0 0.3rem;
 }
 
 .spec-label { padding: 0.7rem 0.8rem 0.75rem; }
@@ -767,20 +805,14 @@ body {
   .spec-grid .spec.is-open { grid-column: span 2; }
 
   .spec.is-open .spec-card {
-    grid-template-columns: 12.5rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 1.1rem;
-    padding: 1rem 1.1rem 1rem 0.6rem;
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 1rem 1.1rem 1rem 0.8rem;
   }
 
-  .spec.is-open .spec-plant {
-    grid-row: 1 / 3;
-    height: 17rem;
-    margin: -2.4rem 0 0;
-    align-self: start;
-  }
-
-  .spec.is-open .spec-more { padding-top: 0.9rem; }
+  .spec.is-open .spec-plant { height: 13.5rem; margin: -2.6rem 0 0; }
+  .spec.is-open .spec-label { align-self: end; }
+  .spec.is-open .spec-more { grid-column: 1 / -1; padding: 1.1rem 0.5rem 0.2rem; }
 }
 
 /* filed in the folio's pocket: just the slip's top edge, with its short name */
@@ -900,6 +932,14 @@ body {
   .side-links { margin-top: 0.6rem; }
 }
 
+/* the stem's dashes are measured along the path (pathLength), which a
+   non-scaling stroke would turn into screen px: scale the pen by hand
+   instead (a unit of the drawing is 0.1rem) */
+.read-vine .vine-stem {
+  vector-effect: none;
+  stroke-width: calc(0.625px / var(--zoom));
+}
+
 /* the vine grows with the reading (ReadSheet's script adds .is-live) */
 .read-vine.is-live .vine-node {
   opacity: 0;
@@ -911,6 +951,32 @@ body {
 /* ── Blogs: the accession ledger ── */
 
 .ledger-head { margin-bottom: 1.3rem; }
+.ledger-sprig { display: none; }
+.classes-sprig { display: none; }
+
+@container folio (min-width: 40rem) {
+  .ledger-sprig {
+    display: block;
+    position: absolute;
+    right: -1.2rem;
+    top: -4.6rem;
+    width: 10.4rem;
+    height: 13rem;
+    rotate: 38deg;
+    z-index: 1;
+  }
+
+  .classes-sprig {
+    display: block;
+    position: absolute;
+    right: 6rem;
+    top: -4.4rem;
+    width: 10.4rem;
+    height: 13rem;
+    rotate: 72deg;
+    z-index: 1;
+  }
+}
 .ledger-note { margin-top: 0.5rem; font-size: 0.84rem; color: var(--color-text-secondary); }
 
 .ledger-rows {
@@ -1037,11 +1103,16 @@ body {
   rotate: 0.4deg;
 }
 
-.missing-plant { width: 11rem; height: 13.75rem; }
+.missing-mount { position: relative; flex: none; width: 11rem; height: 13.75rem; }
+.missing-plant, .missing-ghost { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* where it was: the stain a pressed plant leaves on its sheet */
+.missing-ghost path { stroke-dasharray: 1.5 3; opacity: 0.4; }
+.missing-ghost .leaf { fill: none; }
+.missing-ghost .vein, .missing-ghost .hair, .missing-ghost .tape { display: none; }
 .missing-label { width: min(24rem, 100%); rotate: -0.8deg; }
 .missing-copy { margin: 0.6rem 0 0.7rem; font-size: 0.86rem; line-height: 1.6; color: var(--color-text-secondary); }
 
 @container folio (min-width: 34rem) {
   .missing-sheet { flex-direction: row; align-items: flex-end; gap: 1.4rem; padding-block: 2.2rem; }
-  .missing-plant { flex: none; width: 12rem; height: 15rem; }
+  .missing-mount { width: 12rem; height: 15rem; }
 }

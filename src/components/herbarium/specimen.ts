@@ -546,9 +546,9 @@ export function missingSpecimen(): Specimen {
  */
 export function vine(key: string, family: Family, length: number): Vine {
   const r = mulberry(hash(key) ^ 0x7a11);
-  const W = 64, cx = 34;
+  const W = 64, cx = 25;
   const ph = r() * 6;
-  const X = (y: number) => cx + Math.sin(y / 96 + ph) * 7 + Math.sin(y / 37 + ph * 2) * 2.2;
+  const X = (y: number) => cx + Math.sin(y / 88 + ph) * 9 + Math.sin(y / 33 + ph * 2) * 2.6;
   let stem = `M${f(X(0))} 0`;
   for (let y = 14; y <= length; y += 14) stem += `L${f(X(y))} ${y}`;
   const nodes: VineNode[] = [];
@@ -559,31 +559,31 @@ export function vine(key: string, family: Family, length: number): Vine {
     const x = X(y);
     const dirDown = Math.PI / 2;
     const out = dirDown - side * (0.95 + r() * 0.35); // outwards and a little down
+    // leaves on the copy's side stay short; the outer ones run over the sheet's edge
+    const k = side > 0 ? 0.6 : 1;
     if (fam === 'fern') {
-      const h = 38 + r() * 14;
-      const sp = { x: x + Math.cos(out) * h, y: y + Math.sin(out) * h };
+      const h = (56 + r() * 18) * k;
       // a small frond: build it upright at the origin, then lay it along `out`
       const tmp = new Out();
-      frond(tmp, r, 0, 0, h, (r() - 0.5) * 0.3, 6 + Math.floor(r() * 2), 11, 2.9);
+      frond(tmp, r, 0, 0, h, (r() - 0.5) * 0.4, 8 + Math.floor(r() * 3), 15 * (k < 1 ? 0.8 : 1), 3.5);
       const m = mat(x, y, out + Math.PI / 2);
       for (const part of tmp.parts) o.add(part.c, retarget(part.d, m));
-      void sp;
     } else if (fam === 'oak') {
       const st = 4;
       const bx = x + Math.cos(out) * st, by = y + Math.sin(out) * st;
       o.add('stem', new Path().M(x, y).L(bx, by));
-      const L = 30 + r() * 8;
+      const L = (36 + r() * 10) * (k < 1 ? 0.8 : 1);
       oakLeaf(o, mat(bx, by, out + (r() - 0.5) * 0.3, 1, side), L, L * 0.31, r, r() < 0.4 ? 4 : 3);
       if (i % 3 === 1) acorn(o, mat(x, y, out + side * 1.5, 0.9), r);
     } else if (fam === 'maple') {
-      const st = 11 + r() * 5;
+      const st = (11 + r() * 5) * k;
       const bx = x + Math.cos(out) * st, by = y + Math.sin(out) * st;
       o.add('stem', new Path().M(x, y).Q(x + Math.cos(out) * st * 0.5, y + Math.sin(out) * st * 0.5 - 2, bx, by));
-      mapleLeaf(o, mat(bx, by, out + (r() - 0.5) * 0.3, 1, side), 17 + r() * 5, r);
+      mapleLeaf(o, mat(bx, by, out + (r() - 0.5) * 0.3, 1, side), 21 + r() * 6, r);
       if (i % 3 === 2) samara(o, mat(x, y + 3, Math.PI / 2 + side * 0.9, 0.75), r);
     } else {
       // grass: a long blade off the node, hanging
-      const h = 40 + r() * 16;
+      const h = (52 + r() * 18) * (k < 1 ? 0.75 : 1);
       const tx = x - side * h * 0.62, ty = y + h * 0.62;
       const qx = x - side * h * 0.5, qy = y - h * 0.08;
       o.add('leaf', new Path().M(x, y - 2.2).Q(qx, qy - 2, tx, ty).Q(qx + side * 2, qy + 3.5, x, y + 2.2).Z());
