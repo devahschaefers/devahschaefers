@@ -187,7 +187,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
           return (
             <svg
               class:list={['sprig', side < 0 && 'sprig--l']}
-              style={`top:${y}%;--len:${len}rem;--sway:${6 + ((i * 3 + j * 5) % 6)}s`}
+              style={`top:${y}%;--len:${len}rem`}
               viewBox="0 -60 120 90"
             >
               <path class="stem" d={s.stems} />
@@ -245,10 +245,10 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
   <div class="depth-front" aria-hidden="true">
     <div class="tree tree--near tree--edge" style="--lean:0.35deg">
       <svg class="tree-trunk" viewBox={trunkArt[1].viewBox} preserveAspectRatio="none"><use href="#depth-trunk-1" /></svg>
-      {([[23, -1, 1.7], [58, -1, 1.5], [84, -1, 1.7], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
+      {([[25, -1, 2.5], [60, -1, 2.3], [86, -1, 2.5], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
         const s = sprig(`edge-${j}`);
         return (
-          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem;--sway:${7 + j}s`} viewBox="0 -60 120 90">
+          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem${side < 0 ? ';--up:44deg' : ''}`} viewBox="0 -60 120 90">
             <path class="stem" d={s.stems} />
             {s.leaves.map((l) => (
               <g transform={l.t} class:list={[l.violet && 'violet']}>
@@ -454,24 +454,13 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       margin-top: calc(var(--len) * -0.5);
       overflow: visible;
       transform-origin: 0 66.7%;
-      animation: sprig-sway var(--sway) ease-in-out infinite alternate;
     }
-    .sprig--l { left: auto; right: calc(var(--tw) * 0.3); scale: -1 1; transform-origin: 100% 66.7%; }
+    .sprig--l { left: auto; right: calc(var(--tw) * 0.3); scale: -1 1; rotate: var(--up, 0deg); transform-origin: 100% 66.7%; }
     .tree--far .sprig, .tree--mid .sprig { left: calc(var(--tw) * 0.2); }
     .tree--far .sprig--l, .tree--mid .sprig--l { left: auto; right: calc(var(--tw) * 0.2); }
     .sprig .leaf { fill: var(--color-bg); }
     .sprig .rib { opacity: 0.6; }
     .sprig .violet { color: color-mix(in oklch, var(--color-pop) calc(var(--tint) * 0.8), var(--color-bg)); }
-
-    @keyframes sprig-sway {
-      from { rotate: -1.4deg; }
-      to { rotate: 1.6deg; }
-    }
-    .sprig--l { animation-name: sprig-sway-l; }
-    @keyframes sprig-sway-l {
-      from { rotate: 1.4deg; }
-      to { rotate: -1.6deg; }
-    }
 
     /* ── the deer, grazing at mid distance; it looks up when you reach for
        a far sheet ── */
@@ -499,7 +488,10 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     .field:has(:global(.far:hover)) .deer :global(g:nth-child(n + 8)),
     .field:has(:global(.far:focus-visible)) .deer :global(g:nth-child(n + 8)) { rotate: -4deg; }
 
-    /* ── mist between the planes: soft bands, drifting ── */
+    /* ── mist between the planes: soft still bands. Nothing in this layer
+       animates at rest: Firefox rasterises on the CPU, and three slow CSS
+       loops here (mist, twigs, sheets) took its page from 60 to 4 frames a
+       second at 2560x1540. The canvases carry the movement. ── */
     .mist {
       position: absolute;
       left: -20%;
@@ -508,10 +500,9 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       background:
         radial-gradient(closest-side, oklch(80% 0.03 285 / 0.1), transparent) 12% 40% / 62% 90% no-repeat,
         radial-gradient(closest-side, oklch(80% 0.03 285 / 0.08), transparent) 92% 70% / 50% 80% no-repeat;
-      animation: mist-drift 46s ease-in-out infinite alternate;
     }
     .mist--a { z-index: 3; top: 18%; height: 30%; }
-    .mist--b { z-index: 6; top: 56%; height: 36%; animation-duration: 64s; animation-direction: alternate-reverse; }
+    .mist--b { z-index: 6; top: 56%; height: 36%; }
     .mist--fog {
       z-index: 6;
       top: 0;
@@ -521,10 +512,6 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
         radial-gradient(closest-side, oklch(80% 0.03 285 / 0.09), transparent) 70% 85% / 75% 50% no-repeat;
     }
 
-    @keyframes mist-drift {
-      from { transform: translateX(-4%); }
-      to { transform: translateX(4%); }
-    }
 
     /* ── narrow field (a laptop): one or two columns up the right gutter ── */
     @container field (max-width: 17rem) {
@@ -630,7 +617,6 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .mist, .sprig { animation: none; }
     .deer :global(g) { transition: none; }
     .tag, .card { transition: color 0.15s ease; }
     .card:hover { translate: 0 0; }

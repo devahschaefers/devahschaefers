@@ -30,13 +30,12 @@ const { item, tier, x, y, n = 0, note, owl = false, blank = false } = Astro.prop
 const paper = slip(item.key, { runs: tier === 't1' ? 20 : tier === 't3' ? 10 : 14, tear: tier === 't3' ? 4.2 : 3.2 });
 const wood = plank(item.key);
 const tilt = ((hash(item.key) % 9) - 4) * 0.42;
-const sway = 7 + (Math.abs(hash(item.key)) % 5);
 ---
 
 <a
   href={item.href}
   class:list={['far', `far--${tier}`, owl && 'has-owl', blank && 'far--blank']}
-  style={`--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)};--tilt:${tilt.toFixed(2)}deg;--sway:${sway}s;view-transition-name:sheet-${item.key}`}
+  style={`--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)};--tilt:${tilt.toFixed(2)}deg;view-transition-name:sheet-${item.key}`}
   aria-label={blank ? item.label : undefined}
   data-far
   data-board
@@ -91,9 +90,7 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
     text-decoration: none;
     pointer-events: auto;
     border-radius: 4px;
-    transform-origin: 50% -18rem;
     transition: color 0.2s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-    animation: far-sway var(--sway) ease-in-out infinite alternate;
   }
 
   /* The four planes. Widths follow the field (cqw) between a floor that
@@ -102,11 +99,6 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
   .far--tm { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; z-index: 7; }
   .far--t2 { --w: clamp(4.7rem, 17.5cqw, 7.6rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; z-index: 4; }
   .far--t3 { --w: clamp(3.6rem, 12.5cqw, 5.4rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; z-index: 2; }
-
-  @keyframes far-sway {
-    from { transform: rotate(-0.22deg); }
-    to { transform: rotate(0.22deg); }
-  }
 
   /* Board and slip hang a little off level, each sheet its own way; the
      strings stay plumb. */
@@ -117,11 +109,9 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
     transform-origin: 50% 1rem;
   }
 
-  /* The owl is drawn by the scene at a fixed point: its sheet hangs still. */
-  .far.has-owl { animation: none; }
-
   @media (hover: hover) {
     .far:hover { color: var(--color-text); scale: 1.045; }
+    /* the owl is drawn by the scene at a fixed point: its sheet stays put */
     .far.has-owl:hover { scale: 1; }
   }
 
@@ -273,7 +263,7 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .far { animation: none; transition: color 0.2s ease; }
+    .far { transition: color 0.2s ease; }
     .far:hover { scale: 1; }
   }
 </style>
