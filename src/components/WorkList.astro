@@ -568,8 +568,9 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
 
   .unfold-link:hover { color: var(--color-pop); }
 
-  /* ── One line per entry once the sheet is wide enough ─────────────── */
-  @container (min-width: 27rem) {
+  /* ── One line per entry once the sheet is wide enough (under the bough;
+     the plank's 36rem column keeps two lines, so nothing is cut short) ── */
+  @container (min-width: 34rem) {
 
     .row {
       display: flex;

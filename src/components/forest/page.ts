@@ -74,12 +74,19 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
 
   // The sheet's padding is its margin; inside it are the words. Without a
   // sheet, the clearing's content box.
+  // Under the bough the words also sit on the tags hung beside the sheet
+  // (the now tag, the Work lenses, a post's contents), so the box takes them
+  // in too.
   let read: PageInfo['read'] = null;
   const body = document.querySelector('[data-sheet] .sheet-body') ?? main;
-  if (body) {
-    const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
+  const boxes = body ? [body, ...document.querySelectorAll('[data-hang] .hang-side .htag-in')] : [];
+  for (const el of boxes) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(el);
     const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * u;
-    read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
+    const b: [number, number, number, number] = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
+    read = read ? [Math.min(read[0], b[0]), Math.min(read[1], b[1]), Math.max(read[2], b[2]), Math.max(read[3], b[3])] : b;
   }
 
   // The limb's top edge, in the drawing's own units (a 1200 x 140 viewBox
