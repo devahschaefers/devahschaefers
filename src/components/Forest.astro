@@ -72,7 +72,7 @@
   async function start(canvas: HTMLCanvasElement, front: HTMLCanvasElement) {
     const init = {
       type: 'init' as const, reduce: reduceMotion, pal: readPalette(), page: measurePage(canvas),
-      saved: savedTier(), overrides: { ...overrides }, run: !document.hidden,
+      saved: savedTier(), overrides: { ...overrides }, run: !away,
     };
     if ('transferControlToOffscreen' in canvas) {
       try {
@@ -145,7 +145,18 @@
     call('summonBear');
   }
 
-  function onVisibility() { send({ type: 'run', on: !document.hidden }); }
+  // ── Away: the tab is hidden, or another window or app has the focus. The
+  //    loop stops (the last frame stays up) and CSS animations pause
+  //    (html.is-away in global.css), so a page left open costs nothing.
+  const isAway = () => document.hidden || !document.hasFocus();
+  let away = isAway();
+  document.documentElement.classList.toggle('is-away', away);
+  function onAway() {
+    if (isAway() === away) return;
+    away = !away;
+    document.documentElement.classList.toggle('is-away', away);
+    send({ type: 'run', on: !away });
+  }
 
   // The page moved under the scene: re-measure (debounced for resizes).
   let relayoutTimer = 0;
@@ -166,7 +177,9 @@
     document.addEventListener('pointerleave', onLeave);
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onAway);
+    window.addEventListener('blur', onAway);
+    window.addEventListener('focus', onAway);
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);

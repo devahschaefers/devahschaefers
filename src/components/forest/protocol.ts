@@ -42,6 +42,7 @@ export function sceneHandler(post: (m: FromScene) => void) {
       scene = new Scene(m.canvas, m.front, m.reduce, m.offThread, m.pal, m.page, m.saved, out);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
+      else scene.paint();
       return;
     }
     if (m.type === 'call') {

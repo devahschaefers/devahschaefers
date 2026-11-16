@@ -356,3 +356,11 @@ textarea {
     animation: none;
   }
 }
+
+/* The visitor is elsewhere (tab hidden or another window focused; set in
+   Forest.astro): hold every CSS animation where it is. */
+html.is-away *,
+html.is-away *::before,
+html.is-away *::after {
+  animation-play-state: paused !important;
+}

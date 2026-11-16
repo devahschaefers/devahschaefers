@@ -111,6 +111,10 @@ export class Scene {
   private winWork = new Float32Array(12);
   private winGap = new Float32Array(12);
   private fastWins = 0;
+  /** for inspect(): frames drawn, and the last window's median ms and gap */
+  private drawn = 0;
+  private lastWork = 0;
+  private lastGap = 0;
 
   constructor(readonly canvas: Surface, readonly front: Surface, readonly reduce: boolean,
     private readonly offThread: boolean, private pal: Palette, page: PageInfo,
@@ -298,7 +302,7 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
-  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr] }; }
+  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr], drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread }; }
   /** Dev only: pin a tier (the governor stands down), or read the current one. */
   quality(k?: number) {
     if (k !== undefined) { this.tierPinned = true; this.setTier(clamp(Math.round(k), 0, TIERS.length - 1)); }
@@ -323,6 +327,13 @@ export class Scene {
     cancelAnimationFrame(this.raf);
   }
 
+  /** One frame without starting the loop: the page opened in a window without focus. */
+  paint() {
+    if (this.reduce) { this.still(); return; }
+    this.step(1 / 60);
+    this.draw();
+  }
+
   private tick = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.tick);
@@ -334,6 +345,7 @@ export class Scene {
     const t0 = performance.now();
     this.step(Math.min(0.1, gap / 1000));
     this.draw();
+    this.drawn++;
     this.govern(performance.now() - t0, gap);
   };
 
@@ -354,6 +366,7 @@ export class Scene {
     this.winN = 0;
     // Medians: one long frame (a page swap, a GC) says nothing about the tier.
     const w = median(this.winWork), g = median(this.winGap);
+    this.lastWork = w; this.lastGap = g;
     const cur = TIERS[this.tier], d = this.tierDpr(this.tier), off = this.offThread;
     const cost = (k: number) => w * (this.tierDpr(k) / d) ** 2 * (TIERS[k].lazy ? LAZY : 1) / (cur.lazy ? LAZY : 1);
     const heavy = w > budget(cur.fps, off);
