@@ -363,9 +363,14 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   /* ── Rows, ruled like a register ───────────────────── */
   .rows { list-style: none; margin: 0; padding: 0; }
 
+  /* Each row is its own view-transition group when the reading changes.
+     Painted with the paper (invisible at rest), rows that cross on the way
+     to their new places pass over one another instead of their text
+     printing through each other's. */
   .entry {
     position: relative;
     border-bottom: calc(1px / var(--zoom)) solid var(--rule);
+    background: var(--paper, transparent);
   }
 
   summary { list-style: none; cursor: pointer; }
