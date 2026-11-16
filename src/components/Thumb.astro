@@ -101,7 +101,7 @@ const TAB = 'M0 1.5 L84 2.4 Q97 3 98 13 L98.4 27 Q98 37 85 37.8 L0 38.6';
       left: calc(100% - 0.7rem);
       top: 7.2rem;
       bottom: 4rem;
-      width: 4.6rem;
+      width: 5.1rem;
       margin: 0;
       z-index: -1;
       pointer-events: none;
@@ -117,11 +117,13 @@ const TAB = 'M0 1.5 L84 2.4 Q97 3 98 13 L98.4 27 Q98 37 85 37.8 L0 38.6';
       pointer-events: auto;
     }
 
+    /* A tucked tab shows 3.75rem past the paper: half a rem of tab before
+       the word, so even "Agents" clears the leaf's edge with room. */
     .thumb-tab {
-      width: 4.3rem;
+      width: 5rem;
       height: 2rem;
       margin: 0;
-      padding: 0 0.4rem 0 1.15rem;
+      padding: 0 0.4rem 0 1.75rem;
       border: 0;
       border-radius: 0 0.5rem 0.5rem 0;
       background: none;

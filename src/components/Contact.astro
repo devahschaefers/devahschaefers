@@ -106,8 +106,8 @@ const log = inkPart('log.svg', 'log');
     padding-top: 2.25rem;
   }
 
-  /* Short laptop viewports: see the matching rule in Sheet.astro. */
-  @media (min-width: 1024px) and (max-height: 860px) {
+  /* Short screens: see the matching rule in Almanac.astro. */
+  @media (min-width: 1024px) and (max-height: 860px), (min-width: 1180px) and (max-width: 2033px) and (max-height: 1188px), (min-width: 1180px) and (min-aspect-ratio: 171/100) {
     .perch-log { padding-top: 1.25rem; }
   }
 

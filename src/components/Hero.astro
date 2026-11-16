@@ -37,14 +37,16 @@ const span = terms.length ? `${terms[terms.length - 1].label} to ${terms[0].labe
       const greet = () => {
         const el = document.querySelector('[data-greeting]');
         if (!el) return;
-        if (!window.__greeting) {
+        // ?forest=hour:N sets the scene's clock; the greeting follows it.
+        const forced = /(?:^|,)hour:(\d+(?:\.\d+)?)/.exec(new URLSearchParams(location.search).get('forest') ?? '');
+        if (!window.__greeting || forced) {
           const now = new Date();
-          const h = now.getHours();
+          const h = forced ? Math.floor(Number(forced[1])) % 24 : now.getHours();
           const daySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
           const pick = (opts) => opts[daySeed % opts.length];
           let lastVisit = 0;
           try { lastVisit = Number(localStorage.getItem('last-visit') ?? 0); } catch { /* no storage, no memory */ }
-          const returning = lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
+          const returning = !forced && lastVisit > 0 && Date.now() - lastVisit > 12 * 60 * 60 * 1000;
           window.__greeting = returning ? pick(['Welcome back!', 'Oh hey, again!', 'Back so soon?'])
             : h >= 5 && h < 12 ? 'Good morning!'
             : h >= 12 && h < 17 ? 'Good afternoon!'
@@ -229,6 +231,15 @@ const span = terms.length ? `${terms[terms.length - 1].label} to ${terms[0].labe
 
   @media (min-width: 900px) {
     .home-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2.2rem; align-items: start; }
+  }
+
+  /* Short screens (see Almanac.astro): the same page, set tighter. */
+  @media (min-width: 1180px) and (max-width: 2033px) and (max-height: 1188px), (min-width: 1180px) and (min-aspect-ratio: 171/100) {
+    .home { line-height: 1.58; }
+    .hero-heading { margin-bottom: 0.4rem; }
+    .currently { padding: 0.8rem 1rem 0.65rem; }
+    .home-contents { margin-top: 0.85rem; }
+    .contents-row { padding-block: 0.16rem; }
   }
 
   .hero-name {

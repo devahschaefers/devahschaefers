@@ -264,8 +264,9 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
 .margin-note a[aria-current] { color: oklch(76% 0.1 270); }
 
 .margin-sections { counter-reset: sec; }
-.margin-sections li { counter-increment: sec; display: flex; gap: 0.5rem; }
-.margin-sections li::before { content: counter(sec, lower-roman) "."; flex: none; width: 1.9rem; color: var(--color-text-muted); }
+.margin-sections li { counter-increment: sec; display: flex; gap: 0.45rem; }
+/* Numerals set flush right, so "viii." has room and the titles align. */
+.margin-sections li::before { content: counter(sec, lower-roman) "."; flex: none; width: 2.2rem; text-align: right; color: var(--color-text-muted); }
 .margin-sections a.is-here { color: var(--color-text); }
 
 /* The section list belongs to the full text only. */

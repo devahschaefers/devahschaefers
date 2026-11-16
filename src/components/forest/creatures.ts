@@ -416,10 +416,13 @@ export class Creatures {
     ctx.globalAlpha = 1;
   }
 
-  /** The residents keep their original motion; their marks come from SVG. */
-  drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
+  /** The residents keep their original motion; their marks come from SVG.
+      The owl goes on `owlCtx` (the front canvas when its perch floats over
+      the page), the woodpecker always behind. */
+  drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number, owlCtx = ctx) {
     const F = this.flora, L = F.L, u = L.u, pal = this.pal;
     if (this.perchSet || F.perch >= 0) {
+      const ctx = owlCtx;
       const scale = this.perchSet ? Math.max(.58, u * .5) : u * .68, yaw = this.owlYaw;
       const age = t - this.owlHoot;
       const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;

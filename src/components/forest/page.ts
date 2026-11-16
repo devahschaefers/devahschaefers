@@ -30,6 +30,12 @@ export interface PageInfo {
    * copy while still crossing the paper's edges. Null when there is no copy.
    */
   read: [number, number, number, number] | null;
+  /**
+   * The nav floats over the page (a fixed instrument stacked above the
+   * copy, like the phone's half-dial), so the owl on it is drawn on the
+   * front canvas instead of disappearing behind the paper.
+   */
+  owlFront: boolean;
 }
 
 export function scrollMax(): number {
@@ -56,11 +62,15 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   // clears 70u px left of `postX`, so report the dial's left edge plus that.
   // Below lg it is a half-dial docked at the floor with no ground to clear,
   // but the owl still sits on its rim. A nav in flow is the old plank.
-  let trail: PageInfo['trail'] = 'none', postX = -1;
+  let trail: PageInfo['trail'] = 'none', postX = -1, owlFront = false;
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) {
-    if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
+    const cs = getComputedStyle(nav);
+    if (cs.position !== 'fixed') trail = 'plank';
     else {
+      // The front canvas stacks at z-index 20: a nav above that is over the
+      // page too.
+      owlFront = (parseInt(cs.zIndex, 10) || 0) > 20;
       trail = 'post';
       const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
       if (r && r.width > 0) postX = r.left + 70 * u;
@@ -88,6 +98,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
     read,
+    owlFront,
   };
 }
 

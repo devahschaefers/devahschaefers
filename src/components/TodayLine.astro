@@ -201,14 +201,17 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
 
   .today-sky { margin: 0 auto; width: min(100%, 13.5rem); }
   .today-sky svg { display: block; width: 100%; height: auto; }
+  /* Each word sits under its time (x 36 and 164 of the figure's 200). */
   .today-sky figcaption {
-    display: flex;
-    justify-content: space-between;
-    padding: 0 0.9rem;
+    position: relative;
+    height: 1.5em;
     margin-top: -0.1rem;
     font-size: 0.66rem;
     font-style: italic;
   }
+  .today-sky figcaption span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .today-sky figcaption span:first-child { left: 18%; }
+  .today-sky figcaption span:last-child { left: 82%; }
   .sky-arm {
     transform-box: view-box;
     transform-origin: 100px 78px;
@@ -248,6 +251,14 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     .today-date { text-align: left; }
     .today-sky { width: 13rem; padding-inline: 1.5rem; border-inline: calc(1px / var(--zoom)) solid var(--ink); box-sizing: content-box; }
     .today-facts { justify-self: end; }
+  }
+
+  /* Short screens (see Almanac.astro): a smaller sky figure. */
+  @media (min-width: 1180px) and (max-width: 2033px) and (max-height: 1188px), (min-width: 1180px) and (min-aspect-ratio: 171/100) {
+    .today--band { padding: 0.35rem 0; }
+    .today-sky { width: 9rem; }
+    .today svg text { font-size: 13px; }
+    .today-weekday { font-size: 1.55rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

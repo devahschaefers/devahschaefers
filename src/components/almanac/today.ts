@@ -3,7 +3,7 @@
 // print them. The masthead's today line, the sky figure and the dial's
 // shadow are all filled from here; `?forest=hour:13,season:winter,weather:rain`
 // overrides it the way it overrides the scene.
-import { SUN, moonPhase, seasonOf, weatherAt, type Season, type WeatherKind } from '../forest/world';
+import { moonPhase, seasonOf, sunFor, weatherAt, type Season, type WeatherKind } from '../forest/world';
 
 export interface Today {
   now: Date;
@@ -37,7 +37,7 @@ export function today(): Today {
   const o = overrides();
   const season = o.season ?? seasonOf(now.getMonth());
   const hour = o.hour ?? now.getHours() + now.getMinutes() / 60;
-  const [rise, set] = SUN[season];
+  const [rise, set] = sunFor(now, o.season);
   const night = hour < rise || hour >= set;
   const nightLen = 24 - (set - rise);
   const sinceSet = hour >= set ? hour - set : hour + 24 - set;
@@ -49,7 +49,10 @@ export function today(): Today {
   };
 }
 
-export const clock = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+export const clock = (h: number) => {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+};
 
 export function moonName(p: number): string {
   if (p < 0.03 || p > 0.97) return 'New moon';

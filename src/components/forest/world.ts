@@ -14,14 +14,57 @@ export interface Overrides {
   weather?: WeatherKind;
 }
 
-// Approximate sunrise / sunset per season (local hours). Close enough for
-// Berkeley and for mood; nobody is navigating by these.
-export const SUN: Record<Season, [number, number]> = {
+// Typical sunrise / sunset per season (local hours), for a season forced by
+// the ?forest= override. Otherwise the day's own times (sunTimes) are used.
+const SUN: Record<Season, [number, number]> = {
   spring: [6.5, 19.5],
   summer: [5.9, 20.3],
   autumn: [6.9, 18.6],
   winter: [7.3, 17.1],
 };
+
+// Berkeley, where the almanac is kept.
+const LAT = 37.87, LON = -122.27;
+let sunMemo: { key: number; v: [number, number] } = { key: -1, v: SUN.autumn };
+
+/**
+ * Today's sunrise and sunset in local clock hours: the solar declination
+ * and equation of time for the date (NOAA's short series, within a couple
+ * of minutes at mid latitudes) at Berkeley's latitude. The longitude is
+ * Berkeley's for a visitor on Pacific time and otherwise the middle of the
+ * visitor's own zone, so the times read right on any clock, daylight saving
+ * included. Worked out once a day.
+ */
+export function sunTimes(d: Date): [number, number] {
+  const key = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+  if (key === sunMemo.key) return sunMemo.v;
+  const y = d.getFullYear();
+  const noon = new Date(y, d.getMonth(), d.getDate(), 12);
+  const doy = Math.round((noon.getTime() - new Date(y, 0, 1, 12).getTime()) / 86400000) + 1;
+  const g = ((2 * Math.PI) / 365) * (doy - 0.5);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g)
+    + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const lat = (LAT * Math.PI) / 180;
+  const cosH = Math.cos((90.833 * Math.PI) / 180) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl);
+  const ha = (Math.acos(clamp(cosH, -1, 1)) * 180) / Math.PI;
+  // minutes east of UTC on this date, and in the zone's standard time
+  const tz = -noon.getTimezoneOffset();
+  const std = Math.min(-new Date(y, 0, 1).getTimezoneOffset(), -new Date(y, 6, 1).getTimezoneOffset());
+  let pacific = false;
+  try { pacific = Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/Los_Angeles'; } catch { /* no Intl: use the zone's middle */ }
+  const lon = pacific ? LON : std / 4;
+  const solarNoon = 720 - 4 * lon - eqt + tz;
+  const v: [number, number] = [(solarNoon - 4 * ha) / 60, (solarNoon + 4 * ha) / 60];
+  sunMemo = { key, v };
+  return v;
+}
+
+/** Sunrise and sunset for the scene and the almanac: the day's own, or the
+    season's typical ones when the season is forced. */
+export function sunFor(d: Date, forced?: Season): [number, number] {
+  return forced ? SUN[forced] : sunTimes(d);
+}
 
 const RAIN_CHANCE: Record<Season, number> = {
   spring: 0.22,
@@ -141,7 +184,7 @@ export class World {
     this.season = o.season ?? seasonOf(now.getMonth());
     this.hour = o.hour ?? now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
 
-    const [rise, set] = SUN[this.season];
+    const [rise, set] = sunFor(now, o.season);
     const h = this.hour;
     this.daylight = smoothstep(rise - 0.9, rise + 0.9, h) * (1 - smoothstep(set - 0.9, set + 0.9, h));
     this.dawn = Math.max(0, 1 - Math.abs(h - rise) / 1.3);

@@ -508,7 +508,7 @@ export class Scene {
     light.drawDapples(ctx, world, t);
     flora.drawPuddles(ctx, ink, world.wet * lm);
     particles.drawDripsAndRipples(ctx, pal, this.u);
-    creatures.drawMid(ctx, ink, lm, world, t, px, py);
+    creatures.drawMid(ctx, ink, lm, world, t, px, py, this.page.owlFront ? fctx : ctx);
     light.drawMist(ctx, world, t);
     flora.drawGround(ctx, ink, lm);
     creatures.drawActors(ctx, ink, lm, px, py, t);

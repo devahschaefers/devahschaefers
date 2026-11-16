@@ -156,6 +156,10 @@ textarea {
    and on the footer split the free space, so the log still rests on the
    floor. */
 main.clearing--centered { padding-top: 3rem; }
+/* Short screens (see Almanac.astro): a shorter drop from the canopy. */
+@media (min-width: 1180px) and (max-width: 2033px) and (max-height: 1188px), (min-width: 1180px) and (min-aspect-ratio: 171/100) {
+  main.clearing--centered { padding-top: 1.25rem; }
+}
 main.clearing--centered > .leaf { margin-top: auto; }
 main.clearing--centered > .leaf + * { margin-top: auto; }
 
