@@ -77,11 +77,34 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
   ))}
   {deco.length > 0 && <WallDeco items={deco} class="chamber-walls" />}
   <div class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  {lamp !== undefined && <div class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>}
   <slot name="tunnels" />
   <div class="chamber-body">
     <slot />
   </div>
 </section>
+
+<script>
+  // Rain above means drips below: while it rains in the clearing (Forest.astro
+  // sets html.is-raining), now and then a drop lets go of a chamber ceiling
+  // in view. One drop at a time, so the page is still at rest most of the
+  // while (see the glow-worms in Soil.astro for why that matters).
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still) {
+    window.setInterval(() => {
+      const root = document.documentElement;
+      if (!root.classList.contains('is-raining') || root.classList.contains('is-away')) return;
+      const drops = [...document.querySelectorAll<HTMLElement>('.drips i')].filter((d) => {
+        const r = d.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      });
+      const d = drops[Math.floor(Math.random() * drops.length)];
+      if (!d || d.classList.contains('is-falling')) return;
+      d.classList.add('is-falling');
+      d.addEventListener('animationend', () => d.classList.remove('is-falling'), { once: true });
+    }, 1700);
+  }
+</script>
 
 <style>
   .chamber {
@@ -246,6 +269,42 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     0% { opacity: 0; transform: translateY(0); }
     15% { opacity: 0.9; }
     100% { opacity: 0; transform: translateY(4.5rem); }
+  }
+
+  /* ── Drips: water finding its way down through the roots while it rains ── */
+  .drips {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 1rem;
+    height: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .drips i {
+    position: absolute;
+    top: 0;
+    width: calc(2.6px / var(--zoom));
+    height: calc(8px / var(--zoom));
+    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+    background: var(--color-text-secondary);
+    opacity: 0;
+  }
+
+  .drips i:nth-child(1) { left: 14%; }
+  .drips i:nth-child(2) { left: 38%; }
+  .drips i:nth-child(3) { left: 61%; }
+  .drips i:nth-child(4) { left: 86%; }
+
+  .drips i:global(.is-falling) { animation: drip 1.1s cubic-bezier(0.55, 0, 0.9, 0.6); }
+
+  @keyframes drip {
+    0% { opacity: 0; transform: translateY(0) scaleY(0.4); }
+    18% { opacity: 0.85; transform: translateY(0) scaleY(1); }
+    30% { opacity: 0.85; transform: translateY(0.2rem); }
+    90% { opacity: 0.7; transform: translateY(5.5rem); }
+    100% { opacity: 0; transform: translateY(6rem) scaleY(0.6); }
   }
 
   @media (prefers-reduced-motion: reduce) {

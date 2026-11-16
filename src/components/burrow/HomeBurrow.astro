@@ -34,20 +34,8 @@ const term = semesters[0];
 ---
 
 <div class="home-burrow">
-  <Chamber w={300} h={330} seed={21} lamp={74} class="hb hb-classes" label="Classes">
-    <Tunnel slot="tunnels" mouth seed={31} class="hb-shaft" />
-    <h2 class="hb-title"><a href="/classes">Classes</a><span>the seed store</span></h2>
-    <div class="hb-jars" aria-hidden="true">
-      {term.courses.map((c, i) => <Jar units={c.units} seed={i + 3} />)}
-    </div>
-    <svg class="hb-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7" /></svg>
-    <p class="hb-kicker">{term.label}</p>
-    <ul class="hb-codes">
-      {term.courses.slice(0, 4).map((c) => <li>{c.code}</li>)}
-    </ul>
-    <a href="/classes" class="hb-more">every jar <span aria-hidden="true">→</span></a>
-  </Chamber>
-
+  {/* In the map's order (Work, Blogs, Classes) for keys and readers; the
+      grid sets where each lies. */}
   <Chamber w={520} h={380} seed={8} lamp={50} class="hb hb-work" label="Work">
     <Tunnel slot="tunnels" mouth seed={43} class="hb-shaft" />
     <Tunnel slot="tunnels" dir="h" seed={47} class="hb-link hb-link--l" />
@@ -87,6 +75,20 @@ const term = semesters[0];
       ))}
     </ul>
     <a href="/blogs" class="hb-more">the whole stack <span aria-hidden="true">→</span></a>
+  </Chamber>
+
+  <Chamber w={300} h={330} seed={21} lamp={74} class="hb hb-classes" label="Classes">
+    <Tunnel slot="tunnels" mouth seed={31} class="hb-shaft" />
+    <h2 class="hb-title"><a href="/classes">Classes</a><span>the seed store</span></h2>
+    <div class="hb-jars" aria-hidden="true">
+      {term.courses.map((c, i) => <Jar units={c.units} seed={i + 3} />)}
+    </div>
+    <svg class="hb-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7" /></svg>
+    <p class="hb-kicker">{term.label}</p>
+    <ul class="hb-codes">
+      {term.courses.slice(0, 4).map((c) => <li>{c.code}</li>)}
+    </ul>
+    <a href="/classes" class="hb-more">every jar <span aria-hidden="true">→</span></a>
   </Chamber>
 
   <div class="hb-den">

@@ -56,7 +56,8 @@ const budget = (fps: number, offThread: boolean) =>
 
 export interface SceneOut {
   /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) */
-  ink(ink: string, lm: string): void;
+  /** the night's ink, its dimming, and whether it is raining hard enough to drip below ground */
+  ink(ink: string, lm: string, wet: boolean): void;
   /** the tier the governor settled on, and whether a try above failed */
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
@@ -96,6 +97,7 @@ export class Scene {
   private plankScroll = 0;
   private lastInkIdx = -1;
   private lastLm = -1;
+  private lastWet = false;
 
   private px = -9999;
   private py = -9999;
@@ -436,12 +438,15 @@ export class Scene {
     this.bear.update(dt, t);
   }
 
-  /** Let the DOM ink (map, chambers, sheet) share the night's ink and dimming. */
-  private shareInk(nightIdx: number, lm: number) {
+  /** Let the DOM ink (map, chambers, sheet) share the night's ink and
+   *  dimming, and the chambers below know when the rain is coming through. */
+  private shareInk(nightIdx: number, lm: number, rain: number) {
     let changed = false;
     if (nightIdx !== this.lastInkIdx) { this.lastInkIdx = nightIdx; changed = true; }
     if (Math.abs(lm - this.lastLm) > 0.03) { this.lastLm = lm; changed = true; }
-    if (changed) this.out.ink(this.pal.nightInk[this.lastInkIdx], this.lastLm.toFixed(2));
+    const wet = this.lastWet ? rain > 0.15 : rain > 0.3;
+    if (wet !== this.lastWet) { this.lastWet = wet; changed = true; }
+    if (changed) this.out.ink(this.pal.nightInk[this.lastInkIdx], this.lastLm.toFixed(2), wet);
   }
 
   /** Reduced motion: settle the scene and paint a single frame. */
@@ -492,7 +497,7 @@ export class Scene {
     const nightIdx = Math.round((1 - world.daylight) * 8);
     const ink = pal.nightInk[nightIdx];
     const lm = 0.72 + 0.28 * world.daylight;
-    this.shareInk(nightIdx, lm);
+    this.shareInk(nightIdx, lm, world.rain);
 
     light.drawSky(ctx, world, t);
     light.drawBeams(ctx, world, t);

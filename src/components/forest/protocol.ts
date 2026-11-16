@@ -24,7 +24,7 @@ export type ToScene =
   | { type: 'call'; id: number; name: CallName; args: unknown[] };
 
 export type FromScene =
-  | { type: 'ink'; ink: string; lm: string }
+  | { type: 'ink'; ink: string; lm: string; wet: boolean }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
   /** where each trunk meets the ground: [x, width] in canvas px, for the roots below */
@@ -34,7 +34,7 @@ export type FromScene =
 export function sceneHandler(post: (m: FromScene) => void) {
   let scene: Scene | null = null;
   const out: SceneOut = {
-    ink: (ink, lm) => post({ type: 'ink', ink, lm }),
+    ink: (ink, lm, wet) => post({ type: 'ink', ink, lm, wet }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
     trunks: (at) => post({ type: 'trunks', at }),
