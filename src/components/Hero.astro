@@ -74,6 +74,13 @@ const name = 'Devah';
         and conducting ML research at
         <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
       </p>
+      {/* A way into the work: each guide on the work sheet tells it for one
+          kind of reader (Guides.astro). One line, so the sign-off below the
+          note stays in view on a 13-inch screen. */}
+      <p class="hero-guides">
+        The owl can show you the <a href="/experience/ml" class="link-external">ML work</a>,
+        or <a href="/experience" class="link-external">all of it</a>.
+      </p>
     </div>
   </div>
 </section>
@@ -119,6 +126,11 @@ const name = 'Devah';
 </script>
 
 <style>
+  #hero .hero-guides {
+    font-size: 0.84rem;
+    line-height: 1.7;
+  }
+
   #hero .leading-relaxed {
     max-width: 42rem;
     color: var(--color-text-secondary);

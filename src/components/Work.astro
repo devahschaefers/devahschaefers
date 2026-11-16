@@ -221,11 +221,25 @@ function row(e: WorkEntry, told: boolean) {
     moving = [lensOf(e.from.pathname), lensOf(e.to.pathname)].filter(Boolean);
     nameGuides(document, true);
   });
+  // Between two tellings the sheet stays hung where it is: only its rows and
+  // guides move. (The page's rise-in is for arriving at the sheet.)
+  let staying = false;
+  document.addEventListener('astro:before-preparation', (ev) => {
+    const e = ev as Event & { to: URL };
+    staying = Boolean(document.querySelector('[data-guides]')) && /^\/experience(\/[a-z]+)?\/?$/.test(e.to.pathname);
+  });
+  document.addEventListener('astro:before-swap', (ev) => {
+    if (staying) (ev as Event & { newDocument: Document }).newDocument.documentElement.dataset.sheetStays = '';
+  });
   document.addEventListener('astro:after-swap', () => nameGuides(document, true));
   document.addEventListener('astro:page-load', () => {
     window.setTimeout(() => { nameGuides(document, false); moving = []; }, 700);
   });
 </script>
+
+<style is:global>
+  html[data-sheet-stays] .reveal > * { animation: none; }
+</style>
 
 <style>
   .work-guides {
@@ -322,6 +336,8 @@ function row(e: WorkEntry, told: boolean) {
       width: 19rem;
       max-width: 72%;
       text-wrap: wrap;
+      /* its box reaches over the last captions; only its ink should */
+      pointer-events: none;
     }
     .guide-says--hint { width: 11rem; }
   }
