@@ -88,6 +88,13 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     // observing detached nodes across repeat visits.
     teardownClasses();
 
+    // Reduced motion: the trail is simply there. No stagger, no typewriter.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.tl-course').forEach((c) => c.classList.add('visible'));
+      document.querySelectorAll('.tl-semester').forEach((s) => s.classList.add('seg-visible'));
+      return;
+    }
+
     // ── Staggered entrance (once per page visit) ──
     entranceObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
@@ -311,5 +318,6 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 
   @media (prefers-reduced-motion: reduce) {
     :global(.tl-mark--active) { animation: none; }
+    .tl-course, .tl-semester:not(:last-child)::before { transition: none; }
   }
 </style>
