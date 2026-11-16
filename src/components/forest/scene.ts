@@ -234,10 +234,15 @@ export class Scene {
     else this.bear.trigger();
   }
 
-  /** Dev only: ms per stage over 20 frames, plus object counts. */
-  profile() {
+  /**
+   * Dev only: ms per stage over 20 frames, plus object counts. With `flush`
+   * each stage is forced through the rasteriser (a 1px readback) so the cost
+   * includes painting, not just recording the commands.
+   */
+  profile(flush = false) {
     const stages: Record<string, number> = {};
-    const time = (k: string, fn: () => void) => { const s = performance.now(); fn(); stages[k] = (stages[k] ?? 0) + (performance.now() - s) / 20; };
+    const sync = () => { if (flush) { this.ctx.getImageData(0, 0, 1, 1); this.fctx.getImageData(0, 0, 1, 1); } };
+    const time = (k: string, fn: () => void) => { sync(); const s = performance.now(); fn(); sync(); stages[k] = (stages[k] ?? 0) + (performance.now() - s) / 20; };
     const { ctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
     for (let i = 0; i < 20; i++) {
       const ink = pal.nightInk[0];

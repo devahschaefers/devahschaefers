@@ -83,7 +83,12 @@ const boards = links.map((l) => ({ ...l, ...board(l.label, l.dir), active: curre
 const pl = plank();
 ---
 
-<nav class="trail" aria-label="Trail" data-trail transition:name="trail" transition:animate="none">
+{/* No transition:name here. From lg the nav's own box is zero-wide (the post
+    and boards hang off a centre line), and a named view-transition group
+    takes its size from that box, so the whole fingerpost was scaled to
+    nothing for the length of every page change. Left in the root snapshot it
+    simply stays put. */}
+<nav class="trail" aria-label="Trail" data-trail>
   {/* The post: cap, shaft (stretched to the floor), base with grass. ≥ lg only. */}
   <div class="post" data-post aria-hidden="true">
     <svg class="post-cap" viewBox="0 0 9 6" preserveAspectRatio="none"><path d="M0.9 6 L0.9 2.4 L4.5 0.5 L8.1 2.4 L8.1 6Z" /></svg>

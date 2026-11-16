@@ -63,7 +63,7 @@ const artData = JSON.stringify(drawings).replace(/</g, '\\u003c');
       bear: () => scene?.summonBear(),
       fox: () => scene?.summonFox(),
       deer: () => scene?.summonDeer(),
-      profile: () => scene?.profile(),
+      profile: (flush?: boolean) => scene?.profile(flush),
       inspect: () => scene?.inspect(),
     };
   }
