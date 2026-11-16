@@ -1,0 +1,144 @@
+---
+// Deep in a write-up, below the width where the contents pocket opens beside
+// the shaft, a scrap of the burrow map stays pinned at the window's foot:
+// the way back to the den (or the nook), and the piece's sections, folded
+// up until asked for. It comes out once the page has been read into, so the
+// top of the piece is left clear.
+interface Props {
+  back: { href: string; label: string };
+  headings?: { depth: number; slug: string; text: string }[];
+}
+
+const { back, headings = [] } = Astro.props;
+const items = headings.filter((h) => h.depth === 2);
+---
+
+<nav class="read-tab" data-read-tab aria-label="Where you are">
+  <svg class="read-tab-paper" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+    <path class="paper" d="M1.5 2 L48 1 L98.5 2.4 L99 15 L98 28.6 L52 29.4 L1 28.4 L1.8 15Z" />
+    <path class="ink" d="M1.5 2 L48 1 L98.5 2.4 L99 15 L98 28.6 L52 29.4 L1 28.4 L1.8 15Z" />
+  </svg>
+  <a href={back.href} class="read-tab-back"><span aria-hidden="true">←</span> {back.label}</a>
+  {items.length > 1 && (
+    <details class="read-tab-sec" data-read-tab-sec>
+      <summary>Sections</summary>
+      <div class="read-tab-list">
+        <svg class="read-tab-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="paper" d="M1 1.5 L50 0.8 L99 1.6 L98.4 50 L99.2 98.6 L48 99.2 L1.4 98.4 L0.8 50Z" />
+          <path class="ink" d="M1 1.5 L50 0.8 L99 1.6 L98.4 50 L99.2 98.6 L48 99.2 L1.4 98.4 L0.8 50Z" />
+        </svg>
+        <ol>
+          {items.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ol>
+      </div>
+    </details>
+  )}
+</nav>
+
+<script>
+  // Out once the piece has been read into; folded sections close again
+  // after a jump.
+  let bound = false;
+  function place() {
+    const tab = document.querySelector<HTMLElement>('[data-read-tab]');
+    if (!tab) return;
+    tab.classList.toggle('is-out', window.scrollY > window.innerHeight * 0.6);
+  }
+  document.addEventListener('astro:page-load', () => {
+    const tab = document.querySelector<HTMLElement>('[data-read-tab]');
+    if (!tab) return;
+    const sec = tab.querySelector<HTMLDetailsElement>('[data-read-tab-sec]');
+    sec?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { sec.open = false; }));
+    if (!bound) { window.addEventListener('scroll', place, { passive: true }); bound = true; }
+    place();
+  });
+</script>
+
+<style>
+  .read-tab {
+    --paper: oklch(26.6% 0.0105 285.6);
+    position: fixed;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(0.4rem);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.3s;
+  }
+
+  .read-tab.is-out {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  }
+
+  /* Beside the shaft on a wide screen the contents pocket does this job. */
+  @media (min-width: 1900px) { .read-tab { display: none; } }
+
+  .read-tab-paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .read-tab-paper path {
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .read-tab-paper .paper { fill: var(--paper); stroke: none; }
+  .read-tab-paper .ink { fill: none; }
+
+  .read-tab-back, .read-tab-sec summary {
+    position: relative;
+    display: block;
+    padding: 0.3rem 0.5rem;
+    border-radius: 3px;
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+  }
+  .read-tab-back span { color: var(--color-pop); }
+  .read-tab-sec summary::-webkit-details-marker { display: none; }
+  .read-tab-sec summary::after {
+    content: "";
+    display: inline-block;
+    width: 0.38em;
+    height: 0.38em;
+    margin-left: 0.5em;
+    border-right: calc(1.4px / var(--zoom)) solid var(--color-pop);
+    border-bottom: calc(1.4px / var(--zoom)) solid var(--color-pop);
+    transform: translateY(-0.05em) rotate(-135deg);
+  }
+  .read-tab-sec[open] summary::after { transform: translateY(-0.25em) rotate(45deg); }
+
+  .read-tab-sec { position: static; border-left: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--forest-ink, var(--color-text-muted)) 60%, transparent); }
+
+  .read-tab a:hover, .read-tab summary:hover { color: var(--color-pop); text-decoration: none; }
+  .read-tab a:focus, .read-tab summary:focus { outline: none; }
+  .read-tab a:focus-visible, .read-tab summary:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
+
+  /* the sections unfold upward, on a slip of their own */
+  .read-tab-list {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.5rem);
+    width: min(17rem, calc(100vw / var(--zoom) - 1.5rem));
+    padding: 0.8rem 1rem 0.9rem;
+  }
+  .read-tab-list ol { position: relative; list-style: none; margin: 0; padding: 0; font-weight: 400; line-height: 1.4; }
+  .read-tab-list li + li { margin-top: 0.15rem; }
+  .read-tab-list a { display: block; padding: 0.3rem 0; color: var(--color-text-secondary); text-decoration: none; }
+
+  :global(body:has([data-work-mode="tldr"])) .read-tab-sec { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .read-tab, .read-tab.is-out { transition: none; transform: none; }
+  }
+</style>

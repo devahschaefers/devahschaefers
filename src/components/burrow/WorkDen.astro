@@ -1,5 +1,7 @@
 ---
-// The Work den: one chamber, every role and project on its shelves once.
+// The Work den: every role and project on its shelves once. A lit hall at
+// the top, and a gallery dug down from it with a niche off its side for
+// each board, so the soil stands between the shelves.
 // Four tunnels lead off the back wall, one per kind of reader (ML, SWE,
 // Agents, Data). Choosing one lights its lantern and re-shelves the den in
 // place: that lens's entries come forward in its order, in its wording, and
@@ -12,6 +14,8 @@
 // the tunnel signs are real links to the other lens pages.
 import Chamber from './Chamber.astro';
 import Board from './Board.astro';
+import Tunnel from './Tunnel.astro';
+import { blob, wall, poly } from './ink';
 import { lenses, work, type LensId, type WorkEntry } from '../../data/work';
 
 interface Props {
@@ -30,14 +34,35 @@ const front = lens
 const back = lens ? rest.filter((e) => !e.lenses[lens]) : [];
 const all = new Map(rest.map((e, i) => [e.slug, i]));
 
+// Which side of the gallery a board's niche opens from (wide screens): the
+// lens's own entries and the back shelf each fill left, right, left, ...
+const cols = new Map<string, number>();
+front.forEach((e, i) => cols.set(e.slug, i % 2));
+back.forEach((e, i) => cols.set(e.slug, i % 2));
+
+// A niche per board: a small hollow with a wandering wall, drawn once per
+// entry from its place in the full list so it keeps its shape when the den
+// re-shelves itself.
+const niches = new Map(rest.map((e, i) => [e.slug, blob(200 + i * 7, 300, 100, { r: 30, wob: 4.5, m: 10, step: 34 })]));
+
+// The gallery: two wandering walls run the full depth, with a rounded floor.
+const RUNS = 34;
+const gl = wall(77, 9, 97, RUNS, 2.4, -1), gr = wall(94, 51, 97, RUNS, 2.4, 1);
+const cap = 'M9 97 Q9 100 30 100 Q51 100 51 97';
+const galleryHollow = `${poly(gl.pts)} Q9 100 30 100 Q51 100 51 97 ${poly([...gr.pts].reverse()).replace('M', 'L')}Z`;
+const galleryWall = `${poly(gl.pts)}${poly(gr.pts)}${cap}`;
+const galleryHatch = `${gl.hatch}${gr.hatch}`;
+
 const INTRO = 'Everything on one set of shelves. Pick a tunnel for the kind of work you are here for and the den re-shelves itself: same work, that reader’s order and wording.';
 const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
 ---
 
-<Chamber w={1060} h={980} seed={14} lamp={50} roots={[5, 21, 80, 95]} wob={11} walls={10} class="den" label="Work">
-  <div class="den-inner" data-den data-lens={lens ?? ''}>
+<div class="den" data-den data-lens={lens ?? ''}>
+  <Chamber w={1060} h={400} seed={14} lamp={50} roots={[5, 21, 80, 95]} wob={11} class="den-hall" label="Work">
     <header class="den-head">
-      <h1 class="section-heading section-heading--accent den-title">Work</h1>
+      <h1 class="section-heading section-heading--accent den-title">
+        Work<span class="den-lens" data-lens-name>{lens ? ` · ${lenses.find((l) => l.id === lens)!.label}` : ''}</span>
+      </h1>
       <p class="den-tagline">
         <span data-tagline="" hidden={!!lens}>{INTRO}</span>
         {lenses.map((l) => <span data-tagline={l.id} hidden={lens !== l.id}>{l.tagline}.</span>)}
@@ -51,6 +76,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
           class:list={['mouth', lens === l.id && 'is-lit']}
           aria-current={lens === l.id ? 'true' : undefined}
           data-lens-link={l.id}
+          data-label={l.label}
           style={`--i:${i}`}
         >
           <span class="mouth-glow" aria-hidden="true"></span>
@@ -83,35 +109,52 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
         </li>
       ))}
     </ul>
+  </Chamber>
+
+  {/* The gallery: dug down from the hall's floor, a niche off it for each board. */}
+  <div class="gallery">
+    <svg class="gallery-run" viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="hollow" d={galleryHollow} />
+      <path class="wall" d={galleryWall} />
+      <path class="hatch" d={galleryHatch} />
+    </svg>
 
     <ul class="shelf shelf--front" data-shelf="front">
       {[...front, null, ...back].map((e, i) => {
         if (!e) return (
           <li class="shelf-back" data-back-label hidden={back.length === 0}>
-            <span>the back shelf</span> filed under the other tunnels
+            <Board tag="span" seed={97} tilt={-0.6} class="shelf-back-sign"><span class="shelf-back-k">the back shelf</span> filed under the other tunnels</Board>
           </li>
         );
         const on = filed(e);
         const use = lens && e.lenses[lens] ? lens : on[0];
+        const n = niches.get(e.slug)!;
         return (
           <li
             class="entry"
             data-entry={e.slug}
             data-lenses={on.join(' ')}
             data-all={all.get(e.slug)}
+            data-col={cols.get(e.slug)}
             {...Object.fromEntries(on.map((id) => [`data-r-${id}`, e.lenses[id]!.rank]))}
             data-back={lens && !e.lenses[lens] ? '' : undefined}
           >
+            <svg class="niche" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+              <path class="hollow" d={n.d} />
+              <path class="hatch" d={n.hatch} />
+              <path class="wall" d={n.d} />
+            </svg>
+            <Tunnel dir="h" seed={300 + (all.get(e.slug) ?? 0) * 3} class="niche-way" />
             <Board tag="div" seed={i + 60} tilt={[0.35, -0.3, 0.2, -0.4][i % 4]}>
               <details>
                 <summary>
-                  <span class="entry-row">
+                  <span class:list={['entry-row', !e.company && 'entry-row--end']}>
                     <span class="entry-title">{e.title}</span>
                     {e.company
                       ? <span class="entry-meta">{e.company} · <span class="entry-dates">{e.dates}</span></span>
                       : <span class="entry-tags" aria-label="Filed under">{on.map((id) => <span>{lenses.find((l) => l.id === id)!.label}</span>)}</span>}
                   </span>
-                  <span class="entry-row entry-row--sub" hidden={!e.company}>
+                  <span class="entry-row entry-row--sub entry-row--end" hidden={!e.company}>
                     {on.map((id) => e.lenses[id]!.summary && (
                       <span class="entry-sum" data-w={id} hidden={id !== use}>{e.lenses[id]!.summary}</span>
                     ))}
@@ -131,6 +174,12 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
                   );
                 })}
               </details>
+              {/* the way straight to the write-up, on the closed board */}
+              {on.map((id) => (
+                <a href={`/experience/${id}/${e.slug}`} class="entry-go" data-w={id} hidden={id !== use} aria-label={`Read the write-up: ${e.title}`}>
+                  Read <span aria-hidden="true">→</span>
+                </a>
+              ))}
             </Board>
             <svg class="ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d={ledge} /></svg>
           </li>
@@ -138,7 +187,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
       })}
     </ul>
   </div>
-</Chamber>
+</div>
 
 <script>
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -169,6 +218,11 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
         for (const w of el.querySelectorAll<HTMLElement>('[data-w]')) w.hidden = w.dataset.w !== use;
         if (has(el)) delete el.dataset.back; else el.dataset.back = '';
       }
+      front.forEach((el, i) => { el.dataset.col = String(i % 2); });
+      back.forEach((el, i) => { el.dataset.col = String(i % 2); });
+      const name = den.querySelector<HTMLElement>('[data-lens-name]');
+      const lit = links.find((a) => a.dataset.lensLink === lens);
+      if (name) name.textContent = lit ? ` · ${lit.dataset.label}` : '';
       shelf.append(...front, backLabel, ...back);
       backLabel.hidden = back.length === 0;
       history.replaceState(history.state, '', lens ? `/experience/${lens}` : '/experience');
@@ -200,25 +254,27 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
 </script>
 
 <style>
-  :global(.den) {
+  .den {
+    position: relative;
     width: 100%;
     max-width: 68rem;
     margin-top: 3.4rem;
+    font-size: 0.86rem;
   }
 
-  :global(.den > .chamber-body) { padding: 3.3rem 1.5rem 2.8rem; }
+  .den :global(.den-hall > .chamber-body) { padding: 3.3rem 1.5rem 2.2rem; }
 
   @media (min-width: 768px) {
-    :global(.den > .chamber-body) { padding: 3.4rem 3rem 3rem; }
+    .den :global(.den-hall > .chamber-body) { padding: 3.4rem 3rem 2.4rem; }
   }
-
-  .den-inner { font-size: 0.86rem; }
 
   .den-head { text-align: center; max-width: 40rem; margin: 0 auto 1.1rem; }
   /* On a wide screen two roots hang through the ceiling either side of the
      heading: the words keep between them. */
   @media (min-width: 1900px) { .den-head { max-width: 31rem; } }
   .den-title { font-size: 1.05rem; margin-bottom: 0.3rem; }
+  /* the audience the den is shelved for, beside its name */
+  .den-lens { color: var(--color-text); }
   .den-tagline { color: var(--color-text-secondary); font-size: 0.82rem; line-height: 1.6; min-height: 3.2em; }
 
   /* ── The four tunnels off the back wall ── */
@@ -227,7 +283,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.4rem;
     max-width: 38rem;
-    margin: 0 auto 2rem;
+    margin: 0 auto 1.6rem;
   }
 
   .mouth {
@@ -292,11 +348,18 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     .mouth:hover :global(.mouth-sign) { transform: rotate(0deg) translateY(-1px); }
   }
 
-  .mouth.is-lit .mouth-glow { opacity: 1; }
-  .mouth.is-lit .mouth-arch .dark { fill: color-mix(in oklch, var(--lamp) 13%, oklch(12.5% 0.006 285)); }
-  .mouth.is-lit .mouth-arch .flame { fill: var(--lamp); }
-  .mouth.is-lit .mouth-arch path:not(.dark):not(.flame) { stroke: var(--color-text-secondary); }
+  /* The chosen tunnel is lit: its lantern burns, the arch catches the
+     light and the glow spills out round the sign. */
+  .mouth.is-lit .mouth-glow {
+    opacity: 1;
+    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.42), oklch(84% 0.075 82 / 0.14) 50%, oklch(84% 0.075 82 / 0));
+  }
+  .mouth.is-lit .mouth-arch .dark { fill: color-mix(in oklch, var(--lamp) 24%, oklch(12.5% 0.006 285)); }
+  .mouth.is-lit .mouth-arch .flame { fill: var(--lamp); stroke: var(--lamp); }
+  .mouth.is-lit .mouth-arch .lamp-body { fill: color-mix(in oklch, var(--lamp) 35%, oklch(12.5% 0.006 285)); }
+  .mouth.is-lit .mouth-arch path:not(.dark):not(.flame):not(.lamp-body) { stroke: color-mix(in oklch, var(--lamp) 70%, var(--color-text-secondary)); }
   .mouth.is-lit :global(.mouth-sign) { color: var(--color-pop); }
+  .mouth.is-lit :global(.mouth-sign .face) { stroke: color-mix(in oklch, var(--lamp) 70%, var(--color-text-secondary)); }
 
   /* ── The shelves ── */
   .shelf {
@@ -309,14 +372,95 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     align-items: start;
   }
 
-  .shelf--now { margin-bottom: 1.15rem; }
+  .shelf--now { max-width: 34rem; margin: 0 auto; }
+
+  /* ── The gallery and its niches ──
+     The gallery runs down from the hall's floor. Each board stands on its
+     ledge in a niche of its own, joined to the gallery by a short way
+     through; between the niches is the earth. On a phone or laptop the
+     gallery runs down the left and the niches open off its right; on a wide
+     screen it runs down the middle with niches on both sides, the right-hand
+     ones dug a little deeper. */
+  .gallery {
+    --g: 2.2rem;          /* the gallery's bore */
+    --side: 1.5rem;       /* how far a niche reaches past its board */
+    --above: 1.5rem;      /* the air over a board, under the niche's roof */
+    --below: 0.95rem;     /* the floor under its ledge */
+    position: relative;
+    padding: 2.6rem 0 2.4rem calc(var(--g) + var(--side) + 1.2rem);
+  }
+
+  .gallery-run {
+    position: absolute;
+    z-index: 0;
+    left: 0;
+    top: -1.6rem;
+    bottom: 0;
+    width: var(--g);
+    height: calc(100% + 1.6rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .gallery .shelf--front { gap: calc(var(--above) + var(--below) + 0.8rem) 0; }
+
+  .entry { position: relative; }
+
+  .niche {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--above) * -1);
+    left: calc(var(--side) * -1);
+    width: calc(100% + var(--side) * 2);
+    height: calc(100% + var(--above) + var(--below));
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* the way through from niche to gallery */
+  .entry :global(.niche-way) {
+    z-index: 2;
+    top: 0.5rem;
+    right: calc(100% + var(--side) - 0.9rem);
+    width: 2.7rem;
+    height: 2.3rem;
+    --bore: 2.3rem;
+    --run: 2.7rem;
+  }
+
+  .entry > :global(.board), .entry > .ledge { position: relative; z-index: 3; }
+
+  @media (max-width: 767px) {
+    .gallery { --g: 1.5rem; --side: 0.8rem; --above: 1.1rem; --below: 0.8rem; padding-left: calc(var(--g) + var(--side) + 0.7rem); }
+    .entry :global(.niche-way) { width: 2rem; --run: 2rem; height: 1.7rem; --bore: 1.7rem; }
+  }
 
   @media (min-width: 1900px) {
-    .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .shelf--now { grid-template-columns: minmax(0, calc(50% - 1.3rem)); justify-content: center; }
+    .gallery { --g: 3rem; --side: 1.6rem; --above: 1.7rem; padding: 3rem 0 3.6rem; }
+    .gallery-run { left: 50%; margin-left: calc(var(--g) * -0.5); }
+    .gallery .shelf--front {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: calc(var(--g) + var(--side) * 2 + 2.4rem);
+    }
+    /* the right-hand niches lie a little deeper than their neighbours */
+    .entry[data-col="1"] { top: 1.5rem; }
+    .entry[data-col="0"] :global(.niche-way) { right: auto; left: calc(100% + var(--side) - 0.9rem); }
+    .entry[data-col="0"] :global(.niche-way),
+    .entry[data-col="1"] :global(.niche-way) { width: 3rem; --run: 3rem; }
   }
 
   .entry :global(.board-body) { padding: 0; }
+
+  .niche path, .gallery-run path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .niche .hollow, .gallery-run .hollow { fill: var(--hollow); stroke: none; }
+  .niche .hatch, .gallery-run .hatch { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.6; }
 
   .ledge {
     display: block;
@@ -361,6 +505,28 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
   .entry-dates, .entry-meta--now { white-space: nowrap; }
 
   .entry-row--sub { margin-top: 0.1rem; min-height: 1.3em; }
+
+  /* Straight to the write-up from a closed board: bottom right, where the
+     last row keeps room for it. Opening the board shows the account and its
+     own link, so this one steps aside. */
+  .entry-row--end { padding-right: 4.2rem; }
+  .entry-go {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.55rem;
+    z-index: 1;
+    color: var(--color-text);
+    font-size: 0.76rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+    text-underline-offset: 3px;
+  }
+  .entry-go span { display: inline-block; color: var(--color-pop); transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .entry-go:hover span { transform: translateX(3px); }
+  .entry-go:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 2px; }
+  .entry-go[hidden], details[open] ~ .entry-go { display: none; }
   .entry-row--sub[hidden] { display: none; }
   .entry-sum { color: var(--color-text-secondary); font-size: 0.8rem; }
 
@@ -372,6 +538,17 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     font-size: 0.68rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  /* A phone reads the boards at a readable size: meta and summaries at
+     14px; the tags only where they say something (the back shelf, or the
+     den unsorted), since every board up front is filed under the lit lens. */
+  @media (max-width: 767px) {
+    .entry-meta, .entry-sum, .entry-go { font-size: 0.875rem; }
+    .entry-more { font-size: 0.875rem; }
+    .entry-tags { font-size: 0.75rem; }
+    .den[data-lens]:not([data-lens=""]) .entry:not([data-back]) .entry-tags { display: none; }
+    .entry-row--end { padding-right: 3.9rem; }
   }
 
   /* the fold mark: a small chevron drawn with the pen */
@@ -427,15 +604,20 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     from { opacity: 0; transform: translateY(-4px); }
   }
 
-  /* ── The back shelf ── */
+  /* ── The back shelf: a sign hung in the gallery ── */
   .shelf-back {
+    position: relative;
+    z-index: 3;
     grid-column: 1 / -1;
-    margin-top: 0.9rem;
+    margin-top: 0.4rem;
     color: var(--color-text-muted);
     font-size: 0.76rem;
     text-align: center;
   }
-  .shelf-back span {
+  @media (min-width: 1900px) { .shelf-back { margin-top: 1.6rem; } }
+  .shelf-back :global(.shelf-back-sign) { display: inline-block; }
+  .shelf-back :global(.shelf-back-sign .board-body) { padding: 0.3rem 0.9rem; }
+  .shelf-back-k {
     color: var(--color-text-secondary);
     font-weight: 600;
     letter-spacing: 0.08em;

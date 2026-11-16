@@ -93,8 +93,11 @@ const posts = workPosts
     .stack :global(a.board:hover) .stack-title { color: var(--color-pop); }
   }
 
-  .desk { display: none; width: 8.5rem; overflow: visible; }
-  @media (min-width: 1024px) { .desk { display: block; } }
+  /* The writing desk: full height beside the stack on a laptop or wider; on
+     a phone a small one stands at the foot of the stack, so the nook still
+     reads as a place where papers are written and kept. */
+  .desk { display: block; width: 5.2rem; margin: -0.6rem 0.2rem 0 auto; overflow: visible; }
+  @media (min-width: 1024px) { .desk { width: 8.5rem; margin: 0; } }
 
   /* On a wide screen the nook is dug out to the same scale as the den: the
      papers are read at a comfortable size, and the desk stands taller. */

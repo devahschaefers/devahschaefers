@@ -6,6 +6,7 @@ import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
 import Shaft from '../../components/burrow/Shaft.astro';
 import Toc from '../../components/burrow/Toc.astro';
+import ReadTab from '../../components/burrow/ReadTab.astro';
 import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -61,6 +62,7 @@ const { Content, headings } = await render(post);
   </article>
   </Sheet>
   </Shaft>
+  <ReadTab back={{ href: '/blogs', label: 'Blogs' }} headings={headings} />
 
   <Contact />
 </Layout>

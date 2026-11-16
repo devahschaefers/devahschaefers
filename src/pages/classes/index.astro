@@ -61,7 +61,10 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
             <ul class="jars">
               {sem.courses.map((course, i) => (
                 <li class="jar-item" style={`--i:${i}`}>
-                  <Jar units={course.units} seed={s * 10 + i + 1} class="jar-ink" />
+                  <span class="jar-head">
+                    <Jar units={course.units} seed={s * 10 + i + 1} class="jar-ink" />
+                    <span class="jar-units">{course.units} {course.units === 1 ? 'unit' : 'units'}</span>
+                  </span>
                   <svg class="jar-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true">
                     <path d={`M0 ${2 + ((i * 7) % 3) * 0.3} Q100 ${1 + (i % 2)} 200 ${2.2 - ((i * 5) % 3) * 0.3}`} />
                   </svg>
@@ -155,7 +158,10 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     from { opacity: 0; transform: translateY(-6px); }
   }
 
+  .jar-head { display: flex; align-items: flex-end; gap: 0.5rem; }
   .jar-item :global(.jar-ink) { width: 2.3rem; height: 3.07rem; margin-left: 0.9rem; }
+  /* the number the jar's fill stands for, on the shelf beside it */
+  .jar-units { color: var(--color-text-muted); font-size: 0.7rem; line-height: 1.2; padding-bottom: 0.1rem; white-space: nowrap; }
 
   .jar-ledge { display: block; width: 100%; height: 0.4rem; margin: 0.02rem 0 0.25rem; overflow: visible; }
   .jar-ledge path {
@@ -171,6 +177,13 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
   .jar-title { font-size: 0.78rem; line-height: 1.45; color: var(--color-text-secondary); }
   .jar-at { font-size: 0.74rem; color: var(--color-text-muted); text-decoration-color: var(--color-pop); }
   .jar-at:hover { color: var(--color-text); }
+
+  /* On a phone the labels are read at 14px. */
+  @media (max-width: 767px) {
+    .jar-code, .jar-title { font-size: 0.875rem; }
+    .jar-at, .jar-units { font-size: 0.8125rem; }
+    .store-note { font-size: 0.875rem; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .jar-item, :global(.sem-mark--active) { animation: none; }

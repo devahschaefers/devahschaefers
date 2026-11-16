@@ -6,6 +6,7 @@ import BackToTop from '../../../components/BackToTop.astro';
 import Sheet from '../../../components/Sheet.astro';
 import Shaft from '../../../components/burrow/Shaft.astro';
 import Toc from '../../../components/burrow/Toc.astro';
+import ReadTab from '../../../components/burrow/ReadTab.astro';
 import ProseTable from '../../../components/ProseTable.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
@@ -152,6 +153,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   </article>
   </Sheet>
   </Shaft>
+  <ReadTab back={{ href: `/experience/${cat.id}`, label: 'Work' }} headings={canReadFull && renderedFull ? renderedFull.headings : []} />
 
   <Contact />
 

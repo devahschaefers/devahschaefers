@@ -22,6 +22,11 @@ const W = 200, H = 60;
 const d = kind === 'wood'
   ? `M2 ${f(3 + j())} Q${f(100 + j(30))} ${f(1.5 + j())} 198 ${f(3 + j())} L${f(198.5 + j(0.8))} ${f(57 + j())} Q${f(100 + j(30))} ${f(58.5 + j())} ${f(1.5 + j(0.8))} ${f(57 + j())}Z`
   : `M3 ${f(3 + j(3))} L${f(60 + j(20))} ${f(2 + j(2))} L${f(130 + j(20))} ${f(3.5 + j(2))} L197 ${f(2.5 + j(3))} L${f(198 + j())} ${f(30 + j(8))} L197 ${f(57 + j(3))} L${f(120 + j(30))} ${f(58 + j(2))} L${f(50 + j(20))} ${f(56.5 + j(2))} L3 ${f(57.5 + j(3))} L${f(2 + j())} ${f(28 + j(8))}Z`;
+// A slip of paper lies on others: the edges of the sheets under it show
+// along one side and the foot.
+const under = kind === 'paper'
+  ? `M${f(2 + j(2))} ${f(3 + j(2))} L${f(197 + j())} ${f(2 + j(2))} L${f(198.5 + j())} ${f(57.5 + j())} L${f(3 + j(2))} ${f(58 + j())}Z`
+  : '';
 // Grain only at the ends, so no pen line runs through the words.
 const g1 = 20 + j(6), g2 = 42 + j(6);
 const grain = kind === 'wood'
@@ -30,6 +35,11 @@ const grain = kind === 'wood'
 ---
 
 <Tag class:list={['board', `board--${kind}`, cls]} href={href} style={`--tilt:${tilt}deg`} {...rest}>
+  {under && (
+    <svg class="board-under" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={under} />
+    </svg>
+  )}
   <svg class="board-bg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
     <path class="face" d={d} />
     {grain && <path class="grain" d={grain} />}
@@ -73,6 +83,26 @@ const grain = kind === 'wood'
 
   .board--wood .face { fill: var(--color-bg); }
   .board--paper .face { fill: oklch(26.6% 0.0105 285.6); }
+  /* the sheet underneath: the same few pen-widths out at any size */
+  .board-under {
+    position: absolute;
+    top: 0.3rem;
+    left: 0.25rem;
+    right: -0.38rem;
+    bottom: -0.36rem;
+    width: calc(100% + 0.13rem);
+    height: calc(100% + 0.06rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .board-under path {
+    fill: oklch(22.5% 0.009 285.6);
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.9;
+  }
   .board-bg .grain { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.45; }
 
   .board-body {

@@ -220,6 +220,12 @@ const term = semesters[0];
     .hb-contact { align-self: start; }
   }
 
+  /* A laptop's window is short: the den hangs closer under the grass, so
+     its ways in and its newest entries are on the first screen. */
+  @media (min-width: 1024px) and (max-width: 1899px) and (max-height: 1100px) {
+    .home-burrow { --drop: 1.9rem; }
+  }
+
   @media (min-width: 1900px) {
     .home-burrow {
       --drop: 5.6rem;
