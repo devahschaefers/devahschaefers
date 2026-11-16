@@ -184,6 +184,13 @@
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
+    // ClientRouter rewrites <html>'s attributes on a swap, which drops the
+    // night's ink from its style; put it back before the new page shows.
+    document.addEventListener('astro:after-swap', () => {
+      const root = document.documentElement.style;
+      if (lastInk) root.setProperty('--forest-ink', lastInk);
+      if (lastLm) root.setProperty('--forest-lm', lastLm);
+    });
   }
 
   let firstLoad = true;
