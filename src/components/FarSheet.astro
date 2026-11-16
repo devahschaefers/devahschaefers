@@ -266,8 +266,10 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
     transform-origin: 0 0;
     font-size: 0.82rem;
     line-height: 1.5;
-    color: var(--color-text-muted);
-    opacity: calc(0.9 - var(--fade) * 0.5);
+    /* readable on the two near planes (4.5:1 on the slip), then lost to
+       the distance */
+    color: color-mix(in oklch, var(--color-text-muted), var(--color-text-secondary) 60%);
+    opacity: calc(1 - var(--fade) * 0.95);
   }
 
   .far-line {
