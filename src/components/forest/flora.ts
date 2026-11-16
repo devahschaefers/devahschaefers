@@ -24,6 +24,29 @@ export interface Layout {
   mobile: boolean;
   /** centre line of the fingerpost in screen px, or -1 when the nav is a plank */
   postX: number;
+  /**
+   * The copy's text box on screen this frame, kept current by the scene as
+   * the page scrolls (see overCopy); left Infinity and right -Infinity when
+   * the page has none.
+   */
+  readL: number;
+  readT: number;
+  readR: number;
+  readB: number;
+}
+
+/**
+ * How far (x, y) lies over the words: 0 out in the forest and across most of
+ * the paper's margin, easing up over the last `band` px to 1 at the text box
+ * and inside it. What passes in front of the page thins out by it, so the
+ * world still crosses the sheet's edges but leaves the lines readable.
+ */
+export function overCopy(L: Layout, x: number, y: number, band: number): number {
+  const d = Math.min(x - L.readL, L.readR - x, y - L.readT, L.readB - y);
+  if (d >= 0) return 1;
+  if (d <= -band) return 0;
+  const k = 1 + d / band;
+  return k * k * (3 - 2 * k);
 }
 
 export interface Trunk {
@@ -480,10 +503,16 @@ export class Flora {
     const H = this.L.H;
     const want = front ? 1 : 0;
     ctx.globalAlpha = alpha * .8;
+    // In front of the page, a tuft standing under the words is cropped to
+    // stubble and fades, so the last line on screen stays clear; out at the
+    // paper's edges and margins the grass stands full height across it.
+    const u = this.L.u, band = 24 * u, gy = H - 20 * u;
     for (let i = 0; i < this.gn; i++) {
       if (this.gFront[i] !== want) continue;
+      const s = this.gH[i] / 32, k = front ? overCopy(this.L, this.gX[i], gy, band) : 0;
+      if (front) ctx.globalAlpha = alpha * .8 * (1 - .55 * k);
       place(ctx, art.plants.part('grass'), this.barkPalette, ink,
-        this.gX[i], H + 1, this.gLean[i] * .5, this.gH[i] / 32);
+        this.gX[i], H + 1, this.gLean[i] * .5, s * (1 - .25 * k), s * (1 - .72 * k));
     }
     if (front) { ctx.globalAlpha = 1; return; }
     ctx.globalAlpha = alpha * .92;
