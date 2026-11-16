@@ -4,7 +4,7 @@
 
 import { art, place } from './art';
 import { TAU, snoise1 } from './rng';
-import type { Flora } from './flora';
+import { overCopy, type Flora } from './flora';
 import type { Palette } from './palette';
 import type { World } from './world';
 
@@ -175,14 +175,17 @@ export class Particles {
 
   drawFalling(ctx: CanvasRenderingContext2D, pal: Palette, ink: string, alpha: number) {
     ctx.fillStyle = pal.text;
+    const L = this.flora.L, band = 24 * L.u;
     for (let i = 0; i < FN; i++) {
       if (!this.falive[i]) continue;
       const x = this.fx[i], y = this.fy[i], s = this.fsz[i];
+      // Still falling across the sheet, but only a shadow of itself over the words.
+      const a = alpha * (1 - .72 * overCopy(L, x, y, band));
       if (this.ftype[i] === 2) {
-        ctx.globalAlpha = alpha * .5;
+        ctx.globalAlpha = a * .5;
         ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
       } else {
-        ctx.globalAlpha = alpha * .78;
+        ctx.globalAlpha = a * .78;
         place(ctx, art.plants.part(i % 5 === 0 ? 'oak' : 'leaf'), pal,
           this.fviolet[i] || this.ftype[i] === 1 ? pal.violet : ink,
           x, y, this.frot[i], s / 20, s / 20 * (.55 + .45 * Math.abs(Math.sin(this.fph[i]))));
