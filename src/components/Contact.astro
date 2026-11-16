@@ -278,13 +278,27 @@ const hung = [
     .ctag-link:focus { outline: none; }
     .ctag-link:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
 
+    /* "copied …" comes up on a slip of paper beside the envelope's tag,
+       clear of whatever hangs below the tip on each page. */
     .ctag-whisper {
       position: absolute;
-      right: 44px;
-      top: 232px;
+      right: 178px;
+      top: 124px;
       white-space: nowrap;
+      pointer-events: none;
     }
-    .ctag-whisper .copy-whisper { margin: 0; text-align: right; color: var(--color-text-secondary); }
+    .ctag-whisper .copy-whisper {
+      min-height: 0;
+      margin: 0;
+      padding: 0.12rem 0.55rem 0.16rem;
+      border: calc(1px / var(--zoom)) solid var(--ink-dim);
+      border-radius: 2px;
+      background: oklch(26.6% 0.0105 285.6);
+      color: var(--color-text-secondary);
+      text-align: right;
+      transform: rotate(-1.5deg) translateX(6px);
+    }
+    .ctag-whisper .copy-whisper:global(.is-visible) { transform: rotate(-1.5deg); }
   }
 
   @keyframes ctag-sway {

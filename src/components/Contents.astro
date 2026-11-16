@@ -13,9 +13,9 @@ interface Props {
   sheetWidth?: number;
 }
 
-const { headings, sheetWidth = 680 } = Astro.props;
+const { headings, sheetWidth = 672 } = Astro.props;
 const items = headings.filter((h) => h.depth === 2);
-const W = 130;
+const W = 126;
 const x = SHEET_X + sheetWidth + SIDE_GAP + W / 2;
 const body = inkPart('woodpecker.svg', 'body');
 const head = inkPart('woodpecker.svg', 'head');
@@ -57,8 +57,12 @@ const head = inkPart('woodpecker.svg', 'head');
 
     const update = () => {
       queued = false;
-      // the heading last scrolled past a line a third of the way down
-      const line = window.innerHeight * 0.34;
+      // the heading last scrolled past a line a little under half way down
+      // (a heading in the top part of the window is the one being read);
+      // at the foot of the page, the last heading that has come into view
+      const vh = window.innerHeight;
+      const end = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
+      const line = end ? vh : vh * 0.45;
       let at = 0;
       links.forEach((a, i) => {
         const h = document.getElementById(a.dataset.contentsLink ?? '');
@@ -101,7 +105,7 @@ const head = inkPart('woodpecker.svg', 'head');
     display: block;
     margin-bottom: 0.4rem;
     color: var(--color-text-muted);
-    font-size: 0.625rem;
+    font-size: 0.65rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -113,7 +117,7 @@ const head = inkPart('woodpecker.svg', 'head');
   .contents-list a {
     display: block;
     color: var(--color-text-muted);
-    font-size: 0.6875rem;
+    font-size: 0.71875rem;
     line-height: 1.42;
     text-decoration: none;
     border-radius: 3px;

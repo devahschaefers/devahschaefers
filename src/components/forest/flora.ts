@@ -33,6 +33,12 @@ export interface Layout {
   readT: number;
   readR: number;
   readB: number;
+  /**
+   * The top of the bough the page hangs from, as screen-px points
+   * (x0 y0 x1 y1 ..., evenly spaced in x), for falling leaves to settle on;
+   * null when the nav is not a bough.
+   */
+  ledge: Float32Array | null;
 }
 
 /**

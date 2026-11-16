@@ -152,7 +152,7 @@ export class Scene {
 
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0, ledge: null };
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
     this.particles = new Particles(this.flora);
@@ -187,6 +187,7 @@ export class Scene {
   /** The column may move between pages (note vs. sheet); creatures home by it. */
   private recolumn() {
     this.L.colL = this.page.colL; this.L.colR = this.page.colR;
+    this.L.ledge = this.page.ledge && this.page.ledge.length >= 4 ? Float32Array.from(this.page.ledge) : null;
   }
 
   /**
@@ -270,9 +271,11 @@ export class Scene {
     if (y > this.H - 40 * this.u && this.world.wet > 0.1) this.particles.ripple(x, this.H - 3);
   }
 
-  summonBear() {
-    if (this.reduce) { this.bear.rest(); this.draw(); }
-    else this.bear.trigger();
+  /** The bear ambles in; answers where it is and how fast it walks (bear.pace). */
+  summonBear(): [number, number] | null {
+    if (this.reduce) { this.bear.rest(); this.draw(); return null; }
+    this.bear.trigger();
+    return this.bear.pace();
   }
 
   /**
@@ -302,7 +305,7 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
-  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr], drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread }; }
+  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), particles: this.particles.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr], drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread }; }
   /** Dev only: pin a tier (the governor stands down), or read the current one. */
   quality(k?: number) {
     if (k !== undefined) { this.tierPinned = true; this.setTier(clamp(Math.round(k), 0, TIERS.length - 1)); }

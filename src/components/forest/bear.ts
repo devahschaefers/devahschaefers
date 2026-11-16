@@ -49,6 +49,16 @@ export class Bear {
 
   get active() { return this.state !== S.Idle; }
 
+  /**
+   * Where the bear is and how fast it is coming (screen px, px/s) while it
+   * walks in from the left, so the page can swing what hangs in the clearing
+   * as it passes beneath; null once it has turned to the tree or gone.
+   */
+  pace(): [number, number] | null {
+    if (this.state !== S.Walk) return null;
+    return [this.x, 92 * this.flora.L.u];
+  }
+
   trigger() {
     if (this.state !== S.Idle) return;
     const F = this.flora, L = F.L, u = L.u;

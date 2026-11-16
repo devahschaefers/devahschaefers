@@ -55,11 +55,16 @@ const botD = `L${f(botRev[0][0])} ${f(botRev[0][1])}${through(botRev)} L${FAR} $
 const LIMB_FILL = `M${FAR} ${f(top[0][1])} ${topD} ${botD}Z`;
 const LIMB_INK = `M${FAR} ${f(top[0][1])} ${topD} M${f(tip[0])} ${f(tip[1])} ${botD}`;
 
-// Above the limb, over the middle of the stage, nothing shows: a sheet being
-// scrolled is reeled up behind the limb and must not come out on top of it.
+// Above the limb, over the middle of the stage, a cover the colour of the
+// night: a sheet being scrolled (or reeled up on a page change) goes behind
+// the limb and must not come out on top of it. It is only up while a sheet
+// is behind the limb (the script below), so at rest the canopy and the day's
+// sunbeams carry on over the limb.
+// It runs out to the tip, so the side pieces reeled up beside the sheet go
+// behind it too.
 let COVER = 'M318 -40';
-for (let x = 318; x <= 1074; x += 42) COVER += ` L${x} ${f(cy(x))}`;
-COVER += ' L1074 -40Z';
+for (let x = 318; x <= 1164; x += 36) COVER += ` L${x} ${f(cy(Math.min(x, X1)))}`;
+COVER += ` L1164 ${f(cy(X1))} L1164 -40Z`;
 
 // Bark, in the trunks' hand: runs of short slanted hatching along the
 // underside where the light does not reach, a few long broken lines that
@@ -99,6 +104,11 @@ function fork(x: number, len: number, lean: number, w: number) {
   };
 }
 const forks = [fork(238, 120, 0.95, 6.5), fork(668, 110, 1.05, 4.6), fork(905, 90, -0.85, 3.6)];
+
+// Where falling leaves can come to rest (the scene reads it, page.ts): the
+// top of the limb, evenly spaced, inside the window.
+const LEDGE: string[] = [];
+for (let x = 0; x <= X1; x += 25) LEDGE.push(`${x} ${f(topY(x) + 1)}`);
 
 const knot = (x: number, s: number) => {
   const y = cy(x) + 1;
@@ -196,11 +206,11 @@ const pl = plank();
 
 <header class="bough-wrap" data-trail>
   <div class="stage">
-    <svg class="bough" viewBox="0 0 1200 140" aria-hidden="true">
+    <svg class="bough" viewBox="0 0 1200 140" aria-hidden="true" data-ledge={LEDGE.join(' ')}>
       <defs>
-        <linearGradient id="bough-cover" x1="318" x2="1074" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-opacity="0" /><stop offset="0.04" stop-opacity="1" />
-          <stop offset="0.955" stop-opacity="1" /><stop offset="1" stop-opacity="0" />
+        <linearGradient id="bough-cover" x1="318" x2="1164" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-opacity="0" /><stop offset="0.036" stop-opacity="1" />
+          <stop offset="0.975" stop-opacity="1" /><stop offset="1" stop-opacity="0" />
         </linearGradient>
       </defs>
       <path class="cover" d={COVER} fill="url(#bough-cover)" />
@@ -286,6 +296,43 @@ const pl = plank();
   }
   document.addEventListener('forest:nudge', stir);
   document.addEventListener('astro:after-swap', () => window.setTimeout(stir, 350));
+
+  // The cover goes up when the top of the sheet reaches the limb (y = 100 on
+  // the 140-high limb drawing clears its underside over the whole cover), and
+  // for the length of a page change, while the old sheet is reeled up and the
+  // new one lowered (global.css).
+  let reelQueued = false;
+  let holding = 0;
+  function reel() {
+    reelQueued = false;
+    const wrap = document.querySelector<HTMLElement>('.bough-wrap');
+    const svg = wrap?.querySelector<SVGSVGElement>('.bough');
+    if (!wrap || !svg) return;
+    let on = holding > 0;
+    const b = svg.getBoundingClientRect();
+    const hang = document.querySelector<HTMLElement>('[data-hang]');
+    if (!on && hang && b.height > 0) on = hang.getBoundingClientRect().top < b.top + (100 * b.height) / 140;
+    wrap.classList.toggle('is-reeling', on);
+  }
+  const queueReel = () => { if (!reelQueued) { reelQueued = true; requestAnimationFrame(reel); } };
+  window.addEventListener('scroll', queueReel, { passive: true });
+  window.addEventListener('resize', queueReel);
+  document.addEventListener('astro:before-swap', (e) => {
+    const id = ++holding;
+    const release = () => {
+      if (holding !== id) return;
+      holding = 0;
+      document.querySelector('.bough-wrap')?.classList.remove('is-swapping');
+      reel();
+    };
+    const vt = (e as Event & { viewTransition?: { finished?: Promise<unknown> } }).viewTransition;
+    vt?.finished?.then(release, release);
+    window.setTimeout(release, 2000);
+  });
+  document.addEventListener('astro:after-swap', () => {
+    document.querySelector('.bough-wrap')?.classList.add('is-reeling', 'is-swapping');
+  });
+  document.addEventListener('astro:page-load', queueReel);
 </script>
 
 <style>
@@ -409,7 +456,15 @@ const pl = plank();
     }
 
     /* soft ends (the gradient), so a canopy frond is never cut on a ruled line */
-    .bough path.cover { fill: url(#bough-cover); stroke: none; }
+    .bough path.cover {
+      fill: url(#bough-cover);
+      stroke: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .bough-wrap:global(.is-reeling) .bough path.cover { opacity: 1; transition-duration: 0.2s; }
+    /* a page change: the new limb's cover comes up quickly with the old sheet */
+    .bough-wrap:global(.is-swapping) .bough path.cover { animation: cover-up 0.12s ease-out both; }
     .bough stop { stop-color: var(--color-bg); }
     .bough path.limb { stroke-width: calc(var(--ink-w) * 1.35); }
     .bough path.bark { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.7; }
@@ -478,6 +533,20 @@ const pl = plank();
     }
     .board-wood .hole { fill: var(--color-bg); }
 
+    /* the focus ring goes round the wood, not the string above it */
+    .board:focus-visible { outline: none; }
+    .board:focus-visible::after {
+      content: "";
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      top: calc(var(--len) - 3px);
+      height: 41px;
+      border: 2px solid var(--color-pop);
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
     .label {
       position: absolute;
       left: 0;
@@ -497,6 +566,11 @@ const pl = plank();
       .board:hover { transform: rotate(5deg); }
       .board:nth-child(odd):hover { transform: rotate(-5deg); }
     }
+  }
+
+  @keyframes cover-up {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   @keyframes twig-nod {

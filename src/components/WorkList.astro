@@ -40,7 +40,8 @@ const panels = readings.map((rd) => {
   return { ...rd, groups };
 });
 
-const SHEET_W = 590, TAG_W = 136;
+// a little wider than the default sheet so every entry fits its ruled line
+const SHEET_W = 604, TAG_W = 136;
 const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
 ---
 
@@ -607,5 +608,9 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
      whole entry fits on one ruled line. */
   @media (min-width: 768px) {
     .sheet.sheet--register .sheet-body { padding-inline: 1.5rem; }
+  }
+  @media (min-width: 1100px) {
+    .hang .sheet.sheet--register { width: 604px; }
+    .hang .sheet.sheet--register .sheet-body { padding-inline: 1.25rem; }
   }
 </style>

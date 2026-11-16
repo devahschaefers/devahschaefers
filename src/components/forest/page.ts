@@ -30,6 +30,8 @@ export interface PageInfo {
    * copy while still crossing the paper's edges. Null when there is no copy.
    */
   read: [number, number, number, number] | null;
+  /** the top of the bough (Nav.astro's `data-ledge`) in screen px, x0 y0 x1 y1 ...; null without one */
+  ledge: number[] | null;
 }
 
 export function scrollMax(): number {
@@ -80,6 +82,17 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
+  // The limb's top edge, in the drawing's own units (a 1200 x 140 viewBox
+  // drawn at that many CSS px), mapped to the screen.
+  let ledge: PageInfo['ledge'] = null;
+  const lg = document.querySelector<SVGSVGElement>('svg[data-ledge]');
+  if (lg && lg.getClientRects().length) {
+    const r = lg.getBoundingClientRect(), vb = lg.viewBox.baseVal;
+    const sx = vb && vb.width ? r.width / vb.width : 1, sy = vb && vb.height ? r.height / vb.height : 1;
+    const v = (lg.dataset.ledge ?? '').trim().split(/\s+/).map(Number);
+    if (v.length >= 4 && v.every(Number.isFinite)) ledge = v.map((n, i) => (i % 2 ? r.top + n * sy : r.left + n * sx));
+  }
+
   const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
@@ -91,6 +104,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
     read,
+    ledge,
   };
 }
 

@@ -26,6 +26,9 @@ export class Particles {
   private ftype = new Uint8Array(FN);
   private fviolet = new Uint8Array(FN);
   private falive = new Uint8Array(FN);
+  // resting on the bough: seconds left (> 0), never landed (0), landed once (< 0)
+  private frest = new Float32Array(FN);
+  private resting = 0;
   private acc = 0;
   // rain
   private rx = new Float32Array(RN);
@@ -66,11 +69,19 @@ export class Particles {
       this.fvr[i] = (Math.random() - 0.5) * 6;
       this.fph[i] = Math.random() * TAU;
       this.ftype[i] = type;
+      this.frest[i] = 0;
       this.fviolet[i] = Math.random() < (type === 1 ? 1 : 0.35) ? 1 : 0;
       const u = this.flora.L.u;
       this.fsz[i] = type === 2 ? (1.2 + Math.random() * 1.6) * u : (4 + Math.random() * 3.5) * (0.85 + 0.35 * u);
       return;
     }
+  }
+
+  /** Dev: how many bits are falling, and how many rest on the bough. */
+  inspect() {
+    let alive = 0;
+    for (let i = 0; i < FN; i++) alive += this.falive[i];
+    return { falling: alive - this.resting, resting: this.resting, ledge: this.flora.L.ledge ? this.flora.L.ledge.length / 2 : 0 };
   }
 
   /** Called by the trees when the bear (or a click) shakes one. */
@@ -118,9 +129,19 @@ export class Particles {
     }
 
     // ── falling physics: terminal velocity, wind carry, side-to-side flutter
+    const lg = L.ledge, lgN = lg ? lg.length / 2 : 0;
+    const lgX0 = lg ? lg[0] : 0, lgDX = lg && lgN > 1 ? (lg[lg.length - 2] - lg[0]) / (lgN - 1) : 1;
     for (let i = 0; i < FN; i++) {
       if (!this.falive[i]) continue;
       const ty = this.ftype[i];
+      // resting on the bough: lie still, lift a little in the wind, then slip off
+      if (this.frest[i] > 0) {
+        this.frest[i] -= dt;
+        this.frot[i] += Math.sin(t * 1.7 + this.fph[i]) * 0.04 * dt;
+        if (this.frest[i] <= 0) { this.frest[i] = -1; this.resting--; this.fvy[i] = 2; this.fvx[i] = 0; }
+        continue;
+      }
+      const y0 = this.fy[i];
       const term = (ty === 2 ? 26 : ty === 1 ? 42 : 58) * L.u;
       const wind = w.wind.at(this.fx[i], t) - 0.3;
       this.fvy[i] += (term - this.fvy[i]) * Math.min(1, dt * 1.4);
@@ -129,6 +150,23 @@ export class Particles {
       this.fx[i] += (this.fvx[i] + Math.sin(t * 2.6 + this.fph[i]) * flut * L.u) * dt;
       this.fy[i] += this.fvy[i] * dt * (ty === 2 ? 1 : 0.85 + 0.3 * Math.abs(Math.cos(t * 2.6 + this.fph[i])));
       this.frot[i] += (this.fvr[i] + Math.cos(t * 2.6 + this.fph[i]) * 2.5) * dt;
+      // crossing the top of the bough: about half come to rest on it
+      if (lg && this.frest[i] === 0) {
+        const k = (this.fx[i] - lgX0) / lgDX, j = Math.floor(k);
+        if (j >= 0 && j < lgN - 1) {
+          const ly = lg[j * 2 + 1] + (lg[j * 2 + 3] - lg[j * 2 + 1]) * (k - j);
+          if (y0 < ly && this.fy[i] >= ly) {
+            if (this.resting < 16 && Math.random() < (ty === 2 ? 0.7 : 0.5)) {
+              const slope = Math.atan2(lg[j * 2 + 3] - lg[j * 2 + 1], lgDX);
+              this.fy[i] = ly - this.fsz[i] * (ty === 2 ? 0.6 : 0.22);
+              this.frot[i] = slope + (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 0.5;
+              this.fvx[i] = 0; this.fvy[i] = 0;
+              this.frest[i] = ty === 2 ? 14 + Math.random() * 16 : 5 + Math.random() * 11;
+              this.resting++;
+            } else this.frest[i] = -1;
+          }
+        }
+      }
       if (this.fy[i] > L.H + 12 || this.fx[i] < -60 || this.fx[i] > L.W + 60) this.falive[i] = 0;
     }
 

@@ -273,7 +273,9 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     /* only as far as the limb; the rest would be hidden behind it anyway */
     .sheet-string { height: 13rem; }
     .sheet--note { width: 470px; margin: 26px 0 0 30px; }
-    .sheet--wide { width: 680px; }
+    /* about 66 characters to the line, leaving room for the contents strip
+       and a margin of forest at the window's edge */
+    .sheet--wide { width: 672px; }
     .sheet--full { width: 690px; }
 
     .sheet-body { padding: 2.4rem 2.5rem 2.7rem; }
