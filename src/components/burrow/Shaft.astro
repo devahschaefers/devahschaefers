@@ -43,6 +43,11 @@ const items = Array.from({ length: n }, (_, i) => ({
   top: ((i + 0.55) / n) * 100,
   sprig: SPRIGS[i % SPRIGS.length],
 }));
+// Old diggings out in the earth beside the shaft (wide screens only): an ant
+// nest, a mole asleep, an ammonite, a forgotten cache.
+const FAR = ['ants', 'mole', 'ammonite', 'cache'] as const;
+const nFar = Math.max(1, Math.min(12, Math.round(length / 2100)));
+const far = Array.from({ length: nFar }, (_, i) => ({ kind: FAR[i % FAR.length], top: ((i + 0.5) / nFar) * 100, shift: [0, 2.6, -1.4, 1.2][i % 4] }));
 const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
 ---
 
@@ -99,6 +104,43 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
           </svg>
         )}
       </div>
+    ))}
+  </div>
+
+  <div class="shaft-far" aria-hidden="true">
+    {far.map((it) => (
+      <svg class:list={['far', `far--${it.kind}`]} style={`top:${it.top.toFixed(2)}%;--shift:${it.shift}rem`} viewBox="0 0 160 110">
+        {it.kind === 'ants' && (
+          <>
+            <path class="dug" d="M150 14 Q120 18 104 34 Q92 48 70 50 Q48 52 34 68 M104 34 Q112 54 100 72 Q92 84 96 100 M70 50 Q60 34 40 30 Q24 28 12 36" />
+            <path class="solid" d="M26 62 Q40 58 46 68 Q48 80 34 82 Q20 82 20 72 Q20 65 26 62Z M90 92 Q104 90 108 99 Q106 108 94 107 Q84 106 84 99 Q85 94 90 92Z M4 32 Q14 28 20 36 Q20 46 10 46 Q0 44 4 32Z" />
+            <path class="pop" d="M30 72 h0.01 M36 68 h0.01 M38 76 h0.01 M94 99 h0.01 M100 97 h0.01 M10 38 h0.01 M132 17 h0.01 M118 23 h0.01 M84 49 h0.01 M106 60 h0.01 M56 40 h0.01" />
+          </>
+        )}
+        {it.kind === 'mole' && (
+          <>
+            <path class="solid" d="M16 60 Q10 30 48 22 Q96 14 132 30 Q156 44 146 72 Q136 96 88 98 Q30 100 16 60Z" />
+            <path class="fine" d="M150 60 l7 2 M146 76 l7 5 M134 90 l5 6 M110 99 l2 7 M80 101 l0 7 M50 97 l-3 6" />
+            <path class="wood" d="M44 78 Q36 56 62 48 Q92 40 112 54 Q124 64 116 78 Q112 84 98 85 L52 85 Q46 84 44 78Z" />
+            <path d="M112 62 Q124 60 130 68 Q126 74 116 74 M130 68 l3 -0.6 M50 85 q-5 2 -8 -1 M60 86 q-3 4 -8 3 M100 86 q4 3 9 1" />
+            <path class="fine" d="M56 60 l4 -5 M64 56 l4 -5 M74 54 l3 -5 M84 54 l2 -5 M94 56 l2 -4 M60 72 l5 -4 M72 70 l5 -4 M86 70 l5 -4 M118 66 q2 1.4 4 0" />
+            <path class="pop" d="M126 44 h3.4 l-3.4 4.4 h3.4 M134 34 h2.6 l-2.6 3.4 h2.6" />
+          </>
+        )}
+        {it.kind === 'ammonite' && (
+          <>
+            <path d="M80 58 c-3 -9 10 -13 15 -4 c6 12 -10 22 -22 14 c-15 -10 -6 -34 14 -36 c24 -2 38 22 26 42 c-13 21 -46 20 -58 0 c-9 -15 -4 -34 8 -44" />
+            <path class="fine" d="M95 54 l8 -4 M96 64 l9 2 M88 72 l4 8 M76 72 l-4 9 M66 62 l-9 3 M64 48 l-9 -4 M72 36 l-4 -9 M86 32 l1 -10 M100 36 l6 -8 M110 46 l9 -4 M114 60 l10 1 M110 74 l8 6 M98 84 l4 9 M82 88 l0 10 M66 84 l-5 8 M56 74 l-8 5" />
+          </>
+        )}
+        {it.kind === 'cache' && (
+          <>
+            <path class="solid" d="M30 70 Q24 40 62 34 Q104 28 126 46 Q142 62 130 82 Q118 98 76 98 Q38 98 30 70Z" />
+            <path class="fine" d="M134 70 l7 2 M128 86 l6 5 M108 96 l3 7 M80 100 l0 7 M52 96 l-3 6" />
+            <path class="pop" d="M52 82 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M47 85.6 q5 -5 11 -1 M53 81 l1 -3.4 M70 84 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M65 87.6 q5 -5 11 -1 M71 83 l1 -3.4 M88 82 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M83 85.6 q5 -5 11 -1 M89 81 l1 -3.4 M61 70 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M56 73.6 q5 -5 11 -1 M62 69 l1 -3.4 M79 70 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M74 73.6 q5 -5 11 -1 M80 69 l1 -3.4 M104 84 q-6 1 -5 8 q4 6 10 2 q3 -6 -1 -9 Z M99 87.6 q5 -5 11 -1 M105 83 l1 -3.4" />
+          </>
+        )}
+      </svg>
     ))}
   </div>
 
@@ -200,12 +242,12 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
   .deco--lamp svg { width: 2rem; height: 2.5rem; }
   .deco-glow {
     position: absolute;
-    left: -5.2rem;
-    top: -4.6rem;
-    width: 12rem;
-    height: 12rem;
+    left: -2.2rem;
+    top: -3.2rem;
+    width: 9rem;
+    height: 9rem;
     border-radius: 50%;
-    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.15), oklch(84% 0.075 82 / 0.05) 50%, oklch(84% 0.075 82 / 0));
+    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.07), oklch(84% 0.075 82 / 0.025) 50%, oklch(84% 0.075 82 / 0));
   }
 
   /* pockets open outward, away from the sheet */
@@ -223,6 +265,24 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
     .deco--acorns, .deco--mushrooms, .deco--snail, .deco--lamp { display: none; }
     .deco--root svg { width: 2rem; }
   }
+
+  /* ── Old diggings in the earth to the left of the shaft ── */
+  .shaft-far { display: none; }
+
+  @media (min-width: 1900px) {
+    .shaft-far { display: block; position: absolute; inset: 0; pointer-events: none; }
+    .far {
+      position: absolute;
+      right: calc(100% + 1.8rem + var(--shift));
+      width: 10rem;
+      height: 6.9rem;
+      overflow: visible;
+      opacity: 0.9;
+    }
+  }
+
+  .shaft svg .dug { stroke-width: calc(5px / var(--zoom)); stroke: var(--hollow); }
+  .shaft svg .wood { fill: var(--color-bg); }
 
   /* ── The beetle ── */
   .shaft-track {

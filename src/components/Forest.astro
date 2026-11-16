@@ -206,10 +206,10 @@
   // ── Going down, coming up: the grass line glides from where the last page
   //    had it to where this one does (global.css, body.is-dropping).
   let groundFrom = '';
-  function beforeSwap() { groundFrom = getComputedStyle(document.body).getPropertyValue('--ground'); }
+  function beforeSwap() { groundFrom = getComputedStyle(document.body).getPropertyValue('--ground-to'); }
   function afterSwap() {
     const b = document.body;
-    if (reduceMotion || !groundFrom || getComputedStyle(b).getPropertyValue('--ground') === groundFrom) return;
+    if (reduceMotion || !groundFrom || getComputedStyle(b).getPropertyValue('--ground-to') === groundFrom) return;
     b.style.setProperty('--ground-from', groundFrom);
     b.classList.add('is-dropping');
     b.addEventListener('animationend', (e) => { if (e.target === b) b.classList.remove('is-dropping'); });

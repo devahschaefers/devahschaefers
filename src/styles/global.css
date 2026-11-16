@@ -108,13 +108,15 @@ textarea {
    window, and never less than the note needs) on the home page, a strip of
    `--strip` on the pages below ground. The forest's canvases are `--sky`
    tall and hang from the line, so on a page below ground only their foot
-   shows: trunk bases, ferns and grass. It is a registered length so the
-   line can glide between the two when you go down or come back up. */
+   shows: trunk bases, ferns and grass. The line glides between the two when
+   you go down or come back up: `--drop-t` is a registered number that runs
+   1 to 0 and mixes the old height into the new. (A registered length would
+   be simpler, but Firefox applies the page zoom to it twice.) */
 
-@property --ground {
-  syntax: "<length>";
+@property --drop-t {
+  syntax: "<number>";
   inherits: true;
-  initial-value: 300px;
+  initial-value: 0;
 }
 
 :root {
@@ -135,21 +137,26 @@ textarea {
 }
 
 body {
-  --ground: var(--sky);
+  --ground-to: var(--sky);
+  --ground: var(--ground-to);
   position: relative;
   min-height: calc(100dvh / var(--zoom));
   display: flex;
   flex-direction: column;
 }
 
-body.is-under { --ground: var(--strip); }
+body.is-under { --ground-to: var(--strip); }
 
 /* Going down, coming up: after a page change the line starts where it was
    (Layout.astro sets --ground-from) and settles where the new page has it. */
-body.is-dropping { animation: ground-drop 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
+body.is-dropping {
+  --ground: calc(var(--ground-from) * var(--drop-t) + var(--ground-to) * (1 - var(--drop-t)));
+  animation: ground-drop 0.8s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
 
 @keyframes ground-drop {
-  from { --ground: var(--ground-from); }
+  from { --drop-t: 1; }
+  to { --drop-t: 0; }
 }
 
 .burrow {
