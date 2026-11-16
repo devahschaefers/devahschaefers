@@ -63,9 +63,13 @@
   }
 }
 
+/* IM Fell English (OFL, no reserved name), subset to Basic Latin plus the
+   few marks the copy uses (dashes, curly quotes, middle dot, degree) and
+   packed as woff2: about 41 KB a face instead of 200. Anything outside the
+   subset falls through to the serif stack in --font-guide. */
 @font-face {
   font-family: "IM Fell English";
-  src: url("/fonts/IMFeENrm28P.ttf") format("truetype");
+  src: url("/fonts/IMFeENrm28P.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -73,7 +77,7 @@
 
 @font-face {
   font-family: "IM Fell English";
-  src: url("/fonts/IMFeENit28P.ttf") format("truetype");
+  src: url("/fonts/IMFeENit28P.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
   font-display: swap;
