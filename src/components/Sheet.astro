@@ -18,12 +18,16 @@ interface Props {
   full?: boolean;
   /** one string has snapped: the sheet hangs askew from the other (404) */
   snapped?: boolean;
+  /** put the side pieces before the sheet in the document (and so in tab
+      order) while still hanging them to its right: for controls, like the
+      Work lenses, that change what the sheet shows */
+  sideFirst?: boolean;
 }
 
 // From 1100px up the sheet hangs from the bough (Nav.astro) with whatever
 // the page puts in the `side` slot hung beside it: a tag, a chain of tags, a
 // contents strip. Below that the side pieces hang under the sheet instead.
-const { class: cls, note = false, long = false, wide = false, full = false, snapped = false } = Astro.props;
+const { class: cls, note = false, long = false, wide = false, full = false, snapped = false, sideFirst = false } = Astro.props;
 
 // Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
 // three pieces meet. Strokes are non-scaling, so stretching only moves the
@@ -92,6 +96,11 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
 ---
 
 <div class="hang" data-hang>
+  {sideFirst && Astro.slots.has('side') && (
+    <div class="hang-side hang-side--first">
+      <slot name="side" />
+    </div>
+  )}
   <div class:list={['sheet', note && 'sheet--note', wide && 'sheet--wide', full && 'sheet--full', snapped && 'sheet--snapped', cls]} data-sheet>
     <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
     {snapped ? (
@@ -121,7 +130,7 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
       </div>
     </div>
   </div>
-  {Astro.slots.has('side') && (
+  {!sideFirst && Astro.slots.has('side') && (
     <div class="hang-side">
       <slot name="side" />
     </div>
@@ -151,6 +160,8 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
   }
 
   .sheet-swing { position: relative; }
+
+  .hang-side--first { order: 2; }
 
   /* Under the plank the side pieces hang below the sheet, from the sheet. */
   .hang-side {
@@ -259,6 +270,8 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     }
 
     .sheet { margin-top: 0; flex: none; width: 590px; max-width: 100%; }
+    /* only as far as the limb; the rest would be hidden behind it anyway */
+    .sheet-string { height: 13rem; }
     .sheet--note { width: 470px; margin: 26px 0 0 30px; }
     .sheet--wide { width: 680px; }
     .sheet--full { width: 690px; }

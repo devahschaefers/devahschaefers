@@ -29,7 +29,7 @@ const nowX = SHEET_X + 30 + 470 + SIDE_GAP + NOW_W / 2;
       <span class="for-lead">Read it for</span>
       <span class="for-links">
         {lenses.map((l) => (
-          <a href={`/experience/${l.id}`} class="for-link" title={l.tagline}>{l.label}<span aria-hidden="true"> →</span></a>
+          <a href={`/experience/${l.id}`} class="for-link" title={l.tagline}>{l.label}<span aria-hidden="true">→</span></a>
         ))}
       </span>
     </HangTag>
@@ -74,6 +74,7 @@ const nowX = SHEET_X + 30 + 470 + SIDE_GAP + NOW_W / 2;
 
   .for-link span {
     display: inline-block;
+    margin-left: 0.4em;
     color: var(--color-text-muted);
     font-weight: 400;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
