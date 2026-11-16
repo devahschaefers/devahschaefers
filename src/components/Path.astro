@@ -117,11 +117,19 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
       const side = s.dataset.side === 'r' ? 'r' : 'l';
       const pass = read ? (side === 'l' ? 'r' : 'l') : side;
       const x = pass === 'l' ? l - lane : r + lane;
-      push(x, t - g);
+      const next = stations[1] ?? end;
+      if (i === 0 && !read && nav && next && (next.dataset.side ?? 'r') !== side) {
+        // Leaving the trailhead the path runs under the stakes, then doubles
+        // back. The first leg stays up at the stakes' feet and the turn
+        // drops a full 2.9rem, so the two legs read as a hairpin with ground
+        // between them, not as one doubled road.
+        const nextTop = offsetIn(next, root)[1] - g;
+        push(x, b + 1.3 * rem, 2);
+        push(x, Math.min(b + 4 * rem, nextTop - 0.15 * rem));
+        return;
+      }
+      push(x, t - g, 2);
       push(x, b + g);
-      // Leaving the trailhead the path doubles back on itself; a short drop
-      // at the turn makes it a hairpin instead of a pinch.
-      if (i === 0 && !read) push(x, b + g + 1.4 * rem);
     });
     if (end) {
       const [ex, ey] = offsetIn(end, root);

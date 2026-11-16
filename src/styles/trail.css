@@ -54,6 +54,16 @@
   .hill[data-walk="read"] { --shift: 7rem; }
 }
 
+/* Off the trail (the 404): the sign, the cairn and the ferns where the path
+   gives out spread down the whole hillside instead of bunching at the top. */
+@media (min-width: 1024px) {
+  .hill[data-lost] {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
 /* ── Stations ── */
 
 .station {

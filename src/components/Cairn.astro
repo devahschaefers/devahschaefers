@@ -72,9 +72,16 @@ const stones = [
       <path d="M4 12 Q7 6 8 1 M11 12 Q13 7 12 3 M19 12 Q19 8 22 5 M98 12 Q99 6 96 2 M105 12 Q106 7 109 3 M113 12 Q113 9 116 6 M2 11.5 L24 11.5 M94 11.5 L118 11.5" />
     </svg>
   </div>
-  <!-- Inline whisper, not a toast: reserved line beside the stones so nothing
-       shifts when it appears. aria-live so screen readers hear the copy. -->
-  <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
+  <!-- Inline whisper, not a toast: a slip of the stations' paper tucked
+       under the top stone, so nothing shifts when it appears and the words
+       never sit on bare ground. aria-live so screen readers hear the copy. -->
+  <p class="copy-whisper" data-copy-whisper aria-live="polite">
+    <svg class="slip" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M2.4 2.6 L18 3.3 L31 2.1 L47 3 L63 1.9 L79 2.9 L97.6 2.2 L96.8 7 L98.4 11.6 L97.2 17.6 L82 16.9 L66 18.1 L50 17.2 L34 18.3 L17 17.4 L1.8 18 L3 13.2 L1.6 8.4Z" />
+      <path class="pin" d="M6.2 10 a1.1 1.1 0 1 0 0.01 0Z" />
+    </svg>
+    <span class="slip-text" data-copy-text></span>
+  </p>
 </footer>
 
 <script>
@@ -88,7 +95,8 @@ const stones = [
   function initContact() {
     const link = document.querySelector<HTMLAnchorElement>('[data-copy-email]');
     const whisper = document.querySelector<HTMLElement>('[data-copy-whisper]');
-    if (!link || !whisper) return;
+    const text = whisper?.querySelector<HTMLElement>('[data-copy-text]');
+    if (!link || !whisper || !text) return;
 
     link.addEventListener('click', async (e) => {
       if (!navigator.clipboard?.writeText) return; // let mailto: happen
@@ -100,7 +108,7 @@ const stones = [
         window.location.href = link.href;
         return;
       }
-      whisper.textContent = `copied ${email}`;
+      text.textContent = `copied ${email}`;
       whisper.classList.remove('is-visible');
       void whisper.offsetWidth; // restart the fade if clicked twice
       whisper.classList.add('is-visible');
@@ -188,24 +196,76 @@ const stones = [
     pointer-events: none;
   }
 
+  /* The slip: tucked under the envelope stone and reaching out into the open
+     ground beside the cairn (below it on a phone, where there is no room). */
   .copy-whisper {
     position: absolute;
-    left: 50%;
-    top: calc(100% + 0.1rem);
+    z-index: -1;
+    top: 0.05rem;
     width: max-content;
+    padding: 0.32rem 0.75rem 0.36rem 1.15rem;
     font-size: 0.72rem;
+    line-height: 1.3;
     color: var(--color-text);
     opacity: 0;
-    transform: translate(-50%, -3px);
     transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
     user-select: none;
   }
 
-  .copy-whisper:global(.is-visible) { opacity: 1; transform: translate(-50%, 0); }
+  .cairn[data-side="l"] .copy-whisper {
+    left: calc(50% + 1.2rem);
+    transform: translateX(-0.6rem) rotate(-1.5deg);
+    transform-origin: 0 50%;
+  }
+
+  .cairn[data-side="r"] .copy-whisper {
+    right: calc(50% + 1.2rem);
+    padding: 0.32rem 1.15rem 0.36rem 0.75rem;
+    transform: translateX(0.6rem) rotate(1.5deg);
+    transform-origin: 100% 50%;
+  }
+  .cairn[data-side="r"] .slip { transform: scaleX(-1); }
+
+  .slip {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .slip path {
+    fill: var(--paper, var(--color-surface));
+    stroke: var(--ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .slip .pin { fill: var(--ink); }
+
+  .slip-text { position: relative; }
+
+  .copy-whisper:global(.is-visible) { opacity: 1; }
+  .cairn[data-side] .copy-whisper:global(.is-visible) { transform: translateX(0) rotate(-1.5deg); }
+  .cairn[data-side="r"] .copy-whisper:global(.is-visible) { transform: translateX(0) rotate(1.5deg); }
+
+  @media (max-width: 1023px) {
+    .cairn[data-side] .copy-whisper {
+      left: 50%;
+      right: auto;
+      top: calc(100% + 0.3rem);
+      padding: 0.32rem 0.75rem 0.36rem 1.15rem;
+      transform: translate(-50%, -3px);
+      transform-origin: 50% 50%;
+    }
+    .cairn[data-side] .slip { transform: none; }
+    .cairn[data-side] .copy-whisper:global(.is-visible) { transform: translate(-50%, 0) rotate(-1deg); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .stone, .stone:hover { transform: translateX(var(--dx)); transition: color 0.2s ease; }
-    .copy-whisper { transform: translate(-50%, 0); transition: opacity 0.2s ease; }
+    .copy-whisper { transition: opacity 0.2s ease; }
   }
 </style>
