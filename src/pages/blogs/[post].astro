@@ -26,7 +26,7 @@ const { post, others } = Astro.props;
 const { Content } = await render(post);
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs" read>
   <Letter paged>
   <article class="work-page" data-flow>
     <header class="work-page-header">

@@ -168,6 +168,9 @@ body { --clear-w: 36rem; }
 
 @media (min-width: 1800px) {
   body.is-wide { --clear-w: 56rem; }
+  body.is-read { --clear-w: 42rem; }
+  body.is-read .work-post { font-size: 1rem; line-height: 1.72; }
+  body.is-read .letter-body { padding-inline: 2.9rem; }
 }
 
 /* ── Paper ─────────────────────────────────────────────

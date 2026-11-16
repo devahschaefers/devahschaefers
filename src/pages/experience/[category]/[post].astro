@@ -47,7 +47,7 @@ const also = post.data.categories
   .map((category) => ({ id: category, to: lensLetter(category as LensId).addressee.replace(/^To/, 'to') }));
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience" read>
   <Letter paged>
   <article
     class="work-page"
