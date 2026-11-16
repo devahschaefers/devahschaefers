@@ -195,6 +195,10 @@
     });
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
+    // The page grew or shrank without the window changing (the Full/TLDR
+    // switch, a late image): measure again so the scene knows where the
+    // words are now.
+    if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(document.documentElement);
   }
 
   let firstLoad = true;
