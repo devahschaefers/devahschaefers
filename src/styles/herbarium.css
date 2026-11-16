@@ -912,6 +912,15 @@ body {
 .read .work-post code { background: var(--stock-label); }
 .read .work-post th { background: var(--stock-label); }
 
+/* Narrow: no margin for the vine, and the determination label goes under
+   the title (the article's own boxes join the sheet's grid so the label
+   can sit between them), not above the way back. */
+@container folio (max-width: 39.99rem) {
+  .read-main, .read-main > article { display: contents; }
+  .read-header { order: -2; margin-bottom: 0.2rem; }
+  .read-main .back-to-top { justify-self: start; }
+}
+
 @container folio (min-width: 40rem) {
   .read { grid-template-columns: 6.2rem minmax(0, 1fr); column-gap: 1.4rem; padding-left: 0.6rem; }
 
