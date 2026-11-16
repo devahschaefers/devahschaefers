@@ -45,7 +45,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        <a href={`/experience/${cat.id}`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
 
@@ -86,14 +86,14 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
         {experience ? (
           <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
+            transition:name={`work-line-${postSlug}`}
             class="work-row-title--transition work-page-meta"
           >
             {experience.role} @ {experience.company} · {experience.dates}
           </div>
         ) : (
           <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
+            transition:name={`work-line-${postSlug}`}
             class="section-heading inline-block max-w-full mb-0!"
           >
             {post.data.title}
@@ -207,11 +207,25 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       });
     };
 
+    // Arriving from the map with every trail showing: go back there, not to
+    // the one lens this URL happens to be filed under.
+    const setupWorkBack = () => {
+      let from = null;
+      try { from = window.sessionStorage.getItem('work-from'); } catch { /* private mode */ }
+      if (from !== 'all') return;
+      document.querySelectorAll('[data-work-back]').forEach((link) => {
+        link.setAttribute('href', '/experience');
+        link.textContent = '← Back to all trails';
+      });
+    };
+
     setupWorkModeToggles();
+    setupWorkBack();
 
     if (document.documentElement.dataset.workToggleBound !== 'true') {
       document.documentElement.dataset.workToggleBound = 'true';
       document.addEventListener('astro:page-load', setupWorkModeToggles);
+      document.addEventListener('astro:page-load', setupWorkBack);
     }
   </script>
 </Layout>
