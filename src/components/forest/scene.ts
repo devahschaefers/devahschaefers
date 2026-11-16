@@ -552,6 +552,7 @@ export class Scene {
     particles.drawFalling(fctx, pal, ink, lm);
     particles.drawRain(fctx, pal, world, t);
     creatures.drawAir(fctx, ink, lm, world, t);
+    if (creatures.owlNear) creatures.drawOwl(fctx, ink, lm, t, px, py);
     if (!this.readied) { this.readied = true; this.out.ready(); }
   }
 }

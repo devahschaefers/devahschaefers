@@ -247,7 +247,7 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
   </section>
 
   {/* ───────────────────────── crown: classes ───────────────────────── */}
-  <section class="zone zone--crown" data-zone="crown" data-key="classes" data-path="/classes" data-open="start" aria-labelledby="zone-crown" style="--tw:104px;--tw-slim:44px">
+  <section class="zone zone--crown" data-zone="crown" data-key="classes" data-path="/classes" data-open="top" aria-labelledby="zone-crown" style="--tw:104px;--tw-slim:44px">
     <Trunk w={104} seed={31} tip />
     <h2 class="zone-sign" id="zone-crown">
       <Plank bare seed="sign-classes" tilt={1.2} tag="span">
@@ -321,7 +321,7 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
         bottom = Math.max(bottom, r.bottom);
       }
       const vh = window.innerHeight;
-      const lid = window.innerWidth < 768 ? 64 : vh * 0.05;
+      const lid = window.innerWidth < 768 ? 104 : vh * 0.05;
       const fits = bottom - top <= vh - lid * 2;
       const y = window.scrollY + (fits ? (top + bottom) / 2 - vh / 2 : top - lid);
       window.scrollTo({ top: y, behavior });
@@ -344,8 +344,9 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       }
       // A tall zone opens at its foot, where its sign is, except the crown:
       // its newest semester is at the top, under the summit.
+      if (zone.dataset.open === 'top') { window.scrollTo({ top: 0, behavior }); return; }
       const short = zone.getBoundingClientRect().height < window.innerHeight * 0.9;
-      zone.scrollIntoView({ block: zone.dataset.open || (short ? 'center' : 'end'), behavior });
+      zone.scrollIntoView({ block: short ? 'center' : 'end', behavior });
     };
     window.__treePlace = place;
     place(false);
@@ -440,9 +441,9 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       touched = true;
       const behavior = reduce ? 'instant' : 'smooth';
       if (name === 'floor') { window.scrollTo({ top: document.documentElement.scrollHeight * 3, behavior: behavior as ScrollBehavior }); return; }
+      if (zone.dataset.open === 'top') { window.scrollTo({ top: 0, behavior: behavior as ScrollBehavior }); return; }
       const short = zone.getBoundingClientRect().height < window.innerHeight * 0.9;
-      const block = (zone.dataset.open as ScrollLogicalPosition | undefined) || (short ? 'center' : 'end');
-      zone.scrollIntoView({ block, behavior: behavior as ScrollBehavior });
+      zone.scrollIntoView({ block: short ? 'center' : 'end', behavior: behavior as ScrollBehavior });
     };
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

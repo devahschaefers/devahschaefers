@@ -936,7 +936,7 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 
 @media (max-width: 767px) {
   .stage { overflow-x: clip; }
-  .tree { padding-top: 3rem; }
+  .tree { padding-top: 5.4rem; }
 
   .trunk-piece.trunk-svg--wide, .tree .roots-svg--wide { display: none; }
   .trunk-piece.trunk-svg--slim, .tree .roots-svg--slim { display: block; }
@@ -972,7 +972,7 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
     transform: none;
   }
 
-  .zone--crown { padding-top: 9rem; }
+  .zone--crown { padding-top: 10.5rem; }
   .summit { top: 2.4rem; left: 1.2rem; width: min(15.5rem, 100% - 2rem); }
   .name-leaf { width: min(13.5rem, 100%); }
   .name-leaf:nth-child(even) { margin-left: auto; }
@@ -986,9 +986,10 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .hero-board .plank-body { padding: 1.2rem 1.1rem 1.25rem; }
   .zone > .climb { grid-column: 4 / 5; left: 1.4rem; top: 0.4rem; transform: none; }
 
-  /* the rope becomes a plank slung across the top */
+  /* the rope becomes a plank slung across the top, hung low enough for the
+     owl to stand on it over the tag for the height you are at */
   .rope {
-    top: 0.45rem;
+    top: 2.85rem;
     bottom: auto;
     left: 0.75rem;
     right: 0.75rem;
@@ -1006,18 +1007,18 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .rope::before {
     content: '';
     position: absolute;
-    top: -0.45rem;
+    top: -2.85rem;
     left: -0.75rem;
     right: -0.75rem;
-    height: calc(100% + 1.75rem);
-    background: linear-gradient(to bottom, var(--color-bg) 0, var(--color-bg) calc(0.45rem + 1.2em), oklch(23.67% 0.0076 285.7 / 0) 100%);
+    height: calc(100% + 4.25rem);
+    background: linear-gradient(to bottom, var(--color-bg) 0, var(--color-bg) calc(2.85rem + 1.2em), oklch(23.67% 0.0076 285.7 / 0) 100%);
     pointer-events: none;
   }
 
   .rope-line, .rope .rope-knot, .rope .rope-tag-wood { display: none; }
   .rope .rope-plank { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
   .rope .rope-plank path.wood { stroke: var(--ink); stroke-width: var(--ink-w); }
-  .rope-sling { display: block; position: absolute; bottom: calc(100% - 0.3em); width: 0; height: 2rem; border-left: var(--ink-w) solid var(--ink); }
+  .rope-sling { display: block; position: absolute; bottom: calc(100% - 0.3em); width: 0; height: 3.6rem; border-left: var(--ink-w) solid var(--ink); }
   .rope-sling--l { left: 1.75%; }
   .rope-sling--r { right: 1.75%; }
   .rope-tag { position: relative; left: auto; top: auto; width: auto; padding: 0 0.4em; transform: none; }

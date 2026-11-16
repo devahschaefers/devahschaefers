@@ -416,34 +416,45 @@ export class Creatures {
     ctx.globalAlpha = 1;
   }
 
+  /**
+   * On a phone the owl's perch is the nav plank fixed over the top of the
+   * page, so it is drawn on the near canvas, standing on the plank in front
+   * of what scrolls past (`owlNear`); elsewhere it stays in the mid layer.
+   */
+  get owlNear() { return this.perchSet && this.flora.L.mobile; }
+
+  drawOwl(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number, px: number, py: number) {
+    const F = this.flora, L = F.L, u = L.u, pal = this.pal;
+    if (!(this.perchSet || F.perch >= 0)) return;
+    const scale = this.perchSet ? Math.max(.58, u * .5) : u * .68, yaw = this.owlYaw;
+    const age = t - this.owlHoot;
+    const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
+    const sq = this.owlSquash;
+    ctx.save(); ctx.translate(this.owlX, this.owlY); ctx.scale(scale * (1 + (1 - sq) * .6), scale * sq);
+    ctx.globalAlpha = alpha * .98;
+    place(ctx, art.owl.part('body'), pal, ink, 0, 0, 0, puff, 1);
+    ctx.translate(yaw * 3, -48); ctx.rotate(yaw * .065);
+    ctx.scale(1 - Math.abs(yaw) * .12, 1);
+    paint(ctx, art.owl.part('head'), pal, ink);
+    const open = Math.max(.055, 1 - this.owlBlink);
+    const dx = px > -1000 ? clamp((px - this.owlX) / (L.W * .35), -1, 1) * 1.3 : yaw;
+    const dy = py > -1000 ? clamp((py - this.owlY) / (L.H * .35), -1, 1) * 1.2 : 0;
+    for (let side = -1; side <= 1; side += 2) {
+      place(ctx, art.owl.part('eye'), pal, ink, side * 9 + yaw * 2, -1, 0, 1, open);
+      if (open > .18) place(ctx, art.owl.part('pupil'), pal, ink,
+        side * 9 + yaw * 2 + dx, -1 + dy * open, 0, 1, open);
+    }
+    if (age >= 0 && age < 1.1) {
+      ctx.globalAlpha = alpha * (1 - age / 1.1);
+      place(ctx, art.owl.part('hoot'), pal, ink, 27 + age * 12, 6, 0, 1 + age);
+    }
+    ctx.restore();
+  }
+
   /** The residents keep their original motion; their marks come from SVG. */
   drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
     const F = this.flora, L = F.L, u = L.u, pal = this.pal;
-    if (this.perchSet || F.perch >= 0) {
-      const scale = this.perchSet ? Math.max(.58, u * .5) : u * .68, yaw = this.owlYaw;
-      const age = t - this.owlHoot;
-      const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
-      const sq = this.owlSquash;
-      ctx.save(); ctx.translate(this.owlX, this.owlY); ctx.scale(scale * (1 + (1 - sq) * .6), scale * sq);
-      ctx.globalAlpha = alpha * .98;
-      place(ctx, art.owl.part('body'), pal, ink, 0, 0, 0, puff, 1);
-      ctx.translate(yaw * 3, -48); ctx.rotate(yaw * .065);
-      ctx.scale(1 - Math.abs(yaw) * .12, 1);
-      paint(ctx, art.owl.part('head'), pal, ink);
-      const open = Math.max(.055, 1 - this.owlBlink);
-      const dx = px > -1000 ? clamp((px - this.owlX) / (L.W * .35), -1, 1) * 1.3 : yaw;
-      const dy = py > -1000 ? clamp((py - this.owlY) / (L.H * .35), -1, 1) * 1.2 : 0;
-      for (let side = -1; side <= 1; side += 2) {
-        place(ctx, art.owl.part('eye'), pal, ink, side * 9 + yaw * 2, -1, 0, 1, open);
-        if (open > .18) place(ctx, art.owl.part('pupil'), pal, ink,
-          side * 9 + yaw * 2 + dx, -1 + dy * open, 0, 1, open);
-      }
-      if (age >= 0 && age < 1.1) {
-        ctx.globalAlpha = alpha * (1 - age / 1.1);
-        place(ctx, art.owl.part('hoot'), pal, ink, 27 + age * 12, 6, 0, 1 + age);
-      }
-      ctx.restore();
-    }
+    if (!this.owlNear) this.drawOwl(ctx, ink, alpha, t, px, py);
 
     const tr = F.trunks[F.peckTrunk];
     const side = -tr.side;
