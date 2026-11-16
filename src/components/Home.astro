@@ -236,7 +236,9 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
 
   :global(.work-sheet.sheet) { scroll-margin-top: 2.5rem; }
 
-  .work { position: relative; }
+  /* The work sheet is a size container, so its rows can tell how much
+     paper they have whatever the screen and zoom. */
+  .work { position: relative; container: work / inline-size; }
 
   .work-heading {
     margin-bottom: 0.7rem;
@@ -246,10 +248,12 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   }
 
   /* ── The tag ── */
+  /* On phones the tag hangs a little higher and further out, so a long
+     label ("everyone") clears the end of the heading. */
   .tag {
     position: absolute;
-    right: -0.55rem;
-    top: -2.15rem;
+    right: -0.8rem;
+    top: -2.55rem;
     width: var(--w);
     height: 1.9em;
     font-size: 0.74rem;
@@ -498,6 +502,13 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     .rest-row { font-size: 0.76rem; }
     .rest-ctx { font-size: 0.72rem; }
     .lens-line { font-size: 0.72rem; }
+  }
+
+  /* A narrow sheet (a small window at lg, between phone and tablet) has no
+     room for "where" beside every brief row; rather than let some rows wrap
+     and others not, put it under the title on all of them. */
+  @container work (max-width: 26rem) {
+    .picks--brief .pick-side { flex-basis: 100%; }
   }
 
   /* Phones: what an entry is goes on its own line and where/when it was goes
