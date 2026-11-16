@@ -48,6 +48,12 @@ import Signature from '../components/Signature.astro';
     }
   }
 
+  /* A laptop's height: lift the desk by the envelope's overhang so the
+     envelope is not cut off by the bottom of the window. */
+  @media (min-width: 1024px) and (max-height: 1000px) {
+    .desk { translate: 0 -1.7rem; }
+  }
+
   @media (min-width: 1024px) and (max-height: 860px) {
     .desk :global(.write-back) { bottom: -2.9rem; right: -5.6rem; }
   }

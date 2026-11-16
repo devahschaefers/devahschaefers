@@ -13,23 +13,24 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
   title="Devah Schaefers — Work"
   description="Four cover letters, one for each kind of reader: an ML team, a software team, people building agents, a data team."
   current="experience"
-  centered
   wide
 >
   {/* The post, sorted on a stump: four sealed letters, each addressed to a
-      kind of reader. Opening one is the tailored page, and its own link. */}
+      kind of reader. Opening one is the tailored page, and its own link. The
+      stump stands on the forest floor, the write-back envelope dropped at
+      its foot. */}
   <section class="sorting reveal" aria-labelledby="work-title">
     <Letter note class="sorting-note" seed={31}>
       <h1 id="work-title" class="section-heading section-heading--accent">Work</h1>
       <p>Four letters about the same work, each written for a different reader. Open the one addressed to you.</p>
     </Letter>
 
-    <ul class="fan">
+    <ul class="fan" data-read>
       {lenses.map((lens, i) => {
         const l = lensLetter(lens.id);
         return (
           <li style={`--i:${i}`}>
-            <Envelope href={`/experience/${lens.id}`} class="fan-envelope" seed={i + 2} stamp={STAMP[lens.id]} postmark>
+            <Envelope href={`/experience/${lens.id}`} class="fan-envelope" seed={i + 2} stamp={STAMP[lens.id]} postmark="high">
               <span class="fan-to hand">{l.addressee}</span>
               <span class="fan-about">{lens.tagline}</span>
             </Envelope>
@@ -39,19 +40,21 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     </ul>
 
     <Stump class="sorting-stump" />
+    <Contact />
   </section>
-
-  <Contact />
 </Layout>
 
 <style>
   .sorting {
     position: relative;
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
     padding-top: 2.2rem;
+    /* the fan and the stump size themselves from the room they have */
+    container: sorting / inline-size;
     /* everything on the stump is sized from here */
     font-size: 0.76rem;
   }
@@ -76,7 +79,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     flex-direction: column;
     align-items: center;
     gap: 0;
-    font-size: 1.12rem;
+    font-size: min(1.12rem, 100cqi / 15.6);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -87,11 +90,11 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     --turn: calc((var(--i) - 1.5) * -1.5deg);
     transform: rotate(var(--turn));
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-    translate: -1.1em 0;
+    translate: -0.9em 0;
   }
 
   .fan li + li { margin-top: -0.7em; }
-  .fan li:nth-child(even) { translate: 1.1em 0; }
+  .fan li:nth-child(even) { translate: 0.9em 0; }
 
   .fan :global(.fan-envelope) { transition: color 0.15s ease; }
   .fan :global(.fan-envelope:focus) { outline: none; }
@@ -101,24 +104,26 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     border-radius: 3px;
   }
 
+  /* The address under the postmark, the line about the reader under it;
+     both stop short of the right edge, which the next letter may cover. */
   .fan :global(.envelope-copy) {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     gap: 0.35em;
-    padding: 0 1.3em 1.15em;
+    padding: 0 1.15em 1.1em 1.3em;
   }
 
   .fan-to {
-    font-size: 1.32em;
+    font-size: 1.2em;
     line-height: 1.15;
     text-wrap: balance;
   }
 
   .fan-about {
-    max-width: 24em;
-    font-size: 0.66em;
-    line-height: 1.5;
+    font-size: 0.68em;
+    line-height: 1.45;
+    text-wrap: pretty;
     color: var(--color-text-secondary);
   }
 
@@ -132,39 +137,77 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
 
   .sorting :global(.sorting-stump) {
     width: min(100%, 24rem);
-    margin-top: -2.6rem;
+    margin-top: -2.4rem;
   }
 
-  /* One row, fanned: alternate letters ride a little higher so they overlap
-     at the corners and every address and stamp stays clear. */
+  /* a phone: the write-back envelope dropped against the stump's foot */
+  .sorting :global(.write-back) {
+    position: relative;
+    z-index: 2;
+    margin-top: -2.2rem;
+  }
+
+  /* One row, fanned: alternate letters ride a little lower and lie on top,
+     overlapping their neighbours by less than the margin either side of the
+     copy, so every address, line and stamp stays clear. The row is sized to
+     the clearing it is in. */
   @media (min-width: 1024px) {
     .fan {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: flex-start;
       justify-content: center;
-      font-size: 0.8rem;
+      font-size: clamp(0.6rem, (100cqi - 1.2rem) / 52.6, 1.02rem);
     }
 
     .fan li + li { margin-top: 0; }
 
     .fan li {
       --turn: calc((var(--i) - 1.5) * 4.2deg);
-      margin-left: -1.5em;
+      margin-left: -0.75em;
       translate: 0 calc((var(--i) - 1.5) * (var(--i) - 1.5) * 0.85em);
     }
     .fan li:nth-child(even) { translate: 0 calc((var(--i) - 1.5) * (var(--i) - 1.5) * 0.85em + 1.6em); z-index: 1; }
     .fan li:first-child { margin-left: 0; }
 
+    /* The stump stands on the forest floor: its bole takes whatever height
+       is left below the fan, and the write-back envelope lies at its foot. */
     .sorting :global(.sorting-stump) {
-      width: 44em;
-      margin-top: -5em;
+      flex: 1 0 auto;
+      width: min(86cqi, 46rem);
+      margin-top: -5.6cqi;
+    }
+
+    .sorting :global(.write-back) {
+      position: absolute;
+      z-index: 2;
+      left: 77cqi;
+      bottom: 0.6rem;
+      margin: 0;
+      padding: 0;
+      font-size: min(0.86rem, 100cqi / 54);
+    }
+
+    .sorting :global(.write-back .write-back-envelope) { transform: rotate(7deg); }
+  }
+
+  /* A narrow clearing (a small laptop): two rows of two. */
+  @container sorting (min-width: 1px) and (max-width: 34rem) {
+    @media (min-width: 1024px) {
+      .fan {
+        width: 27.4em;
+        font-size: min(0.8rem, 100cqi / 28.6);
+      }
+      .fan li { translate: 0 0; }
+      .fan li:nth-child(even) { translate: 0 1.2em; }
+      .fan li:nth-child(3) { margin-left: 0; }
+      .fan li:nth-child(n + 3) { margin-top: -1.6em; }
     }
   }
 
   @media (min-width: 1800px) {
-    .sorting, .fan { font-size: 1.06rem; }
+    .sorting { font-size: 1.06rem; }
     .sorting :global(.sorting-note) { font-size: 0.92rem; margin-left: 2.4rem; }
-    .fan li { margin-left: -1.2em; }
   }
 
   @media (prefers-reduced-motion: reduce) {

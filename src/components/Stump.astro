@@ -1,31 +1,96 @@
 ---
 // A sawn stump in the clearing: the table the post is sorted on. Drawn in
-// the forest's pen, fixed proportions; whatever sits on it is placed by the
-// page over the top face.
+// the forest's pen in three pieces so it can stand on the forest floor
+// whatever the window's height: the sawn top (fixed proportions), the bole
+// (stretches to fill the height it is given; only vertical strokes, so the
+// stretch never shows) and the foot with its root flare, moss and a few
+// mushrooms (fixed proportions). Whatever sits on it is placed by the page
+// over the top face, which is the upper ~80% of the cap.
 interface Props { class?: string }
 const { class: cls } = Astro.props;
 ---
 
-<svg class:list={['stump', cls]} viewBox="0 0 600 230" aria-hidden="true">
-  <path class="wood" d="M52 62 Q48 120 40 170 Q30 196 6 214 L64 206 L92 216 L150 204 L214 218 L288 206 L352 217 L420 205 L486 216 L532 206 L594 214 Q568 196 560 168 Q552 118 548 62Z" />
-  <path class="wood" d="M52 62 Q54 26 300 24 Q546 26 548 62 Q546 98 300 100 Q54 98 52 62Z" />
-  <path class="ring" d="M96 62 Q98 38 300 37 Q502 38 504 62 Q502 86 300 87 Q98 86 96 62Z M150 62 Q152 46 300 45.4 Q448 46 450 62 Q448 78 300 78.6 Q152 78 150 62Z M214 62 Q216 53 300 52.6 Q384 53 386 62 Q384 71 300 71.4 Q216 71 214 62Z M268 62 Q270 58 300 57.8 Q330 58 332 62 Q330 66 300 66.2 Q270 66 268 62Z" />
-  <path class="ring" d="M300 62 L372 90 M300 62 L196 34" />
-  <path class="bark" d="M84 104 Q80 140 70 176 M118 110 Q120 150 110 196 M162 114 Q158 136 160 160 M204 116 Q208 160 200 204 M252 118 Q250 146 254 172 M300 119 Q296 160 302 198 M346 118 Q350 140 346 166 M392 116 Q390 160 398 202 M436 114 Q440 134 436 158 M478 110 Q476 150 488 198 M516 104 Q520 140 530 178" />
-  <path class="hatch" d="M500 108 l-10 9 M506 122 l-12 10 M510 138 l-13 11 M514 154 l-12 10 M520 170 l-12 10 M528 186 l-11 9 M470 114 l-9 8 M472 130 l-10 9 M476 148 l-10 8 M480 166 l-9 8" />
-  <path class="grass" d="M20 216 Q24 198 16 186 M34 214 Q40 196 48 190 M70 212 Q70 198 62 190 M556 212 Q556 196 566 188 M576 216 Q578 200 588 194 M540 214 Q536 202 528 196" />
-</svg>
+<div class:list={['stump', cls]} aria-hidden="true">
+  <svg class="stump-cap" viewBox="0 0 600 130">
+    <path class="fill" d="M52 62 C52 30 170 17 300 17 C430 17 548 30 548 62 L549 131 L51 131Z" />
+    {/* the break the tree left when it fell: splinters standing at the back */}
+    <path class="wood" d="M118 34 L124 9 L131 30 L139 2 L146 27 L155 13 L160 29 L168 21 L172 31" />
+    <path class="grain" d="M127 26 L130 14 M141 22 L140 10 M156 26 L156 19" />
+    <path class="wood" d="M52 62 C52 30 170 17 300 17 C430 17 548 30 548 62 C548 94 430 107 300 107 C170 107 52 94 52 62Z" />
+    {/* the bark's thickness, then the rings around an off-centre heart */}
+    <path class="ring ring--bark" d="M67 62 C67 37 176 27 300 27 C424 27 533 37 533 62 C533 87 424 97 300 97 C176 97 67 87 67 62Z" />
+    <path class="ring" d="M114 61 C115 41 206 33 318 34 C428 35 518 42 517 61 C516 80 426 88 316 88 C204 88 113 81 114 61Z" />
+    <path class="ring" d="M164 60 C166 45 236 40 320 40.5 C402 41 470 46 468 61 C466 76 400 81 318 81 C234 81 162 76 164 60Z" />
+    <path class="ring" d="M212 60 C214 50 262 46.5 320 47 C376 47.5 424 51 422 61 C420 71 374 74.5 318 74.5 C260 74.5 210 71 212 60Z" />
+    <path class="ring" d="M258 60.5 C259 54 288 52 320 52.4 C350 52.8 378 55 377 61 C376 67 350 69.5 319 69.5 C288 69.5 257 67 258 60.5Z" />
+    <path class="ring" d="M294 61 C295 57.6 306 56.6 319 56.8 C331 57 342 58.4 341 61.4 C340 64.4 330 65.6 318 65.4 C306 65.2 293 64 294 61Z" />
+    <path class="grain" d="M317 60.6 l1.4 0.4" />
+    {/* checks (drying cracks) out from the heart, and two saw scores */}
+    <path class="check" d="M318 61 L346 70 L362 72 L392 81 M318 61 L288 52 L262 45 L238 41 M318 61 L364 58 L420 59.5 L470 57" />
+    <path class="score" d="M92 70 Q240 52 452 82 M140 84 Q300 70 498 90" />
+    {/* the near side of the bark, under the face */}
+    <path class="wood" d="M52 62 C51 90 50.4 112 50 131 M548 62 C549 90 549.6 112 550 131" />
+    <path class="bark" d="M90 85 Q88 108 91 131 M130 94 Q133 112 129 131 M175 100 Q172 116 176 131 M220 103.6 Q223 118 219 131 M262 105.5 Q260 119 263 131 M305 106 Q308 119 304 131 M350 105 Q347 118 351 131 M392 103 Q395 117 391 131 M438 98.6 Q435 114 439 131 M480 92 Q483 112 479 131 M520 82 Q517 106 521 131" />
+    <path class="hatch" d="M503 100 l-8 7 M509 112 l-10 8 M514 124 l-9 7 M489 104 l-7 6 M492 118 l-8 7 M531 96 l-6 6 M535 110 l-7 7 M538 123 l-6 6" />
+  </svg>
+  <svg class="stump-bole" viewBox="0 0 600 100" preserveAspectRatio="none">
+    <path class="fill" d="M50 -1 L550 -1 L551.5 101 L49 101Z" />
+    <path class="wood" d="M50 -1 L49 101 M550 -1 L551.5 101" />
+    <path class="bark" d="M91 0 Q88 50 90 100 M129 0 Q132 50 128 100 M176 0 Q173 50 175 100 M219 0 Q222 50 218 100 M263 0 Q260 50 264 100 M304 0 Q307 50 303 100 M351 0 Q348 50 352 100 M391 0 Q394 50 390 100 M439 0 Q436 50 440 100 M479 0 Q482 50 478 100 M521 0 Q518 50 522 100" />
+    <path class="shade" d="M496 0 L497 100 M506 0 L507 100 M516 0 L517 100 M527 0 L528 100 M537 0 L538 100 M545 0 L546 100" />
+  </svg>
+  {/* a knot in the bole, where a branch once was */}
+  <svg class="stump-knot" viewBox="0 0 40 60">
+    <path class="fill" d="M20 4 C6 14 6 44 20 56 C34 44 34 14 20 4Z" />
+    <path class="wood" d="M20 4 C6 14 6 44 20 56 C34 44 34 14 20 4Z M20 16 C13 23 13 37 20 44 C27 37 27 23 20 16Z" />
+    <path class="grain" d="M20 24 Q17 30 20 36 M16 2 Q4 10 3 30 Q4 48 15 58 M24 2 Q36 10 37 30 Q36 48 25 58" />
+  </svg>
+  <svg class="stump-foot" viewBox="0 0 600 120">
+    <path class="fill" d="M49 0 L551.5 0 C553 30 560 50 578 66 C590 77 604 86 622 93 L624 106 Q300 112 -24 106 L-22 94 C-4 88 10 80 22 70 C40 52 47 30 49 0Z" />
+    <path class="wood" d="M49 0 C47 30 40 52 22 70 C10 80 -4 88 -22 94 M551.5 0 C553 30 560 50 578 66 C590 77 604 86 622 93" />
+    {/* three roots reaching forward into the ground */}
+    <path class="wood" d="M112 18 C110 50 96 76 62 100 M170 22 C172 52 160 80 132 104 M300 32 C300 64 296 86 288 106 M348 32 C350 64 356 88 368 106 M450 20 C456 50 478 76 518 98 M500 14 C506 40 530 64 568 86" />
+    <path class="bark" d="M91 0 Q90 14 94 26 M129 0 Q131 10 128 18 M176 0 Q173 16 178 34 M219 0 Q222 20 216 44 M263 0 Q260 18 265 40 M304 0 Q306 14 302 28 M351 0 Q348 14 352 28 M391 0 Q394 24 388 52 M439 0 Q437 10 441 18 M479 0 Q481 8 477 14 M521 0 Q519 18 528 40" />
+    <path class="hatch" d="M496 8 l-7 6 M506 18 l-8 7 M520 30 l-9 8 M535 44 l-9 8 M552 56 l-8 7 M566 68 l-7 6 M140 40 l-6 6 M150 54 l-7 7 M158 70 l-7 6 M330 60 l-5 5 M334 74 l-6 6 M340 88 l-6 6" />
+    {/* moss on the left root, stippled */}
+    <path class="moss" d="M74 82 a1.3 1.3 0 1 0 0.01 0 M82 76 a1.1 1.1 0 1 0 0.01 0 M90 70 a1.4 1.4 0 1 0 0.01 0 M86 84 a1 1 0 1 0 0.01 0 M96 78 a1.2 1.2 0 1 0 0.01 0 M100 64 a1 1 0 1 0 0.01 0 M78 90 a1.2 1.2 0 1 0 0.01 0 M68 92 a1 1 0 1 0 0.01 0" />
+    {/* mushrooms between the right roots */}
+    <path class="cap-shroom" d="M404 94 C404 82 428 82 428 94 Q416 97 404 94Z M427 101 C427 93 443 93 443 101 Q435 103 427 101Z" />
+    <path class="wood" d="M414 95.6 Q413 101 415 106 M418 95.6 Q419 101 418 106 M433 102.4 Q432.5 104.5 433.6 107 M437 102.4 Q437.6 104.5 437 107" />
+    <path class="grain" d="M410 89 l2 -1.4 M418 87 l1.4 -1 M433 97 l1.6 -1" />
+    {/* the floor: grass at the foot and a tuft between the roots */}
+    <path class="grass" d="M-30 107 Q-26 92 -34 82 M-16 106 Q-12 92 -4 86 M2 108 Q4 96 -2 88 M196 108 Q198 96 190 88 M206 107 Q210 96 220 92 M236 108 Q236 98 230 92 M258 108 Q262 98 270 94 M384 108 Q384 98 378 92 M392 107 Q396 96 404 92 M600 106 Q602 92 612 84 M616 108 Q618 96 628 90 M630 106 Q632 98 626 90" />
+  </svg>
+</div>
 
 <style>
   .stump {
-    display: block;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    height: auto;
-    overflow: visible;
     color: var(--forest-ink, var(--color-text-muted));
     opacity: var(--forest-lm, 1);
     pointer-events: none;
   }
+
+  .stump svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .stump-cap, .stump-foot { height: auto; flex: none; }
+  .stump .stump-knot {
+    position: absolute;
+    left: 27%;
+    top: 48%;
+    width: 3.4%;
+    height: auto;
+  }
+  /* the bole: as tall as the page gives it; the svgs overlap a hair so no
+     seam shows between the fills */
+  .stump-bole { flex: 1 1 0; min-height: 0.5rem; height: 0.5rem; margin: -1px 0; }
 
   .stump path {
     fill: none;
@@ -36,8 +101,16 @@ const { class: cls } = Astro.props;
     vector-effect: non-scaling-stroke;
   }
 
-  .stump .wood { fill: var(--color-bg); }
+  .stump .fill { fill: var(--color-bg); stroke: none; }
   .stump .ring { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .ring--bark { opacity: 0.7; }
+  .stump .check { opacity: 0.6; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .score { opacity: 0.22; stroke-dasharray: 30 6 52 10; }
   .stump .bark { opacity: 0.7; stroke-dasharray: 26 7 40 9; }
+  .stump .shade { opacity: 0.38; stroke-width: calc(0.8px / var(--zoom)); stroke-dasharray: 5 4 9 5; }
   .stump .hatch { opacity: 0.55; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .grain { opacity: 0.6; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .moss { opacity: 0.75; stroke: var(--color-pop); stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .cap-shroom { fill: var(--color-bg); }
+  .stump .grass { opacity: 0.8; }
 </style>

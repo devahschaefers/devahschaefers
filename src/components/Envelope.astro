@@ -12,7 +12,9 @@ interface Props {
   class?: string;
   seed?: number;
   stamp?: Motif;
-  postmark?: boolean;
+  /** a cancellation struck beside the stamp: mid-height (the default) or,
+      with 'high', up in the stamp's band so an address below stays clear */
+  postmark?: boolean | 'high';
   /** show the back: the pointed flap, sealed */
   back?: boolean;
   [key: string]: unknown;
@@ -49,7 +51,7 @@ const MOTIF: Record<Motif, string> = {
       </g>
     )}
     {postmark && (
-      <g class="env-postmark">
+      <g class="env-postmark" transform={postmark === 'high' ? 'translate(4 -27)' : undefined}>
         <circle cx="203" cy="60" r="19" />
         <circle cx="203" cy="60" r="13.4" />
         <path d="M150 49 q4.5 -4 9 0 t9 0 t9 0 t9 0 M150 58 q4.5 -4 9 0 t9 0 t9 0 M150 67 q4.5 -4 9 0 t9 0 t9 0 M150 76 q4.5 -4 9 0 t9 0 t9 0 t9 0" />

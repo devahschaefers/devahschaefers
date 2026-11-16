@@ -4,6 +4,7 @@ import Contact from '../../components/Contact.astro';
 import Enclosure from '../../components/Enclosure.astro';
 import Envelope from '../../components/Envelope.astro';
 import Letter from '../../components/Letter.astro';
+import Paper from '../../components/Paper.astro';
 import Signature from '../../components/Signature.astro';
 import { lenses, lensLetter, register, type LensId } from '../../data/work';
 
@@ -62,10 +63,10 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
       </section>
     </Letter>
 
-    <section class="enclosures" aria-label="Enclosed">
-      {roles.length > 0 && <h2 class="work-section-label">Roles</h2>}
+    <section class="enclosures" aria-label="Enclosed" data-read>
+      {roles.length > 0 && <h2 class="work-section-label encl-tag"><Paper seed={61} ny={2} />Roles</h2>}
       {roles.map((row, i) => <Enclosure row={row} index={i} open={i === 0} />)}
-      {projects.length > 0 && <h2 class="work-section-label">Projects</h2>}
+      {projects.length > 0 && <h2 class="work-section-label encl-tag"><Paper seed={67} ny={2} />Projects</h2>}
       {projects.map((row, i) => <Enclosure row={row} index={roles.length + i} />)}
     </section>
   </div>
@@ -144,12 +145,22 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     width: calc(100% - 0.6rem);
   }
 
-  .enclosures :global(.work-section-label) {
-    margin: 1.5rem 0 0 0.3rem;
+  /* Each group of slips is headed by a small paper tab, so the label sits on
+     paper like the rest of the copy. */
+  .encl-tag {
+    position: relative;
+    isolation: isolate;
+    align-self: flex-start;
+    margin: 1.5rem 0 -0.35rem 0.6rem;
+    padding: 0.32rem 0.85rem 0.3rem;
+    transform: rotate(-1.2deg);
     --color-text-muted: var(--color-text-secondary);
   }
 
-  .enclosures :global(.work-section-label:first-child) { margin-top: 2rem; }
+  .encl-tag :global(.paper-bg) { z-index: -1; }
+  .encl-tag :global(.paper-fill) { fill: var(--paper-slip); }
+
+  .encl-tag:first-child { margin-top: 2rem; }
 
   /* A big window: the letter on the left, its enclosures fanned out beside
      it, their clips reaching back over the letter's edge. */
@@ -174,7 +185,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
       width: auto;
     }
 
-    .enclosures :global(.work-section-label) { margin-left: 2.2rem; }
-    .enclosures :global(.work-section-label:first-child) { margin-top: 0; visibility: hidden; height: 0; }
+    .encl-tag { margin-left: 2.4rem; }
+    .encl-tag:first-child { display: none; }
   }
 </style>

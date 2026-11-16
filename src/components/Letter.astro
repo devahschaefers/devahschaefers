@@ -90,7 +90,7 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     if (total > 1) {
       const num = document.createElement('span');
       num.className = 'letter-folio';
-      num.textContent = `${n} / ${total}`;
+      num.textContent = `${n} of ${total}`;
       page.append(num);
     }
     return page;
@@ -223,14 +223,17 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
       repeating-linear-gradient(0deg, transparent 0 3px, oklch(100% 0 0 / 0.022) 3px 4px);
   }
 
+  /* Page numbers in type: the hand's numerals read as strokes ("1" as "/"). */
   .letter-pages :global(.letter-folio) {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0.55rem;
+    bottom: 0.7rem;
     text-align: center;
-    font-family: var(--font-hand);
-    font-size: 0.82rem;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
     line-height: 1;
     color: var(--color-text-muted);
   }
