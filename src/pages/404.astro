@@ -78,10 +78,17 @@ import Axe from '../components/Axe.astro';
 
   /* no room beside the stump: the board stands above it */
   @media (max-width: 1799px) {
-    .nope { flex-direction: column; align-items: center; padding-top: 2.5rem; gap: 1.2rem; }
+    .nope { flex-direction: column; align-items: center; padding-top: 0.75rem; gap: 0.8rem; }
     .nope :global(.nope-board) { flex: none; transform: none; margin-bottom: 0; }
     /* and the haft lies low, clear of the words */
     .nope :global(.nope-axe) { transform: rotate(250deg); left: 9em; top: 5.8em; }
+  }
+
+  /* a phone: the head further in so the haft ends on the face, and the
+     axe's empty drawing box never widens the page */
+  @media (max-width: 639px) {
+    .nope { overflow-x: clip; }
+    .nope :global(.nope-axe) { left: 7em; }
   }
 
   /* the offcut lies at the stump's right foot: a little room for it */
