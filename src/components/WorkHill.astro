@@ -250,6 +250,12 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
     }
   }
 
+  @media (max-width: 480px) {
+    .forks { gap: 0.2rem 0.1rem; }
+    .fork { padding-inline: 0.3rem; }
+    .fork-label { font-size: 0.82rem; }
+  }
+
   .lens-trail[hidden] { display: none; }
 
   .stop-desc { font-size: 0.86rem; line-height: 1.62; }

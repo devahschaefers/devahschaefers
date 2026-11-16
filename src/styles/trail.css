@@ -305,7 +305,9 @@
   stroke-linejoin: round;
 }
 
-.walker path { stroke-width: calc(1px / var(--zoom)); }
+/* The masters' own stroke widths, scaled with the drawing. Non-scaling
+   strokes made Firefox re-stroke every path on every frame of the trot. */
+.walker path { vector-effect: none; }
 
 /* feet on the path: each drawing is hung from the point under its paws */
 .walker-fox { width: 4.2rem; height: 2.31rem; left: -2.25rem; top: -2.13rem; }
@@ -330,7 +332,6 @@
 .walker.is-walking .rig-tail { animation: brush 0.92s ease-in-out infinite; }
 .walker.is-walking .walker-fox .rig-all { animation: bob 0.23s ease-in-out infinite alternate; }
 .walker.is-walking .walker-bear .rig-all { animation: lumber 0.7s ease-in-out infinite; transform-origin: 30px 20px; }
-.walker.is-looking .rig-tail { animation: brush 2.6s ease-in-out infinite; }
 
 @keyframes trot-a { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
 @keyframes trot-b { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
