@@ -230,9 +230,17 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     text-transform: uppercase;
     letter-spacing: 0.12em;
   }
-  .today-facts dd { margin: 0; white-space: nowrap; color: var(--color-text-secondary); font-size: 0.78rem; }
+  .today-facts dd { margin: 0; color: var(--color-text-secondary); font-size: 0.78rem; }
 
-  @media (min-width: 640px) {
+  @media (min-width: 1180px) {
+    .today-facts dd { white-space: nowrap; }
+  }
+
+  @media (max-width: 899px) {
+    .today-facts { justify-self: center; }
+  }
+
+  @media (min-width: 900px) {
     .today--band {
       grid-template-columns: 1fr auto 1fr;
       gap: 0 1.5rem;

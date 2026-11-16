@@ -271,8 +271,17 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
 /* The section list belongs to the full text only. */
 [data-work-mode="tldr"] .margin-note--sections { display: none; }
 
-@container leaf (min-width: 44rem) {
-  .essay { grid-template-columns: minmax(0, 36rem) minmax(8.5rem, 1fr); }
+/* A narrow leaf has no margin: the notes head the text, side by side, and
+   the section list waits for a wider one. */
+@container leaf (max-width: 39.99rem) {
+  .essay-margin { order: -1; }
+  .essay-margin-inner { display: flex; flex-wrap: wrap; gap: 0 2rem; border-top: calc(1px / var(--zoom)) solid var(--ink); }
+  .margin-note { border-top: 0; padding-bottom: 0.2rem; }
+  .margin-note--sections { display: none; }
+}
+
+@container leaf (min-width: 40rem) {
+  .essay { grid-template-columns: minmax(0, 36rem) minmax(9.5rem, 1fr); }
   .essay-main { grid-column: 1; grid-row: 1; }
   .essay-margin { grid-column: 2; grid-row: 1; }
   .essay-margin-inner { position: sticky; top: 2.2rem; }

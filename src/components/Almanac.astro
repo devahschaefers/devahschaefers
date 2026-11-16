@@ -167,6 +167,9 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
     /* muted ink lifted so it clears 4.5:1 on the paper */
     --color-text-muted: oklch(68.5% 0.0105 78.2);
     position: relative;
+    /* its own stacking context, so the thumb tabs can tuck behind the paper
+       (z-index -1) and still be clicked */
+    isolation: isolate;
     width: 100%;
     margin-top: 3.25rem;
     color: var(--color-text);

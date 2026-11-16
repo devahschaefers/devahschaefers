@@ -75,6 +75,9 @@
 }
 
 html {
+  /* the leaf's turn-in swings its foot toward the reader for a moment, which
+     must not flash a horizontal scrollbar */
+  overflow-x: clip;
   zoom: var(--zoom);
   scroll-behavior: smooth;
   color-scheme: dark only;
