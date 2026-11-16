@@ -192,8 +192,7 @@ const items = views.map((v, i) => {
   </nav>
 
   {/* Strings live in their own layer under everything, so a low lantern's
-      string passes behind the tags hung above it. Each sways in step with
-      its lantern (same pivot, period and phase). */}
+      string passes behind the tags hung above it. */}
   <div class="strings" aria-hidden="true">
     {items.map((it) => (
       <span class:list={['string', it.entry.current && 'string--now', it.lit ? 'is-lit' : 'is-unlit']} style={it.style}></span>
@@ -215,8 +214,9 @@ const items = views.map((v, i) => {
           aria-describedby={it.unrolls ? `unroll-${it.entry.slug}` : undefined}
           data-lantern-link={it.entry.link ? undefined : ''}
         >
-          <span class="lantern-body" aria-hidden="true">
+          <span class="lantern-hang" aria-hidden="true">
             {it.lit && <span class="glow"></span>}
+            <span class="lantern-body">
             <svg class="lantern-art" viewBox="0 0 32 42">
               <path class="thread" d="M16 3 L16 0 M16 34 L16 42" />
               <path class="shell" d={it.art.body} />
@@ -225,6 +225,7 @@ const items = views.map((v, i) => {
               <path class="trim" d={it.art.cap} />
               <path class="trim" d={it.art.foot} />
             </svg>
+            </span>
             {it.moth && <span class="moth-orbit"><span class="moth-arm"><span class="moth"></span></span></span>}
           </span>
           <span class="tag">
@@ -278,7 +279,7 @@ const items = views.map((v, i) => {
 
 <style is:global>
   /* The bough runs off both sides of the page. */
-  body:has(.lanterns) { overflow-x: clip; }
+  html:has(.lanterns), body:has(.lanterns) { overflow-x: clip; }
 </style>
 
 <style>
@@ -419,11 +420,14 @@ const items = views.map((v, i) => {
   .lantern-link:focus { outline: none; }
   .lantern-link:focus-visible .tag { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
 
+  /* Only the lantern itself rocks on its string: a small layer, so the
+     wind costs the compositor next to nothing and the tags stay sharp. */
+  .lantern-hang { position: relative; display: block; width: var(--art-w); height: var(--art-h); }
   .lantern-body {
     position: relative;
     display: block;
-    width: var(--art-w);
-    height: var(--art-h);
+    width: 100%;
+    height: 100%;
     transform-origin: 50% 0;
     animation: lantern-rock 5.6s ease-in-out infinite alternate;
     animation-delay: calc(var(--i) * -0.83s);
@@ -506,7 +510,7 @@ const items = views.map((v, i) => {
     position: relative;
     display: none;
     margin: -0.5rem 0 0 calc(var(--art-w) + 0.55rem);
-    padding: 0.5rem 0.7rem 1.05rem;
+    padding: 0.5rem 0.7rem 1.9rem;
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--color-text-secondary);
@@ -523,7 +527,6 @@ const items = views.map((v, i) => {
   .has-lens .can-unroll .tag { padding-bottom: 0.7rem; }
 
   @keyframes lantern-rock { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
-  @keyframes lantern-sway { from { transform: rotate(calc(var(--sway) * -1)); } to { transform: rotate(var(--sway)); } }
   @keyframes lantern-light { from { opacity: 0; } }
   @keyframes lantern-flicker {
     0%, 100% { opacity: 1; }
@@ -549,8 +552,6 @@ const items = views.map((v, i) => {
       --top: 1.4rem;
       --cw: calc(100% / var(--cols));
       --tag-w: min(var(--cw) - 0.5rem, 11.5rem);
-      --sway: 0.55deg;
-      --pivot: 14rem;
       --slen: 200rem;
     }
 
@@ -572,13 +573,10 @@ const items = views.map((v, i) => {
       --y: calc(var(--top) + var(--r) * var(--rh) + var(--d) + var(--lift, 0rem));
       position: absolute;
       left: calc(var(--x) * 100% + var(--nudge, 0rem));
-      transform-origin: 50% calc(var(--pivot) * -1);
-      animation: lantern-sway calc(5.2s + var(--i) * 0.17s) ease-in-out infinite alternate;
-      animation-delay: calc(var(--i) * -1.37s);
     }
     /* lit lanterns hang a little lower, the rest are drawn up */
     .has-lens .is-lit { --lift: 0.5rem; }
-    .has-lens .is-unlit { --lift: -0.3rem; }
+    .has-lens .is-unlit { --lift: -0.25rem; }
 
     .lantern {
       top: var(--y);
@@ -591,13 +589,10 @@ const items = views.map((v, i) => {
       height: var(--slen);
       background: var(--ink);
       opacity: 0.9;
-      transform-origin: 50% calc(var(--slen) - var(--pivot));
     }
-    /* reach in and the air holds still, so a tag can be read */
-    .lanterns:has(.lantern:hover, .lantern:focus-within) :is(.lantern, .string) { animation-play-state: paused; }
 
     .lantern-link { display: flex; flex-direction: column; align-items: center; gap: 0; }
-    .lantern-body { animation: none; }
+    .lantern-body { animation-duration: calc(4.8s + var(--i) * 0.19s); }
     .tag { width: 100%; margin-top: -0.12rem; padding: 0.38rem 0.6rem 0.6rem; text-align: center; }
     .has-lens .can-unroll .tag { padding-bottom: 0.6rem; }
 
@@ -608,7 +603,7 @@ const items = views.map((v, i) => {
       left: 50%;
       width: min(19rem, 100vw - 4rem);
       margin: 0 0 0 calc(min(19rem, 100vw - 4rem) / -2);
-      padding: 0.38rem 0.8rem 0.9rem;
+      padding: 0.38rem 0.8rem 1.15rem;
       opacity: 0;
       visibility: hidden;
       transform: translateY(-0.2rem) scaleY(0.82);
@@ -648,10 +643,8 @@ const items = views.map((v, i) => {
       padding-top: 2.1rem;
     }
     .lantern, .string {
-      --pivot: calc(var(--y) + var(--list-top) - var(--bough-y));
-      --slen: var(--pivot);
+      --slen: calc(var(--y) + var(--list-top) - var(--bough-y));
     }
-    .string { transform-origin: 50% 0; }
 
     .bough {
       display: block;
@@ -680,14 +673,16 @@ const items = views.map((v, i) => {
     .lanterns {
       --cols: 4;
       --rows: 3;
-      --rh: 7.15rem;
-      --top: 5.3rem;
+      --rh: 7.55rem;
+      --top: 5.2rem;
       --list-top: 0rem;
       --tag-w: min(var(--cw) - 0.55rem, 10.4rem);
       margin-right: -5.25rem;
       padding-top: 0;
     }
     .lantern, .string { --x: var(--x4); --r: var(--r4); --nudge: var(--j); }
+    /* the staggered rows sit closer, so nothing is drawn up into the row above */
+    .has-lens .is-unlit { --lift: 0rem; }
 
     .lens-plank { position: absolute; left: 14.2rem; top: 2.15rem; width: 23rem; margin: 0; }
     .lantern-list { margin-top: 0; }
@@ -696,7 +691,7 @@ const items = views.map((v, i) => {
       --y: calc(var(--bough-y) + 1.5rem);
       left: 1.5rem;
     }
-    .lantern--now { width: 13.2rem; margin-left: -1rem; transform-origin: 1rem calc(var(--pivot) * -1); }
+    .lantern--now { width: 13.2rem; margin-left: -1rem; }
     .lantern--now .lantern-link { flex-direction: row; align-items: center; gap: 0.3rem; }
     .lantern--now .tag { width: auto; flex: 1; margin: 0; text-align: left; }
     .lantern--now .tag-title { white-space: nowrap; }
@@ -713,7 +708,7 @@ const items = views.map((v, i) => {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lantern, .string, .lantern-body, .glow, .lantern-art .light, .moth-arm, .moth { animation: none !important; }
+    .lantern-body, .glow, .lantern-art .light, .moth-arm, .moth { animation: none !important; }
     .moth-orbit { display: none; }
     .unroll, .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transition: none; transform: none; }
   }
