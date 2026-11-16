@@ -4,6 +4,8 @@ import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
+import Shaft from '../../components/burrow/Shaft.astro';
+import Toc from '../../components/burrow/Toc.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -19,10 +21,11 @@ export async function getStaticPaths() {
 }
 
 const { post, slug } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
+  <Shaft length={post.body?.length ?? 3000}>
   <Sheet long>
   <article class="reveal">
     <div class="mb-8">
@@ -53,9 +56,12 @@ const { Content } = await render(post);
       <Content />
     </div>
 
+    <Toc headings={headings} />
+
     <BackToTop />
   </article>
   </Sheet>
+  </Shaft>
 
   <Contact />
 </Layout>

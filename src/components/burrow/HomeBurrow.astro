@@ -1,0 +1,382 @@
+---
+// What lies under the clearing on the home page: the whole site in section.
+// Three chambers joined by tunnels, each showing what is really kept in it:
+// the Work den with its four ways in and the latest entries, the Blogs nook
+// with the write-ups, the Classes seed store with this term's jars. A fox
+// sleeps in a side den, and the contact shelf hangs from a root.
+import { getCollection } from 'astro:content';
+import Chamber from './Chamber.astro';
+import Tunnel from './Tunnel.astro';
+import Board from './Board.astro';
+import Jar from './Jar.astro';
+import Contact from '../Contact.astro';
+import { lenses, work } from '../../data/work';
+import { semesters } from '../../data/classes';
+import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+
+const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
+const posts = workPosts
+  .filter((post) => post.data.published)
+  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+
+// The newest three things in the den, each linked to its write-up.
+const latest = work.slice(0, 3).map((e) => {
+  const lens = lenses.map((l) => l.id).find((id) => e.lenses[id]);
+  return {
+    title: e.title,
+    where: e.company,
+    href: e.link ?? `/experience/${lens}/${e.slug}`,
+    external: !!e.link,
+  };
+});
+
+const term = semesters[0];
+---
+
+<div class="home-burrow">
+  <Chamber w={300} h={330} seed={21} lamp={74} class="hb hb-classes" label="Classes">
+    <Tunnel slot="tunnels" mouth seed={31} class="hb-shaft" />
+    <h2 class="hb-title"><a href="/classes">Classes</a><span>the seed store</span></h2>
+    <div class="hb-jars" aria-hidden="true">
+      {term.courses.map((c, i) => <Jar units={c.units} seed={i + 3} />)}
+    </div>
+    <svg class="hb-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7" /></svg>
+    <p class="hb-kicker">{term.label}</p>
+    <ul class="hb-codes">
+      {term.courses.slice(0, 4).map((c) => <li>{c.code}</li>)}
+    </ul>
+    <a href="/classes" class="hb-more">every jar <span aria-hidden="true">→</span></a>
+  </Chamber>
+
+  <Chamber w={520} h={380} seed={8} lamp={50} class="hb hb-work" label="Work">
+    <Tunnel slot="tunnels" mouth seed={43} class="hb-shaft" />
+    <Tunnel slot="tunnels" dir="h" seed={47} class="hb-link hb-link--l" />
+    <Tunnel slot="tunnels" dir="h" seed={53} class="hb-link hb-link--r" />
+    <h2 class="hb-title"><a href="/experience">Work</a><span>the den · four ways in</span></h2>
+    <ul class="hb-lenses">
+      {lenses.map((l, i) => (
+        <li>
+          <Board href={`/experience/${l.id}`} seed={i + 2} tilt={[-1.2, 0.8, -0.6, 1.3][i]} title={l.tagline}>{l.label}</Board>
+        </li>
+      ))}
+    </ul>
+    <svg class="hb-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7" /></svg>
+    <ul class="hb-latest">
+      {latest.map((e) => (
+        <li>
+          <a href={e.href} target={e.external ? '_blank' : undefined} rel={e.external ? 'noopener noreferrer' : undefined}>
+            <span class="hb-latest-title">{e.title}</span>
+            {e.where && <span class="hb-latest-where">{e.where}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a href="/experience" class="hb-more">all {work.length} on the shelves <span aria-hidden="true">→</span></a>
+  </Chamber>
+
+  <Chamber w={320} h={300} seed={34} lamp={24} class="hb hb-blogs" label="Blogs">
+    <Tunnel slot="tunnels" mouth seed={61} class="hb-shaft" />
+    <h2 class="hb-title"><a href="/blogs">Blogs</a><span>the nook</span></h2>
+    <ul class="hb-papers">
+      {posts.map((post, i) => (
+        <li>
+          <Board kind="paper" href={`/blogs/${getWorkPostSlug(post)}`} seed={i + 11} tilt={i % 2 ? 1.1 : -0.9}>
+            {post.data.title}
+          </Board>
+        </li>
+      ))}
+    </ul>
+    <a href="/blogs" class="hb-more">the whole stack <span aria-hidden="true">→</span></a>
+  </Chamber>
+
+  <div class="hb-den">
+    <Chamber w={230} h={120} seed={55}>
+      <Tunnel slot="tunnels" seed={67} class="hb-den-tunnel" />
+      <button type="button" class="fox" data-fox aria-label="Wake the fox">
+        <svg viewBox="0 0 84 46" aria-hidden="true">
+          <path class="fur" d="M14 37 Q5 24 18 13 Q34 2 54 8 Q73 14 73 28 Q73 39 58 41 L24 41 Q17 41 14 37Z" />
+          <path class="fine" d="M30 12 l-2 4 M37 10 l-1 4 M44 10 l0 4 M51 11 l1 4 M58 14 l2 3 M64 19 l3 2" />
+          <path class="fur" d="M66 30 Q58 20 42 24 Q26 28 18 39 Q32 44 50 42 Q64 40 66 30Z" />
+          <path class="fine" d="M24 37 l5 -3 M30 39 l6 -4 M38 40 l6 -5 M46 40 l6 -5 M54 38 l5 -4" />
+          <path class="tip" d="M18 39 Q21 34 26 32 L28 36 L24 37 L26 40Z" />
+          <g class="fox-head">
+            <path class="fur" d="M12 31 Q7 24 13 19 L11 11 L19 16 Q24 14 28 17 L33 11 L34 21 Q37 29 29 33 Q19 37 12 31Z" />
+            <path class="fine" d="M13 13.5 l3 3 M31.5 14 l-1.5 4" />
+            <path class="eye eye--shut" d="M16 25 q2.2 1.8 4.4 0 M24.5 24.6 q2.2 1.8 4.4 0" />
+            <path class="eye eye--open" d="M18 24.6 h0.01 M26.6 24.2 h0.01" />
+            <path class="nose" d="M20.5 30.2 l2.6 -0.2 l-1.2 1.6Z" />
+          </g>
+          <path class="zzz" d="M40 2 h4 l-4 5 h4 M50 -4 h3 l-3 4 h3" />
+        </svg>
+      </button>
+    </Chamber>
+  </div>
+
+  <div class="hb-contact">
+    <Contact linked={false} />
+    <Tunnel seed={73} class="hb-contact-tunnel" />
+  </div>
+</div>
+
+<script>
+  // The fox in the side den: a click wakes it, and a fox trots through the
+  // clearing overhead. It settles again after a while.
+  function initFox() {
+    const fox = document.querySelector<HTMLButtonElement>('[data-fox]');
+    if (!fox) return;
+    let timer = 0;
+    fox.addEventListener('click', () => {
+      fox.classList.add('is-awake');
+      fox.setAttribute('aria-label', 'The fox is awake');
+      document.dispatchEvent(new CustomEvent('forest:fox'));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        fox.classList.remove('is-awake');
+        fox.setAttribute('aria-label', 'Wake the fox');
+      }, 9000);
+    });
+  }
+  document.addEventListener('astro:page-load', initFox);
+</script>
+
+<style>
+  /* ── Layout: a stack on phones, the den over two side chambers on a
+        laptop, all three abreast on a wide screen ── */
+  .home-burrow {
+    --drop: 3.4rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "work" "blogs" "classes" "contact" "den";
+    justify-items: center;
+    gap: 3rem;
+    width: 100%;
+    max-width: 24rem;
+    padding-top: var(--drop);
+    font-size: 0.8rem;
+  }
+
+  .home-burrow :global(.hb) { width: 100%; }
+  .home-burrow :global(.hb-work) { grid-area: work; }
+  .home-burrow :global(.hb-blogs) { grid-area: blogs; }
+  .home-burrow :global(.hb-classes) { grid-area: classes; }
+  .hb-den { grid-area: den; width: 11rem; }
+  .hb-contact { grid-area: contact; position: relative; }
+  .hb-contact :global(.pocket) { margin-top: 0; }
+
+  .home-burrow :global(.hb .chamber-body) { padding: 2.3rem 1.9rem 1.8rem; }
+
+  /* Tunnels. Each chamber's shaft runs up to the chamber or the grass above. */
+  .home-burrow :global(.hb-shaft) {
+    left: 50%;
+    bottom: calc(100% - 1.1rem);
+    width: 3.4rem;
+    height: calc(3rem + 2.2rem);
+    margin-left: -1.7rem;
+  }
+  .home-burrow :global(.hb-work .hb-shaft) { height: calc(var(--drop) + 1.3rem); }
+  .home-burrow :global(.hb-shaft .tunnel-mouth) { display: none; }
+  .home-burrow :global(.hb-work .tunnel-mouth) { display: block; }
+  .home-burrow :global(.hb-link) { display: none; }
+
+  .home-burrow :global(.hb-den-tunnel),
+  .home-burrow :global(.hb-contact-tunnel) {
+    left: 50%;
+    bottom: calc(100% - 1.1rem);
+    width: 2.8rem;
+    height: 5.2rem;
+    margin-left: -1.4rem;
+  }
+
+  @media (min-width: 1024px) {
+    .home-burrow {
+      grid-template-columns: 17.5rem 19rem;
+      grid-template-areas: "work work" "classes blogs" "den contact";
+      gap: 2.6rem 2.5rem;
+      max-width: none;
+      width: auto;
+    }
+    .home-burrow :global(.hb-work) { width: 30rem; }
+    .home-burrow :global(.hb-classes .hb-shaft) { left: 62%; height: 4.6rem; }
+    .home-burrow :global(.hb-blogs .hb-shaft) { left: 38%; height: 4.6rem; }
+    .hb-den { align-self: start; }
+    .hb-contact { align-self: start; }
+  }
+
+  @media (min-width: 1900px) {
+    .home-burrow {
+      --drop: 5.6rem;
+      grid-template-columns: 17.5rem 30rem 19rem;
+      grid-template-areas: "classes work blogs" "den work contact";
+      grid-template-rows: auto 1fr;
+      gap: 2.2rem 3.4rem;
+      padding-top: 0;
+      align-items: start;
+    }
+    .home-burrow :global(.hb-work) { margin-top: var(--drop); }
+    .home-burrow :global(.hb-classes) { margin-top: 3.3rem; }
+    .home-burrow :global(.hb-blogs) { margin-top: 2.6rem; }
+
+    .home-burrow :global(.hb-shaft),
+    .home-burrow :global(.hb-classes .hb-shaft),
+    .home-burrow :global(.hb-blogs .hb-shaft) { left: 50%; }
+    .home-burrow :global(.hb-shaft .tunnel-mouth) { display: block; }
+    .home-burrow :global(.hb-classes .hb-shaft) { height: calc(3.3rem + 1.3rem); left: 38%; }
+    .home-burrow :global(.hb-blogs .hb-shaft) { height: calc(2.6rem + 1.3rem); left: 60%; }
+
+    /* The level tunnels from the den to either side chamber. */
+    .home-burrow :global(.hb-link) {
+      display: block;
+      top: 2.6rem;
+      width: calc(3.4rem + 2.2rem);
+      height: 3.4rem;
+      --run: calc(3.4rem + 2.2rem);
+    }
+    .home-burrow :global(.hb-link--l) { right: calc(100% - 1.1rem); }
+    .home-burrow :global(.hb-link--r) { left: calc(100% - 1.1rem); top: 4.4rem; }
+  }
+
+  /* ── What is in the chambers ── */
+  .hb-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    margin-bottom: 0.7rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .hb-title a { color: var(--color-pop); text-decoration: none; }
+  .hb-title a:hover { text-decoration: underline wavy; text-underline-offset: 4px; }
+  .hb-title span { color: var(--color-text-muted); font-size: 0.72rem; font-weight: 400; }
+
+  .hb-ledge {
+    display: block;
+    width: 100%;
+    height: 0.45rem;
+    margin: 0 0 0.6rem;
+    overflow: visible;
+  }
+
+  .hb-ledge path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hb-lenses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 0.7rem;
+    list-style: none;
+    margin: 0 0 -0.05rem;
+    padding: 0 0.4rem;
+  }
+
+  .hb-lenses :global(.board) { font-weight: 600; color: var(--color-text); }
+  .hb-lenses :global(.board-body) { padding: 0.3rem 0.85rem; }
+
+  .hb-latest { list-style: none; margin: 0; padding: 0; }
+  .hb-latest a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    padding: 0.16rem 0;
+    text-decoration: none;
+  }
+  .hb-latest-title { color: var(--color-text); font-weight: 500; }
+  .hb-latest-where { color: var(--color-text-muted); font-size: 0.72rem; }
+  .hb-latest a:hover .hb-latest-title { color: var(--color-pop); }
+
+  .hb-more {
+    display: inline-block;
+    margin-top: 0.55rem;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    text-decoration: none;
+  }
+  .hb-more:hover { color: var(--color-text); text-decoration: none; }
+  .hb-more span { display: inline-block; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .hb-more:hover span { transform: translateX(3px); color: var(--color-pop); }
+
+  .hb-jars {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.45rem;
+    padding: 0 0.5rem;
+  }
+
+  .hb-kicker { color: var(--color-text); font-weight: 500; margin: 0; }
+  .hb-codes {
+    list-style: none;
+    margin: 0.1rem 0 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.55;
+  }
+
+  .hb-papers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .hb-papers li:nth-child(even) { margin-left: 0.7rem; margin-right: -0.4rem; }
+  .hb-papers :global(.board-body) { padding: 0.5rem 0.85rem; line-height: 1.4; }
+
+  /* ── The fox ── */
+  .hb-den :global(.chamber-body) { padding: 1.3rem 1.4rem 0.9rem; }
+
+  .fox {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .fox:focus { outline: none; }
+  .fox:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  .fox svg { display: block; width: 6.2rem; margin: 0 auto; overflow: visible; }
+
+  .fox path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .fox .fur { fill: var(--color-bg); }
+  .fox .fine { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.7; }
+  .fox .tip, .fox .zzz { stroke: var(--color-pop); }
+  .fox .nose { fill: var(--forest-ink, var(--color-text-muted)); }
+  .fox .eye--open { stroke-width: calc(2.4px / var(--zoom)); opacity: 0; }
+
+  .fox-head { transform-origin: 30px 30px; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .fox .zzz { animation: zzz 3.4s ease-in-out infinite; }
+  .fox.is-awake .fox-head { transform: rotate(-12deg) translateY(-3px); }
+  .fox.is-awake .eye--shut, .fox.is-awake .zzz { opacity: 0; animation: none; }
+  .fox.is-awake .eye--open { opacity: 1; }
+
+  @keyframes zzz {
+    0%, 100% { opacity: 0.25; transform: translateY(1px); }
+    50% { opacity: 1; transform: translateY(-2px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fox-head { transition: none; }
+    .fox .zzz { animation: none; }
+  }
+</style>

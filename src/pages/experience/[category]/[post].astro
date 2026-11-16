@@ -4,6 +4,8 @@ import Contact from '../../../components/Contact.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import Sheet from '../../../components/Sheet.astro';
+import Shaft from '../../../components/burrow/Shaft.astro';
+import Toc from '../../../components/burrow/Toc.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -32,10 +34,12 @@ const canReadFull = FULL_POSTS.has(postSlug);
 const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
+const length = (canReadFull ? post.body : tldrPost?.body ?? post.body)?.length ?? 2000;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
+  <Shaft length={length}>
   <Sheet long>
   <article
     class="work-page reveal"
@@ -131,6 +135,8 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       </div>
     )}
 
+    {canReadFull && renderedFull && <Toc headings={renderedFull.headings} />}
+
     <BackToTop />
 
     <div class="work-page-related">
@@ -146,6 +152,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
     </div>
   </article>
   </Sheet>
+  </Shaft>
 
   <Contact />
 

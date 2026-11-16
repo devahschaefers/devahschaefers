@@ -27,6 +27,8 @@ export type FromScene =
   | { type: 'ink'; ink: string; lm: string }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
+  /** where each trunk meets the ground: [x, width] in canvas px, for the roots below */
+  | { type: 'trunks'; at: [number, number][] }
   | { type: 'reply'; id: number; v: unknown };
 
 export function sceneHandler(post: (m: FromScene) => void) {
@@ -35,6 +37,7 @@ export function sceneHandler(post: (m: FromScene) => void) {
     ink: (ink, lm) => post({ type: 'ink', ink, lm }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
+    trunks: (at) => post({ type: 'trunks', at }),
   };
   return (m: ToScene) => {
     if (m.type === 'init') {

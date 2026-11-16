@@ -102,44 +102,134 @@ textarea {
   }
 }
 
-/* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+/* ── The Cross-Section ─────────────────────────────────
+   Every page is cut through the forest floor. `--ground` is where the grass
+   line sits, measured from the top of the page: `--sky` (about 45% of the
+   window, and never less than the note needs) on the home page, a strip of
+   `--strip` on the pages below ground. The forest's canvases are `--sky`
+   tall and hang from the line, so on a page below ground only their foot
+   shows: trunk bases, ferns and grass. It is a registered length so the
+   line can glide between the two when you go down or come back up. */
 
-.clearing {
+@property --ground {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 300px;
+}
+
+:root {
+  --sky: max(calc(45dvh / var(--zoom)), 27rem);
+  --strip: 7rem;
+  --soil: oklch(21.5% 0.012 62);
+  --soil-top: oklch(23.5% 0.013 62);
+  --soil-deep: oklch(19% 0.012 62);
+  --hollow: oklch(16.5% 0.008 285);
+  --lamp: oklch(84% 0.075 82);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --sky: max(calc(45dvh / var(--zoom)), 18.5rem);
+    --strip: 7.5rem;
+  }
+}
+
+body {
+  --ground: var(--sky);
+  position: relative;
+  min-height: calc(100dvh / var(--zoom));
+  display: flex;
+  flex-direction: column;
+}
+
+body.is-under { --ground: var(--strip); }
+
+/* Going down, coming up: after a page change the line starts where it was
+   (Layout.astro sets --ground-from) and settles where the new page has it. */
+body.is-dropping { animation: ground-drop 0.8s cubic-bezier(0.3, 0.9, 0.3, 1); }
+
+@keyframes ground-drop {
+  from { --ground: var(--ground-from); }
+}
+
+.burrow {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
   width: 100%;
-  padding-inline: 0.5rem;
-  padding-bottom: 0.75rem;
 }
 
-.clearing--top { padding-top: 0; }
-
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
-
-@media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
+.surface {
+  position: relative;
+  flex: none;
+  height: var(--ground);
 }
 
+/* The width the trees keep clear: the note's, on every page, so the trunks
+   stand in the same place wherever you came in. */
+.surface-clear {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(31rem, 100% - 1rem);
+  height: 0;
+  transform: translateX(-50%);
+}
+
+/* The grass line itself: the earth's wandering top edge, drawn over the foot
+   of the forest so the grass stands behind the rises. */
+.ground-edge {
+  position: absolute;
+  left: 0;
+  bottom: -1.1rem;
+  width: 100%;
+  height: 2.2rem;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ground-edge .earth { fill: var(--soil-top); }
+
+.ground-edge .line {
+  fill: none;
+  stroke: var(--forest-ink, var(--color-text-muted));
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ground-line { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; }
+
+/* Where the owl waits on a page below ground: beside the way in. */
+.entrance-perch { position: absolute; left: calc(50% + 3.2rem); bottom: 0.35rem; width: 0; height: 0; }
+
+.under {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1rem 3rem;
+}
+
+/* From lg the map is pinned at the left edge; the chambers keep clear of it.
+   On a wide screen there is room to do that on both sides and stay centred. */
 @media (min-width: 1024px) {
-  .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
-  }
+  .under { padding: 0 1.5rem 3.5rem 10.6rem; }
+}
 
-  .clearing--top { padding-top: 0; }
+@media (min-width: 1900px) {
+  .under { padding-right: 10.6rem; }
+}
+
+/* The way in: from the grass down into the first chamber. */
+.under > .entrance {
+  left: 50%;
+  top: -0.2rem;
+  width: 3.4rem;
+  height: 4.6rem;
+  margin-left: -1.7rem;
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

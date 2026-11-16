@@ -1,0 +1,97 @@
+---
+// A small surface for a few words: a hand-cut wooden board, or a slip of
+// paper. One wavering outline stretched to the words, pen held at a pixel.
+import { mulberry, f } from './ink';
+
+interface Props {
+  seed?: number;
+  kind?: 'wood' | 'paper';
+  /** degrees; boards lean, slips lie askew */
+  tilt?: number;
+  class?: string;
+  href?: string;
+  tag?: string;
+  [key: string]: unknown;
+}
+
+const { seed = 1, kind = 'wood', tilt = 0, class: cls, href, tag, ...rest } = Astro.props;
+const Tag = (tag ?? (href ? 'a' : 'div')) as any;
+const r = mulberry(seed * 7919 + 13);
+const j = (a = 1.6) => (r() - 0.5) * a;
+const W = 200, H = 60;
+const d = kind === 'wood'
+  ? `M2 ${f(3 + j())} Q${f(100 + j(30))} ${f(1.5 + j())} 198 ${f(3 + j())} L${f(198.5 + j(0.8))} ${f(57 + j())} Q${f(100 + j(30))} ${f(58.5 + j())} ${f(1.5 + j(0.8))} ${f(57 + j())}Z`
+  : `M3 ${f(3 + j(3))} L${f(60 + j(20))} ${f(2 + j(2))} L${f(130 + j(20))} ${f(3.5 + j(2))} L197 ${f(2.5 + j(3))} L${f(198 + j())} ${f(30 + j(8))} L197 ${f(57 + j(3))} L${f(120 + j(30))} ${f(58 + j(2))} L${f(50 + j(20))} ${f(56.5 + j(2))} L3 ${f(57.5 + j(3))} L${f(2 + j())} ${f(28 + j(8))}Z`;
+// Grain only at the ends, so no pen line runs through the words.
+const g1 = 20 + j(6), g2 = 42 + j(6);
+const grain = kind === 'wood'
+  ? `M5 ${f(g1)} l7 ${f(j(1.4))} M190 ${f(g1 + 2)} l6 ${f(j(1.4))} M4.5 ${f(g2)} l5 0.4 M187 ${f(g2 - 3)} l9 ${f(j(1.4))}`
+  : '';
+---
+
+<Tag class:list={['board', `board--${kind}`, cls]} href={href} style={`--tilt:${tilt}deg`} {...rest}>
+  <svg class="board-bg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    <path class="face" d={d} />
+    {grain && <path class="grain" d={grain} />}
+  </svg>
+  <span class="board-body"><slot /></span>
+</Tag>
+
+<style>
+  .board {
+    position: relative;
+    display: block;
+    color: var(--color-text);
+    text-decoration: none;
+    transform: rotate(var(--tilt));
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+  }
+
+  .board--paper {
+    /* muted ink lifted so it clears 4.5:1 on the paper */
+    --color-text-muted: oklch(67.5% 0.0105 78.2);
+  }
+
+  .board-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .board-bg path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.2s ease;
+  }
+
+  .board--wood .face { fill: var(--color-bg); }
+  .board--paper .face { fill: oklch(26.6% 0.0105 285.6); }
+  .board-bg .grain { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.45; }
+
+  .board-body {
+    position: relative;
+    display: block;
+    padding: 0.35rem 0.8rem;
+  }
+
+  a.board:hover { text-decoration: none; }
+  a.board:focus { outline: none; }
+  a.board:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; border-radius: 3px; }
+
+  @media (hover: hover) {
+    a.board:hover { transform: rotate(calc(var(--tilt) * -0.6)) translateY(-1px); }
+    a.board:hover .face { stroke: var(--color-text-secondary); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board { transition: color 0.15s ease; }
+    a.board:hover { transform: rotate(var(--tilt)); }
+  }
+</style>

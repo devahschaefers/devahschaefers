@@ -52,10 +52,27 @@
       // The first frame is on the canvases; let them come up out of the dark
       // rather than pop in over a page that is already there.
       for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
+    } else if (m.type === 'trunks') {
+      trunks = m.at;
+      placeRoots();
     } else if (m.type === 'reply') {
       replies.get(m.id)?.(m.v);
       replies.delete(m.id);
     }
+  }
+
+  // The roots under the trees (Soil.astro) hang where the real trunks stand.
+  // The soil is swapped with each page, so they are placed again on arrival.
+  let trunks: [number, number][] = [];
+  function placeRoots() {
+    if (!driver || !trunks.length) return;
+    const c = driver.canvas;
+    const k = c.offsetWidth ? c.offsetWidth / (c.getBoundingClientRect().width || 1) : 1;
+    document.querySelectorAll<SVGElement>('[data-root]').forEach((el, i) => {
+      const t = trunks[i];
+      el.classList.toggle('is-placed', !!t);
+      if (t) el.style.left = `${(t[0] * k).toFixed(1)}px`;
+    });
   }
 
   function call(name: CallName, ...args: unknown[]): Promise<unknown> {
@@ -122,14 +139,23 @@
   }
 
   // ── Pointer: grass parts, fireflies gather, the owl and bear look over
-  function onMove(e: PointerEvent) { send({ type: 'pointer', x: e.clientX, y: e.clientY }); }
+  //    (the canvases scroll with the page, so pointer positions are taken
+  //    from the canvas's own corner)
+  function onMove(e: PointerEvent) {
+    if (!driver || !visible) return;
+    const r = driver.canvas.getBoundingClientRect();
+    send({ type: 'pointer', x: e.clientX - r.left, y: e.clientY - r.top });
+  }
   function onLeave() { send({ type: 'gone' }); }
 
   // ── Click on empty page: shake a tree, hoot the owl
   function onClick(e: MouseEvent) {
     const t = e.target as HTMLElement | null;
     if (t && t.closest('a, button, input, textarea, select, label, [role="button"]')) return;
-    send({ type: 'click', x: e.clientX, y: e.clientY });
+    if (!driver || !visible) return;
+    const r = driver.canvas.getBoundingClientRect();
+    if (e.clientY > r.bottom) return;
+    send({ type: 'click', x: e.clientX - r.left, y: e.clientY - r.top });
   }
 
   // ── "bears": the bear ambles through. Typing into a field never triggers it.
@@ -142,7 +168,7 @@
     typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
     if (typed !== SECRET) return;
     typed = '';
-    call('summonBear');
+    document.dispatchEvent(new CustomEvent('forest:bear'));
   }
 
   // ── Away: the tab is hidden, or another window or app has the focus. The
@@ -155,7 +181,38 @@
     if (isAway() === away) return;
     away = !away;
     document.documentElement.classList.toggle('is-away', away);
-    send({ type: 'run', on: !away });
+    send({ type: 'run', on: !away && visible });
+  }
+
+  // ── Below ground: once the clearing has scrolled out of the window the
+  //    forest is not in view at all, so its loop rests until it comes back.
+  let visible = true;
+  const seen = new IntersectionObserver((entries) => {
+    const now = entries[entries.length - 1].isIntersecting;
+    if (now === visible) return;
+    visible = now;
+    send({ type: 'run', on: !away && visible });
+  });
+
+  // ── The bear overhead: its steps shake dust from the chamber ceilings
+  //    (Chamber.astro) for as long as it takes to cross.
+  let rumbleTimer = 0;
+  function rumble() {
+    document.documentElement.classList.add('is-rumbling');
+    window.clearTimeout(rumbleTimer);
+    rumbleTimer = window.setTimeout(() => document.documentElement.classList.remove('is-rumbling'), 6000);
+  }
+
+  // ── Going down, coming up: the grass line glides from where the last page
+  //    had it to where this one does (global.css, body.is-dropping).
+  let groundFrom = '';
+  function beforeSwap() { groundFrom = getComputedStyle(document.body).getPropertyValue('--ground'); }
+  function afterSwap() {
+    const b = document.body;
+    if (reduceMotion || !groundFrom || getComputedStyle(b).getPropertyValue('--ground') === groundFrom) return;
+    b.style.setProperty('--ground-from', groundFrom);
+    b.classList.add('is-dropping');
+    b.addEventListener('animationend', (e) => { if (e.target === b) b.classList.remove('is-dropping'); });
   }
 
   // The page moved under the scene: re-measure (debounced for resizes).
@@ -180,7 +237,10 @@
     document.addEventListener('visibilitychange', onAway);
     window.addEventListener('blur', onAway);
     window.addEventListener('focus', onAway);
-    document.addEventListener('forest:bear', () => call('summonBear'));
+    document.addEventListener('forest:bear', () => { call('summonBear'); rumble(); });
+    document.addEventListener('forest:fox', () => call('summonFox'));
+    document.addEventListener('astro:before-swap', beforeSwap);
+    document.addEventListener('astro:after-swap', afterSwap);
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -197,11 +257,14 @@
       // the column for the new page. The first page-load only confirms the
       // layout the scene was built on, so the owl stays put instead of hopping.
       relayout(!firstLoad);
+      placeRoots();
       return;
     }
     if (!driver) { bindOnce(); readQuery(); installHooks(); }
     driver?.end();
     driver = null;
+    seen.disconnect();
+    seen.observe(canvas);
     start(canvas, front);
   }
 
@@ -217,14 +280,19 @@
 </script>
 
 <style>
+  /* Both canvases are as tall as the home page's sky and hang from the grass
+     line, inside a box that ends at the line. On a page below ground the box
+     is a strip and only the foot of the forest shows; nothing is rebuilt
+     between pages, the box just changes height. They scroll with the page. */
   .forest {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: var(--ground);
     z-index: -1;
     pointer-events: none;
     overflow: hidden;
-    /* Keeps the page content legible if the canvas ever paints a hot pixel:
-       nothing in here is ever brighter than the ink tokens. */
     contain: strict;
   }
 
@@ -245,9 +313,10 @@
 
   .forest-canvas {
     position: absolute;
-    inset: 0;
+    left: 0;
+    bottom: 0;
     width: 100%;
-    height: 100%;
+    height: var(--sky);
     display: block;
   }
 </style>

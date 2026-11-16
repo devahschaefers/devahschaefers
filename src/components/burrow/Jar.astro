@@ -1,0 +1,55 @@
+---
+// A seed jar: one per course in the seed store. How full it is says how many
+// units the course was worth (a 4-unit course fills the jar).
+import { mulberry, f } from './ink';
+
+interface Props {
+  units: number;
+  seed?: number;
+  class?: string;
+}
+
+const { units, seed = 1, class: cls } = Astro.props;
+const r = mulberry(seed * 131 + 7);
+const level = Math.max(0.2, Math.min(1, units / 4));
+// The jar's belly runs from y=13 to y=37, x from 5 to 25.
+const top = 37 - level * 22;
+let seeds = '';
+const n = Math.round(10 + level * 26);
+for (let i = 0; i < n; i++) {
+  const y = top + 1.2 + r() * (36 - top - 1.2);
+  const x = 7 + r() * 16;
+  seeds += `M${f(x)} ${f(y)}h0.01`;
+}
+const heap = `M5.6 ${f(top + 1)} Q10 ${f(top - 1.4)} 15 ${f(top)} T24.4 ${f(top + 0.6)}`;
+---
+
+<svg class:list={['jar', cls]} viewBox="0 0 30 40" aria-hidden="true">
+  <path class="glass" d="M9 9.5 Q4.5 12 4.6 17 L4.8 34 Q5 38 9 38 L21 38 Q25 38 25.2 34 L25.4 17 Q25.5 12 21 9.5Z" />
+  <path d="M8.2 4.2 L21.8 4 L22 9.4 L8 9.6Z M8 6.8 L22 6.6" />
+  <path class="fine" d={heap} />
+  <path class="seeds" d={seeds} />
+  <path class="fine" d="M7.4 16 Q7 24 7.4 31" />
+</svg>
+
+<style>
+  .jar {
+    display: block;
+    width: 1.5rem;
+    height: 2rem;
+    overflow: visible;
+  }
+
+  .jar path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .jar .glass { fill: var(--hollow); }
+  .jar .fine { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.6; }
+  .jar .seeds { stroke: var(--color-pop); stroke-width: calc(1.7px / var(--zoom)); }
+</style>

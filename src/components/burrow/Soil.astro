@@ -1,0 +1,111 @@
+---
+// The earth under the clearing: everything from the grass line to the foot
+// of the page. Two repeating tiles of grain and stones, a lighter topsoil
+// band, the roots of the trees above (placed under the real trunks once the
+// scene says where they stand), and a few glow-worms that keep the dark
+// alive however far down a page goes.
+import { roots, soilTiles } from './ink';
+
+const tiles = soilTiles();
+const rootSets = [11, 23, 37, 41, 59, 67].map((s, i) => roots(s, 230 + (i % 3) * 60, 120 + (i % 2) * 40));
+---
+
+<div class="soil" data-soil aria-hidden="true" style={`--tile-fine:${tiles.fine};--tile-coarse:${tiles.coarse}`}>
+  {rootSets.map((r) => (
+    <svg class="root" data-root viewBox="-170 0 340 360">
+      <path class="thick" d={r.thick} />
+      <path class="mid" d={r.mid} />
+      <path class="fine" d={r.fine} />
+    </svg>
+  ))}
+</div>
+<div class="glow-worms" aria-hidden="true">
+  {Array.from({ length: 9 }, (_, i) => <i style={`--i:${i}`}></i>)}
+</div>
+
+<style>
+  .soil {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--ground);
+    bottom: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      var(--tile-coarse) 40px 30px / 980px 760px,
+      var(--tile-fine) 0 0 / 420px 340px,
+      linear-gradient(to bottom, var(--soil-top), var(--soil) 9rem, var(--soil-deep) 70rem),
+      var(--soil);
+  }
+
+  .root {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 17rem;
+    height: 18rem;
+    margin-left: -8.5rem;
+    overflow: visible;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .root:global(.is-placed) { opacity: var(--forest-lm, 1); }
+
+  .root path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .root .thick { stroke-width: calc(2.6px / var(--zoom)); }
+  .root .mid { stroke-width: calc(1.5px / var(--zoom)); }
+  .root .fine { stroke-width: calc(0.9px / var(--zoom)); opacity: 0.8; }
+
+  /* Glow-worms: nine points of the forest's violet, fixed to the window so
+     there is always something alive in view, drifting a little and pulsing. */
+  .glow-worms {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--ground);
+    bottom: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .glow-worms i {
+    position: absolute;
+    left: calc(6% + var(--i) * 11.3% - (var(--i) * var(--i)) * 0.21%);
+    top: calc(12% + (var(--i) * 37%) - (var(--i) * var(--i)) * 3.6%);
+    width: 0.2rem;
+    height: 0.2rem;
+    border-radius: 50%;
+    background: var(--color-pop);
+    box-shadow: 0 0 0.5rem 0.12rem color-mix(in oklch, var(--color-pop) 55%, transparent);
+    opacity: 0.15;
+    animation: worm-pulse calc(4.5s + var(--i) * 0.7s) ease-in-out calc(var(--i) * -1.3s) infinite,
+               worm-drift calc(19s + var(--i) * 2.3s) ease-in-out calc(var(--i) * -3.1s) infinite;
+  }
+
+  @keyframes worm-pulse {
+    0%, 100% { opacity: 0.1; }
+    50% { opacity: 0.85; }
+  }
+
+  @keyframes worm-drift {
+    0%, 100% { translate: 0 0; }
+    33% { translate: 0.9rem -0.6rem; }
+    66% { translate: -0.5rem 0.7rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glow-worms i { animation: none; opacity: 0.55; }
+    .root { transition: none; }
+  }
+</style>

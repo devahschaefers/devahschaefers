@@ -1,14 +1,25 @@
 ---
-// The sign-off: four ways to reach me, resting on a fallen log at the edge
-// of the clearing. The log is the forest's drawing (public/worlds/forest/
-// log.svg) inlined so it scrolls with the page and takes the night's ink.
-import { inkPart } from './forestInk';
+// The sign-off: four ways to reach me, kept on a shelf hung from two roots
+// in a small pocket of the burrow. On the pages below ground a short tunnel
+// runs down to it from the chamber above.
+import Chamber from './burrow/Chamber.astro';
+import Tunnel from './burrow/Tunnel.astro';
 
-const log = inkPart('log.svg', 'log');
+interface Props {
+  /** draw the tunnel up to the chamber above (every page but home) */
+  linked?: boolean;
+}
+
+const { linked = true } = Astro.props;
 ---
 
-<footer class="perch-log">
-  <div class="flex items-center justify-center gap-0.5 mt-2 relative z-[1]">
+<footer class:list={['pocket', linked && 'pocket--linked']}>
+<Chamber w={300} h={150} seed={71}>
+  {linked && <Tunnel slot="tunnels" seed={29} class="pocket-tunnel" />}
+  <svg class="shelf-roots" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M14 0 Q11 16 15 30 T13 60 M186 0 Q190 18 185 32 T187 60" />
+  </svg>
+  <div class="flex items-center justify-center gap-0.5 relative z-[1]">
     <a
       href="mailto:devah.schaefers@gmail.com"
       class="social-link"
@@ -54,14 +65,14 @@ const log = inkPart('log.svg', 'log');
       </svg>
     </a>
   </div>
-  {log && (
-    <div class="log" aria-hidden="true">
-      <svg viewBox={log.viewBox} set:html={log.inner} />
-    </div>
-  )}
+  <svg class="shelf" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+    <path class="wood" d="M2 2.4 Q100 1 198 2.2 L198.6 9.4 Q100 11 1.4 9.6Z" />
+    <path class="grain" d="M12 5.6 Q70 4.6 110 5.8 M124 6 L188 5.2" />
+  </svg>
   <!-- Inline whisper, not a toast: reserved line under the icons so nothing
        shifts when it appears. aria-live so screen readers hear the copy. -->
   <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
+</Chamber>
 </footer>
 
 <script>
@@ -101,38 +112,55 @@ const log = inkPart('log.svg', 'log');
 </script>
 
 <style>
-  .perch-log {
-    margin-top: auto;
-    padding-top: 2.25rem;
+  .pocket {
+    position: relative;
+    width: 13.5rem;
+    max-width: 100%;
+    margin-top: 2.6rem;
   }
 
-  /* Short laptop viewports: see the matching rule in Sheet.astro. */
-  @media (min-width: 1024px) and (max-height: 860px) {
-    .perch-log { padding-top: 1.25rem; }
+  .pocket :global(.chamber-body) { padding: 1.5rem 1.6rem 0.9rem; }
+
+  .pocket :global(.pocket-tunnel) {
+    left: 50%;
+    bottom: calc(100% - 1.2rem);
+    width: 3rem;
+    height: 4.6rem;
+    margin-left: -1.5rem;
   }
 
-  .log {
-    display: flex;
-    justify-content: center;
-    margin: -0.55rem auto 0;
-    width: min(100%, 17rem);
-    color: var(--forest-ink, var(--color-text-muted));
-    opacity: var(--forest-lm, 1);
+  .shelf-roots {
+    position: absolute;
+    left: 1.6rem;
+    right: 1.6rem;
+    top: 0.5rem;
+    width: calc(100% - 3.2rem);
+    height: 3.6rem;
+    overflow: visible;
     pointer-events: none;
   }
 
-  .log svg {
+  .shelf {
     display: block;
     width: 100%;
-    height: auto;
+    height: 0.6rem;
+    margin-top: -0.1rem;
     overflow: visible;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
-  .log :global(path) {
+  .pocket svg path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
     stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
+
+  .pocket .shelf .wood { fill: var(--color-bg); }
+  .pocket .shelf .grain { stroke-width: calc(0.75px / var(--zoom)); opacity: 0.5; }
+  .pocket .social-link svg path { stroke: currentColor; stroke-width: 2; vector-effect: none; }
+  .pocket .social-link svg[fill="currentColor"] path { stroke: none; fill: currentColor; }
 
   .social-link {
     --lift: 0px;
@@ -154,7 +182,7 @@ const log = inkPart('log.svg', 'log');
 
   .copy-whisper {
     min-height: 1.4em;
-    margin-top: 0.35rem;
+    margin-top: 0.2rem;
     text-align: center;
     font-size: 0.72rem;
     color: var(--color-text-muted);

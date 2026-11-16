@@ -36,34 +36,33 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const W = Math.round(rect.width), H = Math.round(rect.height);
   const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
 
+  // The canvases hang from the grass line and scroll with the page (the
+  // burrow lies below them), so everything the scene is told is measured
+  // from the canvas's own corner. The line is read from the page rather than
+  // from the canvas, because the canvas may still be gliding to it.
+  const g = document.querySelector<HTMLElement>('[data-ground]')?.getBoundingClientRect();
+  const ox = rect.left, oy = g ? g.top - rect.height : rect.top;
+
   let colL = W * 0.1, colR = W * 0.9;
-  const main = document.querySelector('main');
-  if (main) {
-    const r = main.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
-    colL = r.left + pad * 0.45;
-    colR = r.right - pad * 0.45;
+  const clear = document.querySelector<HTMLElement>('[data-clear]');
+  if (clear) {
+    const r = clear.getBoundingClientRect();
+    colL = r.left - ox;
+    colR = r.right - ox;
   }
 
-  let trail: PageInfo['trail'] = 'none', postX = -1;
-  const nav = document.querySelector<HTMLElement>('[data-trail]');
-  if (nav) {
-    if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
-    else {
-      trail = 'post';
-      const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
-      if (r) postX = r.left + r.width / 2;
-    }
-  }
+  // There is no fingerpost: the nav is a map at the edge. The owl's perch is
+  // a point the page marks above ground, which never moves against the canvas.
+  const trail: PageInfo['trail'] = 'post', postX = -1;
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  const p = document.querySelector<HTMLElement>('[data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {
     W, H, u, dpr: window.devicePixelRatio || 1,
     colL, colR, trail, postX,
-    perch: p ? [p.left, p.top] : null,
-    hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
+    perch: p ? [p.left - ox, p.top - oy] : null,
+    hero: h ? [h.left + h.width * 0.5 - ox, h.top + h.height * 0.45 - oy] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
   };

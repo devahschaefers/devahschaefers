@@ -1,0 +1,73 @@
+---
+// A side pocket off the shaft with the piece's sections chalked up in it.
+// It keeps level with the reader (sticky), and only exists where the screen
+// is wide enough for a pocket beside the shaft.
+import Chamber from './Chamber.astro';
+import Tunnel from './Tunnel.astro';
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const { headings } = Astro.props;
+const items = headings.filter((h) => h.depth === 2);
+---
+
+{items.length > 1 && (
+  <aside class="toc" data-toc>
+    <div class="toc-stick">
+      <Chamber w={300} h={Math.max(170, 90 + items.length * 34)} seed={88}>
+        <Tunnel slot="tunnels" dir="h" seed={91} class="toc-tunnel" />
+        <h2 class="toc-title">In this piece</h2>
+        <ol>
+          {items.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ol>
+      </Chamber>
+    </div>
+  </aside>
+)}
+
+<style>
+  .toc { display: none; }
+
+  @media (min-width: 1900px) {
+    .toc {
+      display: block;
+      position: absolute;
+      left: calc(100% + 5.6rem);
+      top: 6rem;
+      bottom: 2rem;
+      width: 15.5rem;
+    }
+
+    .toc-stick { position: sticky; top: 4.5rem; }
+  }
+
+  .toc :global(.chamber-body) { padding: 1.9rem 1.7rem 1.6rem; }
+
+  .toc :global(.toc-tunnel) {
+    right: calc(100% - 1.1rem);
+    top: 2rem;
+    width: 3.6rem;
+    height: 3rem;
+    --bore: 3rem;
+    --run: 3.6rem;
+  }
+
+  .toc-title {
+    margin-bottom: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .toc ol { list-style: none; margin: 0; padding: 0; font-size: 0.76rem; line-height: 1.45; }
+  .toc li + li { margin-top: 0.42rem; }
+  .toc a { color: var(--color-text-secondary); text-decoration: none; }
+  .toc a:hover { color: var(--color-pop); text-decoration: none; }
+  .toc a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  :global([data-work-mode="tldr"]) .toc { display: none; }
+</style>

@@ -1,0 +1,89 @@
+---
+// A tunnel between two hollows, or from a hollow up to the grass. Two
+// wandering walls and the dark between them, stretched to whatever length
+// the layout gives it. With `mouth`, the top end opens at the surface: the
+// dark thins into the night air between two little mounds of dug earth.
+import { wall, poly } from './ink';
+
+interface Props {
+  dir?: 'v' | 'h';
+  seed?: number;
+  mouth?: boolean;
+  class?: string;
+}
+
+const { dir = 'v', seed = 3, mouth = false, class: cls } = Astro.props;
+const a = wall(seed, 9, 100, 7, 2.2, -1);
+const b = wall(seed + 17, 51, 100, 7, 2.2, 1);
+const fill = `${poly(a.pts)}${poly([...b.pts].reverse()).replace('M', 'L')}Z`;
+---
+
+<div class:list={['tunnel', `tunnel--${dir}`, mouth && 'tunnel--mouth', cls]} aria-hidden="true">
+  <svg class="tunnel-run" viewBox="0 0 60 100" preserveAspectRatio="none">
+    <path class="hollow" d={fill} />
+    <path class="wall" d={`${poly(a.pts)}${poly(b.pts)}`} />
+    <path class="hatch" d={`${a.hatch}${b.hatch}`} />
+  </svg>
+  {mouth && (
+    <svg class="tunnel-mouth" viewBox="0 0 120 60">
+      <defs>
+        <linearGradient id={`mouth-${seed}`} gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="44">
+          <stop offset="0" style="stop-color:var(--hollow);stop-opacity:0" />
+          <stop offset="1" style="stop-color:var(--hollow);stop-opacity:1" />
+        </linearGradient>
+      </defs>
+      <path class="air" fill={`url(#mouth-${seed})`} d="M40 8 L80 8 L81 60 L39 60Z" />
+      <path class="mound" d="M0 34 Q14 31 24 22 Q32 15 39 20 Q41.5 26 40 40 L0 40Z" />
+      <path class="mound" d="M120 35 Q104 31 95 23 Q87 16 81 21 Q78.5 27 80 40 L120 40Z" />
+      <path class="wall" d="M0 34 Q14 31 24 22 Q32 15 39 20 Q42 26 39.5 60 M120 35 Q104 31 95 23 Q87 16 81 21 Q78 27 80.5 60" />
+      <path class="hatch" d="M16 32 l5 -3 M21 33 l6 -4 M27 33 l5 -4 M30 25 l4 -2 M104 33 l-5 -3 M98 33 l-6 -4 M91 32 l-4 -4 M84 30 l2 5 M85 36 l2 6 M12 40 h0.01 M26 42 h0.01 M100 41 h0.01 M110 43 h0.01 M18 48 h0.01 M104 50 h0.01" />
+    </svg>
+  )}
+</div>
+
+<style>
+  .tunnel {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .tunnel svg { position: absolute; overflow: visible; }
+  .tunnel-run { inset: 0; width: 100%; height: 100%; }
+
+  /* A level tunnel is the same drawing turned on its side. */
+  .tunnel--h .tunnel-run {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: var(--bore, 3.4rem);
+    height: var(--run, 6rem);
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+
+  /* The mouth is drawn with the grass line at y=32 of 60; the run starts
+     under it, where the dark has gathered. */
+  .tunnel--mouth .tunnel-run { top: 1.3rem; height: calc(100% - 1.3rem); }
+
+  .tunnel-mouth {
+    left: 50%;
+    top: -1.75rem;
+    width: 7rem;
+    height: 3.5rem;
+    margin-left: -3.5rem;
+  }
+
+  .tunnel path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tunnel .hollow { fill: var(--hollow); stroke: none; }
+  .tunnel .air { stroke: none; }
+  .tunnel .mound { fill: var(--soil-top); stroke: none; }
+  .tunnel .hatch { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.6; }
+</style>

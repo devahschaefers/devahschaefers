@@ -1,0 +1,444 @@
+---
+// The Work den: one chamber, every role and project on its shelves once.
+// Four tunnels lead off the back wall, one per kind of reader (ML, SWE,
+// Agents, Data). Choosing one lights its lantern and re-shelves the den in
+// place: that lens's entries come forward in its order, in its wording, and
+// the rest go to the back shelf. The address becomes /experience/<lens>, so
+// what you copy is what the next person sees. Each board unfolds where it
+// stands to the lens's own account of the work, with the way on to the full
+// write-up.
+//
+// Server-rendered for the lens in the URL, so it reads right without script;
+// the tunnel signs are real links to the other lens pages.
+import Chamber from './Chamber.astro';
+import Board from './Board.astro';
+import { lenses, work, type LensId, type WorkEntry } from '../../data/work';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const ids = lenses.map((l) => l.id);
+const filed = (e: WorkEntry) => ids.filter((id) => e.lenses[id]);
+
+const rest = work.filter((e) => !e.current);
+const current = work.filter((e) => e.current);
+const front = lens
+  ? rest.filter((e) => e.lenses[lens]).sort((a, b) => a.lenses[lens]!.rank - b.lenses[lens]!.rank)
+  : rest;
+const back = lens ? rest.filter((e) => !e.lenses[lens]) : [];
+const all = new Map(rest.map((e, i) => [e.slug, i]));
+
+const INTRO = 'Everything on one set of shelves. Pick a tunnel for the kind of work you are here for and the den re-shelves itself: same work, that reader’s order and wording.';
+const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
+---
+
+<Chamber w={1060} h={980} seed={14} lamp={50} class="den" label="Work">
+  <div class="den-inner" data-den data-lens={lens ?? ''}>
+    <header class="den-head">
+      <h1 class="section-heading section-heading--accent den-title">Work</h1>
+      <p class="den-tagline">
+        <span data-tagline="" hidden={!!lens}>{INTRO}</span>
+        {lenses.map((l) => <span data-tagline={l.id} hidden={lens !== l.id}>{l.tagline}.</span>)}
+      </p>
+    </header>
+
+    <nav class="mouths" aria-label="Lenses">
+      {lenses.map((l, i) => (
+        <a
+          href={`/experience/${l.id}`}
+          class:list={['mouth', lens === l.id && 'is-lit']}
+          aria-current={lens === l.id ? 'true' : undefined}
+          data-lens-link={l.id}
+          style={`--i:${i}`}
+        >
+          <span class="mouth-glow" aria-hidden="true"></span>
+          <svg class="mouth-arch" viewBox="0 0 64 50" aria-hidden="true">
+            <path class="dark" d="M9 50 L9.4 24 Q10 5 32 4.6 Q54 5 54.6 24 L55 50Z" />
+            <path d="M9 50 L9.4 24 Q10 5 32 4.6 Q54 5 54.6 24 L55 50" />
+            <path class="fine" d="M4 50 L4.6 23 Q5.6 0.6 32 0 Q58.4 0.6 59.4 23 L60 50 M4.5 38 l4.6 0.4 M4.7 27 l4.7 -0.6 M6.6 15 l4.6 2.4 M13 6 l3.4 3.8 M22.6 1.6 l1.6 4.4 M32 0 l0 4.6 M41.4 1.6 l-1.6 4.4 M51 6 l-3.4 3.8 M57.4 15 l-4.6 2.4 M59.3 27 l-4.7 -0.6 M59.5 38 l-4.6 0.4" />
+            <path class="fine depth" d="M15 50 L15.6 28 Q17 13 32 12.6 M49 50 L48.4 28 Q47 13 32 12.6" />
+            <g class="mouth-lamp">
+              <path d="M32 4.6 L32 14" />
+              <path class="lamp-body" d="M28.4 18.4 Q32 14.6 35.6 18.4 L36.4 28 Q32 30.6 27.6 28Z" />
+              <path class="flame" d="M32 26.4 Q30 24 32 20.8 Q34 24 32 26.4Z" />
+            </g>
+          </svg>
+          <Board tag="span" seed={i + 40} tilt={[-1.4, 0.9, -0.7, 1.2][i]} class="mouth-sign">{l.label}</Board>
+        </a>
+      ))}
+    </nav>
+
+    <ul class="shelf shelf--now">
+      {current.map((e) => (
+        <li class="entry entry--now">
+          <Board href={e.link} seed={3} target="_blank" rel="noopener noreferrer">
+            <span class="entry-row">
+              <span class="entry-title">{e.title}</span>
+              <span class="entry-meta">{e.company} · now</span>
+            </span>
+          </Board>
+          <svg class="ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d={ledge} /></svg>
+        </li>
+      ))}
+    </ul>
+
+    <ul class="shelf shelf--front" data-shelf="front">
+      {[...front, null, ...back].map((e, i) => {
+        if (!e) return (
+          <li class="shelf-back" data-back-label hidden={back.length === 0}>
+            <span>the back shelf</span> filed under the other tunnels
+          </li>
+        );
+        const on = filed(e);
+        const use = lens && e.lenses[lens] ? lens : on[0];
+        return (
+          <li
+            class="entry"
+            data-entry={e.slug}
+            data-lenses={on.join(' ')}
+            data-all={all.get(e.slug)}
+            {...Object.fromEntries(on.map((id) => [`data-r-${id}`, e.lenses[id]!.rank]))}
+            data-back={lens && !e.lenses[lens] ? '' : undefined}
+          >
+            <Board tag="div" seed={i + 60} tilt={[0.35, -0.3, 0.2, -0.4][i % 4]}>
+              <details>
+                <summary>
+                  <span class="entry-row">
+                    <span class="entry-title">{e.title}</span>
+                    {e.company && <span class="entry-meta">{e.company} · {e.dates}</span>}
+                  </span>
+                  <span class="entry-row entry-row--sub">
+                    {on.map((id) => e.lenses[id]!.summary && (
+                      <span class="entry-sum" data-w={id} hidden={id !== use}>{e.lenses[id]!.summary}</span>
+                    ))}
+                    <span class="entry-tags" aria-label="Filed under">
+                      {on.map((id) => <span>{lenses.find((l) => l.id === id)!.label}</span>)}
+                    </span>
+                  </span>
+                </summary>
+                {on.map((id) => {
+                  const w = e.lenses[id]!;
+                  return (
+                    <div class="entry-more" data-w={id} hidden={id !== use}>
+                      {w.bullets && <ul>{w.bullets.map((b) => <li>{b}</li>)}</ul>}
+                      {w.description && <p>{w.description}</p>}
+                      <a href={`/experience/${id}/${e.slug}`} class="entry-read">Read the write-up <span aria-hidden="true">→</span></a>
+                    </div>
+                  );
+                })}
+              </details>
+            </Board>
+            <svg class="ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d={ledge} /></svg>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</Chamber>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function initDen() {
+    const den = document.querySelector<HTMLElement>('[data-den]');
+    if (!den || den.dataset.ready) return;
+    den.dataset.ready = '1';
+    const shelf = den.querySelector<HTMLElement>('[data-shelf="front"]')!;
+    const backLabel = den.querySelector<HTMLElement>('[data-back-label]')!;
+    const entries = [...den.querySelectorAll<HTMLElement>('[data-entry]')];
+    const links = [...den.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')];
+
+    const apply = (lens: string) => {
+      den.dataset.lens = lens;
+      for (const a of links) {
+        const on = a.dataset.lensLink === lens;
+        a.classList.toggle('is-lit', on);
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
+      for (const t of den.querySelectorAll<HTMLElement>('[data-tagline]')) t.hidden = t.dataset.tagline !== lens;
+      const rank = (el: HTMLElement) => Number(lens ? el.dataset[`r${lens[0].toUpperCase()}${lens.slice(1)}`] : el.dataset.all);
+      const has = (el: HTMLElement) => !lens || (el.dataset.lenses ?? '').split(' ').includes(lens);
+      const front = entries.filter(has).sort((a, b) => rank(a) - rank(b));
+      const back = entries.filter((el) => !has(el)).sort((a, b) => Number(a.dataset.all) - Number(b.dataset.all));
+      for (const el of entries) {
+        const use = has(el) && lens ? lens : (el.dataset.lenses ?? '').split(' ')[0];
+        for (const w of el.querySelectorAll<HTMLElement>('[data-w]')) w.hidden = w.dataset.w !== use;
+        if (has(el)) delete el.dataset.back; else el.dataset.back = '';
+      }
+      shelf.append(...front, backLabel, ...back);
+      backLabel.hidden = back.length === 0;
+      history.replaceState(history.state, '', lens ? `/experience/${lens}` : '/experience');
+    };
+
+    const choose = (lens: string) => {
+      const vt = (document as any).startViewTransition;
+      if (reduce || typeof vt !== 'function') { apply(lens); return; }
+      // Name each board for the length of the shuffle so it glides to its new
+      // place; the names come off again so page changes are not affected.
+      entries.forEach((el, i) => { el.style.viewTransitionName = `den-entry-${i}`; });
+      const t = vt.call(document, () => apply(lens));
+      t.finished.finally(() => entries.forEach((el) => { el.style.viewTransitionName = ''; }));
+    };
+
+    for (const a of links) {
+      a.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        const id = a.dataset.lensLink ?? '';
+        choose(den.dataset.lens === id ? '' : id);
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initDen);
+</script>
+
+<style>
+  :global(.den) {
+    width: 100%;
+    max-width: 68rem;
+    margin-top: 3.4rem;
+  }
+
+  :global(.den > .chamber-body) { padding: 3rem 1.4rem 2.6rem; }
+
+  @media (min-width: 768px) {
+    :global(.den > .chamber-body) { padding: 3.4rem 3rem 3rem; }
+  }
+
+  .den-inner { font-size: 0.86rem; }
+
+  .den-head { text-align: center; max-width: 40rem; margin: 0 auto 1.1rem; }
+  .den-title { font-size: 1.05rem; margin-bottom: 0.3rem; }
+  .den-tagline { color: var(--color-text-secondary); font-size: 0.82rem; line-height: 1.6; min-height: 3.2em; }
+
+  /* ── The four tunnels off the back wall ── */
+  .mouths {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+    max-width: 38rem;
+    margin: 0 auto 2rem;
+  }
+
+  .mouth {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: var(--color-text);
+    border-radius: 6px;
+  }
+
+  .mouth:hover { text-decoration: none; }
+  .mouth:focus { outline: none; }
+  .mouth:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 4px; }
+
+  .mouth-arch {
+    position: relative;
+    display: block;
+    width: min(5.4rem, 100%);
+    overflow: visible;
+  }
+
+  .mouth-arch path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.25s ease, fill 0.4s ease;
+  }
+
+  .mouth-arch .dark { fill: oklch(12.5% 0.006 285); stroke: none; }
+  .mouth-arch .fine { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.65; }
+  .mouth-arch .lamp-body { fill: oklch(12.5% 0.006 285); }
+  .mouth-arch .flame { stroke: none; fill: none; }
+
+  .mouth-glow {
+    position: absolute;
+    left: 50%;
+    top: -2.2rem;
+    width: 11rem;
+    height: 11rem;
+    margin-left: -5.5rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--lamp) 26%, transparent), color-mix(in oklch, var(--lamp) 8%, transparent) 50%, transparent);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+  }
+
+  .mouth :global(.mouth-sign) {
+    margin-top: -0.35rem;
+    font-weight: 600;
+    font-size: 0.86rem;
+  }
+  .mouth :global(.mouth-sign .board-body) { padding: 0.22rem 0.9rem; }
+
+  @media (hover: hover) {
+    .mouth:hover .mouth-glow { opacity: 0.45; }
+    .mouth:hover :global(.mouth-sign) { transform: rotate(0deg) translateY(-1px); }
+  }
+
+  .mouth.is-lit .mouth-glow { opacity: 1; }
+  .mouth.is-lit .mouth-arch .dark { fill: color-mix(in oklch, var(--lamp) 13%, oklch(12.5% 0.006 285)); }
+  .mouth.is-lit .mouth-arch .flame { fill: var(--lamp); }
+  .mouth.is-lit .mouth-arch path:not(.dark):not(.flame) { stroke: var(--color-text-secondary); }
+  .mouth.is-lit :global(.mouth-sign) { color: var(--color-pop); }
+
+  /* ── The shelves ── */
+  .shelf {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem 2.6rem;
+    align-items: start;
+  }
+
+  .shelf--now { margin-bottom: 1.15rem; }
+
+  @media (min-width: 1900px) {
+    .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shelf--now { grid-template-columns: minmax(0, calc(50% - 1.3rem)); justify-content: center; }
+  }
+
+  .entry :global(.board-body) { padding: 0; }
+
+  .ledge {
+    display: block;
+    width: calc(100% + 1.4rem);
+    height: 0.42rem;
+    margin: 0.12rem -0.7rem 0;
+    overflow: visible;
+  }
+
+  .ledge path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.8;
+  }
+
+  summary, .entry--now .entry-row {
+    display: block;
+    padding: 0.6rem 1rem 0.62rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 4px;
+  }
+  .entry--now :global(.board-body) { padding: 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus { outline: none; }
+  summary:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  .entry-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
+  .entry-title { color: var(--color-text); font-weight: 600; }
+  .entry-meta { color: var(--color-text-muted); font-size: 0.76rem; }
+
+  .entry-row--sub { margin-top: 0.1rem; min-height: 1.3em; }
+  .entry-sum { color: var(--color-text-secondary); font-size: 0.8rem; }
+
+  .entry-tags {
+    display: inline-flex;
+    gap: 0.5rem;
+    margin-left: auto;
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* the fold mark: a small chevron drawn with the pen */
+  summary .entry-title::before {
+    content: "";
+    display: inline-block;
+    width: 0.42em;
+    height: 0.42em;
+    margin-right: 0.6em;
+    border-right: calc(1.4px / var(--zoom)) solid var(--color-pop);
+    border-bottom: calc(1.4px / var(--zoom)) solid var(--color-pop);
+    transform: translateY(-0.18em) rotate(-45deg);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  details[open] summary .entry-title::before { transform: translateY(-0.28em) rotate(45deg); }
+
+  @media (hover: hover) {
+    summary:hover .entry-title, .entry--now :global(a:hover) .entry-title { color: var(--color-pop); }
+  }
+
+  .entry-more {
+    padding: 0.1rem 1rem 0.9rem 2.02rem;
+    color: var(--color-text-secondary);
+    font-size: 0.82rem;
+    line-height: 1.62;
+    animation: unfold 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .entry-more ul { list-style: none; margin: 0; padding: 0; }
+  .entry-more li { position: relative; padding-left: 1rem; }
+  .entry-more li + li { margin-top: 0.4rem; }
+  .entry-more li::before {
+    content: "";
+    position: absolute;
+    left: 0.1rem;
+    top: 0.72em;
+    width: 0.38rem;
+    border-top: calc(1px / var(--zoom)) solid var(--color-text-muted);
+  }
+
+  .entry-read {
+    display: inline-block;
+    margin-top: 0.7rem;
+    color: var(--color-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+  }
+  .entry-read span { display: inline-block; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .entry-read:hover span { transform: translateX(3px); color: var(--color-pop); }
+
+  @keyframes unfold {
+    from { opacity: 0; transform: translateY(-4px); }
+  }
+
+  /* ── The back shelf ── */
+  .shelf-back {
+    grid-column: 1 / -1;
+    margin-top: 0.9rem;
+    color: var(--color-text-muted);
+    font-size: 0.76rem;
+    text-align: center;
+  }
+  .shelf-back span {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-right: 0.5rem;
+  }
+  .shelf-back[hidden] { display: none; }
+
+  .entry[data-back] .entry-title { font-weight: 500; color: var(--color-text-secondary); }
+  .entry[data-back] .entry-row--sub .entry-sum { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .entry-more { animation: none; }
+    .mouth-glow, .mouth-arch path { transition: none; }
+  }
+</style>

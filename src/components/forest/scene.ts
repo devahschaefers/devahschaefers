@@ -61,6 +61,8 @@ export interface SceneOut {
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
   ready(): void;
+  /** where the trunks stand, so the page can draw their roots under them */
+  trunks(at: [number, number][]): void;
 }
 
 export class Scene {
@@ -161,6 +163,7 @@ export class Scene {
 
     this.paintStatic();
     this.recolumn();
+    this.out.trunks(this.flora.trunks.map((t) => [Math.round(t.x0), Math.round(t.w0)]));
   }
 
   private sizeBitmaps() {

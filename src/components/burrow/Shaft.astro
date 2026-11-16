@@ -1,0 +1,255 @@
+---
+// The long read: a root-shaft sunk straight down from the den, with the
+// write-up on a sheet hung in it. The walls wander, roots push through them
+// and across the edge of the paper, lanterns hang on pegs, and small pockets
+// open off either side with whatever was stored there. A beetle on the right
+// wall keeps pace with how far you have read.
+//
+// The shaft is drawn in three pieces (roof, stretch, floor) so it can be any
+// length; what lines the walls is placed by percentage, and how many there
+// are follows the length of the piece.
+import { wall, poly } from './ink';
+
+interface Props {
+  /** characters in the piece; decides how much lines the walls */
+  length?: number;
+}
+
+const { length = 3000 } = Astro.props;
+const runs = Math.max(14, Math.min(260, Math.round(length / 70)));
+const L = wall(301, 10, 100, runs, 2.6, -1);
+const R = wall(467, 590, 100, runs, 2.6, 1);
+const MID = `${poly(L.pts)}${poly([...R.pts].reverse()).replace('M', 'L')}Z`;
+
+const n = Math.max(3, Math.min(16, Math.round(length / 1300)));
+const KINDS = ['root', 'acorns', 'root', 'lamp', 'mushrooms', 'root', 'snail', 'lamp'] as const;
+const SPRIGS = [
+  'M0 22 Q18 17 32 27 T60 31 Q72 35 84 30 M32 27 Q38 39 50 45 M47 29 Q55 21 65 19 M19 20 Q23 9 33 5 M60 31 Q64 40 72 44',
+  'M0 30 Q14 34 26 28 T52 22 Q66 20 80 26 M26 28 Q28 16 38 10 M44 24 Q50 34 60 38 M14 33 Q18 44 28 50 M66 21 Q72 14 80 13',
+  'M0 16 Q20 20 30 32 T58 44 Q68 46 78 42 M30 32 Q40 28 50 30 M18 21 Q16 32 22 42 M44 40 Q46 50 54 56',
+];
+const items = Array.from({ length: n }, (_, i) => ({
+  kind: KINDS[i % KINDS.length],
+  side: (i % 2 === 0 ? 'l' : 'r') as 'l' | 'r',
+  top: ((i + 0.55) / n) * 100,
+  sprig: SPRIGS[i % SPRIGS.length],
+}));
+const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
+---
+
+<div class="shaft" data-shaft>
+  <div class="shaft-bg" aria-hidden="true">
+    <svg class="shaft-top" viewBox="0 0 600 50" preserveAspectRatio="none">
+      <path class="hollow" d="M10 51 Q8 26 34 14 Q150 4 300 6 Q450 4 566 14 Q592 26 590 51Z" />
+      <path class="wall" d="M10 51 Q8 26 34 14 Q150 4 300 6 Q450 4 566 14 Q592 26 590 51" />
+      <path class="hatch" d="M594 30 l5 2 M593 38 l6 1.5 M592 46 l5 1 M580 18 l5 -2" />
+    </svg>
+    <svg class="shaft-mid" viewBox="0 0 600 100" preserveAspectRatio="none">
+      <path class="hollow" d={MID} />
+      <path class="wall" d={`${poly(L.pts)}${poly(R.pts)}`} />
+      <path class="hatch" d={`${L.hatch}${R.hatch}`} />
+    </svg>
+    <svg class="shaft-bottom" viewBox="0 0 600 60" preserveAspectRatio="none">
+      <path class="hollow" d="M10 -1 Q8 30 40 44 Q160 56 300 53 Q440 56 560 44 Q592 30 590 -1Z" />
+      <path class="wall" d="M10 -1 Q8 30 40 44 Q160 56 300 53 Q440 56 560 44 Q592 30 590 -1" />
+      <path class="hatch" d="M594 8 l5 1 M592 20 l6 2 M584 34 l5 4 M560 47 l3 6 M520 52 l2 6 M470 55 l1 6 M400 56 l0 6 M320 56 l0 5 M240 56 l-1 5 M150 54 l-2 5" />
+    </svg>
+  </div>
+
+  <div class="shaft-deco" aria-hidden="true">
+    {items.map((it) => (
+      <div class:list={['deco', `deco--${it.side}`, `deco--${it.kind}`]} style={`top:${it.top.toFixed(2)}%`}>
+        {it.kind === 'root' && (
+          <svg viewBox="0 0 90 60"><path d={it.sprig} /></svg>
+        )}
+        {it.kind === 'lamp' && (
+          <>
+            <span class="deco-glow"></span>
+            <svg viewBox="0 0 40 50">
+              <path d="M0 8 L15 9 M15 9 Q14.4 13 15.4 17" />
+              <path class="solid" d="M11 22 Q15.4 17.4 19.8 22 L20.8 33 Q15.4 36.4 10 33Z" />
+              <path d="M10 33 L9.2 35.2 L21.6 35.2 L20.8 33" />
+              <path class="flame" d="M15.4 30.6 Q13.2 27.8 15.4 24.4 Q17.6 27.8 15.4 30.6Z" />
+            </svg>
+          </>
+        )}
+        {(it.kind === 'acorns' || it.kind === 'mushrooms' || it.kind === 'snail') && (
+          <svg viewBox="-4 -6 88 80">
+            <path class="solid pocket" d={`${POCKET}Z`} />
+            <path d={POCKET} />
+            <path class="fine" d="M70 24 l6 1 M72 34 l6 2 M68 46 l6 4 M56 58 l4 5 M42 65 l2 6 M26 66 l1 6" />
+            {it.kind === 'acorns' && (
+              <path class="pop" d="M14 50 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M10 53 q4 -4 9 -1 M15 49 l1 -3 M30 48 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M26 51 q4 -4 9 -1 M31 47 l1 -3 M22 38 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M18 41 q4 -4 9 -1 M23 37 l1 -3 M46 50 q-5 1 -4 7 q3 5 8 2 q3 -5 -1 -8 Z M42 53 q4 -4 9 -1 M47 49 l1 -3" />
+            )}
+            {it.kind === 'mushrooms' && (
+              <path class="pop" d="M12 44 Q14 30 26 31 Q38 32 39 44 Z M22 44 L21 60 L29 60 L28 44 M17 40 h0.01 M25 36 h0.01 M32 40 h0.01 M40 52 Q41 44 48 44.5 Q55 45 56 52 Z M46 52 L45.6 61 L50.6 61 L50 52" />
+            )}
+            {it.kind === 'snail' && (
+              <path class="pop" d="M20 58 Q14 58 12 52 M12 52 l-3 -6 M13.6 51.4 l0 -6.4 M20 58 L52 58 Q54 54 50 52 M30 52 c-3 -12 14 -17 19 -6 c4 10 -9 15 -14 8 c-4 -6 3 -12 8 -9 c4 3 1 8 -3 7" />
+            )}
+          </svg>
+        )}
+      </div>
+    ))}
+  </div>
+
+  <div class="shaft-track" aria-hidden="true">
+    <svg class="beetle" data-beetle viewBox="-12 -16 24 32">
+      <g class="legs">
+        <path d="M-5 -6 L-10 -10 M-6 0 L-11 0 M-5 6 L-10 10 M5 -6 L10 -10 M6 0 L11 0 M5 6 L10 10" />
+      </g>
+      <path class="solid" d="M0 -9 Q6.4 -8 6.4 1 Q6.4 10 0 11 Q-6.4 10 -6.4 1 Q-6.4 -8 0 -9Z" />
+      <path class="solid" d="M-4.4 9.6 Q0 15.4 4.4 9.6" />
+      <path d="M0 -9 L0 10.6 M-2 13.2 L-4 15.6 M2 13.2 L4 15.6" />
+      <path class="pop" d="M-3.4 -3 h0.01 M3.4 -3 h0.01 M-3 3.4 h0.01 M3 3.4 h0.01" />
+    </svg>
+  </div>
+
+  <div class="shaft-body">
+    <slot />
+  </div>
+</div>
+
+<script>
+  // The beetle walks down the wall as the page is read: its place in the
+  // window is the reader's place in the piece. One transform per frame.
+  let raf = 0, stopT = 0;
+  function place() {
+    raf = 0;
+    const beetle = document.querySelector<SVGElement>('[data-beetle]');
+    if (!beetle) return;
+    const d = document.documentElement;
+    const max = d.scrollHeight - d.clientHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    beetle.style.setProperty('--p', p.toFixed(4));
+    beetle.classList.add('is-walking');
+    window.clearTimeout(stopT);
+    stopT = window.setTimeout(() => beetle.classList.remove('is-walking'), 180);
+  }
+  function onScroll() { if (!raf) raf = requestAnimationFrame(place); }
+  let bound = false;
+  document.addEventListener('astro:page-load', () => {
+    const has = !!document.querySelector('[data-beetle]');
+    if (has && !bound) { window.addEventListener('scroll', onScroll, { passive: true }); bound = true; }
+    if (!has && bound) { window.removeEventListener('scroll', onScroll); bound = false; }
+    if (has) place();
+  });
+</script>
+
+<style>
+  .shaft {
+    --gap: 0.85rem;
+    position: relative;
+    width: 100%;
+    max-width: 42.6rem;
+    margin-top: 3.3rem;
+    padding: 0.6rem var(--gap) 3.2rem;
+  }
+
+  @media (min-width: 768px) { .shaft { --gap: 2.2rem; } }
+  @media (min-width: 1024px) { .shaft { --gap: 3.3rem; } }
+
+  .shaft-bg { position: absolute; inset: 0; pointer-events: none; }
+  .shaft-bg svg { position: absolute; left: 0; width: 100%; overflow: visible; }
+  .shaft-top { top: 0; height: 3rem; }
+  .shaft-mid { top: calc(3rem - 1px); height: calc(100% - 6.6rem + 2px); }
+  .shaft-bottom { bottom: 0; height: 3.6rem; }
+
+  .shaft svg path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .shaft svg .hollow { fill: var(--hollow); stroke: none; }
+  .shaft svg .hatch, .shaft svg .fine { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.6; }
+  .shaft svg .solid { fill: var(--hollow); }
+  .shaft svg .pop { stroke: var(--color-pop); opacity: 0.9; }
+  .shaft svg .flame { fill: var(--lamp); stroke: var(--lamp); }
+
+  .shaft-body { position: relative; z-index: 2; }
+
+  /* The sheet hangs from the roof of the shaft, not from the canopy. */
+  .shaft-body :global(.sheet) { margin-top: 2.4rem; }
+  .shaft-body :global(.sheet-string) { height: 2.6rem; }
+
+  /* ── What lines the walls ── */
+  .shaft-deco { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+  .deco { position: absolute; width: 0; height: 0; }
+  .deco--l { left: 1.7%; }
+  .deco--r { right: 1.7%; transform: scaleX(-1); }
+  .deco svg { position: absolute; left: 0; top: 0; overflow: visible; }
+
+  /* a root pushes in from the wall and over the edge of the paper */
+  .deco--root svg { width: calc(var(--gap) + 1.5rem); height: auto; aspect-ratio: 90 / 60; margin-top: -1.2rem; }
+  .deco--root path { stroke-width: calc(1.3px / var(--zoom)); }
+
+  .deco--lamp svg { width: 2rem; height: 2.5rem; }
+  .deco-glow {
+    position: absolute;
+    left: -5.2rem;
+    top: -4.6rem;
+    width: 12rem;
+    height: 12rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--lamp) 15%, transparent), color-mix(in oklch, var(--lamp) 5%, transparent) 50%, transparent);
+  }
+
+  /* pockets open outward, away from the sheet */
+  .deco--acorns svg, .deco--mushrooms svg, .deco--snail svg {
+    width: 5.2rem;
+    height: 4.73rem;
+    left: auto;
+    right: -0.15rem;
+    transform: scaleX(-1);
+  }
+
+  /* On a phone the walls are at the screen's edge: no room for pockets,
+     and the roots stay short. */
+  @media (max-width: 767px) {
+    .deco--acorns, .deco--mushrooms, .deco--snail, .deco--lamp { display: none; }
+    .deco--root svg { width: 2rem; }
+  }
+
+  /* ── The beetle ── */
+  .shaft-track {
+    position: absolute;
+    top: 4rem;
+    bottom: 4rem;
+    right: calc(var(--gap) * 0.5 - 0.55rem);
+    width: 1.1rem;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .beetle {
+    position: sticky;
+    top: calc(8dvh / var(--zoom));
+    display: block;
+    width: 1.1rem;
+    height: 1.47rem;
+    overflow: visible;
+    transform: translateY(calc(var(--p, 0) * 74dvh / var(--zoom))) rotate(180deg);
+  }
+
+  .beetle .legs { transform-origin: 0 0; }
+  .beetle:global(.is-walking) .legs { animation: beetle-legs 0.22s linear infinite; }
+
+  @keyframes beetle-legs {
+    0%, 100% { transform: skewY(9deg); }
+    50% { transform: skewY(-9deg); }
+  }
+
+  @media (max-width: 767px) {
+    .shaft-track { right: 0.08rem; width: 0.7rem; }
+    .beetle { width: 0.7rem; height: 0.93rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .beetle:global(.is-walking) .legs { animation: none; }
+  }
+</style>

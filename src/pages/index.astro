@@ -1,18 +1,22 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
-import Contact from '../components/Contact.astro';
 import Sheet from '../components/Sheet.astro';
+import HomeBurrow from '../components/burrow/HomeBurrow.astro';
 ---
 
-<Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
+<Layout current="home" under={false}>
+  {/* Above ground: the greeting on its hung note, the owl on its corner. */}
+  <div slot="surface" class="home-note reveal">
     <Sheet note>
       <Hero />
+      <span class="home-perch" data-perch aria-hidden="true"></span>
     </Sheet>
-    <Contact />
   </div>
+  <HomeBurrow />
 </Layout>
+
+<style>
+  .home-note { padding: 0 1rem; }
+  .home-perch { position: absolute; right: 2.2rem; top: 1.05rem; width: 0; height: 0; }
+</style>

@@ -3,7 +3,10 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import BurrowMap from '../components/burrow/BurrowMap.astro';
+import Soil from '../components/burrow/Soil.astro';
+import { smoothOpen } from '../components/burrow/ink';
+import Tunnel from '../components/burrow/Tunnel.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -11,21 +14,29 @@ interface Props {
   title?: string;
   description?: string;
   current?: string;
-  centered?: boolean;
+  /** below ground: every page but the clearing itself */
+  under?: boolean;
 }
 
 const {
   title = 'Devah Schaefers',
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
-  centered = false,
+  under = true,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a cross-section. The top of it is the clearing, drawn by the
+// forest's two canvases (Forest.astro), which end at the grass line. Below
+// the line is the earth (Soil.astro) and the chambers dug into it, where the
+// site's contents are kept. `--ground` (global.css) is where the line sits:
+// about 45% of the window on the home page, a strip of grass at the top of
+// every other page. Each page fills two slots: `surface` for what stands
+// above ground, and the default slot for what lies below.
+const edgePts: [number, number][] = Array.from({ length: 25 }, (_, i) => {
+  const x = i * 50;
+  return [x, 20 + Math.sin(i * 0.9 + 1) * 3.4 + Math.sin(i * 2.3) * 2.2 + Math.sin(i * 0.31 + 2) * 3];
+});
+const edge = smoothOpen(edgePts);
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -57,13 +68,28 @@ const faviconVersion = Math.trunc(
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+  <body class:list={['antialiased', under ? 'is-under' : 'is-clearing']}>
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
-      <slot />
+    <Soil />
+    <BurrowMap current={current} />
+    <main id="main" tabindex="-1" class="burrow">
+      <div class="surface">
+        <span class="surface-clear" data-clear aria-hidden="true"></span>
+        <slot name="surface">
+          <span class="entrance-perch" data-perch aria-hidden="true"></span>
+        </slot>
+        <svg class="ground-edge" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+          <path class="earth" d={`${edge}L1200 40L0 40Z`} />
+          <path class="line" d={edge} />
+        </svg>
+        <span class="ground-line" data-ground aria-hidden="true"></span>
+      </div>
+      <div class="under">
+        {under && <Tunnel mouth seed={5} class="entrance" />}
+        <slot />
+      </div>
     </main>
   </body>
 </html>
