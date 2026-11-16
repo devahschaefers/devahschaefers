@@ -45,9 +45,21 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        <a href={`/experience/${cat.id}`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
+        {/* Arrived from the everything view or another lens: go back there. */}
+        <script is:inline>
+          (() => {
+            try {
+              const from = sessionStorage.getItem('work-from');
+              const a = document.querySelector('[data-work-back]');
+              const m = from && from.match(/^\/experience(?:\/(ml|swe|agents|data))?\/?$/);
+              const labels = { ml: 'ML', swe: 'SWE', agents: 'Agents', data: 'Data' };
+              if (a && m) { a.setAttribute('href', from); a.textContent = '← Back to ' + (m[1] ? labels[m[1]] : 'work'); }
+            } catch {}
+          })();
+        </script>
 
         {TldrContent && (
           <div class="tldr-toggle" role="group" aria-label="Reading mode">

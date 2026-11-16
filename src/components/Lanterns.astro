@@ -1,0 +1,720 @@
+---
+// The work, hung in the clearing as paper lanterns. Every write-up is one
+// lantern on its own string with a torn paper tag under it; a lens (ML, SWE,
+// Agents, Data) decides which are lit, in what order they hang and what their
+// tags say. The lens controls are real links between /experience and
+// /experience/<lens>, and each lantern carries a transition name, so the
+// router carries a lantern to its new place in the new order.
+//
+// Three hangings from the same markup:
+//   wide (>= 1360px)  a bough across the top; the current role and the lens
+//                     plank hang close under it, the eleven write-ups below
+//                     in staggered rows of 4 / 3 / 4
+//   mid (>= 768px)    the plank, then three columns of four
+//   phone             one garland down a single string, lit ones first
+//
+// Everything that moves is CSS transform or opacity on inline SVG; nothing
+// here draws to the forest's canvases.
+import { lenses, viewWork, type LensId } from '../data/work';
+
+interface Props {
+  lens?: LensId | null;
+}
+
+const { lens = null } = Astro.props;
+const active = lenses.find((l) => l.id === lens) ?? null;
+const views = viewWork(lens);
+
+function mulberry(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const f = (n: number) => Math.round(n * 100) / 100;
+
+// A paper tag in a 100 x 100 box, stretched to the tag (strokes are
+// non-scaling): clipped top corners, sides a hair off true, torn bottom.
+function paper(seed: number, runs = 13, clipped = true) {
+  const r = mulberry(seed);
+  const j = (a: number) => (r() - 0.5) * a;
+  const c = clipped ? 5 : 0;
+  let d = `M${c} ${f(1.5 + j(1))} L${100 - c} ${f(1.5 + j(1))} L${f(99 + j(0.8))} ${clipped ? 9 : 1.5} L${f(99 + j(1))} ${f(50 + j(8))} L99 ${f(93 + j(3))}`;
+  for (let i = runs - 1; i > 0; i--) {
+    let y = 94.5 + j(5);
+    if (r() < 0.2) y += r() < 0.5 ? 3.5 : -4;
+    d += ` L${f((i / runs) * 98 + 1 + j(3))} ${f(y)}`;
+  }
+  d += ` L1 ${f(93 + j(3))} L${f(1 + j(1))} ${f(50 + j(8))} L${f(1 + j(0.8))} ${clipped ? 9 : 1.5}Z`;
+  return d;
+}
+
+// The bough: one long limb in a 1000 x 24 box, stretched across the page.
+function bough() {
+  const r = mulberry(91);
+  const n = 44;
+  const top: [number, number][] = [], bot: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = (i / n) * 1000;
+    const y = 5 + Math.sin(i * 0.45) * 1.8 + Math.sin(i * 0.13 + 1) * 1.6 + (r() - 0.5) * 1.3;
+    const th = 12.5 - (i / n) * 5 + (r() - 0.5) * 1.4;
+    top.push([f(x), f(y)]); bot.push([f(x), f(y + th)]);
+  }
+  const line = (p: [number, number][]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
+  const wood = `${line(top)} ${line([...bot].reverse()).replace('M', 'L')}Z`;
+  let bark = '';
+  for (let i = 0; i < 46; i++) {
+    const x = 20 + r() * 960, y = 8.5 + r() * 5;
+    bark += `M${f(x)} ${f(y)} l${f(5 + r() * 9)} ${f((r() - 0.5) * 1.2)} `;
+  }
+  let twigs = '';
+  for (const x of [118, 336, 471, 688, 842, 931]) {
+    const up = r() < 0.7 ? -1 : 1;
+    const y = up < 0 ? 6 : 15;
+    twigs += `M${x} ${y} q${f(4 + r() * 3)} ${f(up * (3 + r() * 2))} ${f(9 + r() * 5)} ${f(up * (5 + r() * 3))} `;
+  }
+  return { wood, bark, twigs };
+}
+const limb = bough();
+
+// The lens plank, cut like the phone nav plank (Nav.astro).
+function plank() {
+  const r = mulberry(403);
+  const j = (a = 0.9) => (r() - 0.5) * a;
+  const W = 400, H = 40;
+  const d = `M0 ${f(1 + j())} Q${W * 0.5} ${f(0.3 + j(0.6))} ${W} ${f(0.9 + j())} L${W} ${f(H - 0.9 + j())} Q${W * 0.5} ${f(H - 0.3 + j(0.6))} 0 ${f(H - 1 + j())}Z`;
+  const grain = `M16 ${f(7 + j())} Q110 ${f(8 + j(1.6))} 190 ${f(7.4)} M214 ${f(7.6)} L${W - 18} ${f(6.8 + j())} M26 ${f(33 + j())} L150 ${f(33.4)} M172 ${f(33.2)} Q290 ${f(32.4 + j(1.6))} ${W - 24} ${f(33.6 + j())}`;
+  const nail = `M8 6.4 a1.1 1.1 0 1 0 0.01 0Z M${W - 8} 6.4 a1.1 1.1 0 1 0 0.01 0Z`;
+  return { d, grain, nail };
+}
+const pl = plank();
+
+// Two lanterns: a round one for roles, a tall one for projects. 32 x 42.
+const ART = {
+  role: {
+    cap: 'M12.5 3.2 L19.5 3 L20.2 6.4 L11.8 6.6Z',
+    body: 'M11.8 6.6 C2.6 9.6 2.4 28.2 12.2 31.4 L19.8 31.3 C29.6 28 29.4 9.8 20.2 6.4Z',
+    ribs: 'M5.6 13 Q16 15.2 26.4 12.8 M4.7 19 Q16 21.4 27.3 18.9 M5.8 25 Q16 27.4 26.2 24.8',
+    foot: 'M12.6 31.4 L19.4 31.3 L18.8 34 L13.2 34.1Z',
+  },
+  project: {
+    cap: 'M10.5 3.2 L21.5 3 L22 6 L10 6.2Z',
+    body: 'M10 6.2 C7.6 12 7.6 26 10.2 31.6 L21.8 31.5 C24.4 26 24.4 12 22 6Z',
+    ribs: 'M8.5 11.5 Q16 13.3 23.5 11.4 M8.1 16.6 Q16 18.4 23.9 16.5 M8.1 21.7 Q16 23.5 23.9 21.6 M8.6 26.8 Q16 28.6 23.4 26.7',
+    foot: 'M10.8 31.6 L21.2 31.5 L20.6 34 L11.4 34.1Z',
+  },
+};
+
+// Where each place in the order hangs. Place 0 is always the current role.
+// `d` is extra string, so no two neighbours hang level.
+const DROPS = [0.3, 0.75, 0.1, 0.55, 0.9, 0.2, 0.8, 0.35, 0.7, 0.05, 0.85, 0.4];
+function place(i: number) {
+  // mid: three columns
+  const r3 = Math.floor(i / 3), c3 = i % 3;
+  // wide: the write-ups in 4 / 3 / 4
+  const k = i - 1;
+  let r4 = 0, x4 = 0, j = 0;
+  if (k < 4) { r4 = 0; x4 = (k + 0.5) / 4; }
+  else if (k < 7) { r4 = 1; x4 = (k - 3) / 4; }
+  else { r4 = 2; x4 = (k - 6.5) / 4; }
+  const cls = [
+    r3 === 3 && 'm-up', c3 === 0 && 'm-l', c3 === 2 && 'm-r',
+    r4 === 2 && 'w-up', x4 < 0.2 && 'w-l', x4 > 0.8 && 'w-r',
+  ].filter(Boolean) as string[];
+  const style = `--i:${i};--d:${DROPS[i % DROPS.length]}rem;--x3:${f((c3 + 0.5) / 3)};--r3:${r3};--x4:${f(x4)};--r4:${r4};--j:${j}rem`;
+  return { cls, style };
+}
+
+let litCount = 0;
+const items = views.map((v, i) => {
+  const e = v.entry;
+  const w = v.wording;
+  const lit = v.lit;
+  const n = lit ? litCount++ : -1;
+  return {
+    ...v,
+    ...place(i),
+    i,
+    n,
+    art: ART[e.kind],
+    kicker: e.current ? `${e.company} · current` : e.kind === 'role' ? e.company : 'Project',
+    note: w?.summary ?? w?.stat,
+    meta: e.kind === 'role' ? e.dates : w?.stat,
+    bullets: w?.bullets,
+    description: w?.description,
+    unrolls: lit && !e.link && !!(w?.bullets || w?.description),
+    moth: lit && n % 4 === 1 && n < 10,
+    tagPaper: paper(101 + i * 17),
+    rollPaper: paper(733 + i * 29, 19, false),
+  };
+});
+---
+
+<section class:list={['lanterns', active && 'has-lens']} data-lanterns>
+  <h1 class="sr-only">{active ? `Work: ${active.label}. ${active.tagline}` : 'Work'}</h1>
+
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="lantern-lit" cx="0.5" cy="0.56" r="0.62">
+        <stop offset="0" style="stop-color: oklch(93% 0.05 278)" />
+        <stop offset="0.38" style="stop-color: oklch(76% 0.11 272)" />
+        <stop offset="1" style="stop-color: oklch(47% 0.12 274)" />
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <svg class="bough" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+    <path class="twig" d={limb.twigs} />
+    <path class="wood" d={limb.wood} />
+    <path class="bark" d={limb.bark} />
+  </svg>
+
+  <nav class="lens-plank" aria-label="Work by focus">
+    <span class="plank-string plank-string--l" aria-hidden="true"></span>
+    <span class="plank-string plank-string--r" aria-hidden="true"></span>
+    <svg class="plank-wood" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wood" d={pl.d} />
+      <path class="grain" d={pl.grain} />
+      <path class="nail" d={pl.nail} />
+    </svg>
+    <p class="plank-line">
+      <span class="plank-ask">light the way for</span>
+      <span class="plank-links">
+        {lenses.map((l) => (
+          <a href={`/experience/${l.id}`} aria-current={lens === l.id ? 'page' : undefined} data-lens-link>{l.label}</a>
+        ))}
+        <a href="/experience" aria-current={!lens ? 'page' : undefined} data-lens-link>all</a>
+      </span>
+    </p>
+    <p class="plank-tagline">{active ? active.tagline : 'Every lantern lit: roles first, then projects'}</p>
+  </nav>
+
+  {/* Strings live in their own layer under everything, so a low lantern's
+      string passes behind the tags hung above it. Each sways in step with
+      its lantern (same pivot, period and phase). */}
+  <div class="strings" aria-hidden="true">
+    {items.map((it) => (
+      <span class:list={['string', it.entry.current && 'string--now', it.lit ? 'is-lit' : 'is-unlit']} style={it.style}></span>
+    ))}
+  </div>
+
+  <ul class="lantern-list">
+    {items.map((it) => (
+      <li
+        class:list={['lantern', `kind-${it.entry.kind}`, it.lit ? 'is-lit' : 'is-unlit', it.entry.current && 'lantern--now', it.unrolls && 'can-unroll', ...it.cls]}
+        style={`${it.style};--n:${Math.max(it.n, 0)}`}
+        transition:name={`lantern-${it.entry.slug}`}
+      >
+        <a
+          class="lantern-link"
+          href={it.href}
+          target={it.entry.link ? '_blank' : undefined}
+          rel={it.entry.link ? 'noopener noreferrer' : undefined}
+          aria-describedby={it.unrolls ? `unroll-${it.entry.slug}` : undefined}
+          data-lantern-link={it.entry.link ? undefined : ''}
+        >
+          <span class="lantern-body" aria-hidden="true">
+            {it.lit && <span class="glow"></span>}
+            <svg class="lantern-art" viewBox="0 0 32 42">
+              <path class="thread" d="M16 3 L16 0 M16 34 L16 42" />
+              <path class="shell" d={it.art.body} />
+              {it.lit && <path class="light" d={it.art.body} />}
+              <path class="rib" d={it.art.ribs} />
+              <path class="trim" d={it.art.cap} />
+              <path class="trim" d={it.art.foot} />
+            </svg>
+            {it.moth && <span class="moth-orbit"><span class="moth-arm"><span class="moth"></span></span></span>}
+          </span>
+          <span class="tag">
+            <svg class="tag-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={it.tagPaper} /></svg>
+            <span class="tag-kicker">{it.kicker}</span>
+            <span class="tag-title">{it.entry.title}{it.entry.link && <span class="tag-out" aria-hidden="true"> ↗</span>}</span>
+            {it.note && <span class="tag-note">{it.note}</span>}
+          </span>
+        </a>
+        {it.unrolls && (
+          <div class="unroll" id={`unroll-${it.entry.slug}`}>
+            <svg class="tag-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={it.rollPaper} /></svg>
+            <a class="unroll-hit" href={it.href} tabindex="-1" aria-hidden="true" data-lantern-link></a>
+            <span class="unroll-head" aria-hidden="true">
+              <span class="tag-kicker">{it.kicker}</span>
+              <span class="tag-title">{it.entry.title}</span>
+            </span>
+            {it.meta && <span class="unroll-meta">{it.meta}</span>}
+            {it.bullets && (
+              <ul class="unroll-list">
+                {it.bullets.map((b) => <li>{b}</li>)}
+              </ul>
+            )}
+            {it.description && <p class="unroll-text">{it.description}</p>}
+            <span class="unroll-more" aria-hidden="true">read the write-up →</span>
+          </div>
+        )}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  // Remember which hanging the visitor left from, so a write-up's "Back"
+  // returns there (the write-up reads `work-from`). Touching a lens makes the
+  // woodpecker tap, like the fingerpost boards do.
+  function initLanterns() {
+    const root = document.querySelector('[data-lanterns]');
+    if (!root) return;
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-lantern-link]')) {
+      a.addEventListener('click', () => {
+        try { sessionStorage.setItem('work-from', location.pathname); } catch { /* back falls to the lens */ }
+      });
+    }
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+  }
+  document.addEventListener('astro:page-load', initLanterns);
+</script>
+
+<style is:global>
+  /* The bough runs off both sides of the page. */
+  body:has(.lanterns) { overflow-x: clip; }
+</style>
+
+<style>
+  .lanterns {
+    --paper: oklch(26.6% 0.0105 285.6);
+    --paper-lit: oklch(28.6% 0.022 281);
+    --muted: oklch(69% 0.0105 78.2);
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --ink-w: calc(1px / var(--zoom));
+    --glow: oklch(72% 0.13 272);
+    --fs-title: 0.875rem;
+    --fs-small: 0.75rem;
+    --art-w: 2.5rem;
+    --art-h: 3.28rem;
+    position: relative;
+    width: auto;
+    margin-top: 0.5rem;
+    font-family: var(--font-heading);
+  }
+
+  .defs { position: absolute; }
+
+  .lanterns svg { overflow: visible; }
+  .lanterns path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .bough, .strings { display: none; }
+
+  /* ── The lens plank ── */
+  .lens-plank {
+    position: relative;
+    z-index: 2;
+    margin: 1.6rem 0 0;
+    padding: 0.5rem 1rem 0.55rem;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .plank-wood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .plank-wood .wood { fill: var(--color-bg); }
+  .plank-wood .grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.5; }
+  .plank-wood .nail { fill: var(--ink); }
+  .plank-string {
+    position: absolute;
+    bottom: calc(100% - 0.45rem);
+    width: var(--ink-w);
+    height: 200rem;
+    background: var(--ink);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .plank-string--l { left: 0.5rem; }
+  .plank-string--r { right: 0.5rem; }
+  .plank-line, .plank-tagline { position: relative; margin: 0; }
+  .plank-ask { color: var(--muted); margin-right: 0.5em; white-space: nowrap; }
+  .plank-links { display: inline-flex; justify-content: center; white-space: nowrap; }
+  .plank-links a {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.3em 0.45em;
+    margin: -0.3em 0;
+    border-radius: 4px;
+    transition: color 0.15s ease;
+  }
+  .plank-links a + a::before {
+    content: '·';
+    position: relative;
+    left: -0.5em;
+    margin-right: 0.1em;
+    color: var(--muted);
+  }
+  .plank-links a:hover { color: var(--color-text); }
+  .plank-links a[aria-current] { color: var(--color-pop); }
+  .plank-links a[aria-current]::after {
+    /* the lit one gets a wick of light under it */
+    content: '';
+    position: absolute;
+    left: 0.5em; right: 0.5em; bottom: 0.15em;
+    height: calc(1.5px / var(--zoom) * 1.2);
+    background: var(--color-pop);
+    border-radius: 1px;
+  }
+  .plank-links a { position: relative; }
+  .plank-links a:focus { outline: none; }
+  .plank-links a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
+  .plank-tagline { color: var(--muted); font-size: 0.92em; text-wrap: balance; }
+
+  /* ── A lantern (phone garland first) ── */
+  .lantern-list {
+    position: relative;
+    list-style: none;
+    margin: 1.4rem 0 0;
+    padding: 0 0 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+  /* the garland's one string, down the left behind every lantern */
+  .lantern-list::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--art-w) / 2);
+    top: -200rem;
+    bottom: 0.2rem;
+    width: var(--ink-w);
+    background: var(--ink);
+    opacity: 0.9;
+  }
+  .lantern-list::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--art-w) / 2 - 0.14rem);
+    bottom: 0;
+    width: 0.28rem; height: 0.28rem;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .lantern { position: relative; }
+  .lantern:hover, .lantern:focus-within { z-index: 30; }
+
+  .lantern-link {
+    display: grid;
+    grid-template-columns: var(--art-w) minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: start;
+    text-decoration: none;
+    color: inherit;
+    border-radius: 4px;
+  }
+  .lantern-link:focus { outline: none; }
+  .lantern-link:focus-visible .tag { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
+
+  .lantern-body {
+    position: relative;
+    display: block;
+    width: var(--art-w);
+    height: var(--art-h);
+    transform-origin: 50% 0;
+    animation: lantern-rock 5.6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.83s);
+  }
+  .lantern-art { position: relative; display: block; width: 100%; height: 100%; }
+  .lantern-art .shell { fill: var(--paper); }
+  .lantern-art .trim { fill: var(--color-bg); }
+  .lantern-art .rib { opacity: 0.55; stroke-width: calc(var(--ink-w) * 0.8); }
+  .lantern-art .light { fill: url(#lantern-lit); stroke: none; }
+
+  .is-lit .lantern-art path { stroke: oklch(80% 0.07 275); }
+  .is-lit .lantern-art .rib { stroke: oklch(40% 0.1 275); opacity: 0.7; }
+  .is-lit .lantern-art .thread { stroke: var(--ink); }
+  .has-lens .is-unlit .lantern-art { opacity: 0.72; }
+
+  /* Light: a gradient halo behind the paper, and the lit fill inside it.
+     Both come up in hanging order, left to right, then the halo flickers. */
+  .glow {
+    position: absolute;
+    left: 50%; top: 46%;
+    width: 5.4rem; height: 5.4rem;
+    margin: -2.7rem 0 0 -2.7rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--glow) 46%, transparent), color-mix(in oklch, var(--glow) 16%, transparent) 42%, transparent);
+    pointer-events: none;
+    animation: lantern-light 0.7s ease-out backwards, lantern-flicker 4.6s ease-in-out infinite;
+    animation-delay: calc(0.25s + var(--n) * 0.11s), calc(1s + var(--n) * -0.9s);
+  }
+  .lantern-art .light {
+    animation: lantern-light 0.5s ease-out backwards;
+    animation-delay: calc(0.25s + var(--n) * 0.11s);
+  }
+
+  /* A moth or two keeps to the light. */
+  .moth-orbit {
+    position: absolute;
+    left: 50%; top: 46%;
+    width: 0; height: 0;
+    transform: scaleY(0.62) rotate(-12deg);
+    pointer-events: none;
+  }
+  .moth-arm { position: absolute; animation: moth-round 7.5s linear infinite; animation-delay: calc(var(--n) * -1.7s); }
+  .moth {
+    position: absolute;
+    left: 1.55rem; top: -0.12rem;
+    width: 0.34rem; height: 0.24rem;
+    background: oklch(88% 0.04 280);
+    clip-path: polygon(0 0, 42% 55%, 50% 30%, 58% 55%, 100% 0, 78% 100%, 50% 62%, 22% 100%);
+    animation: moth-flit 0.22s ease-in-out infinite alternate;
+  }
+
+  /* ── The tag ── */
+  .tag {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0.42rem 0.7rem 0.62rem;
+    line-height: 1.32;
+  }
+  .tag-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lanterns .tag-paper path { fill: var(--paper); }
+  .lanterns .is-lit .tag-paper path { fill: var(--paper-lit); stroke: color-mix(in oklch, var(--glow) 55%, var(--ink)); }
+  .tag > :not(.tag-paper), .unroll > :not(.tag-paper) { position: relative; }
+
+  .tag-kicker { color: var(--muted); font-size: var(--fs-small); }
+  .tag-title { color: var(--color-text); font-size: var(--fs-title); font-weight: 600; text-wrap: balance; }
+  .tag-note { color: var(--muted); font-size: var(--fs-small); }
+  .is-lit .tag-note { color: oklch(80% 0.07 275); }
+  .tag-out { color: var(--color-pop); font-weight: 400; }
+  .has-lens .is-unlit .tag-title { color: var(--color-text-secondary); font-weight: 500; }
+
+  .lantern-link:hover .tag-title { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
+
+  /* ── The unrolled tag ──
+     On a phone there is no hover, so under a lens the lit tags simply hang
+     unrolled; with every lantern lit they stay rolled to keep the garland
+     short. From md the roll opens in place over the tag on hover or focus. */
+  .unroll {
+    position: relative;
+    display: none;
+    margin: -0.5rem 0 0 calc(var(--art-w) + 0.55rem);
+    padding: 0.5rem 0.7rem 1.05rem;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+  }
+  .has-lens .unroll { display: block; }
+  .unroll-head, .unroll-more { display: none; }
+  .unroll-hit { position: absolute !important; inset: 0; z-index: 1; border-radius: 3px; }
+  .unroll-meta { display: block; color: var(--muted); margin-bottom: 0.2rem; }
+  .unroll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+  .unroll-list li { position: relative; padding-left: 0.9em; }
+  .unroll-list li::before { content: ''; position: absolute; left: 0.1em; top: 0.62em; width: 0.3em; height: 0.3em; border-radius: 50%; background: var(--color-pop); }
+  .unroll-text { margin: 0; }
+  /* on the garland the tag and its roll read as one strip of paper */
+  .has-lens .can-unroll .tag { padding-bottom: 0.7rem; }
+
+  @keyframes lantern-rock { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+  @keyframes lantern-sway { from { transform: rotate(calc(var(--sway) * -1)); } to { transform: rotate(var(--sway)); } }
+  @keyframes lantern-light { from { opacity: 0; } }
+  @keyframes lantern-flicker {
+    0%, 100% { opacity: 1; }
+    18% { opacity: 0.86; }
+    31% { opacity: 0.97; }
+    47% { opacity: 0.8; }
+    63% { opacity: 0.94; }
+    82% { opacity: 0.88; }
+  }
+  @keyframes moth-round { to { transform: rotate(360deg); } }
+  @keyframes moth-flit { from { transform: scaleX(1); } to { transform: scaleX(0.45); } }
+
+  /* ── md and up: lanterns hang in rows, each on its own string ── */
+  @media (min-width: 768px) {
+    .lanterns {
+      --fs-title: 0.7rem;
+      --fs-small: 0.6rem;
+      --art-w: 2rem;
+      --art-h: 2.625rem;
+      --cols: 3;
+      --rows: 4;
+      --rh: 8.6rem;
+      --top: 1.4rem;
+      --cw: calc(100% / var(--cols));
+      --tag-w: min(var(--cw) - 0.5rem, 11.5rem);
+      --sway: 0.55deg;
+      --pivot: 14rem;
+      --slen: 200rem;
+    }
+
+    .lens-plank { width: min(100%, 24rem); margin: 1.4rem auto 0; font-size: 0.72rem; }
+
+    .strings { display: block; position: relative; z-index: 0; height: 0; }
+    .lantern-list::before, .lantern-list::after { display: none; }
+
+    .lantern-list {
+      display: block;
+      height: calc(var(--top) + var(--rows) * var(--rh));
+      margin: 0;
+      padding: 0;
+    }
+
+    .lantern, .string {
+      --x: var(--x3);
+      --r: var(--r3);
+      --y: calc(var(--top) + var(--r) * var(--rh) + var(--d) + var(--lift, 0rem));
+      position: absolute;
+      left: calc(var(--x) * 100% + var(--nudge, 0rem));
+      transform-origin: 50% calc(var(--pivot) * -1);
+      animation: lantern-sway calc(5.2s + var(--i) * 0.17s) ease-in-out infinite alternate;
+      animation-delay: calc(var(--i) * -1.37s);
+    }
+    /* lit lanterns hang a little lower, the rest are drawn up */
+    .has-lens .is-lit { --lift: 0.5rem; }
+    .has-lens .is-unlit { --lift: -0.3rem; }
+
+    .lantern {
+      top: var(--y);
+      width: var(--tag-w);
+      margin-left: calc(var(--tag-w) / -2);
+    }
+    .string {
+      top: calc(var(--y) - var(--slen));
+      width: var(--ink-w);
+      height: var(--slen);
+      background: var(--ink);
+      opacity: 0.9;
+      transform-origin: 50% calc(var(--slen) - var(--pivot));
+    }
+    /* reach in and the air holds still, so a tag can be read */
+    .lanterns:has(.lantern:hover, .lantern:focus-within) :is(.lantern, .string) { animation-play-state: paused; }
+
+    .lantern-link { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .lantern-body { animation: none; }
+    .tag { width: 100%; margin-top: -0.12rem; padding: 0.38rem 0.6rem 0.6rem; text-align: center; }
+    .has-lens .can-unroll .tag { padding-bottom: 0.6rem; }
+
+    .unroll, .has-lens .unroll {
+      display: block;
+      position: absolute;
+      top: calc(var(--art-h) - 0.3rem);
+      left: 50%;
+      width: min(19rem, 100vw - 4rem);
+      margin: 0 0 0 calc(min(19rem, 100vw - 4rem) / -2);
+      padding: 0.38rem 0.8rem 0.9rem;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-0.2rem) scaleY(0.82);
+      transform-origin: 50% 0;
+      transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s 0.14s;
+    }
+    .unroll .tag-paper path { stroke: color-mix(in oklch, var(--glow) 55%, var(--ink)); }
+    .unroll-head { display: flex; flex-direction: column; text-align: center; line-height: 1.32; margin-bottom: 0.25rem; }
+    .unroll-meta { text-align: center; margin-bottom: 0.35rem; }
+    .unroll-more { display: block; margin-top: 0.4rem; color: var(--color-pop); text-align: right; }
+
+    .m-l .unroll { left: 0; margin-left: -0.2rem; }
+    .m-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
+    .m-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
+
+    .can-unroll:hover .unroll,
+    .can-unroll:focus-within .unroll {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity 0.18s ease 0.09s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.09s, visibility 0s 0.09s;
+    }
+    .can-unroll:focus-within .unroll { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
+    .can-unroll:hover:not(:focus-within) .unroll { outline: none; }
+  }
+
+  /* ── lg: the fingerpost stands to the left; a bough carries the strings ── */
+  @media (min-width: 1024px) {
+    .lanterns {
+      --fs-title: 0.6rem;
+      --fs-small: 0.52rem;
+      --rh: 7.9rem;
+      --bough-y: 0.85rem;
+      --list-top: 5.5rem;
+      margin-top: 0;
+      margin-left: 0.6rem;
+      padding-top: 2.1rem;
+    }
+    .lantern, .string {
+      --pivot: calc(var(--y) + var(--list-top) - var(--bough-y));
+      --slen: var(--pivot);
+    }
+    .string { transform-origin: 50% 0; }
+
+    .bough {
+      display: block;
+      position: absolute;
+      left: -40rem; right: -40rem;
+      width: calc(100% + 80rem);
+      top: 0;
+      height: 1.5rem;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .bough .wood { fill: var(--color-bg); }
+    .bough .bark { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.45; }
+
+    .lens-plank { width: min(100%, 23rem); margin: 0 auto 0.5rem; height: 2.9rem; padding: 0.42rem 0.6rem 0; font-size: 0.64rem; }
+    .plank-tagline { white-space: nowrap; font-size: 0.86em; }
+    .plank-string { height: 1.7rem; }
+    .unroll, .has-lens .unroll { width: 17.5rem; margin-left: -8.75rem; }
+    .m-l .unroll { margin-left: -0.2rem; }
+    .m-r .unroll { margin: 0 -0.2rem 0 0; }
+  }
+
+  /* ── wide: room beside the column, so four across in 4 / 3 / 4 with the
+        current role and the plank hung close under the bough ── */
+  @media (min-width: 1360px) {
+    .lanterns {
+      --cols: 4;
+      --rows: 3;
+      --rh: 7.15rem;
+      --top: 5.3rem;
+      --list-top: 0rem;
+      --tag-w: min(var(--cw) - 0.55rem, 10.4rem);
+      margin-right: -5.25rem;
+      padding-top: 0;
+    }
+    .lantern, .string { --x: var(--x4); --r: var(--r4); --nudge: var(--j); }
+
+    .lens-plank { position: absolute; left: 14.2rem; top: 2.15rem; width: 23rem; margin: 0; }
+    .lantern-list { margin-top: 0; }
+
+    .lantern--now, .string--now {
+      --y: calc(var(--bough-y) + 1.5rem);
+      left: 1.5rem;
+    }
+    .lantern--now { width: 13.2rem; margin-left: -1rem; transform-origin: 1rem calc(var(--pivot) * -1); }
+    .lantern--now .lantern-link { flex-direction: row; align-items: center; gap: 0.3rem; }
+    .lantern--now .tag { width: auto; flex: 1; margin: 0; text-align: left; }
+    .lantern--now .tag-title { white-space: nowrap; }
+
+    .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 -8.75rem; }
+    .m-up .unroll { top: calc(var(--art-h) - 0.3rem); bottom: auto; transform-origin: 50% 0; transform: translateY(-0.2rem) scaleY(0.82); }
+    .w-l .unroll { left: 0; margin-left: -0.2rem; }
+    .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
+    .w-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
+    .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: none; }
+  }
+  @media (min-width: 1440px) {
+    .lanterns { margin-right: -8rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lantern, .string, .lantern-body, .glow, .lantern-art .light, .moth-arm, .moth { animation: none !important; }
+    .moth-orbit { display: none; }
+    .unroll, .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transition: none; transform: none; }
+  }
+</style>
