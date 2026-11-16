@@ -1,21 +1,25 @@
 ---
 // The work, hung in the clearing as paper lanterns. Every write-up is one
-// lantern on its own string with a torn paper tag under it; a lens (ML, SWE,
-// Agents, Data) decides which are lit, in what order they hang and what their
-// tags say. The lens controls are real links between /experience and
+// lantern on its own string with a torn paper tag tied under it; a lens (ML,
+// SWE, Agents, Data) decides which are lit, in what order they hang and what
+// their tags say. The lens controls are real links between /experience and
 // /experience/<lens>, and each lantern carries a transition name, so the
 // router carries a lantern to its new place in the new order.
 //
 // Three hangings from the same markup:
 //   wide (>= 1360px)  a bough across the top; the current role and the lens
 //                     plank hang close under it, the eleven write-ups below
-//                     in staggered rows of 4 / 3 / 4
+//                     in staggered rows of 4 / 3 / 4, sized and spaced to
+//                     the window (the site's html zoom makes a 2560 x 1540
+//                     window a 1506 x 906 page, a 1440 x 900 one 847 x 529)
 //   mid (>= 768px)    the plank, then three columns of four
 //   phone             one garland down a single string, lit ones first
 //
 // Everything that moves is CSS transform or opacity on inline SVG; nothing
 // here draws to the forest's canvases.
 import { lenses, viewWork, type LensId } from '../data/work';
+import { bough, boughY, mulberry, f, tagPaper } from './lanternArt';
+import LanternPaper from './LanternPaper.astro';
 
 interface Props {
   lens?: LensId | null;
@@ -25,73 +29,35 @@ const { lens = null } = Astro.props;
 const active = lenses.find((l) => l.id === lens) ?? null;
 const views = viewWork(lens);
 
-function mulberry(seed: number) {
-  return () => {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const f = (n: number) => Math.round(n * 100) / 100;
-
-// A paper tag in a 100 x 100 box, stretched to the tag (strokes are
-// non-scaling): clipped top corners, sides a hair off true, torn bottom.
-function paper(seed: number, runs = 13, clipped = true) {
-  const r = mulberry(seed);
-  const j = (a: number) => (r() - 0.5) * a;
-  const c = clipped ? 5 : 0;
-  let d = `M${c} ${f(1.5 + j(1))} L${100 - c} ${f(1.5 + j(1))} L${f(99 + j(0.8))} ${clipped ? 9 : 1.5} L${f(99 + j(1))} ${f(50 + j(8))} L99 ${f(93 + j(3))}`;
-  for (let i = runs - 1; i > 0; i--) {
-    let y = 94.5 + j(5);
-    if (r() < 0.2) y += r() < 0.5 ? 3.5 : -4;
-    d += ` L${f((i / runs) * 98 + 1 + j(3))} ${f(y)}`;
-  }
-  d += ` L1 ${f(93 + j(3))} L${f(1 + j(1))} ${f(50 + j(8))} L${f(1 + j(0.8))} ${clipped ? 9 : 1.5}Z`;
-  return d;
-}
-
-// The bough: one long limb in a 1000 x 24 box, stretched across the page.
-function bough() {
-  const r = mulberry(91);
-  const n = 44;
-  const top: [number, number][] = [], bot: [number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const x = (i / n) * 1000;
-    const y = 5 + Math.sin(i * 0.45) * 1.8 + Math.sin(i * 0.13 + 1) * 1.6 + (r() - 0.5) * 1.3;
-    const th = 12.5 - (i / n) * 5 + (r() - 0.5) * 1.4;
-    top.push([f(x), f(y)]); bot.push([f(x), f(y + th)]);
-  }
-  const line = (p: [number, number][]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
-  const wood = `${line(top)} ${line([...bot].reverse()).replace('M', 'L')}Z`;
-  let bark = '';
-  for (let i = 0; i < 46; i++) {
-    const x = 20 + r() * 960, y = 8.5 + r() * 5;
-    bark += `M${f(x)} ${f(y)} l${f(5 + r() * 9)} ${f((r() - 0.5) * 1.2)} `;
-  }
-  let twigs = '';
-  for (const x of [118, 336, 471, 688, 842, 931]) {
-    const up = r() < 0.7 ? -1 : 1;
-    const y = up < 0 ? 6 : 15;
-    twigs += `M${x} ${y} q${f(4 + r() * 3)} ${f(up * (3 + r() * 2))} ${f(9 + r() * 5)} ${f(up * (5 + r() * 3))} `;
-  }
-  return { wood, bark, twigs };
-}
 const limb = bough();
 
-// The lens plank, cut like the phone nav plank (Nav.astro).
+// Where each string ties on to the bough. The bough's box runs from over
+// the nearest trunk to just past the last lantern, so a place across the
+// hanging maps to a point along the limb: these are that mapping for the
+// wide hanging (the mean of a 1506px and an 847px page) and for lg, and
+// the limb's height there (box units = px, the box's top 1rem above the
+// hanging). Strings run behind the limb, so they tie on at its middle.
+const vb4 = (x: number) => (((751 * x + 216) / 1013) * 1000 + ((654 * x + 150) / 839) * 1000) / 2;
+const vb3 = (x: number) => ((526 * x + 150) / 711) * 1000;
+const tieOn = (x: number) => f(boughY(x) - 0.5);
+const plankTies = `--pl4:${tieOn(vb4(0.4375))};--pr4:${tieOn(vb4(0.9375))};--pl3:${tieOn(vb3(89 / 526))};--pr3:${tieOn(vb3(441 / 526))}`;
+
+// The lens plank, cut like the phone nav plank (Nav.astro). Its grain runs
+// in two thin strips at the top and bottom edges, inside reserved padding,
+// so the rules never cross the words however many lines they wrap to.
 function plank() {
   const r = mulberry(403);
   const j = (a = 0.9) => (r() - 0.5) * a;
   const W = 400, H = 40;
   const d = `M0 ${f(1 + j())} Q${W * 0.5} ${f(0.3 + j(0.6))} ${W} ${f(0.9 + j())} L${W} ${f(H - 0.9 + j())} Q${W * 0.5} ${f(H - 0.3 + j(0.6))} 0 ${f(H - 1 + j())}Z`;
-  const grain = `M16 ${f(7 + j())} Q110 ${f(8 + j(1.6))} 190 ${f(7.4)} M214 ${f(7.6)} L${W - 18} ${f(6.8 + j())} M26 ${f(33 + j())} L150 ${f(33.4)} M172 ${f(33.2)} Q290 ${f(32.4 + j(1.6))} ${W - 24} ${f(33.6 + j())}`;
-  const nail = `M8 6.4 a1.1 1.1 0 1 0 0.01 0Z M${W - 8} 6.4 a1.1 1.1 0 1 0 0.01 0Z`;
-  return { d, grain, nail };
+  const grainTop = `M16 ${f(3 + j())} Q110 ${f(3.6 + j(1.6))} 190 ${f(3)} M214 ${f(3.2)} L${W - 18} ${f(2.6 + j())}`;
+  const grainBot = `M26 ${f(3 + j())} L150 ${f(3.4)} M172 ${f(3.2)} Q290 ${f(2.4 + j(1.6))} ${W - 24} ${f(3.6 + j())}`;
+  return { d, grainTop, grainBot };
 }
 const pl = plank();
 
-// Two lanterns: a round one for roles, a tall one for projects. 32 x 42.
+// Two lanterns: a round one for roles, a tall one for projects. 32 x 42;
+// the string ties on at the top, the tag's tie at the foot (y = 34).
 const ART = {
   role: {
     cap: 'M12.5 3.2 L19.5 3 L20.2 6.4 L11.8 6.6Z',
@@ -108,14 +74,16 @@ const ART = {
 };
 
 // Where each place in the order hangs. Place 0 is always the current role.
-// `d` is extra string, so no two neighbours hang level.
+// `d` is extra string (in lantern units), so no two neighbours hang level;
+// `t` is how far the tag has turned on its tie.
 const DROPS = [0.3, 0.75, 0.1, 0.55, 0.9, 0.2, 0.8, 0.35, 0.7, 0.05, 0.85, 0.4];
+const TILTS = [-1.2, 1.5, -0.8, 1.9, -1.6, 0.7, -1.9, 1.2, -0.6, 1.7, -1.3, 0.9];
 function place(i: number) {
   // mid: three columns
   const r3 = Math.floor(i / 3), c3 = i % 3;
   // wide: the write-ups in 4 / 3 / 4
   const k = i - 1;
-  let r4 = 0, x4 = 0, j = 0;
+  let r4 = 0, x4 = 0;
   if (k < 4) { r4 = 0; x4 = (k + 0.5) / 4; }
   else if (k < 7) { r4 = 1; x4 = (k - 3) / 4; }
   else { r4 = 2; x4 = (k - 6.5) / 4; }
@@ -123,7 +91,9 @@ function place(i: number) {
     r3 === 3 && 'm-up', c3 === 0 && 'm-l', c3 === 2 && 'm-r',
     r4 === 2 && 'w-up', x4 < 0.2 && 'w-l', x4 > 0.8 && 'w-r',
   ].filter(Boolean) as string[];
-  const style = `--i:${i};--d:${DROPS[i % DROPS.length]}rem;--x3:${f((c3 + 0.5) / 3)};--r3:${r3};--x4:${f(x4)};--r4:${r4};--j:${j}rem`;
+  const bt4 = i === 0 ? tieOn(226) : tieOn(vb4(x4));
+  const bt3 = tieOn(vb3((c3 + 0.5) / 3));
+  const style = `--i:${i};--d:${DROPS[i % DROPS.length]};--tilt:${TILTS[i % TILTS.length]}deg;--x3:${f((c3 + 0.5) / 3)};--r3:${r3};--x4:${f(x4)};--r4:${r4};--bt3:${bt3};--bt4:${bt4}`;
   return { cls, style };
 }
 
@@ -133,6 +103,7 @@ const items = views.map((v, i) => {
   const w = v.wording;
   const lit = v.lit;
   const n = lit ? litCount++ : -1;
+  const words = e.title.split(' ');
   return {
     ...v,
     ...place(i),
@@ -140,16 +111,25 @@ const items = views.map((v, i) => {
     n,
     art: ART[e.kind],
     kicker: e.current ? `${e.company} · current` : e.kind === 'role' ? e.company : 'Project',
+    titleHead: words.slice(0, -1).join(' '),
+    titleLast: words[words.length - 1],
     note: w?.summary ?? w?.stat,
     meta: e.kind === 'role' ? e.dates : w?.stat,
     bullets: w?.bullets,
     description: w?.description,
     unrolls: lit && !e.link && !!(w?.bullets || w?.description),
     moth: lit && n % 4 === 1 && n < 10,
-    tagPaper: paper(101 + i * 17),
-    rollPaper: paper(733 + i * 29, 19, false),
+    tagPaper: tagPaper(101 + i * 17),
+    rollPaper: tagPaper(733 + i * 29, { runs: 9, tears: 24 }),
+    wholePaper: tagPaper(377 + i * 13, { runs: 14, tears: 22 }),
   };
 });
+
+// The tie from a lantern's foot down through the punched hole (12 x 20, the
+// paper's top edge at y = 11), and the phone's tie across from the lantern's
+// cap to a hole at the tag's left (44 x 17, the paper's edge at x = 32).
+const TIE_DOWN = { thread: 'M6 0 L6 6.6', knot: 'M5.2 6.9 L6.9 7.1', front: 'M6.5 7.6 Q7.3 13.5 6.1 20', back: 'M5.5 7.5 L4.6 11' };
+const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8 L38.2 14', front: 'M38.6 14.4 Q41.6 15.2 44 17', back: 'M37 14.4 L32 16.2' };
 ---
 
 <section class:list={['lanterns', active && 'has-lens']} data-lanterns>
@@ -165,20 +145,27 @@ const items = views.map((v, i) => {
     </defs>
   </svg>
 
-  <svg class="bough" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
-    <path class="twig" d={limb.twigs} />
+  <svg class="bough" viewBox="0 0 1000 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path class="twig" d={limb.twigFill} />
+    <path class="twig-ink" d={limb.twigInk} />
+    <path class="leaf" d={limb.leaves} />
+    <path class="rib-ink" d={limb.ribs} />
     <path class="wood" d={limb.wood} />
+    <path class="wood-ink" d={limb.woodInk} />
     <path class="bark" d={limb.bark} />
+    <path class="knot" d={limb.knots} />
   </svg>
 
-  <nav class="lens-plank" aria-label="Work by focus">
+  <nav class="lens-plank" aria-label="Work by focus" style={plankTies}>
     <span class="plank-string plank-string--l" aria-hidden="true"></span>
     <span class="plank-string plank-string--r" aria-hidden="true"></span>
-    <svg class="plank-wood" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+    <svg class="plank-wood" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <path class="wood" d={pl.d} />
-      <path class="grain" d={pl.grain} />
-      <path class="nail" d={pl.nail} />
     </svg>
+    <svg class="plank-grain plank-grain--top" viewBox="0 0 400 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={pl.grainTop} /></svg>
+    <svg class="plank-grain plank-grain--bot" viewBox="0 0 400 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={pl.grainBot} /></svg>
+    <span class="plank-nail plank-nail--l" aria-hidden="true"></span>
+    <span class="plank-nail plank-nail--r" aria-hidden="true"></span>
     <p class="plank-line">
       <span class="plank-ask">light the way for</span>
       <span class="plank-links">
@@ -189,6 +176,7 @@ const items = views.map((v, i) => {
       </span>
     </p>
     <p class="plank-tagline">{active ? active.tagline : 'Every lantern lit: roles first, then projects'}</p>
+    <p class="plank-hint">choose a focus · open a tag for the write-up</p>
   </nav>
 
   {/* Strings live in their own layer under everything, so a low lantern's
@@ -206,6 +194,7 @@ const items = views.map((v, i) => {
         style={`${it.style};--n:${Math.max(it.n, 0)}`}
         transition:name={`lantern-${it.entry.slug}`}
       >
+        {it.unrolls && <LanternPaper p={it.wholePaper} class="paper-whole" />}
         <a
           class="lantern-link"
           href={it.href}
@@ -218,7 +207,7 @@ const items = views.map((v, i) => {
             {it.lit && <span class="glow"></span>}
             <span class="lantern-body">
             <svg class="lantern-art" viewBox="0 0 32 42">
-              <path class="thread" d="M16 3 L16 0 M16 34 L16 42" />
+              <path class="thread" d="M16 3 L16 0" />
               <path class="shell" d={it.art.body} />
               {it.lit && <path class="light" d={it.art.body} />}
               <path class="rib" d={it.art.ribs} />
@@ -229,15 +218,28 @@ const items = views.map((v, i) => {
             {it.moth && <span class="moth-orbit"><span class="moth-arm"><span class="moth"></span></span></span>}
           </span>
           <span class="tag">
-            <svg class="tag-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={it.tagPaper} /></svg>
+            <LanternPaper p={it.tagPaper} class="tag-paper" />
+            <svg class="tie tie--down" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="tie-back" d={TIE_DOWN.back} /><path d={TIE_DOWN.thread} /><path class="tie-knot" d={TIE_DOWN.knot} /><path d={TIE_DOWN.front} />
+            </svg>
+            <svg class="tie tie--side" viewBox="0 0 44 17" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="tie-back" d={TIE_SIDE.back} /><path d={TIE_SIDE.thread} /><path class="tie-knot" d={TIE_SIDE.knot} /><path d={TIE_SIDE.front} />
+            </svg>
+            <span class="tag-hole" aria-hidden="true"></span>
             <span class="tag-kicker">{it.kicker}</span>
-            <span class="tag-title">{it.entry.title}{it.entry.link && <span class="tag-out" aria-hidden="true"> ↗</span>}</span>
+            <span class="tag-title">
+              {it.titleHead && `${it.titleHead} `}<span class="tag-end">{it.titleLast}<svg class:list={['tag-arrow', it.entry.link && 'tag-arrow--out']} viewBox="0 0 16 10" aria-hidden="true" focusable="false"><path d="M1.2 5.8 C4.6 4.7 8.6 5.6 13.6 4.8 M10.2 1.6 L14.2 4.8 L10.6 8.4" /></svg></span>
+            </span>
             {it.note && <span class="tag-note">{it.note}</span>}
           </span>
         </a>
         {it.unrolls && (
           <div class="unroll" id={`unroll-${it.entry.slug}`}>
-            <svg class="tag-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={it.rollPaper} /></svg>
+            <LanternPaper p={it.rollPaper} class="roll-paper" />
+            <svg class="tie tie--down" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path class="tie-back" d={TIE_DOWN.back} /><path d={TIE_DOWN.thread} /><path class="tie-knot" d={TIE_DOWN.knot} /><path d={TIE_DOWN.front} />
+            </svg>
+            <span class="tag-hole" aria-hidden="true"></span>
             <a class="unroll-hit" href={it.href} tabindex="-1" aria-hidden="true" data-lantern-link></a>
             <span class="unroll-head" aria-hidden="true">
               <span class="tag-kicker">{it.kicker}</span>
@@ -250,7 +252,7 @@ const items = views.map((v, i) => {
               </ul>
             )}
             {it.description && <p class="unroll-text">{it.description}</p>}
-            <span class="unroll-more" aria-hidden="true">read the write-up →</span>
+            <span class="unroll-more" aria-hidden="true">read the write-up <svg class="tag-arrow" viewBox="0 0 16 10" focusable="false"><path d="M1.2 5.8 C4.6 4.7 8.6 5.6 13.6 4.8 M10.2 1.6 L14.2 4.8 L10.6 8.4" /></svg></span>
           </div>
         )}
       </li>
@@ -278,7 +280,7 @@ const items = views.map((v, i) => {
 </script>
 
 <style is:global>
-  /* The bough runs off both sides of the page. */
+  /* The bough runs off the side of the page. */
   html:has(.lanterns), body:has(.lanterns) { overflow-x: clip; }
 </style>
 
@@ -290,10 +292,14 @@ const items = views.map((v, i) => {
     --ink: var(--forest-ink, var(--color-text-muted));
     --ink-w: calc(1px / var(--zoom));
     --glow: oklch(72% 0.13 272);
+    --lit-ink: color-mix(in oklch, var(--glow) 55%, var(--ink));
+    /* one lantern unit: 1rem on phones and laptops, up to 1.3rem on a big window */
+    --s: 1rem;
     --fs-title: 0.875rem;
     --fs-small: 0.75rem;
     --art-w: 2.5rem;
-    --art-h: 3.28rem;
+    --art-h: calc(var(--art-w) * 1.3125);
+    --gap: 0.55rem;
     position: relative;
     width: auto;
     margin-top: 0.5rem;
@@ -319,15 +325,27 @@ const items = views.map((v, i) => {
     position: relative;
     z-index: 2;
     margin: 1.6rem 0 0;
-    padding: 0.5rem 1rem 0.55rem;
+    padding: 0.85rem 1.1rem 0.9rem;
     text-align: center;
     font-size: 0.8rem;
     line-height: 1.5;
   }
   .plank-wood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .plank-wood .wood { fill: var(--color-bg); }
-  .plank-wood .grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.5; }
-  .plank-wood .nail { fill: var(--ink); }
+  /* the grain: two rules in the padding, a fixed height from each edge */
+  .plank-grain { position: absolute; left: 0; width: 100%; height: 0.3rem; pointer-events: none; }
+  .plank-grain--top { top: 0.2rem; }
+  .plank-grain--bot { bottom: 0.2rem; }
+  .plank-grain path { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.5; }
+  .plank-nail {
+    position: absolute;
+    top: 0.32rem;
+    width: 0.2rem; height: 0.2rem;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .plank-nail--l { left: 0.42rem; }
+  .plank-nail--r { right: 0.42rem; }
   .plank-string {
     position: absolute;
     bottom: calc(100% - 0.45rem);
@@ -339,7 +357,7 @@ const items = views.map((v, i) => {
   }
   .plank-string--l { left: 0.5rem; }
   .plank-string--r { right: 0.5rem; }
-  .plank-line, .plank-tagline { position: relative; margin: 0; }
+  .plank-line, .plank-tagline, .plank-hint { position: relative; margin: 0; }
   .plank-ask { color: var(--muted); margin-right: 0.5em; white-space: nowrap; }
   .plank-links { display: inline-flex; justify-content: center; white-space: nowrap; }
   .plank-links a {
@@ -373,6 +391,7 @@ const items = views.map((v, i) => {
   .plank-links a:focus { outline: none; }
   .plank-links a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
   .plank-tagline { color: var(--muted); font-size: 0.92em; text-wrap: balance; }
+  .plank-hint { color: var(--muted); font-size: 0.84em; font-style: italic; text-wrap: balance; margin-top: 0.1em; }
 
   /* ── A lantern (phone garland first) ── */
   .lantern-list {
@@ -405,13 +424,14 @@ const items = views.map((v, i) => {
     background: var(--ink);
   }
 
-  .lantern { position: relative; }
+  .lantern { position: relative; isolation: isolate; }
   .lantern:hover, .lantern:focus-within { z-index: 30; }
 
   .lantern-link {
+    position: relative;
     display: grid;
     grid-template-columns: var(--art-w) minmax(0, 1fr);
-    gap: 0.55rem;
+    gap: var(--gap);
     align-items: start;
     text-decoration: none;
     color: inherit;
@@ -421,10 +441,13 @@ const items = views.map((v, i) => {
   .lantern-link:focus-visible .tag { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
 
   /* Only the lantern itself rocks on its string: a small layer, so the
-     wind costs the compositor next to nothing and the tags stay sharp. */
+     wind costs the compositor next to nothing and the tags stay sharp.
+     The tag hangs still on its tie, turned a little as if it had just
+     settled. */
   .lantern-hang { position: relative; display: block; width: var(--art-w); height: var(--art-h); }
   .lantern-body {
     position: relative;
+    z-index: 2;
     display: block;
     width: 100%;
     height: 100%;
@@ -448,8 +471,8 @@ const items = views.map((v, i) => {
   .glow {
     position: absolute;
     left: 50%; top: 46%;
-    width: 5.4rem; height: 5.4rem;
-    margin: -2.7rem 0 0 -2.7rem;
+    width: calc(var(--s) * 5.4); height: calc(var(--s) * 5.4);
+    margin: calc(var(--s) * -2.7) 0 0 calc(var(--s) * -2.7);
     border-radius: 50%;
     background: radial-gradient(closest-side, color-mix(in oklch, var(--glow) 46%, transparent), color-mix(in oklch, var(--glow) 16%, transparent) 42%, transparent);
     pointer-events: none;
@@ -464,6 +487,7 @@ const items = views.map((v, i) => {
   /* A moth or two keeps to the light. */
   .moth-orbit {
     position: absolute;
+    z-index: 3;
     left: 50%; top: 46%;
     width: 0; height: 0;
     transform: scaleY(0.62) rotate(-12deg);
@@ -472,49 +496,100 @@ const items = views.map((v, i) => {
   .moth-arm { position: absolute; animation: moth-round 7.5s linear infinite; animation-delay: calc(var(--n) * -1.7s); }
   .moth {
     position: absolute;
-    left: 1.55rem; top: -0.12rem;
+    left: calc(var(--s) * 1.55); top: -0.12rem;
     width: 0.34rem; height: 0.24rem;
     background: oklch(88% 0.04 280);
     clip-path: polygon(0 0, 42% 55%, 50% 30%, 58% 55%, 100% 0, 78% 100%, 50% 62%, 22% 100%);
     animation: moth-flit 0.22s ease-in-out infinite alternate;
   }
 
-  /* ── The tag ── */
+  /* ── The tag ──
+     Cut paper with its corners off, tied on through a punched hole. On the
+     garland the hole is at the tag's left and the tie runs across to the
+     lantern's cap; where the tag hangs under its lantern the hole is at the
+     top and the tie drops from the lantern's foot. */
   .tag {
+    --paper-fill: var(--paper);
+    --paper-ink: var(--ink);
+    --paper-top: calc(var(--s) * 0.75);
+    --paper-bot: calc(var(--s) * 0.8);
+    --hole-r: calc(var(--s) * 0.15);
+    --hole-x: 0.62rem;
+    --hole-y: 1.15rem;
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 0.42rem 0.7rem 0.62rem;
+    padding: 0.5rem 0.75rem 0.8rem 1.35rem;
     line-height: 1.32;
+    transform: rotate(calc(var(--tilt) * 0.45));
+    transform-origin: var(--hole-x) var(--hole-y);
   }
-  .tag-paper { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .lanterns .tag-paper path { fill: var(--paper); }
-  .lanterns .is-lit .tag-paper path { fill: var(--paper-lit); stroke: color-mix(in oklch, var(--glow) 55%, var(--ink)); }
-  .tag > :not(.tag-paper), .unroll > :not(.tag-paper) { position: relative; }
+  .is-lit .tag, .is-lit .unroll { --paper-fill: var(--paper-lit); --paper-ink: var(--lit-ink); }
+  .tag > :not(.paper), .unroll > :not(.paper) { position: relative; }
+
+  .tag-hole {
+    position: absolute !important;
+    left: calc(var(--hole-x) - var(--hole-r));
+    top: calc(var(--hole-y) - var(--hole-r));
+    width: calc(var(--hole-r) * 2);
+    height: calc(var(--hole-r) * 2);
+    border-radius: 50%;
+    background: var(--color-bg);
+    box-shadow: 0 0 0 var(--ink-w) var(--paper-ink);
+  }
+  .tie { position: absolute !important; z-index: 1; pointer-events: none; }
+  .tie path { stroke: var(--ink); }
+  .tie .tie-knot { stroke-width: calc(var(--ink-w) * 2.6); }
+  .tie .tie-back { opacity: 0.75; }
+  .tie--down { display: none; }
+  .tie--side {
+    --side-w: calc(var(--hole-x) + var(--gap) + var(--art-w) * 0.42);
+    --side-h: calc(var(--hole-y) - var(--art-h) * 0.09);
+    left: calc(var(--hole-x) - var(--side-w));
+    top: calc(var(--hole-y) - var(--side-h));
+    width: var(--side-w);
+    height: var(--side-h);
+  }
 
   .tag-kicker { color: var(--muted); font-size: var(--fs-small); }
   .tag-title { color: var(--color-text); font-size: var(--fs-title); font-weight: 600; text-wrap: balance; }
   .tag-note { color: var(--muted); font-size: var(--fs-small); }
   .is-lit .tag-note { color: oklch(80% 0.07 275); }
-  .tag-out { color: var(--color-pop); font-weight: 400; }
   .has-lens .is-unlit .tag-title { color: var(--color-text-secondary); font-weight: 500; }
 
+  /* the inked arrow that says a tag goes somewhere */
+  .tag-end { white-space: nowrap; }
+  .tag-arrow {
+    display: inline-block;
+    width: 0.95em;
+    height: 0.6em;
+    margin-left: 0.35em;
+    vertical-align: 0.02em;
+  }
+  .lanterns .tag-arrow path { stroke: var(--muted); stroke-width: calc(var(--ink-w) * 1.35); }
+  .lanterns .is-lit .tag-arrow path, .lanterns .unroll-more .tag-arrow path { stroke: var(--color-pop); }
+  .tag-arrow--out { transform: rotate(-38deg); }
   .lantern-link:hover .tag-title { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
 
   /* ── The unrolled tag ──
      On a phone there is no hover, so under a lens the lit tags simply hang
-     unrolled; with every lantern lit they stay rolled to keep the garland
-     short. From md the roll opens in place over the tag on hover or focus. */
+     unrolled, the tag and its roll one strip of paper with a soft fold
+     between them; with every lantern lit they stay rolled to keep the
+     garland short. From md the roll opens in place over the tag on hover or
+     focus. */
+  .lantern :global(.paper-whole) { display: none; }
   .unroll {
     position: relative;
     display: none;
-    margin: -0.5rem 0 0 calc(var(--art-w) + 0.55rem);
-    padding: 0.5rem 0.7rem 1.9rem;
+    margin: 0 0 0 calc(var(--art-w) + var(--gap));
+    padding: 0.55rem 0.75rem 1.5rem 1.35rem;
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--color-text-secondary);
   }
+  .unroll .tie, .unroll .tag-hole { display: none; }
   .has-lens .unroll { display: block; }
   .unroll-head, .unroll-more { display: none; }
   .unroll-hit { position: absolute !important; inset: 0; z-index: 1; border-radius: 3px; }
@@ -523,8 +598,27 @@ const items = views.map((v, i) => {
   .unroll-list li { position: relative; padding-left: 0.9em; }
   .unroll-list li::before { content: ''; position: absolute; left: 0.1em; top: 0.62em; width: 0.3em; height: 0.3em; border-radius: 50%; background: var(--color-pop); }
   .unroll-text { margin: 0; }
-  /* on the garland the tag and its roll read as one strip of paper */
-  .has-lens .can-unroll .tag { padding-bottom: 0.7rem; }
+
+  @media (max-width: 767.98px) {
+    .has-lens .can-unroll :global(.paper-whole) {
+      display: block;
+      --paper-fill: var(--paper-lit);
+      --paper-ink: var(--lit-ink);
+      --paper-top: 0.75rem;
+      --paper-bot: 0.9rem;
+      left: calc(var(--art-w) + var(--gap));
+      right: 0;
+    }
+    .has-lens .can-unroll .tag { transform: none; padding-bottom: 0.45rem; }
+    .has-lens .can-unroll :global(.tag-paper), .has-lens .can-unroll :global(.roll-paper) { display: none; }
+    /* the fold: a quiet dashed crease, not a second edge */
+    .has-lens .can-unroll .unroll::before {
+      content: '';
+      position: absolute;
+      left: 0.6rem; right: 0.6rem; top: 0;
+      border-top: var(--ink-w) dashed color-mix(in oklch, var(--lit-ink) 50%, transparent);
+    }
+  }
 
   @keyframes lantern-rock { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
   @keyframes lantern-light { from { opacity: 0; } }
@@ -539,20 +633,26 @@ const items = views.map((v, i) => {
   @keyframes moth-round { to { transform: rotate(360deg); } }
   @keyframes moth-flit { from { transform: scaleX(1); } to { transform: scaleX(0.45); } }
 
-  /* ── md and up: lanterns hang in rows, each on its own string ── */
+  /* ── md and up: lanterns hang in rows, each on its own string, the tag
+        tied under its lantern ── */
   @media (min-width: 768px) {
     .lanterns {
       --fs-title: 0.7rem;
       --fs-small: 0.6rem;
       --art-w: 2rem;
-      --art-h: 2.625rem;
       --cols: 3;
       --rows: 4;
-      --rh: 8.6rem;
+      --rh: 9.9rem;
       --top: 1.4rem;
+      --drop: 1rem;
+      --lift-lit: 0.5rem;
+      --lift-unlit: 0rem;
       --cw: calc(100% / var(--cols));
       --tag-w: min(var(--cw) - 0.5rem, 11.5rem);
+      --roll-w: min(19rem, 100vw - 4rem);
       --slen: 200rem;
+      /* how far the tag hangs below the lantern's box: the tie shows from the foot */
+      --tie-extra: calc(var(--s) * 0.18);
     }
 
     .lens-plank { width: min(100%, 24rem); margin: 1.4rem auto 0; font-size: 0.72rem; }
@@ -570,13 +670,13 @@ const items = views.map((v, i) => {
     .lantern, .string {
       --x: var(--x3);
       --r: var(--r3);
-      --y: calc(var(--top) + var(--r) * var(--rh) + var(--d) + var(--lift, 0rem));
+      --y: calc(var(--top) + var(--r) * var(--rh) + var(--d) * var(--drop) + var(--lift, 0rem));
       position: absolute;
-      left: calc(var(--x) * 100% + var(--nudge, 0rem));
+      left: calc(var(--x) * 100%);
     }
     /* lit lanterns hang a little lower, the rest are drawn up */
-    .has-lens .is-lit { --lift: 0.5rem; }
-    .has-lens .is-unlit { --lift: -0.25rem; }
+    .has-lens .is-lit { --lift: var(--lift-lit); }
+    .has-lens .is-unlit { --lift: var(--lift-unlit); }
 
     .lantern {
       top: var(--y);
@@ -593,39 +693,62 @@ const items = views.map((v, i) => {
 
     .lantern-link { display: flex; flex-direction: column; align-items: center; gap: 0; }
     .lantern-body { animation-duration: calc(4.8s + var(--i) * 0.19s); }
-    .tag { width: 100%; margin-top: -0.12rem; padding: 0.38rem 0.6rem 0.6rem; text-align: center; }
-    .has-lens .can-unroll .tag { padding-bottom: 0.6rem; }
+    .tag {
+      --hole-x: 50%;
+      --hole-y: calc(var(--s) * 0.5);
+      width: 100%;
+      margin-top: var(--tie-extra);
+      padding: calc(var(--s) * 0.82) calc(var(--s) * 0.6) calc(var(--s) * 0.72);
+      text-align: center;
+      transform: rotate(var(--tilt));
+    }
+    .tie--side { display: none; }
+    .tie--down {
+      display: block;
+      --tie-top: calc(var(--art-h) * 0.19 + var(--tie-extra));
+      left: calc(var(--hole-x) - var(--s) * 0.3);
+      top: calc(-1 * var(--tie-top));
+      width: calc(var(--s) * 0.6);
+      height: calc(var(--tie-top) + var(--hole-y));
+    }
 
     .unroll, .has-lens .unroll {
+      --hole-x: 50%;
+      --hole-y: calc(var(--s) * 0.5);
+      --paper-top: calc(var(--s) * 0.75);
+      --paper-bot: calc(var(--s) * 0.85);
       display: block;
       position: absolute;
-      top: calc(var(--art-h) - 0.3rem);
+      top: calc(var(--art-h) + var(--tie-extra));
       left: 50%;
-      width: min(19rem, 100vw - 4rem);
-      margin: 0 0 0 calc(min(19rem, 100vw - 4rem) / -2);
-      padding: 0.38rem 0.8rem 1.15rem;
+      width: var(--roll-w);
+      margin: 0 0 0 calc(var(--roll-w) / -2);
+      padding: calc(var(--s) * 0.82) calc(var(--s) * 0.85) calc(var(--s) * 1.1);
       opacity: 0;
       visibility: hidden;
-      transform: translateY(-0.2rem) scaleY(0.82);
-      transform-origin: 50% 0;
+      transform-origin: var(--hole-x) var(--hole-y);
+      transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82);
       transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s 0.14s;
     }
-    .unroll .tag-paper path { stroke: color-mix(in oklch, var(--glow) 55%, var(--ink)); }
+    .unroll .tie--down, .unroll .tag-hole { display: block; }
     .unroll-head { display: flex; flex-direction: column; text-align: center; line-height: 1.32; margin-bottom: 0.25rem; }
     .unroll-meta { text-align: center; margin-bottom: 0.35rem; }
     .unroll-more { display: block; margin-top: 0.4rem; color: var(--color-pop); text-align: right; }
 
-    .m-l .unroll { left: 0; margin-left: -0.2rem; }
-    .m-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
+    .m-l .unroll { left: 0; margin-left: -0.2rem; --hole-x: calc(var(--tag-w) / 2 + 0.2rem); }
+    .m-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; --hole-x: calc(100% - var(--tag-w) / 2 - 0.2rem); }
+    /* a roll with no room below opens upward over its lantern: no tie */
     .m-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
+    .m-up .unroll .tie, .m-up .unroll .tag-hole { display: none; }
 
     .can-unroll:hover .unroll,
     .can-unroll:focus-within .unroll {
       opacity: 1;
       visibility: visible;
-      transform: none;
+      transform: rotate(calc(var(--tilt) * 0.5));
       transition: opacity 0.18s ease 0.09s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.09s, visibility 0s 0.09s;
     }
+    .m-up.can-unroll:hover .unroll, .m-up.can-unroll:focus-within .unroll { transform: none; }
     .can-unroll:focus-within .unroll { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
     .can-unroll:hover:not(:focus-within) .unroll { outline: none; }
   }
@@ -633,83 +756,146 @@ const items = views.map((v, i) => {
   /* ── lg: the fingerpost stands to the left; a bough carries the strings ── */
   @media (min-width: 1024px) {
     .lanterns {
+      /* the page as the zoom leaves it */
+      --vw: calc(100vw / var(--zoom));
+      --vh: calc(100dvh / var(--zoom));
+      /* the clearing's left edge (global.css .clearing) */
+      --ml: max(8.5rem, var(--vw) / 2 - 18rem);
       --fs-title: 0.6rem;
       --fs-small: 0.52rem;
-      --rh: 7.9rem;
-      --bough-y: 0.85rem;
-      --list-top: 5.5rem;
+      --rh: 9.2rem;
+      --lift-unlit: 0rem;
+      --bough-y: calc(27px - 1rem);
+      --list-top: 6.6rem;
+      --roll-w: calc(var(--s) * 17.5);
       margin-top: 0;
       margin-left: 0.6rem;
       padding-top: 2.1rem;
     }
     .lantern, .string {
-      --slen: calc(var(--y) + var(--list-top) - var(--bough-y));
+      --tie-on: calc(var(--bt) * var(--s) / 16 - 1rem);
+      --slen: calc(var(--y) + var(--list-top) - var(--tie-on));
     }
+    .lantern, .string { --bt: var(--bt3); }
 
+    /* The bough comes down out of the canopy over the nearest trunk left of
+       the fingerpost (about where the forest stands it: forest/flora.ts
+       puts it at 0.8 of the way from the screen edge to the post), crosses
+       the clearing and forks past the last string. */
     .bough {
       display: block;
       position: absolute;
-      left: -40rem; right: -40rem;
-      width: calc(100% + 80rem);
-      top: 0;
-      height: 1.5rem;
+      top: -1rem;
+      left: calc(max(0.8 * (var(--ml) - 116.5px), 13px) - var(--ml) - 29.6px);
+      right: calc(var(--s) * -2.2);
+      width: auto;
+      height: calc(var(--s) * 4);
       z-index: 1;
       pointer-events: none;
     }
-    .bough .wood { fill: var(--color-bg); }
+    .bough .wood, .bough .twig { fill: var(--color-bg); stroke: none; }
+    .bough .leaf { fill: color-mix(in oklch, var(--glow) 14%, var(--color-bg)); }
+    .bough .rib-ink { stroke-width: calc(var(--ink-w) * 0.7); opacity: 0.7; }
     .bough .bark { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.45; }
+    .bough .knot { stroke-width: calc(var(--ink-w) * 0.85); opacity: 0.75; }
 
-    .lens-plank { width: min(100%, 23rem); margin: 0 auto 0.5rem; height: 2.9rem; padding: 0.42rem 0.6rem 0; font-size: 0.64rem; }
+    .lens-plank { width: min(100%, 23rem); margin: 0 auto 0.5rem; padding: 0.62rem 0.6rem 0.66rem; font-size: 0.64rem; }
     .plank-tagline { white-space: nowrap; font-size: 0.86em; }
-    .plank-string { height: 1.7rem; }
-    .unroll, .has-lens .unroll { width: 17.5rem; margin-left: -8.75rem; }
+    .plank-string--l { height: calc(2.1rem + 0.45rem - (var(--pl3) * var(--s) / 16 - 1rem)); }
+    .plank-string--r { height: calc(2.1rem + 0.45rem - (var(--pr3) * var(--s) / 16 - 1rem)); }
     .m-l .unroll { margin-left: -0.2rem; }
     .m-r .unroll { margin: 0 -0.2rem 0 0; }
   }
 
   /* ── wide: room beside the column, so four across in 4 / 3 / 4 with the
-        current role and the plank hung close under the bough ── */
+        current role and the plank hung close under the bough. Everything is
+        measured in lantern units (--s), which grow with the window, and the
+        rows spread down to the log when the window is tall enough to show
+        it; when it is not, the log waits wholly below the fold. ── */
   @media (min-width: 1360px) {
     .lanterns {
+      --s: clamp(1rem, min(1rem + (var(--vw) - 847px) * 0.0073, 1rem + (var(--vh) - 529px) * 0.0127), 1.3rem);
+      --fs-title: calc(var(--s) * 0.62);
+      --fs-small: calc(var(--s) * 0.52);
+      --art-w: calc(var(--s) * 2.05);
       --cols: 4;
       --rows: 3;
-      --rh: 7.55rem;
-      --top: 5.2rem;
+      /* the stagger takes what the rows leave over, so a deep drop never
+         reaches the tag hung above and beside it */
+      --drop: calc((var(--rh) - var(--s) * 7.6) * 0.7);
+      --lift-lit: calc(var(--s) * 0.25);
+      --lift-unlit: 0rem;
       --list-top: 0rem;
-      --tag-w: min(var(--cw) - 0.55rem, 10.4rem);
-      margin-right: -5.25rem;
+      --tag-w: min(var(--cw) - 0.6rem, var(--s) * 10.6);
+      /* how far past the column the hanging reaches on the right */
+      --extra: clamp(4rem, min((var(--vw) - 847px) * 0.15 + 8rem, var(--vw) - 45rem), 14rem);
+      /* the bough, the current role and the plank */
+      --top: calc(var(--s) * 6.1);
+      /* the log and the padding round it, below the list */
+      --reserve: 9.2rem;
+      --fit: calc((var(--vh) - 1rem - var(--top) - var(--reserve)) / 3);
+      --rh-min: calc(var(--s) * 8.8);
+      --rh: clamp(var(--rh-min), var(--fit), calc(var(--s) * 12));
+      /* too short to show the log under the lanterns: push it out of sight */
+      --short: calc(var(--rh-min) - var(--fit));
+      --push: clamp(0rem, min(var(--short) * 1000, var(--reserve) + 1rem - 3 * var(--short)), var(--reserve) + 1rem);
+      margin-right: calc(-1 * var(--extra));
       padding-top: 0;
     }
-    .lantern, .string { --x: var(--x4); --r: var(--r4); --nudge: var(--j); }
-    /* the staggered rows sit closer, so nothing is drawn up into the row above */
-    .has-lens .is-unlit { --lift: 0rem; }
+    .lantern-list { height: calc(var(--top) + var(--rows) * var(--rh) + var(--push)); }
+    .lantern, .string { --x: var(--x4); --r: var(--r4); --bt: var(--bt4); }
 
-    .lens-plank { position: absolute; left: 14.2rem; top: 2.15rem; width: 23rem; margin: 0; }
+    .lens-plank {
+      /* hung so its strings fall halfway between the lanterns' strings */
+      position: absolute;
+      left: calc(43.75% - 0.5rem);
+      right: calc(6.25% - 0.5rem);
+      top: calc(var(--s) * 2.05);
+      width: auto;
+      margin: 0;
+      padding: calc(var(--s) * 0.62) 0.6rem calc(var(--s) * 0.66);
+      font-size: clamp(0.64rem, var(--s) * 0.57, 0.74rem);
+    }
+    .plank-string--l { height: calc(var(--s) * 2.05 + 0.45rem - (var(--pl4) * var(--s) / 16 - 1rem)); }
+    .plank-string--r { height: calc(var(--s) * 2.05 + 0.45rem - (var(--pr4) * var(--s) / 16 - 1rem)); }
     .lantern-list { margin-top: 0; }
 
     .lantern--now, .string--now {
-      --y: calc(var(--bough-y) + 1.5rem);
-      left: 1.5rem;
+      --y: calc(var(--bt4) * var(--s) / 16 - 1rem + var(--s) * 1.3);
+      left: calc(var(--s) * 1.5);
     }
-    .lantern--now { width: 13.2rem; margin-left: -1rem; }
-    .lantern--now .lantern-link { flex-direction: row; align-items: center; gap: 0.3rem; }
-    .lantern--now .tag { width: auto; flex: 1; margin: 0; text-align: left; }
+    .lantern--now { width: calc(var(--s) * 14.6); margin-left: calc(var(--s) * -1); }
+    .lantern--now .lantern-link { flex-direction: row; align-items: flex-start; gap: calc(var(--s) * 0.3); }
+    .lantern--now .tag {
+      --hole-x: calc(var(--s) * 0.62);
+      --hole-y: calc(var(--s) * 1.05);
+      width: auto;
+      flex: 1;
+      margin: calc(var(--s) * 0.1) 0 0;
+      padding: calc(var(--s) * 0.45) calc(var(--s) * 0.6) calc(var(--s) * 0.7) calc(var(--s) * 1.3);
+      text-align: left;
+      transform: rotate(-0.6deg);
+    }
+    .lantern--now { --gap: calc(var(--s) * 0.3); }
+    .lantern--now .tie--down { display: none; }
+    .lantern--now .tie--side { display: block; }
     .lantern--now .tag-title { white-space: nowrap; }
 
-    .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 -8.75rem; }
-    .m-up .unroll { top: calc(var(--art-h) - 0.3rem); bottom: auto; transform-origin: 50% 0; transform: translateY(-0.2rem) scaleY(0.82); }
-    .w-l .unroll { left: 0; margin-left: -0.2rem; }
-    .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
+    .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 calc(var(--roll-w) / -2); --hole-x: 50%; }
+    .m-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82); }
+    .m-up .unroll .tie--down, .m-up .unroll .tag-hole { display: block; }
+    .w-l .unroll { left: 0; margin-left: -0.2rem; --hole-x: calc(var(--tag-w) / 2 + 0.2rem); }
+    .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; --hole-x: calc(100% - var(--tag-w) / 2 - 0.2rem); }
     .w-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
-    .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: none; }
-  }
-  @media (min-width: 1440px) {
-    .lanterns { margin-right: -8rem; }
+    .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: none; }
+    .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: rotate(calc(var(--tilt) * 0.5)); }
+    .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .lantern-body, .glow, .lantern-art .light, .moth-arm, .moth { animation: none !important; }
     .moth-orbit { display: none; }
-    .unroll, .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transition: none; transform: none; }
+    .unroll { transition: none !important; }
+    .w-up .unroll, .m-up .unroll { transform: none !important; }
   }
 </style>

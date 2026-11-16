@@ -1,0 +1,47 @@
+---
+// A lantern's paper tag, cut in three pieces like the sheet (Sheet.astro):
+// the shouldered top and the torn bottom keep their size, the middle
+// stretches, so the same tag works for a two-line label or a long unrolled
+// note. Colours come from the parent: --paper-fill and --paper-ink.
+import type { TagPaper } from './lanternArt';
+
+interface Props {
+  p: TagPaper;
+  class?: string;
+}
+
+const { p, class: cls } = Astro.props;
+---
+
+<span class:list={['paper', cls]} aria-hidden="true">
+  <svg class="paper-top" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false"><path class="pf" d={p.topFill} /><path class="pi" d={p.topInk} /></svg>
+  <svg class="paper-mid" viewBox="0 0 200 100" preserveAspectRatio="none" focusable="false"><path class="pf" d={p.midFill} /><path class="pi" d={p.midInk} /></svg>
+  <svg class="paper-bot" viewBox="0 0 200 20" preserveAspectRatio="none" focusable="false"><path class="pf" d={p.botFill} /><path class="pi" d={p.botInk} /></svg>
+</span>
+
+<style>
+  .paper {
+    --pt: var(--paper-top, 0.75rem);
+    --pb: var(--paper-bot, 0.8rem);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  svg {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+  }
+  .paper-top { top: 0; height: var(--pt); }
+  /* overlaps its neighbours by a pixel so no seam opens under the zoom */
+  .paper-mid { top: calc(var(--pt) - 1px); height: calc(100% - var(--pt) - var(--pb) + 2px); }
+  .paper-bot { bottom: 0; height: var(--pb); }
+  path {
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pf { fill: var(--paper-fill); stroke: none; }
+  .pi { fill: none; stroke: var(--paper-ink); stroke-width: var(--ink-w, 1px); }
+</style>
