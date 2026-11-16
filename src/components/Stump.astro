@@ -126,12 +126,19 @@ const shapes = ellipseShapes(0.9, 0.95);
     position: relative;
     width: 44em;
     max-width: 100%;
-    /* 1vw and 1vh are magnified by the page zoom like every other length */
-    font-size: clamp(11px, min(1.1vw, 2.02vh) / var(--zoom), 18px);
+    /* as big as the window allows: its width less the near trunks, its
+       height, and a cap. (1vw and 1vh are magnified by the page zoom like
+       every other length, hence the division.) */
+    --room: calc(100vw / var(--zoom) - 3rem);
+    font-size: min(var(--room) / 44, 2.02vh / var(--zoom), 16.5px);
     margin-top: auto;
   }
 
   .stump--bare { width: 30em; }
+
+  @media (min-width: 1024px) {
+    .stump { --room: calc(100vw / var(--zoom) - 15rem); }
+  }
 
   .stump-art {
     display: block;
@@ -184,6 +191,7 @@ const shapes = ellipseShapes(0.9, 0.95);
     .stump-face { position: relative; inset: auto; width: 100%; height: auto; padding: 1.5rem 1.25rem 1.6rem; }
     .shape { display: none; }
     .stump-copy::before { display: none; }
-    .stump--bare .stump-art { display: block; width: min(100%, 20rem); margin-inline: auto; }
+    .stump--bare { width: 26em; font-size: min(1rem, calc((100vw - 4.5rem) / 26)); }
+    .stump--bare .stump-art { display: block; }
   }
 </style>

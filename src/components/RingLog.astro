@@ -103,15 +103,18 @@ for (let i = 0; i < 3; i++) {
         const key = el.dataset.key;
         el.addEventListener('pointerenter', () => hot(key, true));
         el.addEventListener('pointerleave', () => hot(key, false));
-        el.addEventListener('focusin', () => hot(key, true));
-        el.addEventListener('focusout', () => hot(key, false));
         if (el instanceof SVGElement) {
+          // (no focus listeners on the marks: Chromium makes an SVG element
+          // with one tabbable, and the planks are the keyboard's way in)
           el.addEventListener('click', () => {
             const plank = root.querySelector<HTMLElement>(`li[data-key="${key}"]`);
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             plank?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
             plank?.querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
           });
+        } else {
+          el.addEventListener('focusin', () => hot(key, true));
+          el.addEventListener('focusout', () => hot(key, false));
         }
       }
     }

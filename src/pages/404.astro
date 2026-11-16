@@ -78,5 +78,12 @@ import Axe from '../components/Axe.astro';
   @media (max-width: 1799px) {
     .nope { flex-direction: column; align-items: center; padding-top: 2.5rem; gap: 1.2rem; }
     .nope :global(.nope-board) { transform: none; margin-bottom: 0; }
+    /* and the haft lies low, clear of the words */
+    .nope :global(.nope-axe) { transform: rotate(250deg); left: 9em; top: 5.8em; }
+  }
+
+  /* room for the offcut on the stump's right */
+  @media (min-width: 1800px) {
+    .nope { padding-right: 9rem; }
   }
 </style>
