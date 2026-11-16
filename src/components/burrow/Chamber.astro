@@ -3,7 +3,7 @@
 // on its shadow side, lit by a lantern hung from a root in the ceiling. The
 // wall is one path in a box of about the chamber's real proportions,
 // stretched to fit the content, with the pen held at one screen pixel.
-import { blob } from './ink';
+import { blob, roots as rootSet } from './ink';
 
 interface Props {
   /** rough size in CSS px; only the proportions matter */
@@ -12,24 +12,39 @@ interface Props {
   seed?: number;
   /** where the lantern hangs, 0..100 across the ceiling; omit for a dark chamber */
   lamp?: number;
+  /** roots hanging through the ceiling, each 0..100 across */
+  roots?: number[];
+  /** how far the wall wanders */
+  wob?: number;
   class?: string;
   label?: string;
 }
 
-const { w, h, seed = 1, lamp, class: cls, label } = Astro.props;
-const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
+const { w, h, seed = 1, lamp, roots = [], wob = 6, class: cls, label } = Astro.props;
+const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob, step: wob > 8 ? 58 : 46 });
+const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3) * 30, 46) }));
 ---
 
 <section class:list={['chamber', cls]} aria-label={label}>
   <svg class="chamber-bg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
     <path class="hollow" d={b.d} />
+    {lamp !== undefined && (
+      <>
+        <defs>
+          <clipPath id={`cave-${seed}`}><path d={b.d} /></clipPath>
+          <radialGradient id={`glow-${seed}`}>
+            <stop offset="0" style="stop-color:var(--lamp);stop-opacity:0.2" />
+            <stop offset="0.45" style="stop-color:var(--lamp);stop-opacity:0.07" />
+            <stop offset="1" style="stop-color:var(--lamp);stop-opacity:0" />
+          </radialGradient>
+        </defs>
+        <ellipse class="glow" cx={(lamp / 100) * w} cy={30} rx={Math.min(230, w * 0.6)} ry={Math.min(230, h * 0.8)} fill={`url(#glow-${seed})`} clip-path={`url(#cave-${seed})`} />
+      </>
+    )}
     <path class="hatch" d={b.hatch} />
     <path class="hatch" d={b.crumbs} />
     <path class="wall" d={b.d} />
   </svg>
-  {lamp !== undefined && (
-    <div class="chamber-light" aria-hidden="true"><span class="lamp-glow" style={`left:${lamp}%`}></span></div>
-  )}
   {lamp !== undefined && (
     <div class="lamp" style={`left:${lamp}%`} aria-hidden="true">
       <svg class="lamp-ink" viewBox="0 0 24 46">
@@ -40,6 +55,13 @@ const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
       </svg>
     </div>
   )}
+  {hung.map((r) => (
+    <svg class="ceiling-root" style={`left:${r.x}%`} viewBox="-60 0 120 160" aria-hidden="true">
+      <path class="thick" d={r.thick} />
+      <path d={r.mid} />
+      <path class="fine" d={r.fine} />
+    </svg>
+  ))}
   <div class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <slot name="tunnels" />
   <div class="chamber-body">
@@ -73,6 +95,7 @@ const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
   }
 
   .chamber-bg .hollow { fill: var(--hollow); stroke: none; }
+  .chamber-bg .glow { stroke: none; }
   .chamber-bg .hatch { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.6; }
 
   .chamber-body {
@@ -84,6 +107,30 @@ const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
   @media (min-width: 768px) {
     .chamber-body { padding: 3rem 2.75rem 2.75rem; }
   }
+
+  /* Roots that have grown through the ceiling. */
+  .ceiling-root {
+    position: absolute;
+    top: 0.75rem;
+    width: 7.5rem;
+    height: 10rem;
+    margin-left: -3.75rem;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.85;
+  }
+
+  .ceiling-root path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1.1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .ceiling-root .thick { stroke-width: calc(1.9px / var(--zoom)); }
+  .ceiling-root .fine { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.7; }
 
   /* ── The lantern ── */
   .lamp {
@@ -117,36 +164,9 @@ const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
   .lamp-ink .lamp-body { fill: var(--hollow); }
   .lamp-ink .lamp-flame { fill: var(--lamp); stroke: var(--lamp); }
 
-  /* The light stays inside the hollow. */
-  .chamber-light {
-    position: absolute;
-    inset: 1.1rem;
-    border-radius: 3.2rem;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .lamp-glow {
-    position: absolute;
-    margin-left: -13rem;
-    top: -11.8rem;
-    width: 26rem;
-    height: 26rem;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--lamp) 17%, transparent), color-mix(in oklch, var(--lamp) 6%, transparent) 45%, transparent);
-    animation: lamp-flicker 5.3s ease-in-out infinite;
-  }
-
   @keyframes lamp-sway {
     0%, 100% { transform: rotate(-2.2deg); }
     50% { transform: rotate(2.2deg); }
-  }
-
-  @keyframes lamp-flicker {
-    0%, 100% { opacity: 1; }
-    37% { opacity: 0.86; }
-    44% { opacity: 0.97; }
-    71% { opacity: 0.8; }
   }
 
   /* ── Dust shaken from the ceiling when the bear walks overhead ── */
@@ -191,7 +211,7 @@ const b = blob(seed, w, h, { r: Math.min(90, h * 0.32), wob: 6 });
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lamp-ink, .lamp-glow { animation: none; }
+    .lamp-ink { animation: none; }
     :global(html.is-rumbling) .dust i { animation: none; }
   }
 </style>

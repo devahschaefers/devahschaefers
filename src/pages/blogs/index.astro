@@ -2,7 +2,8 @@
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Chamber from '../../components/burrow/Chamber.astro';
+import Board from '../../components/burrow/Board.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -18,45 +19,93 @@ const posts = workPosts
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+  {/* The nook: a small chamber where the papers are kept. Each write-up is
+      a sheet on the stack; a writing desk stands against the far wall. */}
+  <Chamber w={760} h={470} seed={27} lamp={30} roots={[78, 92]} class="nook" label="Blogs">
+    <div class="nook-inner reveal">
+      <div class="nook-copy">
+        <h1 class="section-heading section-heading--accent">Blogs</h1>
+        <LeafRule />
+        <p class="nook-note">
+          [WIP] The full write-ups behind my work, and other thoughts.
+        </p>
 
-    <div>
-      {posts.map((post) => {
-        const slug = getWorkPostSlug(post);
-        return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
-        );
-      })}
+        <ul class="stack">
+          {posts.map((post, i) => {
+            const slug = getWorkPostSlug(post);
+            return (
+              <li>
+                <Board kind="paper" href={`/blogs/${slug}`} seed={i + 21} tilt={i % 2 ? 0.8 : -0.7}>
+                  <span class="stack-title">{post.data.title}</span>
+                  {post.data.context && <span class="stack-context">{post.data.context}</span>}
+                  <span class="stack-blurb">{post.data.blurb}</span>
+                </Board>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <svg class="desk" viewBox="0 0 150 190" aria-hidden="true">
+        {/* a stump for a desk, loose sheets, an inkwell and a quill */}
+        <path class="solid" d="M22 118 Q20 106 34 104 L112 103 Q128 104 126 117 L130 178 Q132 186 122 186 L28 187 Q18 187 20 178Z" />
+        <path class="fine" d="M34 104 Q74 112 112 103 M40 124 Q38 150 42 180 M58 122 Q60 150 56 184 M78 120 Q76 152 80 184 M98 121 Q102 150 98 184 M114 122 Q112 150 116 180 M20 178 l-8 6 M130 178 l9 5 M46 108 q28 6 54 -1" />
+        <path class="paper" d="M30 96 L84 90 L88 102 L34 108Z" />
+        <path class="paper" d="M36 90 L92 88 L94 100 L38 102Z" />
+        <path class="paper" d="M28 84 L82 80 L86 93 L32 97Z" />
+        <path class="fine" d="M38 87.6 L70 85.4 M39 91 L74 88.6" />
+        <path class="solid" d="M100 86 Q99 78 104 77 L116 77 Q121 78 120 86 L121 100 Q110 104 99 100Z" />
+        <path class="fine" d="M104 77 L104.6 72.6 L115.4 72.6 L116 77" />
+        <path class="pop" d="M110 74 Q118 46 142 22 Q140 44 124 62 Q118 68 112 72 M110 74 L108 80 M118 54 l8 -3 M122 46 l9 -4 M127 38 l8 -5" />
+      </svg>
     </div>
-  </section>
-  </Sheet>
+  </Chamber>
 
   <Contact />
 </Layout>
+
+<style>
+  :global(.nook) { width: 100%; max-width: 46rem; margin-top: 3.4rem; }
+
+  .nook-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 2.4rem;
+    align-items: end;
+  }
+
+  @media (min-width: 1024px) {
+    .nook-inner { grid-template-columns: minmax(0, 1fr) 8.5rem; }
+  }
+
+  .nook-note { color: var(--color-text-secondary); font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+  .stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .stack li:nth-child(even) { margin-left: 1.1rem; margin-right: -0.5rem; }
+  .stack li:nth-child(odd) { margin-right: 0.6rem; }
+  .stack :global(.board-body) { padding: 0.8rem 1.1rem 0.85rem; }
+
+  .stack-title { display: block; color: var(--color-text); font-size: 0.92rem; font-weight: 600; line-height: 1.4; }
+  .stack-context { display: block; margin-top: 0.1rem; color: var(--color-text-muted); font-size: 0.78rem; }
+  .stack-blurb { display: block; margin-top: 0.4rem; color: var(--color-text-secondary); font-size: 0.8rem; line-height: 1.55; }
+
+  @media (hover: hover) {
+    .stack :global(a.board:hover) .stack-title { color: var(--color-pop); }
+  }
+
+  .desk { display: none; width: 8.5rem; overflow: visible; }
+  @media (min-width: 1024px) { .desk { display: block; } }
+
+  .desk path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .desk .solid { fill: var(--color-bg); }
+  .desk .paper { fill: oklch(26.6% 0.0105 285.6); }
+  .desk .fine { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.65; }
+  .desk .pop { stroke: var(--color-pop); }
+</style>

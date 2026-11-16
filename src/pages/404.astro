@@ -2,27 +2,96 @@
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
 import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Chamber from '../components/burrow/Chamber.astro';
+import Tunnel from '../components/burrow/Tunnel.astro';
+import { mulberry, stone } from '../components/burrow/ink';
+
+// The rubble: a heap of stones, biggest at the bottom, generated once.
+const rnd = mulberry(404);
+let rocks = '', shade = '';
+const rows = [[7, 150, 22], [6, 128, 19], [5, 108, 17], [4, 90, 14], [2, 76, 11]] as const;
+for (const [n, y, r] of rows) {
+  for (let i = 0; i < n; i++) {
+    const x = 100 - (n - 1) * r * 0.95 + i * r * 1.9 + (rnd() - 0.5) * 8;
+    const s = stone(rnd, x, y + (rnd() - 0.5) * 6, r * (0.8 + rnd() * 0.4), r * (0.6 + rnd() * 0.25));
+    rocks += s.d; shade += s.shade;
+  }
+}
 ---
 
 <Layout
-  title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  title="Devah Schaefers — Cave-in"
+  description="That page isn't here. The way back up is at the top of the tunnel."
   current="none"
-  centered
 >
-  <div class="reveal contents">
-    <Sheet note>
+  {/* A dead end: the tunnel onward has fallen in. */}
+  <Chamber w={640} h={330} seed={44} lamp={22} class="cave-in" label="Not found">
+    <Tunnel slot="tunnels" dir="h" seed={81} class="lost-tunnel" />
+    <svg slot="tunnels" class="rubble rubble--far" viewBox="0 0 200 180" aria-hidden="true">
+      <path class="solid" d={rocks} />
+      <path class="fine" d={shade} />
+    </svg>
+    <div class="cave-in-inner reveal">
       <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
+        <h1 class="section-heading section-heading--accent">Cave-in</h1>
         <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
+        <p class="cave-in-copy">
+          There's nothing down this tunnel. It may have moved, or the link that
           brought you here was mistyped.
         </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
+        <a href="/" class="link-internal">← Back up to the clearing</a>
       </section>
-    </Sheet>
-    <Contact />
-  </div>
+      <svg class="rubble" viewBox="0 0 200 180" aria-hidden="true">
+        <path class="solid" d={rocks} />
+        <path class="fine" d={shade} />
+        <path class="fine" d="M20 172 h0.01 M36 176 h0.01 M170 174 h0.01 M186 170 h0.01 M60 60 l-6 -10 M140 58 l7 -11 M100 50 l1 -12 M78 54 l-3 -8 M124 52 l4 -9" />
+        <path class="pop" d="M150 30 q4 -6 0 -12 M160 36 q6 -4 6 -12" />
+      </svg>
+    </div>
+  </Chamber>
+  <Contact />
 </Layout>
+
+<style>
+  :global(.cave-in) { width: 100%; max-width: 40rem; margin-top: 3.4rem; }
+
+  :global(.cave-in .lost-tunnel) {
+    display: none;
+    left: calc(100% - 1.4rem);
+    top: 46%;
+    width: 6rem;
+    height: 4.4rem;
+    --bore: 4.4rem;
+    --run: 6rem;
+  }
+  @media (min-width: 1024px) { :global(.cave-in .lost-tunnel) { display: block; } }
+
+  .cave-in-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 2rem;
+    align-items: end;
+  }
+  @media (min-width: 768px) {
+    .cave-in-inner { grid-template-columns: minmax(0, 1fr) 12rem; }
+  }
+
+  .cave-in-copy { color: var(--color-text-secondary); font-size: 0.94rem; line-height: 1.7; margin-bottom: 1rem; }
+
+  .rubble { width: 12rem; max-width: 100%; margin: 0 -1.6rem -0.6rem auto; overflow: visible; }
+
+  .rubble--far { display: none; position: absolute; z-index: 1; left: calc(100% + 1.2rem); top: 30%; width: 6.5rem; margin: 0; transform: scaleX(-1) rotate(8deg); }
+  @media (min-width: 1024px) { .rubble--far { display: block; } }
+
+  .rubble path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .rubble .solid { fill: var(--soil); }
+  .rubble .fine { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.65; }
+  .rubble .pop { stroke: var(--color-pop); opacity: 0.8; }
+</style>

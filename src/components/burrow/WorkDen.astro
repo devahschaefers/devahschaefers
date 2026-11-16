@@ -34,7 +34,7 @@ const INTRO = 'Everything on one set of shelves. Pick a tunnel for the kind of w
 const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
 ---
 
-<Chamber w={1060} h={980} seed={14} lamp={50} class="den" label="Work">
+<Chamber w={1060} h={980} seed={14} lamp={50} roots={[7, 22, 81, 93]} wob={11} class="den" label="Work">
   <div class="den-inner" data-den data-lens={lens ?? ''}>
     <header class="den-head">
       <h1 class="section-heading section-heading--accent den-title">Work</h1>
@@ -107,9 +107,11 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
                 <summary>
                   <span class="entry-row">
                     <span class="entry-title">{e.title}</span>
-                    {e.company && <span class="entry-meta">{e.company} · {e.dates}</span>}
+                    {e.company
+                      ? <span class="entry-meta">{e.company} · {e.dates}</span>
+                      : <span class="entry-tags" aria-label="Filed under">{on.map((id) => <span>{lenses.find((l) => l.id === id)!.label}</span>)}</span>}
                   </span>
-                  <span class="entry-row entry-row--sub">
+                  <span class="entry-row entry-row--sub" hidden={!e.company}>
                     {on.map((id) => e.lenses[id]!.summary && (
                       <span class="entry-sum" data-w={id} hidden={id !== use}>{e.lenses[id]!.summary}</span>
                     ))}
@@ -267,7 +269,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     height: 11rem;
     margin-left: -5.5rem;
     border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--lamp) 26%, transparent), color-mix(in oklch, var(--lamp) 8%, transparent) 50%, transparent);
+    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.26), oklch(84% 0.075 82 / 0.08) 50%, oklch(84% 0.075 82 / 0));
     opacity: 0;
     transition: opacity 0.45s ease;
     pointer-events: none;
@@ -352,6 +354,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
   .entry-meta { color: var(--color-text-muted); font-size: 0.76rem; }
 
   .entry-row--sub { margin-top: 0.1rem; min-height: 1.3em; }
+  .entry-row--sub[hidden] { display: none; }
   .entry-sum { color: var(--color-text-secondary); font-size: 0.8rem; }
 
   .entry-tags {

@@ -17,12 +17,21 @@ interface Props {
 
 const { length = 3000 } = Astro.props;
 const runs = Math.max(14, Math.min(260, Math.round(length / 70)));
-const L = wall(301, 10, 100, runs, 2.6, -1);
-const R = wall(467, 590, 100, runs, 2.6, 1);
+// The walls wander at the pen's scale and the whole shaft snakes a little at
+// a slower one, so its sides are never a ruled edge.
+const sway = (pts: [number, number][], ph: number): [number, number][] =>
+  pts.map(([x, y]) => [Math.round((x + Math.sin((y / 100) * runs * 0.21 + ph) * 7 + Math.sin((y / 100) * runs * 0.08 + ph * 2) * 5) * 10) / 10, y]);
+const L0 = wall(301, 16, 100, runs, 3.4, -1), R0 = wall(467, 584, 100, runs, 3.4, 1);
+const ticks = (pts: [number, number][], side: 1 | -1) =>
+  pts.filter((_, i) => (side > 0 ? i % 2 === 0 : i % 5 === 0)).map(([x, y], i) => `M${x + side * 2.4} ${y}l${side * (3 + (i % 3) * 2)} 0.01`).join('');
+const L = { pts: sway(L0.pts, 1), hatch: '' }, R = { pts: sway(R0.pts, 2.4), hatch: '' };
+L.hatch = ticks(L.pts, -1); R.hatch = ticks(R.pts, 1);
+L.pts[0] = [10, 0]; L.pts[L.pts.length - 1] = [10, 100];
+R.pts[0] = [590, 0]; R.pts[R.pts.length - 1] = [590, 100];
 const MID = `${poly(L.pts)}${poly([...R.pts].reverse()).replace('M', 'L')}Z`;
 
-const n = Math.max(3, Math.min(16, Math.round(length / 1300)));
-const KINDS = ['root', 'acorns', 'root', 'lamp', 'mushrooms', 'root', 'snail', 'lamp'] as const;
+const n = Math.max(3, Math.min(34, Math.round(length / 520)));
+const KINDS = ['root', 'acorns', 'root', 'lamp', 'root', 'mushrooms', 'lamp', 'root', 'snail', 'root', 'lamp'] as const;
 const SPRIGS = [
   'M0 22 Q18 17 32 27 T60 31 Q72 35 84 30 M32 27 Q38 39 50 45 M47 29 Q55 21 65 19 M19 20 Q23 9 33 5 M60 31 Q64 40 72 44',
   'M0 30 Q14 34 26 28 T52 22 Q66 20 80 26 M26 28 Q28 16 38 10 M44 24 Q50 34 60 38 M14 33 Q18 44 28 50 M66 21 Q72 14 80 13',
@@ -196,7 +205,7 @@ const POCKET = 'M-2 7 Q30 -3 58 12 Q80 30 62 54 Q40 70 -2 61';
     width: 12rem;
     height: 12rem;
     border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--lamp) 15%, transparent), color-mix(in oklch, var(--lamp) 5%, transparent) 50%, transparent);
+    background: radial-gradient(circle closest-side, oklch(84% 0.075 82 / 0.15), oklch(84% 0.075 82 / 0.05) 50%, oklch(84% 0.075 82 / 0));
   }
 
   /* pockets open outward, away from the sheet */

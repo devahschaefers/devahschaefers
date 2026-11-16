@@ -201,13 +201,13 @@ export function soilTiles(): { fine: string; coarse: string } {
 
   // Fine grain. Everything keeps clear of the tile edge so nothing is cut.
   let rnd = mulberry(4101);
-  const FW = 420, FH = 340;
+  const FW = 760, FH = 620;
   let dots = '', dashes = '';
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 210; i++) {
     const x = 6 + rnd() * (FW - 12), y = 6 + rnd() * (FH - 12);
     dots += `M${f(x)} ${f(y)}h0.01`;
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 64; i++) {
     const x = 8 + rnd() * (FW - 40), y = 8 + rnd() * (FH - 16), l = 6 + rnd() * 16;
     dashes += `M${f(x)} ${f(y)}q${f(l / 2)} ${f((rnd() - 0.5) * 3)} ${f(l)} ${f((rnd() - 0.5) * 2)}`;
     if (rnd() < 0.4) dashes += `M${f(x + 3)} ${f(y + 3.5)}l${f(l * 0.5)} 0.4`;

@@ -3,7 +3,8 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import SeasonMark from '../../components/SeasonMark.astro';
-import Sheet from '../../components/Sheet.astro';
+import Chamber from '../../components/burrow/Chamber.astro';
+import Jar from '../../components/burrow/Jar.astro';
 import { semesters } from '../../data/classes';
 
 function getSemesterOrder(id: string): number {
@@ -34,290 +35,140 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 ---
 
 <Layout title="Devah Schaefers — Classes" current="classes">
-  <Sheet>
-  <section>
-    <h1 class="section-heading section-heading--accent">Classes</h1>
-    <LeafRule />
+  {/* The seed store: one shelf per semester, one jar per course. A jar is
+      as full as the course had units. */}
+  <Chamber w={1060} h={1100} seed={19} lamp={50} roots={[9, 88]} wob={11} class="store" label="Classes">
+    <div class="store-head">
+      <h1 class="section-heading section-heading--accent">Classes</h1>
+      <LeafRule />
+      <p class="store-note">
+        <Jar units={4} seed={2} class="store-key" /><Jar units={1} seed={5} class="store-key" />
+        One jar per course, a shelf per semester. The fuller the jar, the more units.
+      </p>
+    </div>
 
-    <div class="timeline">
-      {semesters.map((sem) => {
-        const order = getSemesterOrder(sem.id);
+    <div class="shelves">
+      {semesters.map((sem, s) => {
+        const order = sem.id === 'highschool' ? -1 : getSemesterOrder(sem.id);
         const isActive = sem.id === activeId;
         const isFuture = order > activeOrder;
         return (
-          <div class:list={["tl-semester", { "tl-semester--future": isFuture, "tl-semester--highschool": sem.id === 'highschool' }]}>
-            <SeasonMark season={seasonOf(sem.id)} class:list={["tl-mark", { "tl-mark--active": isActive, "tl-mark--future": isFuture }]} />
-            <h2 class="tl-label">{sem.label}</h2>
-
-            <div class="tl-courses">
-              {sem.courses.map((course) => (
-                <div class="tl-course">
-                  <span class="tl-code">{course.code}</span>
-                  <span class="tl-title">{course.title}</span>
+          <section class:list={['sem', isFuture && 'sem--future']}>
+            <h2 class="sem-label">
+              <SeasonMark season={seasonOf(sem.id)} class:list={['sem-mark', isActive && 'sem-mark--active']} />
+              {sem.label}
+            </h2>
+            <ul class="jars">
+              {sem.courses.map((course, i) => (
+                <li class="jar-item" style={`--i:${i}`}>
+                  <Jar units={course.units} seed={s * 10 + i + 1} class="jar-ink" />
+                  <svg class="jar-ledge" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={`M0 ${2 + ((i * 7) % 3) * 0.3} Q100 ${1 + (i % 2)} 200 ${2.2 - ((i * 5) % 3) * 0.3}`} />
+                  </svg>
+                  <span class="jar-code">{course.code}</span>
+                  <span class="jar-title">{course.title}</span>
                   {course.taughtAt && (
-                    <a
-                      class="tl-at"
-                      href={course.taughtAt.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >@ {course.taughtAt.name}</a>
+                    <a class="jar-at" href={course.taughtAt.url} target="_blank" rel="noopener noreferrer">@ {course.taughtAt.name}</a>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
         );
       })}
     </div>
-  </section>
-  </Sheet>
+  </Chamber>
 
   <Contact />
 </Layout>
 
-<script>
-  // Runs on first load AND after every view-transition swap. Module scripts
-  // don't re-execute on client-side navigations, so without astro:page-load
-  // the freshly-swapped .tl-course elements never get the IntersectionObserver
-  // attached and stay at opacity: 0 until a hard refresh.
-  let entranceObserver: IntersectionObserver | undefined;
-  let segObserver: IntersectionObserver | undefined;
-
-  function initClasses() {
-    // Tear down observers from the previous page so they don't pile up
-    // observing detached nodes across repeat visits.
-    teardownClasses();
-
-    // Reduced motion: the trail is simply there. No stagger, no typewriter.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.querySelectorAll('.tl-course').forEach((c) => c.classList.add('visible'));
-      document.querySelectorAll('.tl-semester').forEach((s) => s.classList.add('seg-visible'));
-      return;
-    }
-
-    // ── Staggered entrance (once per page visit) ──
-    entranceObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const courses = entry.target.querySelectorAll('.tl-course');
-        courses.forEach((course, i) => {
-          setTimeout(() => course.classList.add('visible'), i * 100);
-        });
-        entranceObserver?.unobserve(entry.target);
-      });
-    }, { threshold: 0.15 });
-
-    document.querySelectorAll('.tl-semester').forEach(sem => entranceObserver!.observe(sem));
-
-    // ── Typewriter effect (once on page load) ──
-    const labels = document.querySelectorAll('.tl-label');
-    const steps: { label: Element; char: string }[] = [];
-
-    labels.forEach(label => {
-      const text = label.textContent || '';
-      label.textContent = '';
-      for (const char of text) {
-        steps.push({ label, char });
-      }
-    });
-
-    let step = 0;
-    const animationSpeed = 15; // ms per character
-    const initialDelay = 200; // ms before starting the animation
-    const tick = () => {
-      if (step < steps.length) {
-        steps[step].label.textContent += steps[step].char;
-        step++;
-        setTimeout(tick, animationSpeed);
-      }
-    };
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(tick, initialDelay)));
-
-    // ── Line segment draw-in (once per page visit) ──
-    segObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('seg-visible');
-        segObserver?.unobserve(entry.target);
-      });
-    }, { threshold: 0.1 });
-
-    document.querySelectorAll('.tl-semester').forEach(sem => segObserver!.observe(sem));
-  }
-
-  function teardownClasses() {
-    entranceObserver?.disconnect();
-    segObserver?.disconnect();
-    entranceObserver = undefined;
-    segObserver = undefined;
-  }
-
-  document.addEventListener('astro:page-load', initClasses);
-  document.addEventListener('astro:before-swap', teardownClasses);
-</script>
-
 <style>
-  .timeline {
-    position: relative;
-    margin-left: 1.1rem;
-    padding-left: 1.75rem;
-  }
+  :global(.store) { width: 100%; max-width: 68rem; margin-top: 3.4rem; }
 
-  .tl-semester {
-    position: relative;
-    padding-bottom: 2.25rem;
-    z-index: 1;
-  }
+  .store-head { max-width: 36rem; margin: 0 auto 1.6rem; }
 
-  .tl-semester:last-child {
-    padding-bottom: 0;
-  }
-
-  /* Line segment per semester */
-  .tl-semester:not(:last-child)::before {
-    content: '';
-    position: absolute;
-    left: calc(-1.75rem + 4px);
-    top: 14px;
-    bottom: 0;
-    width: 1px;
-    background: var(--color-border);
-    transform-origin: top;
-    transform: scaleY(0);
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .tl-semester.seg-visible:not(:last-child)::before {
-    transform: scaleY(1);
-  }
-
-  /* Future: dashed line segment */
-  .tl-semester--future:not(:last-child)::before {
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--color-text-muted) 0,
-      var(--color-text-muted) 3px,
-      transparent 3px,
-      transparent 7px
-    );
-  }
-
-  /* Season mark: the semester's leaf sits on the trail line, stem on the
-     line, drawn in the forest's ink. Replaces the violet dot. */
-  :global(.tl-mark) {
-    position: absolute;
-    left: calc(-1.75rem - 0.3rem);
-    top: 0;
-    width: 1.3rem;
-    height: 1.15rem;
-    z-index: 1;
-  }
-
-  :global(.tl-mark--future) {
-    opacity: 0.45;
-  }
-
-  /* Active semester: the leaf breathes */
-  :global(.tl-mark--active) {
-    animation: breathe 2.6s ease-in-out infinite;
-    transform-origin: 30% 70%;
-  }
-
-  .tl-label {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    color: var(--color-text);
-    letter-spacing: 0;
-    margin-bottom: 0.6rem;
-    min-height: 1.2em;
-  }
-
-  .tl-semester--future .tl-label {
-    color: var(--color-text-muted);
-  }
-
-  .tl-courses {
+  .store-note {
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
     gap: 0.3rem;
-  }
-
-  /* Staggered entrance */
-  .tl-course {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.5rem;
-    padding: 0.15rem 0;
-    line-height: 1.5;
-    opacity: 0;
-    translate: -12px 0;
-    transition: opacity 0.4s ease,
-                translate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .tl-course.visible {
-    opacity: 1;
-    translate: 0 0;
-  }
-
-  .tl-code {
-    font-family: var(--font-heading);
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--color-text-muted);
-    white-space: nowrap;
-  }
-
-  .tl-title {
-    font-size: 0.88rem;
     color: var(--color-text-secondary);
-    min-width: 0;
-  }
-
-  /* Future semester muted courses */
-  .tl-semester--future .tl-code {
-    color: color-mix(in oklch, var(--color-text-muted) 60%, transparent);
-  }
-
-  .tl-semester--future .tl-title {
-    color: color-mix(in oklch, var(--color-text-secondary) 50%, transparent);
-  }
-
-  /* High school: pre-Berkeley coursework, italic */
-  .tl-semester--highschool .tl-label {
-    font-family: var(--font-body);
-    font-style: italic;
-    font-weight: 500;
-    color: white;
-  }
-
-  .tl-semester--highschool .tl-code,
-  .tl-semester--highschool .tl-title {
-    font-style: italic;
-  }
-
-  /* @ tag linking to the institution where a course was taken */
-  .tl-at {
     font-size: 0.82rem;
-    font-style: italic;
-    color: var(--color-text-muted);
-    text-decoration: none;
+    line-height: 1.5;
+  }
+  .store-note :global(.store-key) { flex: none; width: 1rem; height: 1.33rem; }
+  .store-note :global(.store-key + .store-key) { margin-right: 0.5rem; }
+
+  .shelves { display: flex; flex-direction: column; gap: 1.9rem; }
+
+  .sem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem 1.5rem; }
+
+  @media (min-width: 1024px) {
+    .sem { grid-template-columns: 9.4rem minmax(0, 1fr); align-items: start; }
   }
 
-  .tl-at:hover {
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    background-color: transparent;
+  .sem-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text);
+    white-space: nowrap;
+    padding-top: 0.2rem;
   }
+  @media (min-width: 1024px) { .sem-label { padding-top: 0.9rem; } }
+  .sem--future .sem-label { color: var(--color-text-muted); }
+
+  :global(.sem-mark) { flex: none; width: 1.3rem; height: 1.15rem; }
+  :global(.sem-mark--active) { animation: breathe 2.6s ease-in-out infinite; transform-origin: 30% 70%; }
 
   @keyframes breathe {
-    0%, 100% { transform: scale(1) rotate(0deg); }
-    50% { transform: scale(1.12) rotate(-4deg); }
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.14) rotate(-4deg); }
   }
 
+  .jars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+
+  @media (min-width: 1024px) { .jars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1900px) { .jars { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+  .jar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    animation: jar-set 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--i) * 60ms + 120ms);
+  }
+
+  @keyframes jar-set {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+
+  .jar-item :global(.jar-ink) { width: 2.3rem; height: 3.07rem; margin-left: 0.9rem; }
+
+  .jar-ledge { display: block; width: 100%; height: 0.4rem; margin: 0.02rem 0 0.25rem; overflow: visible; }
+  .jar-ledge path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .jar-code, .jar-title, .jar-at { padding: 0 0.9rem; }
+  .jar-code { font-size: 0.78rem; line-height: 1.5; font-weight: 600; color: var(--color-text); white-space: nowrap; }
+  .jar-title { font-size: 0.78rem; line-height: 1.45; color: var(--color-text-secondary); }
+  .jar-at { font-size: 0.74rem; color: var(--color-text-muted); text-decoration-color: var(--color-pop); }
+  .jar-at:hover { color: var(--color-text); }
+
   @media (prefers-reduced-motion: reduce) {
-    :global(.tl-mark--active) { animation: none; }
-    .tl-course, .tl-semester:not(:last-child)::before { transition: none; }
+    .jar-item, :global(.sem-mark--active) { animation: none; }
   }
 </style>
