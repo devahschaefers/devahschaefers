@@ -61,6 +61,8 @@ export interface SceneOut {
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
   ready(): void;
+  /** the bear, walking in, has reached mark `i` of those summonBear was given */
+  pass(i: number): void;
 }
 
 export class Scene {
@@ -271,11 +273,17 @@ export class Scene {
     if (y > this.H - 40 * this.u && this.world.wet > 0.1) this.particles.ripple(x, this.H - 3);
   }
 
-  /** The bear ambles in; answers where it is and how fast it walks (bear.pace). */
-  summonBear(): [number, number] | null {
-    if (this.reduce) { this.bear.rest(); this.draw(); return null; }
+  /**
+   * The bear ambles in. `marks` are screen x's (the middles of what hangs in
+   * the clearing); the page hears `pass(i)` as the bear walks under each.
+   */
+  private bearMarks: number[] = [];
+  summonBear(marks?: number[]) {
+    if (this.reduce) { this.bear.rest(); this.draw(); return; }
     this.bear.trigger();
-    return this.bear.pace();
+    // a bear already on its way has passed some of them
+    const x0 = this.bear.pace()?.[0] ?? Infinity;
+    this.bearMarks = Array.isArray(marks) ? marks.map((x) => (Number(x) >= x0 ? Number(x) : -1)) : [];
   }
 
   /**
@@ -434,6 +442,12 @@ export class Scene {
     this.creatures.climb(this.scrollProgress());
     this.creatures.update(dt, t, world, this.px, this.py);
     this.bear.update(dt, t);
+    if (this.bearMarks.length) {
+      const pace = this.bear.pace();
+      if (!pace) this.bearMarks = [];
+      else this.bearMarks.forEach((x, i) => { if (x >= 0 && pace[0] >= x) { this.bearMarks[i] = -1; this.out.pass(i); } });
+      if (this.bearMarks.every((x) => x < 0)) this.bearMarks = [];
+    }
   }
 
   /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
