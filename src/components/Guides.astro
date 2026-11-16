@@ -185,6 +185,13 @@ const guides = lenses.map((l) => {
     translate: 50% 0;
   }
 
+  /* On a big screen (Devah's 2560 window) the line-up reads as a row of
+     icons at the scene's own creature size; let them stand a little taller. */
+  @media (min-width: 1800px) and (min-height: 1100px) {
+    .guide { --s: 1.2; }
+    .guide.is-active { --s: 2; }
+  }
+
   .guide svg {
     display: block;
     width: 100%;

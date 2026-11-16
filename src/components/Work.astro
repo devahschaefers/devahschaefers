@@ -21,6 +21,7 @@ const { posts } = groupWorkPosts(await getCollection('work'));
 const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb as string]));
 
 const { picks, rest } = tell(lens);
+const caps = [...lenses.filter((l) => l.id !== lens), 'all' as const, ...(active ? [active] : [])];
 const sections = lens
   ? [
       { label: `The ${active!.animal}'s picks`, entries: picks, told: true },
@@ -49,8 +50,14 @@ function row(e: WorkEntry) {
 
 <section class="work-guides" id="experience" data-work-lens={lens ?? ''}>
   <header class="guide-bar">
+    {/* In reading order: the line along the edge, then "All", then the
+        chosen guide's caption in the corner. */}
     <nav class="guide-caps" aria-label="Tell the work by">
-      {lenses.map((l) => (
+      {caps.map((l) => l === 'all' ? (
+        <a href="/experience" class:list={['guide-cap', 'guide-cap--all', !lens && 'is-active']} aria-current={!lens ? 'page' : undefined} data-guide-cap="all">
+          <span>All</span>
+        </a>
+      ) : (
         <a
           href={`/experience/${l.id}`}
           class:list={['guide-cap', l.id === lens && 'is-active']}
@@ -62,9 +69,6 @@ function row(e: WorkEntry) {
           <span>{l.label}</span>
         </a>
       ))}
-      <a href="/experience" class:list={['guide-cap', 'guide-cap--all', !lens && 'is-active']} aria-current={!lens ? 'page' : undefined} data-guide-cap="all">
-        <span>All</span>
-      </a>
     </nav>
     <h1 class="section-heading section-heading--accent work-guides-title">
       Work{active && <span class="work-guides-lens"> / {active.label}</span>}
