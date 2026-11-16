@@ -39,7 +39,7 @@
 
   // ── What comes back: the night's ink for the DOM wood, the tier to keep,
   //    the first frame, answers to the dev hooks.
-  let lastInk = '', lastLm = '';
+  let lastInk = '', lastLm = '', raining = false;
   const replies = new Map<number, (v: unknown) => void>();
   let nextId = 0;
   function receive(m: FromScene) {
@@ -47,6 +47,8 @@
       const root = document.documentElement.style;
       if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
       if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
+      raining = m.rain;
+      document.documentElement.classList.toggle('is-raining', raining);
     } else if (m.type === 'tier') saveTier(m.t, m.lock);
     else if (m.type === 'ready') {
       // The first frame is on the canvases; let them come up out of the dark
@@ -217,6 +219,8 @@
     const root = document.documentElement.style;
     if (lastInk) root.setProperty('--forest-ink', lastInk);
     if (lastLm) root.setProperty('--forest-lm', lastLm);
+    document.documentElement.classList.toggle('is-raining', raining);
+    document.documentElement.classList.toggle('is-away', away);
   });
   // The plank's words are laid out by their glyph widths, so the owl's perch
   // moves when the webfont swaps in.

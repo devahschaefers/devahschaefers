@@ -118,6 +118,10 @@ const term = semesters.find((s) => s.id !== 'highschool') ?? semesters[0];
     gap: 1.05rem 0.95rem;
   }
 
+  @media (max-width: 520px) {
+    .home-cards { grid-template-columns: minmax(0, 1fr); }
+  }
+
   .more-card :global(.pinned-body) {
     display: flex;
     flex-direction: column;

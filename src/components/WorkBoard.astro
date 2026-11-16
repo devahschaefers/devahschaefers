@@ -117,7 +117,7 @@ const entries = all.filter((e) => !e.current);
     justify-content: space-between;
     gap: 1rem 2rem;
     flex-wrap: wrap;
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.9rem;
   }
 
   .workboard-title { flex: 1 1 18rem; min-width: 0; }
@@ -167,7 +167,7 @@ const entries = all.filter((e) => !e.current);
   .workboard[data-lens="data"] [data-says="data"] { display: block; }
 
   /* The ribbons hang from the lintel: up through the bay's top padding. */
-  .workboard-head :global(.ribbons) { margin-top: -1.1rem; }
+  .workboard-head :global(.ribbons) { margin-top: 0.2rem; }
 
   .workboard-cards {
     display: grid;
@@ -179,7 +179,7 @@ const entries = all.filter((e) => !e.current);
   @media (min-width: 1280px) {
     .workboard-head :global(.ribbons) { margin-top: -1.6rem; margin-right: 1rem; }
     .workboard-says { min-height: 0; }
-    .workboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.35rem 1.3rem; }
+    .workboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.15rem 1.3rem; }
     /* Eleven cards and the contact card make three rows of four. */
     .workboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.3rem; }
     .workboard-head { grid-column: 1 / -1; }
@@ -208,7 +208,8 @@ const entries = all.filter((e) => !e.current);
   .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current)),
   .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current)) {
     rotate: 2.2deg;
-    --paper: oklch(23.2% 0.009 285.6);
+    --paper: oklch(22.2% 0.0085 285.6);
+    --pin: oklch(40% 0.012 285);
     --color-text: var(--color-text-muted);
     --color-text-secondary: var(--color-text-muted);
     transform-origin: 0.9rem 0.2rem;

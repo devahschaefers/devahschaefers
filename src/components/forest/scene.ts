@@ -56,7 +56,7 @@ const budget = (fps: number, offThread: boolean) =>
 
 export interface SceneOut {
   /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) */
-  ink(ink: string, lm: string): void;
+  ink(ink: string, lm: string, rain: boolean): void;
   /** the tier the governor settled on, and whether a try above failed */
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
@@ -433,12 +433,16 @@ export class Scene {
     this.bear.update(dt, t);
   }
 
-  /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
+  /** Let the DOM wood (the kiosk) share the night's ink and dimming, and
+      know when it is raining (the eaves drip). */
+  private lastRain = false;
   private shareInk(nightIdx: number, lm: number) {
     let changed = false;
     if (nightIdx !== this.lastInkIdx) { this.lastInkIdx = nightIdx; changed = true; }
     if (Math.abs(lm - this.lastLm) > 0.03) { this.lastLm = lm; changed = true; }
-    if (changed) this.out.ink(this.pal.nightInk[this.lastInkIdx], this.lastLm.toFixed(2));
+    const rain = this.world.weather === 'rain';
+    if (rain !== this.lastRain) { this.lastRain = rain; changed = true; }
+    if (changed) this.out.ink(this.pal.nightInk[this.lastInkIdx], this.lastLm.toFixed(2), rain);
   }
 
   /** Reduced motion: settle the scene and paint a single frame. */

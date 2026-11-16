@@ -111,7 +111,7 @@ const pins = pin === 'two' ? ['left', 'right'] : pin === 'none' ? [] : [pin];
   .pinned-pin--right { left: auto; right: 0.55rem; }
 
   .pinned-pin .head {
-    fill: var(--color-pop);
+    fill: var(--pin, var(--color-pop));
     stroke: oklch(16% 0.01 285);
     stroke-width: calc(0.9px / var(--zoom));
     vector-effect: non-scaling-stroke;

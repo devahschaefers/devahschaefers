@@ -26,6 +26,13 @@ const wide = roof();
 const small = roof(430);
 const beam = lintel();
 const smallBeam = lintel(420);
+
+// Where the eave drips in the rain: a fixed, uneven run of drops.
+const drips = Array.from({ length: 15 }, (_, i) => ({
+  x: (((i + 0.5) / 15) * 100 + ((i * 37) % 9) - 4).toFixed(1),
+  delay: (((i * 53) % 17) / 17 * 1.9).toFixed(2),
+  dur: (1.25 + ((i * 29) % 7) / 10).toFixed(2),
+}));
 ---
 
 <header class="ktop" data-trail data-kiosk-top>
@@ -40,6 +47,9 @@ const smallBeam = lintel(420);
       <path class="wood" d={r.cap} />
     </svg>
   ))}
+  <div class="drips" aria-hidden="true">
+    {drips.map((d) => <span style={`left:${d.x}%;animation-delay:-${d.delay}s;animation-duration:${d.dur}s`}></span>)}
+  </div>
   <nav class="lintel" aria-label="Trail">
     {[beam, smallBeam].map((b, i) => (
       <svg class:list={['lintel-wood', i ? 'lintel-wood--small' : 'lintel-wood--wide']} viewBox={`0 0 ${b.W} ${b.H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -109,6 +119,39 @@ const smallBeam = lintel(420);
     height: var(--roof-h);
   }
   .roof--wide, .lintel-wood--wide { display: none !important; }
+
+  /* Rain runs off the eave: a drip line, drawn only while the scene's
+     weather is rain (html.is-raining, set by Forest.astro). */
+  .drips {
+    display: none;
+    position: relative;
+    z-index: 2;
+    height: 0;
+    margin-inline: -0.4rem;
+    pointer-events: none;
+  }
+
+  .drips span {
+    position: absolute;
+    top: -0.15rem;
+    width: calc(1.4px / var(--zoom) + 0.4px);
+    height: 0.5rem;
+    border-radius: 1px;
+    background: var(--color-text-secondary);
+    opacity: 0;
+    animation: drip 1.5s linear infinite;
+  }
+
+  @keyframes drip {
+    0% { transform: translateY(0) scaleY(0.3); opacity: 0; }
+    12% { opacity: 0.75; }
+    70% { opacity: 0.5; }
+    100% { transform: translateY(5.5rem) scaleY(1); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.is-raining) .drips { display: block; }
+  }
 
   .lintel {
     position: relative;
@@ -194,6 +237,8 @@ const smallBeam = lintel(420);
       margin-inline: calc(-1 * var(--over));
     }
 
+    .drips { grid-column: 1 / -1; margin-inline: calc(-1 * var(--over) + 0.4rem); }
+
     .lintel {
       grid-column: 1 / -1;
       display: grid;
@@ -211,8 +256,8 @@ const smallBeam = lintel(420);
     }
 
     /* Writing and Classes share the right-hand bay. */
-    .carve--blogs { justify-self: start; margin-left: 12%; }
-    .carve--classes { justify-self: end; margin-right: 12%; }
+    .carve--blogs { justify-self: start; margin-left: 5%; padding-inline: 0.5rem; }
+    .carve--classes { justify-self: end; margin-right: 5%; padding-inline: 0.5rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

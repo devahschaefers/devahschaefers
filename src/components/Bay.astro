@@ -14,14 +14,24 @@ const { at, class: cls, label } = Astro.props;
 const planks = { l: 6, c: 10, r: 7, wide: 22, side: 4 }[at];
 const seed = { l: 311, c: 523, r: 733, wide: 947, side: 131 }[at];
 const b = backing(seed, planks);
+// An opened-out bay is as wide as the kiosk on a desk and as narrow as a
+// phone: it gets a second, coarser backing for the narrow case.
+const narrow = at === 'wide' ? backing(seed + 1, 6) : null;
 ---
 
 <section class:list={['bay', `bay--${at}`, cls]} aria-label={label}>
-  <svg class="bay-back" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+  <svg class:list={['bay-back', narrow && 'bay-back--desk']} viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
     <path class="board" d={b.fill} />
     <path class="seam" d={b.seams} />
     <path d={b.ink} />
   </svg>
+  {narrow && (
+    <svg class="bay-back bay-back--narrow" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="board" d={narrow.fill} />
+      <path class="seam" d={narrow.seams} />
+      <path d={narrow.ink} />
+    </svg>
+  )}
   <div class="bay-in">
     <slot />
   </div>
@@ -43,6 +53,8 @@ const b = backing(seed, planks);
     pointer-events: none;
   }
 
+  .bay-back--desk { display: none; }
+
   .bay-back path {
     fill: none;
     stroke: var(--forest-ink, var(--color-text-muted));
@@ -61,12 +73,14 @@ const b = backing(seed, planks);
 
   @media (min-width: 1280px) {
     .bay { margin-top: 0; }
+    .bay-back--desk { display: block; }
+    .bay-back--narrow { display: none; }
     .bay--l { grid-column: 2; }
     .bay--c { grid-column: 4; }
     .bay--r { grid-column: 6; }
     .bay--wide { grid-column: 2 / 7; }
     .bay-in { padding: 1.9rem 1.2rem 3rem; height: 100%; }
-    .bay--wide .bay-in { padding: 1.6rem 1.7rem 2.5rem; }
+    .bay--wide .bay-in { padding: 1.4rem 1.7rem 1.2rem; }
     .bay--side .bay-in { padding: 1.5rem 0.85rem 2.4rem; height: auto; }
   }
 </style>

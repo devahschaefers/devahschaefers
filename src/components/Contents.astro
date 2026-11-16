@@ -11,7 +11,7 @@ const top = headings.filter((h) => h.depth === 2);
 ---
 
 {top.length > 2 && (
-  <Pinned id="contents" as="nav" class="contents" lean={1.2} pin="mid" aria-label="On this sheet">
+  <Pinned id="contents" as="nav" class="toc" lean={1.2} pin="mid" aria-label="On this sheet">
     <h2 class="note-label">On this sheet</h2>
     <ol>
       {top.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
@@ -40,6 +40,6 @@ const top = headings.filter((h) => h.depth === 2);
   a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
 
   @media (max-width: 1279px) {
-    .contents { display: none; }
+    nav.toc { display: none; }
   }
 </style>

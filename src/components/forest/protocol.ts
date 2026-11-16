@@ -24,7 +24,7 @@ export type ToScene =
   | { type: 'call'; id: number; name: CallName; args: unknown[] };
 
 export type FromScene =
-  | { type: 'ink'; ink: string; lm: string }
+  | { type: 'ink'; ink: string; lm: string; rain: boolean }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
   | { type: 'reply'; id: number; v: unknown };
@@ -32,7 +32,7 @@ export type FromScene =
 export function sceneHandler(post: (m: FromScene) => void) {
   let scene: Scene | null = null;
   const out: SceneOut = {
-    ink: (ink, lm) => post({ type: 'ink', ink, lm }),
+    ink: (ink, lm, rain) => post({ type: 'ink', ink, lm, rain }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
   };
