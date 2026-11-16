@@ -565,6 +565,9 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       font-weight: 600;
       line-height: 1.2;
       color: var(--color-text-muted);
+      /* it stands on bare forest, often across a near tree's leaves: a
+         ring of night around the letters keeps it readable */
+      text-shadow: 0 0 2px var(--color-bg), 0 0 5px var(--color-bg), 0 0 9px var(--color-bg);
       rotate: -2deg;
     }
 
