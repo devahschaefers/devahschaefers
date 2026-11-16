@@ -163,6 +163,10 @@ const posts = await Promise.all(
   .post-card:hover .post-go { color: var(--color-pop); }
 
   .writing-last { display: flex; flex-direction: column; gap: 1.6rem; }
+
+  @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
+    .writing-head { margin-bottom: 1.1rem; }
+  }
   .bare { display: none; }
 
   @media (min-width: 1280px) {
