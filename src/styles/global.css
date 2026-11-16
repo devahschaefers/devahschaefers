@@ -170,6 +170,16 @@ textarea {
   }
 }
 
+/* A tall, wide window (2560x1540 lays out at about 1506x906): short sheets
+   hang at eye level rather than under the canopy, and the home note is set a
+   size up, so the near sheet is plainly the near one. */
+@media (min-width: 2040px) and (min-height: 1100px) {
+  main.clearing--centered .sheet { margin-top: calc(100dvh / var(--zoom) * 0.15); }
+  .clearing--centered .sheet--note { max-width: 32.5rem; }
+  .clearing--centered .sheet--note #hero .leading-relaxed,
+  .clearing--centered .sheet--note .hero-heading { font-size: 1.1rem; }
+}
+
 /* Skip link: a way for keyboards past the trail. */
 .skip {
   position: absolute;
@@ -351,7 +361,8 @@ html[data-walk="out"]::view-transition-new(.sheet):only-child {
 }
 
 @keyframes walk-past {
-  to { transform: scale(1.45) translateY(6%); opacity: 0; }
+  55% { opacity: 0; }
+  to { transform: scale(1.5) translate(-9%, 5%); opacity: 0; }
 }
 
 @keyframes walk-up-to {
@@ -359,28 +370,28 @@ html[data-walk="out"]::view-transition-new(.sheet):only-child {
 }
 
 /* The dolly: the rest of the scene (both canvases are in the root snapshot)
-   comes a step toward the camera, or drops back. */
+   comes a step toward the camera, or drops back. The page being left stays
+   solid underneath and the new one fades in over it, so the forest never
+   dims half-way. */
 html[data-walk="in"]::view-transition-old(root),
 html[data-walk="in"]::view-transition-new(root),
 html[data-walk="out"]::view-transition-old(root),
 html[data-walk="out"]::view-transition-new(root) {
   transform-origin: 62% 42%;
+  mix-blend-mode: normal;
   animation-duration: 0.56s;
   animation-timing-function: cubic-bezier(0.3, 0.1, 0.15, 1);
   animation-fill-mode: both;
 }
-html[data-walk="in"]::view-transition-old(root) { animation-name: dolly-leave; }
+html[data-walk="in"]::view-transition-old(root) { animation-name: dolly-past; }
 html[data-walk="in"]::view-transition-new(root) { animation-name: dolly-arrive; }
-html[data-walk="out"]::view-transition-old(root) { animation-name: dolly-arrive; animation-direction: reverse; }
-html[data-walk="out"]::view-transition-new(root) { animation-name: dolly-leave; animation-direction: reverse; }
+html[data-walk="out"]::view-transition-old(root) { animation-name: dolly-back; }
+html[data-walk="out"]::view-transition-new(root) { animation-name: dolly-return; }
 
-@keyframes dolly-leave {
-  to { transform: scale(1.05); opacity: 0; }
-}
-
-@keyframes dolly-arrive {
-  from { transform: scale(0.96); opacity: 0; }
-}
+@keyframes dolly-past { to { transform: scale(1.05); } }
+@keyframes dolly-arrive { from { transform: scale(0.96); opacity: 0; } }
+@keyframes dolly-back { to { transform: scale(0.96); } }
+@keyframes dolly-return { from { transform: scale(1.05); opacity: 0; } }
 
 /* Firefox's View Transition support is newer and currently rough for text morphs. */
 @-moz-document url-prefix() {

@@ -45,6 +45,7 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
   <span class="far-string far-string--l" aria-hidden="true"></span>
   <span class="far-string far-string--r" aria-hidden="true"></span>
 
+  <span class="far-hang">
   <span class="far-board">
     <svg class="far-wood" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
       <path class="wood" d={wood.d} />
@@ -68,6 +69,7 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
       </span>
     </span>
   </span>
+  </span>
 </a>
 
 <style>
@@ -89,7 +91,6 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
     text-decoration: none;
     pointer-events: auto;
     border-radius: 4px;
-    rotate: var(--tilt);
     transform-origin: 50% -18rem;
     transition: color 0.2s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
     animation: far-sway var(--sway) ease-in-out infinite alternate;
@@ -97,14 +98,23 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
 
   /* The four planes. Widths follow the field (cqw) between a floor that
      keeps the board legible and the size they hold on a wide screen. */
-  .far--t1 { --w: clamp(7.2rem, 27cqw, 11.4rem); --s: 0.5; --fade: 0; --pad: 0.7rem; z-index: 7; }
-  .far--tm { --w: clamp(5.3rem, 20cqw, 8.6rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; z-index: 7; }
-  .far--t2 { --w: clamp(4.7rem, 16.5cqw, 7rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; z-index: 4; }
-  .far--t3 { --w: clamp(3.6rem, 11.5cqw, 4.9rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; z-index: 2; }
+  .far--t1 { --w: clamp(7.2rem, 29cqw, 12.6rem); --s: 0.5; --fade: 0; --pad: 0.7rem; z-index: 7; }
+  .far--tm { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; z-index: 7; }
+  .far--t2 { --w: clamp(4.7rem, 17.5cqw, 7.6rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; z-index: 4; }
+  .far--t3 { --w: clamp(3.6rem, 12.5cqw, 5.4rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; z-index: 2; }
 
   @keyframes far-sway {
     from { transform: rotate(-0.22deg); }
     to { transform: rotate(0.22deg); }
+  }
+
+  /* Board and slip hang a little off level, each sheet its own way; the
+     strings stay plumb. */
+  .far-hang {
+    position: relative;
+    display: block;
+    rotate: var(--tilt);
+    transform-origin: 50% 1rem;
   }
 
   /* The owl is drawn by the scene at a fixed point: its sheet hangs still. */
@@ -136,18 +146,19 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
   .far-board {
     position: relative;
     display: block;
-    width: fit-content;
+    width: max-content;
     min-width: 58%;
-    max-width: 100%;
-    margin: 0 auto 0.3rem;
+    max-width: 116%;
+    margin: 0 0 0.3rem 50%;
+    translate: -50% 0;
     padding: 0 0.7em;
     font-family: var(--font-hand);
     font-weight: 700;
     font-size: 1.12rem;
     line-height: 1.3;
     text-align: center;
-    white-space: nowrap;
-    rotate: calc(var(--tilt) * -1.6);
+    text-wrap: balance;
+    rotate: calc(var(--tilt) * -1.4);
   }
   .far--t1 .far-board { font-size: 1.42rem; }
   .far--tm .far-board { font-size: 1.14rem; }
@@ -251,6 +262,15 @@ const sway = 7 + (Math.abs(hash(item.key)) % 5);
   .far-line::before { content: "– "; }
 
   .far--blank .far-lines { opacity: 0.3; }
+
+  /* A narrow field (a laptop): the slips are too small for two sizes of
+     writing, so the readable line has the paper to itself. */
+  @container field (max-width: 17rem) {
+    .far--tm .far-paper { aspect-ratio: 1.04; }
+    .far--tm .far-title, .far--t2 .far-title { font-size: 0.46rem; line-height: 1.34; }
+    .far--tm .far-lines, .far--t2 .far-lines { display: none; }
+    .far--tm .far-board { font-size: 1.04rem; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .far { animation: none; transition: color 0.2s ease; }

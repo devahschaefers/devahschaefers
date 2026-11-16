@@ -30,3 +30,24 @@ export function inkPart(file: string, part: string, viewBox?: string): InkPart |
     .trim();
   return { viewBox: vb, inner };
 }
+
+/**
+ * A whole drawing with its rig intact (every part group, transforms kept),
+ * for a creature that stands in the DOM instead of on the canvas.
+ */
+export function inkWhole(file: string): InkPart | null {
+  const path = `public/worlds/forest/${file}`;
+  if (!existsSync(path)) return null;
+  const svg = readFileSync(path, 'utf8');
+  const vb = svg.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 10 10';
+  const inner = [...svg.matchAll(/<g[^>]*data-part="[^"]*"[^>]*>[\s\S]*?<\/g>/g)]
+    .map((m) => m[0])
+    .join('')
+    .replace(/\s*data-(fill|stroke|pivot)="[^"]*"/g, '')
+    .replace(/\s*id="[^"]*"/g, '')
+    .replace(INK, 'currentColor')
+    .replace(PAPER, 'var(--color-bg)')
+    .replace(VIOLET, 'var(--color-pop)')
+    .replace(/<path /g, '<path vector-effect="non-scaling-stroke" ');
+  return { viewBox: vb, inner };
+}

@@ -63,3 +63,58 @@ export function scribble(key: string) {
   for (let x = 14; x <= 92; x += 6) d += ` Q${f(x - 3)} ${f(10 + (r() - 0.5) * 9)} ${x} ${f(10.5 + (r() - 0.5) * 3)}`;
   return d;
 }
+
+const LEAF = 'M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z';
+const RIB = 'M0 0 Q12 -2 22 -6';
+
+/**
+ * A leafy twig growing right from (0, 0) in a 120 x 90 box (y from -60 to
+ * 30): one bowed stem, a side shoot or two, beech leaves along them. Mirror
+ * it in CSS for a left-hand branch.
+ */
+export function sprig(key: string) {
+  const r = mulberry(hash('sprig' + key));
+  const len = 78 + r() * 34, rise = 10 + r() * 30, bow = 6 + r() * 12;
+  const at = (t: number): [number, number, number] => {
+    const mt = 1 - t;
+    const cx = len * 0.5, cy = -rise * 0.5 - bow;
+    const x = 2 * mt * t * cx + t * t * len;
+    const y = 2 * mt * t * cy + t * t * -rise;
+    const dx = 2 * mt * cx + 2 * t * (len - cx), dy = 2 * mt * cy + 2 * t * (-rise - cy);
+    return [x, y, (Math.atan2(dy, dx) * 180) / Math.PI];
+  };
+  let stems = `M0 0 Q${f(len * 0.5)} ${f(-rise * 0.5 - bow)} ${f(len)} ${f(-rise)}`;
+  const leaves: { t: string; violet: boolean }[] = [];
+  const leaf = (x: number, y: number, a: number, sc: number) =>
+    leaves.push({ t: `translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${f(sc)})`, violet: r() < 0.45 });
+  const n = 5 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = 0.3 + (i / n) * 0.7;
+    const [x, y, a] = at(t);
+    const side = i % 2 ? 1 : -1;
+    leaf(x, y, a + side * (38 + r() * 30), 0.5 + r() * 0.26);
+  }
+  const [ex, ey, ea] = at(1);
+  leaf(ex, ey, ea + (r() - 0.5) * 20, 0.72);
+  // a side shoot
+  const [sx, sy, sa] = at(0.35 + r() * 0.2);
+  const sl = 22 + r() * 16, sang = ((sa - 48 - r() * 20) * Math.PI) / 180;
+  const tx = sx + Math.cos(sang) * sl, ty = sy + Math.sin(sang) * sl;
+  stems += ` M${f(sx)} ${f(sy)} Q${f((sx + tx) / 2 + 3)} ${f((sy + ty) / 2 - 3)} ${f(tx)} ${f(ty)}`;
+  leaf(tx, ty, (sang * 180) / Math.PI, 0.5);
+  leaf((sx + tx) / 2, (sy + ty) / 2, (sang * 180) / Math.PI - 50, 0.4);
+  leaf((sx + tx) / 2, (sy + ty) / 2, (sang * 180) / Math.PI + 55, 0.38);
+  return { stems, leaves, LEAF, RIB };
+}
+
+/** A tuft of grass at the foot of a far trunk, in a 60 x 14 box, base at y = 14. */
+export function tuft(key: string) {
+  const r = mulberry(hash('tuft' + key));
+  let d = `M2 ${f(13.4 + r() * 0.5)} Q30 ${f(12.6 + r())} 58 ${f(13.5 + r() * 0.4)}`;
+  for (let i = 0; i < 9; i++) {
+    const x = 8 + i * 5.4 + (r() - 0.5) * 3;
+    const h = 4 + r() * 8, lean = (r() - 0.5) * 6;
+    d += ` M${f(x)} 13.6 Q${f(x + lean * 0.3)} ${f(13.6 - h * 0.6)} ${f(x + lean)} ${f(13.6 - h)}`;
+  }
+  return d;
+}
