@@ -52,11 +52,11 @@ export const landmarkOf: Record<string, string> = {
 
 /** How each trail is dashed: the map key, and the only thing besides colour
     that tells four pencil lines apart. Units are CSS px at the map's own size. */
-export const dashOf: Record<LensId, { dash: string; cap: 'butt' | 'round' }> = {
-  ml: { dash: '7 4', cap: 'butt' },
-  swe: { dash: '0.1 4', cap: 'round' },
-  agents: { dash: '8 3 0.1 3', cap: 'round' },
-  data: { dash: '2.6 3', cap: 'butt' },
+export const dashOf: Record<LensId, { dash: string; cap: 'butt' | 'round'; w: number }> = {
+  ml: { dash: '7 4', cap: 'butt', w: 1 },
+  swe: { dash: '0.1 4', cap: 'round', w: 1.45 },
+  agents: { dash: '8 3 0.1 3', cap: 'round', w: 1.15 },
+  data: { dash: '2.6 3', cap: 'butt', w: 1 },
 };
 
 /** Shared runs are drawn side by side, each lens a hair off the centre line. */
@@ -66,15 +66,15 @@ const wide: MapLayout = {
   w: 504,
   h: 400,
   head: { x: 252, y: 60, side: 'right' },
-  compass: [262, 368],
+  compass: [250, 368],
   waypoints: {
     'open-project-platform': { x: 30, y: 112, side: 'right' },
     'chess-rag': { x: 30, y: 176, side: 'right' },
     'resume-editing-agent': { x: 30, y: 240, side: 'right' },
     'ai-file-organizer': { x: 30, y: 304, side: 'right' },
     'raycast-calendar': { x: 30, y: 368, side: 'right' },
-    'classroom-scraper': { x: 258, y: 186, side: 'below' },
-    cubesat: { x: 258, y: 272, side: 'below' },
+    'classroom-scraper': { x: 246, y: 186, side: 'below' },
+    cubesat: { x: 246, y: 272, side: 'below' },
     'neurotech-eeg': { x: 474, y: 124, side: 'left' },
     'chip-power-gnn': { x: 474, y: 198, side: 'left' },
     'disaster-nlp': { x: 474, y: 274, side: 'left' },
@@ -98,7 +98,7 @@ const wide: MapLayout = {
       'neurotech-eeg', 'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
     data: [
-      'abundant', [258, 125],
+      'abundant', [250, 125],
       'classroom-scraper',
       [305, 160], [440, 158],
       'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
@@ -106,7 +106,7 @@ const wide: MapLayout = {
   },
   trees: [
     [112, 52, 0], [92, 60, 1], [132, 58, 1], [378, 234, 0], [394, 238, 1],
-    [214, 352, 1], [304, 372, 0], [320, 378, 1], [386, 310, 0], [400, 314, 1],
+    [204, 354, 1], [292, 372, 0], [308, 378, 1], [386, 310, 0], [400, 314, 1],
   ],
 };
 
@@ -154,7 +154,7 @@ const tall: MapLayout = {
     ],
   },
   trees: [
-    [150, 262, 1], [134, 268, 0], [170, 430, 0],
+    [92, 262, 1], [76, 268, 0], [170, 430, 0],
     [128, 630, 0], [150, 640, 1], [190, 826, 0], [160, 760, 1], [120, 500, 1],
   ],
 };

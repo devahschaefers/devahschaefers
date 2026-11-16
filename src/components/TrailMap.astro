@@ -90,7 +90,7 @@ const lensCss = allIds.map((l) => `
             aria-current={lens === l.id ? 'page' : undefined}
           >
             <svg class="tm-key" viewBox="0 0 18 6" aria-hidden="true">
-              <path d="M1 3 L17 3" stroke-dasharray={dashOf[l.id].dash} stroke-linecap={dashOf[l.id].cap} />
+              <path d="M1 3 L17 3" stroke-dasharray={dashOf[l.id].dash} stroke-linecap={dashOf[l.id].cap} style={`stroke-width:${dashOf[l.id].w + 0.3}`} />
             </svg>
             {l.label}
           </a>
@@ -141,8 +141,8 @@ const lensCss = allIds.map((l) => `
               const dash = dashOf[l.id];
               return (
                 <g class:list={['tm-trail', `tm-trail--${l.id}`]}>
-                  <path class="tm-trail-pencil" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} />
-                  <path class="tm-trail-ink" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} mask={`url(#tm-${id}-${l.id})`} />
+                  <path class="tm-trail-pencil" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} stroke-width={dash.w} />
+                  <path class="tm-trail-ink" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} stroke-width={dash.w + 0.5} mask={`url(#tm-${id}-${l.id})`} />
                   <a href={`/experience/${l.id}`} tabindex="-1" data-preview={l.id}>
                     <path class="tm-trail-hit" d={d} />
                   </a>
@@ -266,7 +266,7 @@ const lensCss = allIds.map((l) => `
                       {others.map((l) => (
                         <a href={`/experience/${l}`} data-preview={l}>
                           <svg class="tm-key" viewBox="0 0 18 6" aria-hidden="true">
-                            <path d="M1 3 L17 3" stroke-dasharray={dashOf[l].dash} stroke-linecap={dashOf[l].cap} />
+                            <path d="M1 3 L17 3" stroke-dasharray={dashOf[l].dash} stroke-linecap={dashOf[l].cap} style={`stroke-width:${dashOf[l].w + 0.3}`} />
                           </svg>
                           {label(l)}
                         </a>
@@ -446,7 +446,7 @@ const lensCss = allIds.map((l) => `
   .tm-sign-link:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
 
   .tm-key { flex: none; width: 1.5em; height: 0.5em; overflow: visible; }
-  .tm-key path { stroke-width: 1.3; vector-effect: none; opacity: 0.9; transition: stroke 0.15s ease; }
+  .tm-key path { vector-effect: none; opacity: 0.9; transition: stroke 0.15s ease; }
   .tm-sign-link[aria-current] .tm-key path { stroke: var(--color-pop); opacity: 1; }
 
   /* ── The map ── */
@@ -483,12 +483,11 @@ const lensCss = allIds.map((l) => `
     font-weight: 600;
   }
 
-  .tm-trail-pencil { stroke-width: 0.9; opacity: 0.6; transition: opacity 0.3s ease; }
+  .tm-trail-pencil { opacity: 0.8; transition: opacity 0.3s ease; }
   .tm:not([data-show="all"]) .tm-trail-pencil { opacity: 0.34; }
 
   .tm-ink .tm-trail-ink {
     stroke: var(--color-pop);
-    stroke-width: 1.5;
     opacity: 0;
     transition: opacity 0.25s ease;
   }
@@ -587,6 +586,7 @@ const lensCss = allIds.map((l) => `
   .tm-wp-sub {
     color: var(--color-text-muted);
     font-size: 0.8em;
+    white-space: nowrap;
   }
 
   .tm-wp--here .tm-wp-label { max-width: 14rem; }
@@ -630,7 +630,9 @@ const lensCss = allIds.map((l) => `
   .tm-wp:hover .tm-wp-icon path,
   .tm-wp.is-hot .tm-wp-icon path { stroke: var(--color-pop); }
   .tm-wp:hover .tm-wp-name,
-  .tm-wp.is-hot .tm-wp-name { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
+  .tm-wp.is-hot .tm-wp-name { color: var(--color-text); }
+  .tm-wp:hover .tm-wp-name span,
+  .tm-wp.is-hot .tm-wp-name span { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
 
   /* The fox print. It walks in steps, not a glide. */
   .tm-fox {
@@ -776,8 +778,16 @@ const lensCss = allIds.map((l) => `
   /* ── Phones: bigger lettering on the strip ── */
   @media (max-width: 767px) {
     .tm-map { font-size: 0.84rem; }
-    .tm-wp-label { max-width: 9.7rem; }
+    .tm-wp-label { max-width: 10.3rem; }
+    .tm-wp-sub { font-size: 0.86em; }
+    .tm-wp-kicker { font-size: 0.8em; }
     .tm-n { font-size: 0.74rem; }
+  }
+
+  @media (max-width: 379px) {
+    .tm-sign { padding-inline: 0.4em; font-size: 0.74rem; }
+    .tm-sign-link { gap: 0.25em; padding: 0 0.1em; }
+    .tm-key { width: 1.1em; }
   }
 
   /* ── Tablet and up: the wide map, sign beside the title ── */
