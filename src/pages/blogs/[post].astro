@@ -4,6 +4,7 @@ import Contact from '../../components/Contact.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Almanac from '../../components/Almanac.astro';
 import Essay from '../../components/Essay.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -34,7 +35,7 @@ const sections = headings.filter((h) => h.depth === 2).map((h) => ({ slug: h.slu
         </a>
 
         <div class="work-post work-copy work-copy--full">
-          <Content />
+          <Content components={{ table: ProseTable }} />
         </div>
 
         <BackToTop />

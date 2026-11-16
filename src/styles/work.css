@@ -413,21 +413,87 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
   border: 1px solid var(--color-border);
   font-size: 0.88rem;
   line-height: 1.5;
-}
-
-/* Narrow screens: let wide tables scroll sideways instead of stretching the page */
-@media (max-width: 767px) {
-  .work-post table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
+  font-variant-numeric: tabular-nums;
 }
 
 .work-post th,
 .work-post td {
   border: 1px solid var(--color-border);
   padding: 0.5rem 0.85rem;
+}
+
+/* Phones: the table fits the sheet by wrapping. Model names and headings
+   break between words, the cells pull in, and the numbers drop a step. */
+@media (max-width: 767px) {
+  .work-post table {
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .work-post th,
+  .work-post td {
+    padding: 0.4rem 0.5rem;
+  }
+
+  .work-post td:not(:first-child) {
+    font-size: 0.94em;
+  }
+}
+
+/* A table that still can't fit (ProseTable.astro) scrolls inside its own
+   frame: the clipped side fades into the paper and a hint sits under it. */
+.prose-table {
+  position: relative;
+}
+
+.prose-table__scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose-table__scroll:focus-visible {
+  outline: 2px solid var(--color-pop);
+  outline-offset: 2px;
+}
+
+.prose-table::before,
+.prose-table::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2.25rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.prose-table::before {
+  left: 0;
+  background: linear-gradient(to right, var(--paper, var(--color-bg)) 15%, transparent);
+}
+
+.prose-table::after {
+  right: 0;
+  background: linear-gradient(to left, var(--paper, var(--color-bg)) 15%, transparent);
+}
+
+.prose-table.is-wide:not(.at-start)::before,
+.prose-table.is-wide:not(.at-end)::after {
+  opacity: 1;
+}
+
+.prose-table__hint {
+  display: none;
+}
+
+.work-post .prose-table.is-wide + .prose-table__hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  text-align: right;
 }
 
 .work-post th {

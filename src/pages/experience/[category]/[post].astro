@@ -5,6 +5,7 @@ import BackToTop from '../../../components/BackToTop.astro';
 import Almanac from '../../../components/Almanac.astro';
 import Essay from '../../../components/Essay.astro';
 import Thumb from '../../../components/Thumb.astro';
+import ProseTable from '../../../components/ProseTable.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -82,7 +83,7 @@ const filed = post.data.categories
             hidden={initialWorkMode !== 'full'}
             aria-hidden={String(initialWorkMode !== 'full')}
           >
-            <Content />
+            <Content components={{ table: ProseTable }} />
           </div>
         )}
 
@@ -93,7 +94,7 @@ const filed = post.data.categories
             hidden={initialWorkMode !== 'tldr'}
             aria-hidden={String(initialWorkMode !== 'tldr')}
           >
-            <TldrContent />
+            <TldrContent components={{ table: ProseTable }} />
           </div>
         )}
 
