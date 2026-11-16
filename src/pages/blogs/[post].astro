@@ -4,6 +4,7 @@ import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 import type { FarItem } from '../../data/depth';
@@ -64,7 +65,7 @@ const { Content } = await render(post);
     </div>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
 
     <BackToTop />
