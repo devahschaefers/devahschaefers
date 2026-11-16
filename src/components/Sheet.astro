@@ -12,9 +12,13 @@ interface Props {
   note?: boolean;
   /** a post-length sheet: the side edges get enough runs to stay hand-cut */
   long?: boolean;
+  /** tied under the sheet before it by two short strings, instead of hung
+      from the canopy; it swings once as it arrives */
+  hung?: boolean;
+  id?: string;
 }
 
-const { class: cls, note = false, long = false } = Astro.props;
+const { class: cls, note = false, long = false, hung = false, id } = Astro.props;
 
 // Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
 // three pieces meet. Strokes are non-scaling, so stretching only moves the
@@ -82,7 +86,9 @@ const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z
 const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
 ---
 
-<div class:list={['sheet', note && 'sheet--note', cls]} data-sheet>
+<div class:list={['sheet', note && 'sheet--note', hung && 'sheet--hung', cls]} id={id} data-sheet>
+  {hung && <span class="sheet-knot sheet-knot--l" aria-hidden="true"></span>}
+  {hung && <span class="sheet-knot sheet-knot--r" aria-hidden="true"></span>}
   <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <div class="sheet-paper" aria-hidden="true">
@@ -171,12 +177,51 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     padding: 1.9rem 1rem 2rem;
   }
 
+  /* A second sheet tied under the first. The strings stop at two knots put
+     through the sheet above, just inside its torn bottom edge, and the whole
+     thing (strings, knots, paper) swings once about those knots on arrival. */
+  .sheet--hung {
+    --drop: 2.75rem;
+    margin-top: -0.15rem;
+    transform-origin: 50% calc(1.15rem - var(--drop));
+    animation: sheet-swing 1.5s cubic-bezier(0.3, 0.1, 0.3, 1) backwards;
+    animation-delay: calc(var(--reveal-base, 0ms) + 90ms);
+  }
+
+  .sheet--hung .sheet-string { height: var(--drop); }
+
+  .sheet-knot {
+    position: absolute;
+    top: calc(1.15rem - var(--drop) - 0.14rem);
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 50%;
+    background: var(--forest-ink, var(--color-text-muted));
+    pointer-events: none;
+  }
+  .sheet-knot--l { left: calc(2.33% - 0.14rem); }
+  .sheet-knot--r { right: calc(2.33% - 0.14rem); }
+
+  @keyframes sheet-swing {
+    0% { opacity: 0; transform: rotate(1.7deg); }
+    22% { opacity: 1; }
+    38% { transform: rotate(-0.9deg); }
+    62% { transform: rotate(0.45deg); }
+    82% { transform: rotate(-0.15deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet--hung { animation: none; }
+  }
+
   @media (min-width: 768px) {
     .sheet-body { padding: 2.2rem 2rem 2.4rem; }
   }
 
   @media (min-width: 1024px) {
     .sheet { margin-top: 3.5rem; }
+    .sheet--hung { margin-top: -0.15rem; }
   }
 
   /* A 13-inch laptop leaves about 790px under the browser's own chrome, and
@@ -184,5 +229,6 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
      the sheet on shorter strings there so the sign-off stays in view. */
   @media (min-width: 1024px) and (max-height: 860px) {
     .sheet { margin-top: 2rem; }
+    .sheet--hung { margin-top: -0.15rem; }
   }
 </style>

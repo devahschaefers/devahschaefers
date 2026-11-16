@@ -1,0 +1,25 @@
+---
+// Home, addressed. The same page as `/`, with the work sheet ordered and
+// worded for one lens and a line on the note saying so. These are the links
+// to send: /for/ml, /for/swe, /for/agents, /for/data.
+import Layout from '../../layouts/Layout.astro';
+import Home from '../../components/Home.astro';
+import { lenses } from '../../data/work';
+
+export function getStaticPaths() {
+  return lenses.map((lens) => ({ params: { lens: lens.id }, props: { lens } }));
+}
+
+const { lens } = Astro.props;
+---
+
+<Layout
+  title={`Devah Schaefers — ${lens.label}`}
+  description={lens.tagline}
+  current="home"
+  lens={lens.id}
+  addressed
+  centered
+>
+  <Home lens={lens.id} />
+</Layout>

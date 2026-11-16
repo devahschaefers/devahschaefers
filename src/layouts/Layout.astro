@@ -12,6 +12,9 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** the lens this page is read under (a write-up, or home addressed to one) */
+  lens?: string;
+  addressed?: boolean;
 }
 
 const {
@@ -19,6 +22,8 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  lens,
+  addressed = false,
 } = Astro.props;
 
 // The page is a clearing. Below lg the body is the whole clearing with the
@@ -61,7 +66,7 @@ const faviconVersion = Math.trunc(
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
+    <Nav current={current} lens={lens} addressed={addressed} />
     <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>

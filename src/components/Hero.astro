@@ -1,8 +1,22 @@
 ---
+import type { Category } from '../data/experience';
+
+interface Props {
+  /** the note is addressed: say who to, in the lens's own tagline */
+  lens?: Category;
+}
+
+const { lens } = Astro.props;
 const name = 'Devah';
+
+// "ML" and "SWE" stay capitals; "Agents" and "Data" read as plain words
+// mid-sentence. The tagline loses its capital unless it opens on an acronym.
+const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 ---
 
-<section class="fade-in" id="hero" data-hero>
+{/* The sunbeam (data-hero) lands on the top pick of the work sheet below,
+    not on the greeting: see Home.astro. */}
+<section class="fade-in" id="hero">
   <div class="flex flex-col items-center">
     <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
       <h1 class="hero-heading mb-4 text-text text-center">
@@ -74,6 +88,13 @@ const name = 'Devah';
         and conducting ML research at
         <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
       </p>
+
+      {lens && (
+        <p class="hero-for">
+          You're here for the <a href="#work" class="hero-for-link">{lower(lens.label)} work</a>:
+          {lower(lens.tagline)}.
+        </p>
+      )}
     </div>
   </div>
 </section>
@@ -125,6 +146,25 @@ const name = 'Devah';
     font-size: 1rem;
     line-height: 1.82;
   }
+
+  /* The line added when the note is addressed to a lens: smaller and in the
+     margin voice, like something written on afterwards. */
+  #hero .hero-for {
+    font-size: 0.82em;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .hero-for-link {
+    color: var(--color-pop);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .hero-for-link:hover { color: var(--color-text); }
 
   @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(12px); }

@@ -12,13 +12,22 @@
 // --forest-ink / --forest-lm on <html> so the boards dim with the trunks.
 interface Props {
   current?: string;
+  /** the lens the visitor is reading under, if the page has one */
+  lens?: string;
+  /** the page is a home variant addressed to `lens`: Home stays on it */
+  addressed?: boolean;
 }
 
-const { current = 'home' } = Astro.props;
+const { current = 'home', lens, addressed = false } = Astro.props;
+
+// The work lives on the home page's second sheet (#work), reworded per lens
+// at /for/<lens>. A write-up knows its lens, so its Work board leads back to
+// that wording; a page addressed to a lens keeps Home on itself.
+const workHome = lens ? `/for/${lens}` : '/';
 
 const links = [
-  { href: '/', label: 'Home', key: 'home', dir: 'l' },
-  { href: '/experience', label: 'Work', key: 'experience', dir: 'r' },
+  { href: addressed ? workHome : '/', label: 'Home', key: 'home', dir: 'l' },
+  { href: `${workHome}#work`, label: 'Work', key: 'experience', dir: 'r' },
   { href: '/blogs', label: 'Blogs', key: 'blogs', dir: 'l' },
   { href: '/classes', label: 'Classes', key: 'classes', dir: 'r' },
 ] as const;
@@ -112,7 +121,7 @@ const pl = plank();
       class:list={['board', `board--${b.dir}`, b.active && 'is-active']}
       style={`--w:${b.em}em;--i:${i}`}
       aria-current={b.active ? 'page' : undefined}
-      data-board
+      data-board={b.key}
     >
       <svg class="board-wood" viewBox={`0 0 ${b.W} ${H}`} aria-hidden="true">
         <path class="wood" d={b.d} />

@@ -1,0 +1,421 @@
+---
+// One clearing. The home page is the pitch: the note, and tied under it by
+// two short strings a second sheet with the work on it. Which work leads,
+// and how it is worded, depends on who the note is addressed to: `/` is for
+// everyone (the top entry of each lens), /for/<lens> is the same page
+// reordered and reworded for that lens, with a luggage tag on the string
+// saying so. Every entry is one click from its write-up.
+import { getCollection } from 'astro:content';
+import Hero from './Hero.astro';
+import Contact from './Contact.astro';
+import Sheet from './Sheet.astro';
+import { currentRole, firstSentence, getLens, hrefOf, lenses, picks, rest, wording, type LensId } from '../data/work';
+import { getWorkPostSlug, groupWorkPosts } from '../data/workContent';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const cat = getLens(lens);
+
+// The MDX blurb stands in where a lens's own first sentence runs long.
+const { posts } = groupWorkPosts(await getCollection('work'));
+const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb]));
+
+const label = (id: LensId) => getLens(id)!.label;
+const context = (e: (typeof lead)[number]['entry']) =>
+  e.kind === 'role' ? `${e.title}, ${e.company}` : 'Project';
+
+const lead = picks(lens);
+const others = rest(lens);
+
+// With a lens, each pick carries that lens's own wording: a role's first
+// bullet, a project's first sentence. Without one the picks stay one-liners.
+function tailored(e: (typeof lead)[number]['entry'], id: LensId) {
+  const w = wording(e, id);
+  if (w.bullets?.length) return w.bullets[0];
+  const s = firstSentence(w.description ?? '');
+  return s && s.length <= 130 ? s : blurbs.get(e.slug) ?? s;
+}
+
+// The luggage tag, cut to its label the way the fingerpost boards are.
+// Units are 0.1em of the tag's font size; the eyelet end is on the right.
+const tagLabel = cat ? cat.label : 'everyone';
+const TAG_H = 19;
+const TAG_W = Math.round((5 + tagLabel.length) * 6.02 + 22);
+const tagPath = `M1.2 1.6 L${TAG_W - 9} 0.9 L${TAG_W - 0.8} 6.4 L${TAG_W - 1} ${TAG_H - 6.2} L${TAG_W - 8.6} ${TAG_H - 0.9} L0.9 ${TAG_H - 1.5}Z`;
+const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
+---
+
+<div class="reveal contents">
+  <Sheet note class="home-note">
+    <Hero lens={cat} />
+  </Sheet>
+
+  <Sheet note hung id="work" class="work-sheet">
+    <section class="work" aria-labelledby="work-heading" data-work data-lens={lens ?? ''}>
+      {/* The tag: tied to the right-hand string, lying across the sheet's
+          torn corner. Decorative; the heading says the same thing aloud. */}
+      <span class="tag" style={`--w:${TAG_W / 10}em`} aria-hidden="true">
+        <svg class="tag-card" viewBox={`0 0 ${TAG_W} ${TAG_H}`}>
+          <path class="card" d={tagPath} />
+          <path class="eye" d={`M${eyeX} ${eyeY - 1.5} a1.5 1.5 0 1 0 0.01 0Z`} />
+          <path class="loop" d={`M${eyeX + 0.6} ${eyeY - 0.4} Q${TAG_W + 2.5} ${eyeY - 5} ${TAG_W + 3.2} ${eyeY - 0.5} Q${TAG_W + 3} ${eyeY + 3.2} ${eyeX + 0.8} ${eyeY + 0.6}`} />
+        </svg>
+        <span class="tag-text"><span class="tag-for">for:</span> {tagLabel}</span>
+      </span>
+
+      <h2 id="work-heading" class="section-heading section-heading--accent work-heading">
+        What I've been building
+        <span class="sr-only">{cat ? `, shown for ${cat.label}` : ''}</span>
+      </h2>
+
+      <p class="now">
+        <span class="now-mark">now</span>
+        <span>
+          {currentRole.title} at
+          <a href={currentRole.link} class="link-external" target="_blank" rel="noopener noreferrer">{currentRole.company}</a>
+        </span>
+      </p>
+
+      <ol class="picks">
+        {lead.map(({ entry, lens: id }, i) => (
+          <li>
+            <a href={hrefOf(entry, id)} class="pick" data-hero={i === 0 ? '' : undefined}>
+              <span class="pick-head">
+                <span class="pick-thing" transition:name={`work-${entry.slug}`}>{wording(entry, id).summary}</span>
+                {!cat && <span class="pick-lens">{label(id)}</span>}
+              </span>
+              <span class="pick-ctx">
+                {context(entry)}{cat && entry.dates ? ` · ${entry.dates}` : ''}
+              </span>
+              {cat && <span class="pick-line">{tailored(entry, id)}</span>}
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      {others.length > 0 && (
+        <>
+          <h3 class="rest-label">everything else</h3>
+          <ul class="rest">
+            {others.map(({ entry, lens: id }) => (
+              <li>
+                <a href={hrefOf(entry, id)} class="rest-row">
+                  <span class="rest-thing" transition:name={`work-${entry.slug}`}>{wording(entry, id).summary}</span>
+                  <span class="rest-ctx">{entry.kind === 'role' ? entry.company : 'Project'}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <p class="lens-line">
+        show this for
+        {lenses.map((l) => (
+          <>
+            {l.id === lens
+              ? <span class="lens-on" aria-current="true">{l.label}</span>
+              : <a href={`/for/${l.id}#work`} class="lens-link">{l.label}</a>}
+            <span class="lens-dot" aria-hidden="true">·</span>
+          </>
+        ))}
+        {cat
+          ? <a href="/#work" class="lens-link">everyone</a>
+          : <span class="lens-on" aria-current="true">everyone</span>}
+      </p>
+    </section>
+  </Sheet>
+
+  <Contact />
+</div>
+
+<script>
+  // The Work board points at this page's second sheet, so "where you are" is
+  // a scroll position, not a route: once the work sheet is what's being
+  // read, the Work board takes the highlight and the owl hops over to it.
+  // The last home variant visited is remembered for the session so a
+  // write-up's "back" returns to the same wording (see [post].astro).
+  let watcher: IntersectionObserver | undefined;
+
+  function setBoard(onWork: boolean) {
+    const home = document.querySelector<HTMLElement>('[data-board="home"]');
+    const work = document.querySelector<HTMLElement>('[data-board="experience"]');
+    if (!home || !work) return;
+    const changed = work.classList.contains('is-active') !== onWork;
+    home.classList.toggle('is-active', !onWork);
+    work.classList.toggle('is-active', onWork);
+    if (onWork) { home.removeAttribute('aria-current'); work.setAttribute('aria-current', 'location'); }
+    else { work.removeAttribute('aria-current'); home.setAttribute('aria-current', 'page'); }
+    if (changed) document.dispatchEvent(new CustomEvent('forest:perch'));
+  }
+
+  function initHome() {
+    watcher?.disconnect();
+    watcher = undefined;
+    const sheet = document.querySelector<HTMLElement>('#work[data-sheet]');
+    if (!sheet) return;
+    try { sessionStorage.setItem('work-from', location.pathname); } catch { /* back falls to the lens */ }
+    // "Being read": the sheet's top has come up past the middle of the screen.
+    watcher = new IntersectionObserver(([e]) => setBoard(e.isIntersecting), { rootMargin: '0px 0px -50% 0px' });
+    watcher.observe(sheet);
+  }
+
+  document.addEventListener('astro:page-load', initHome);
+</script>
+
+<style>
+  /* With a second sheet under it the note hangs a little higher, so the top
+     of the work is on the first screen. */
+  :global(.home-note.sheet) { margin-top: 1.25rem; }
+
+  @media (min-width: 1024px) {
+    :global(.home-note.sheet) { margin-top: 1.1rem; }
+  }
+
+  /* A touch narrower than the note it hangs from. */
+  :global(.work-sheet.sheet--note) { max-width: 27.5rem; scroll-margin-top: 2.5rem; }
+
+  .work { position: relative; }
+
+  .work-heading {
+    margin-bottom: 0.7rem;
+    padding-right: 5.5rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  /* ── The tag ── */
+  .tag {
+    position: absolute;
+    right: -0.55rem;
+    top: -2.15rem;
+    width: var(--w);
+    height: 1.9em;
+    font-size: 0.74rem;
+    line-height: 1.9em;
+    transform: rotate(-7deg);
+    transform-origin: calc(100% - 0.72em) 50%;
+    animation: tag-swing 2.4s cubic-bezier(0.3, 0.1, 0.3, 1) 0.25s backwards;
+    pointer-events: none;
+  }
+
+  .tag-card {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .tag-card path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tag-card .card { fill: oklch(31.5% 0.014 285); }
+  .tag-card .eye { fill: var(--color-bg); }
+  .tag-card .loop { stroke-width: calc(0.8px / var(--zoom)); }
+
+  .tag-text {
+    position: relative;
+    display: block;
+    padding-left: 0.75em;
+    white-space: nowrap;
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  .tag-for { color: var(--color-text-secondary); font-weight: 400; }
+
+  @keyframes tag-swing {
+    0% { transform: rotate(-19deg); }
+    30% { transform: rotate(-2deg); }
+    52% { transform: rotate(-10.5deg); }
+    72% { transform: rotate(-5.4deg); }
+    88% { transform: rotate(-7.8deg); }
+    100% { transform: rotate(-7deg); }
+  }
+
+  /* ── Now ── */
+  .now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-bottom: 0.55rem;
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+
+  .now-mark,
+  .pick-lens {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .now-mark { color: var(--color-pop); }
+
+  /* ── Picks ── */
+  .picks,
+  .rest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pick,
+  .rest-row {
+    display: block;
+    margin-inline: -0.5rem;
+    padding: 0.36rem 0.5rem;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pick:hover,
+  .rest-row:hover {
+    background-color: color-mix(in oklch, var(--color-pop) 7%, transparent);
+    transform: scale(1.015);
+  }
+
+  .pick:active,
+  .rest-row:active { transform: scale(1.03); }
+
+  .pick:focus,
+  .rest-row:focus { outline: none; }
+
+  .pick:focus-visible,
+  .rest-row:focus-visible,
+  .lens-link:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 2px;
+  }
+
+  .pick-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .pick-thing {
+    display: inline-block;
+    color: var(--color-text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  /* The resting "this is a link" arrow, as on the write-up lists. */
+  .pick-thing::after,
+  .rest-thing::after {
+    content: "→";
+    display: inline-block;
+    margin-left: 0.5em;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    opacity: 0.55;
+    transition: color 0.15s ease, opacity 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pick:hover .pick-thing::after,
+  .rest-row:hover .rest-thing::after {
+    color: var(--color-pop);
+    opacity: 1;
+    transform: translateX(3px);
+  }
+
+  .pick-ctx,
+  .pick-line {
+    display: block;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .pick-ctx { color: var(--color-text-muted); }
+  .pick-line { margin-top: 0.12rem; color: var(--color-text-secondary); }
+
+  .pick:hover .pick-ctx { color: var(--color-text-secondary); }
+
+  /* ── Everything else ── */
+  .rest-label {
+    margin: 0.85rem 0 0.2rem;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .rest-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    padding-block: 0.2rem;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .rest-thing { display: inline-block; color: var(--color-text-secondary); }
+  .rest-row:hover .rest-thing { color: var(--color-text); }
+  .rest-ctx { color: var(--color-text-muted); font-size: 0.78rem; }
+
+  /* ── The quiet line at the foot ── */
+  .lens-line {
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.7;
+  }
+
+  .lens-link {
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: 3px;
+    transition: color 0.15s ease;
+  }
+
+  .lens-link:hover { color: var(--color-pop); }
+  .lens-on { color: var(--color-pop); font-weight: 600; }
+  .lens-dot { margin-inline: 0.15em; }
+
+  /* From md the page is zoomed, so the same sheet takes smaller type. */
+  @media (min-width: 768px) {
+    .work-heading { font-size: 0.9rem; }
+    .tag { right: -1.5rem; top: -2.45rem; font-size: 0.68rem; }
+    .now { font-size: 0.8rem; }
+    .now-mark, .pick-lens, .rest-label { font-size: 0.64rem; }
+    .pick { padding-block: 0.3rem; }
+    .pick-thing { font-size: 0.84rem; }
+    .pick-ctx, .pick-line { font-size: 0.74rem; }
+    .rest-row { font-size: 0.76rem; }
+    .rest-ctx { font-size: 0.72rem; }
+    .lens-line { font-size: 0.72rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tag { animation: none; }
+    .pick, .rest-row { transition: background-color 0.15s ease; }
+    .pick:hover, .rest-row:hover, .pick:active, .rest-row:active { transform: none; }
+    .pick:hover .pick-thing::after, .rest-row:hover .rest-thing::after { transform: none; }
+  }
+</style>

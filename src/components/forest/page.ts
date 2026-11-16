@@ -56,7 +56,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     }
   }
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  const p = document.querySelector<HTMLElement>('[data-board][aria-current] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {

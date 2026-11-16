@@ -182,6 +182,9 @@
     window.addEventListener('focus', onAway);
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
+    // A page moved the active board without navigating (home's Work board
+    // takes over once the work sheet is what's being read): hop the owl.
+    document.addEventListener('forest:perch', () => relayout(true));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
   }

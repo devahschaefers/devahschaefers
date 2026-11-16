@@ -35,7 +35,7 @@ const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience" lens={cat.id}>
   <Sheet long>
   <article
     class="work-page reveal"
@@ -45,7 +45,9 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
+        {/* Back to the work sheet on home. Without JS that is this lens's
+            page; with it, the home variant the visitor last had open. */}
+        <a href={`/for/${cat.id}#work`} class="link-internal" data-work-back>
           ← Back to {cat.label}
         </a>
 
@@ -75,25 +77,20 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
       <div class="flex flex-col items-start gap-1">
         <div class="work-page-kicker">
-          <span
-            transition:name={`work-category-label-${cat.id}`}
-            class="work-row-title--transition"
-          >
-            {cat.label}
-          </span>
+          <span class="work-row-title--transition">{cat.label}</span>
           <span>/</span>
         </div>
 
         {experience ? (
           <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
+            transition:name={`work-${postSlug}`}
             class="work-row-title--transition work-page-meta"
           >
             {experience.role} @ {experience.company} · {experience.dates}
           </div>
         ) : (
           <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
+            transition:name={`work-${postSlug}`}
             class="section-heading inline-block max-w-full mb-0!"
           >
             {post.data.title}
@@ -207,11 +204,31 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       });
     };
 
+    // "Back" returns to the home variant the visitor came from: `/` or one
+    // of the /for/<lens> pages (Home.astro notes the last one opened).
+    const LENS_LABELS = { ml: 'ML', swe: 'SWE', agents: 'Agents', data: 'Data' };
+    const setupWorkBack = () => {
+      const back = document.querySelector('[data-work-back]');
+      if (!(back instanceof HTMLAnchorElement)) return;
+      let from = '';
+      try { from = (window.sessionStorage.getItem('work-from') ?? '').replace(/\/+$/, ''); } catch { return; }
+      const lens = from.match(/^\/for\/(\w+)$/)?.[1];
+      if (lens && lens in LENS_LABELS) {
+        back.href = `/for/${lens}#work`;
+        back.textContent = `← Back to ${LENS_LABELS[lens]}`;
+      } else if (from === '' && window.sessionStorage.getItem('work-from') !== null) {
+        back.href = '/#work';
+        back.textContent = '← Back to work';
+      }
+    };
+
     setupWorkModeToggles();
+    setupWorkBack();
 
     if (document.documentElement.dataset.workToggleBound !== 'true') {
       document.documentElement.dataset.workToggleBound = 'true';
       document.addEventListener('astro:page-load', setupWorkModeToggles);
+      document.addEventListener('astro:page-load', setupWorkBack);
     }
   </script>
 </Layout>
