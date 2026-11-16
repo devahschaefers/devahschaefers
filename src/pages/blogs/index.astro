@@ -5,14 +5,30 @@ import Layout from '../../layouts/Layout.astro';
 import Bay from '../../components/Bay.astro';
 import Contact from '../../components/Contact.astro';
 import Pinned from '../../components/Pinned.astro';
+import { lenses } from '../../data/work';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 
 const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 
-const posts = workPosts
-  .filter((post) => post.data.published)
-  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+// Each card says what is inside before you take it down: the sheet's own
+// section headings, how long it is, and the threads it is tied with on the
+// Work board.
+const posts = await Promise.all(
+  workPosts
+    .filter((post) => post.data.published)
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title))
+    .map(async (post) => {
+      const { headings } = await render(post);
+      const words = (post.body ?? '').replace(/^import .*$/gm, '').split(/\s+/).filter(Boolean).length;
+      return {
+        post,
+        sections: headings.filter((h) => h.depth === 2).map((h) => h.text),
+        minutes: Math.max(1, Math.round(words / 220)),
+        threads: lenses.filter((l) => (post.data.categories as string[]).includes(l.id)),
+      };
+    }),
+);
 ---
 
 <Layout
@@ -31,14 +47,32 @@ const posts = workPosts
       </header>
 
       <div class="writing-cards reveal">
-        {posts.map((post, i) => {
+        {posts.map(({ post, sections, minutes, threads }, i) => {
           const slug = getWorkPostSlug(post);
           return (
             <Pinned id={`blog-${slug}`} href={`/blogs/${slug}`} class="post-card" lean={1.1} pin="two" transition:name={`blog-card-${slug}`}>
-              <span class="post-no">No. {String(i + 1).padStart(2, '0')}</span>
+              <span class="post-meta">
+                <span class="post-no">No. {String(i + 1).padStart(2, '0')} <span class="post-len">· {minutes} min read</span></span>
+                <span class="post-threads">
+                  {threads.map((l) => (
+                    <svg class="post-thread" viewBox="0 0 9 13" role="img" aria-label={l.label}>
+                      <title>{l.label}</title>
+                      <path d="M1 0.5 L8 0.5 L8 12.5 L4.5 9.6 L1 12.5Z" fill={`url(#hatch-${l.id})`} />
+                    </svg>
+                  ))}
+                </span>
+              </span>
               <span class="post-title">{post.data.title}</span>
               {post.data.context && <span class="post-context">{post.data.context}</span>}
               <span class="post-blurb">{post.data.blurb}</span>
+              {sections.length > 0 && (
+                <span class="post-inside">
+                  <span class="note-label">Inside</span>
+                  <span class="post-sections">
+                    {sections.map((text) => <span>{text}</span>)}
+                  </span>
+                </span>
+              )}
               <span class="post-go">take it down and read <span aria-hidden="true">→</span></span>
             </Pinned>
           );
@@ -92,11 +126,40 @@ const posts = workPosts
     padding: 1.15rem 1.15rem 1rem;
   }
 
+  .post-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
   .post-no { color: var(--color-text-muted); font-size: 0.7rem; letter-spacing: 0.08em; }
+  .post-threads { display: inline-flex; gap: 0.16rem; }
+  .post-thread { display: block; width: 0.5625rem; height: 0.8125rem; overflow: visible; }
+  .post-thread path { stroke: var(--color-text-muted); stroke-width: calc(0.9px / var(--zoom)); vector-effect: non-scaling-stroke; }
   .post-title { color: var(--color-text); font-size: 1rem; font-weight: 600; line-height: 1.35; }
   .post-context { color: var(--color-text-muted); font-size: 0.74rem; line-height: 1.45; }
   .post-blurb { margin-top: 0.45rem; color: var(--color-text-secondary); font-size: 0.82rem; line-height: 1.65; }
-  .post-go { margin-top: 0.6rem; color: var(--color-text-muted); font-size: 0.72rem; transition: color 0.15s ease; }
+
+  /* What the sheet holds: its section headings, the way a pamphlet lists
+     its contents on the cover. */
+  .post-inside {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.7rem;
+    padding-top: 0.65rem;
+    border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--color-text-muted) 55%, transparent);
+  }
+  .post-inside :global(.note-label) { margin-bottom: 0.3rem; }
+  .post-sections { display: flex; flex-direction: column; gap: 0.12rem; counter-reset: sec; }
+  .post-sections > span {
+    color: var(--color-text-secondary);
+    font-size: 0.74rem;
+    line-height: 1.5;
+    counter-increment: sec;
+  }
+  .post-sections > span::before {
+    content: counter(sec, decimal-leading-zero) "  ";
+    color: var(--color-text-muted);
+    white-space: pre;
+  }
+
+  .post-len { letter-spacing: 0; }
+  .post-go { margin-top: 0.8rem; color: var(--color-text-muted); font-size: 0.72rem; transition: color 0.15s ease; }
   .post-card:hover .post-go { color: var(--color-pop); }
 
   .writing-last { display: flex; flex-direction: column; gap: 1.6rem; }
@@ -104,6 +167,9 @@ const posts = workPosts
 
   @media (min-width: 1280px) {
     .writing-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* The last column runs the height of the row: the bare nail at the top,
+       the contact slip down in the corner, where Work and Classes keep it. */
+    .writing-last { align-self: stretch; justify-content: space-between; }
     .writing-last :global(.tearoff) { width: 15.5rem; align-self: flex-end; }
     .bare { display: block; position: relative; height: 7rem; }
     .bare svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

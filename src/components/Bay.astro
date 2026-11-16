@@ -83,4 +83,11 @@ const narrow = at === 'wide' ? backing(seed + 1, 6) : null;
     .bay--wide .bay-in { padding: 1.4rem 1.7rem 1.2rem; }
     .bay--side .bay-in { padding: 1.5rem 0.85rem 2.4rem; height: auto; }
   }
+
+  /* Short for its width: see Layout.astro. */
+  @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
+    .bay-in { padding: 1.3rem 1.1rem 1.4rem; }
+    .bay--wide .bay-in { padding: 1.2rem 1.6rem 1.1rem; }
+    .bay--side .bay-in { padding: 1.2rem 0.85rem 1.6rem; }
+  }
 </style>

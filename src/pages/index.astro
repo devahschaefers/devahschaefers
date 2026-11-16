@@ -170,4 +170,12 @@ const term = semesters.find((s) => s.id !== 'highschool') ?? semesters[0];
     .work-top :global(.ribbons) { margin-top: -1.5rem; }
     .stack { gap: 1.35rem; }
   }
+
+  /* Short for its width: see Layout.astro. */
+  @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
+    .work-top { margin-bottom: 0.8rem; }
+    .work-top :global(.ribbons) { margin-top: -1.3rem; }
+    .stack { gap: 1.05rem; }
+    .home-cards { gap: 0.85rem 0.95rem; }
+  }
 </style>

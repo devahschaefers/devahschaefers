@@ -228,6 +228,13 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
       grid-template-columns: subgrid;
     }
 
+    /* The page is cut where it passes under the roof by a script (Layout);
+       without one the strip of sky over the ridge would show the boards
+       going by, so the roof scrolls away with the page instead. */
+    @media (scripting: none) {
+      .ktop { position: relative; }
+    }
+
     .roof--small, .lintel-wood--small { display: none !important; }
     .roof--wide, .lintel-wood--wide { display: block !important; }
 
@@ -258,6 +265,11 @@ const drips = Array.from({ length: 15 }, (_, i) => ({
     /* Writing and Classes share the right-hand bay. */
     .carve--blogs { justify-self: start; margin-left: 5%; padding-inline: 0.5rem; }
     .carve--classes { justify-self: end; margin-right: 5%; padding-inline: 0.5rem; }
+  }
+
+  /* Short for its width: see Layout.astro (--ktop-h follows these). */
+  @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
+    .ktop { --roof-h: 4.6rem; padding-top: 2.1rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

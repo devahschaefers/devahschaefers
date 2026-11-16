@@ -59,6 +59,15 @@ const { ...rest } = Astro.props;
          the article for a keyboard) and stays on the left. */
     }
 
+    /* Without a script the roof scrolls away (Kiosk.astro); so do these. */
+    @media (scripting: none) {
+      .reading-side { position: relative; top: 0; }
+    }
+
+    /* The side boards come down as far as the home board does, so there is
+       no empty bay under them while the sheet scrolls. */
+    .reading-side :global(.bay) { min-height: calc(100dvh / var(--zoom) - 1.5px - var(--ktop-h) - var(--legs)); }
+
     .reading :global(.reading-sheet) { margin-top: 3.4rem; }
     /* The side board is narrow: the tear-off tabs go two by two. */
     .reading-side :global(.tabs) { grid-template-columns: repeat(2, 1fr); }

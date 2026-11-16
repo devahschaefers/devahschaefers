@@ -14,10 +14,48 @@ const top = headings.filter((h) => h.depth === 2);
   <Pinned id="contents" as="nav" class="toc" lean={1.2} pin="mid" aria-label="On this sheet">
     <h2 class="note-label">On this sheet</h2>
     <ol>
-      {top.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+      {top.map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}
     </ol>
   </Pinned>
 )}
+
+<script>
+  // The ticket keeps your place: the section you are reading is marked, the
+  // way you would keep a finger on a contents list. The line is two fifths of
+  // the way down the window, under the roof.
+  let links: HTMLAnchorElement[] = [];
+  let heads: HTMLElement[] = [];
+  let queued = false;
+
+  function mark() {
+    queued = false;
+    const line = window.innerHeight * 0.4;
+    let at = -1;
+    for (let i = 0; i < heads.length; i++) {
+      if (heads[i].offsetParent === null) continue; // the other reading mode
+      if (heads[i].getBoundingClientRect().top <= line) at = i;
+    }
+    links.forEach((a, i) => {
+      if (i === at) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function onScroll() {
+    if (!queued) { queued = true; requestAnimationFrame(mark); }
+  }
+
+  function initToc() {
+    links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc]')];
+    heads = links.map((a) => document.getElementById(a.dataset.toc ?? '')).filter((h): h is HTMLElement => !!h);
+    if (heads.length !== links.length) { links = []; heads = []; return; }
+    mark();
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  document.addEventListener('astro:page-load', initToc);
+</script>
 
 <style>
   ol {
@@ -38,6 +76,32 @@ const top = headings.filter((h) => h.depth === 2);
 
   a:hover { color: var(--color-pop); }
   a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  /* Where you are: the pen ticks the line you are on. */
+  a {
+    position: relative;
+    transition: color 0.15s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  a[aria-current] {
+    color: var(--color-text);
+    transform: translateX(0.55rem);
+  }
+
+  a[aria-current]::before {
+    content: "";
+    position: absolute;
+    left: -0.6rem;
+    top: 0.62em;
+    width: 0.38rem;
+    height: calc(1.5px / var(--zoom));
+    background: var(--color-pop);
+    border-radius: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a { transition: color 0.15s ease; }
+  }
 
   @media (max-width: 1279px) {
     nav.toc { display: none; }

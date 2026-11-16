@@ -118,12 +118,9 @@ const external = !!entry.link;
     line-height: 1.4;
   }
 
+  /* The whole summary, never cut off mid-sentence: the board may run a
+     little past the first screen and scroll up under the roof. */
   .wcard-body {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    overflow: hidden;
     margin-top: 0.2rem;
     color: var(--color-text-secondary);
     font-size: 0.74rem;

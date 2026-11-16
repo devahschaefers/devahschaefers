@@ -175,6 +175,8 @@ const faviconVersion = Math.trunc(
     --post: 1.3rem;
     /* the sticky top's height from 1280: sky, roof, lintel (Kiosk.astro) */
     --ktop-h: 10.5rem;
+    /* the run of bare post between the boards and the grass */
+    --legs: 6rem;
     position: relative;
     max-width: 34rem;
     margin-inline: auto;
@@ -200,16 +202,20 @@ const faviconVersion = Math.trunc(
       padding-bottom: 0;
       display: grid;
       grid-template-columns:
-        var(--post) minmax(0, 25fr) var(--post) minmax(0, 45fr) var(--post) minmax(0, 30fr) var(--post);
-      grid-template-rows: auto auto minmax(1.8rem, 1fr);
+        var(--post) minmax(0, 28fr) var(--post) minmax(0, 43fr) var(--post) minmax(0, 29fr) var(--post);
+      grid-template-rows: auto auto minmax(1.5rem, 1fr);
     }
 
+    /* The boards come down to the same height on every page, however little
+       is pinned to them, so the kiosk is one object from page to page and
+       its lower edge is never a void the forest does not reach. */
     .kmain {
       grid-column: 1 / -1;
       grid-row: 2;
       display: grid;
       grid-template-columns: subgrid;
       align-items: stretch;
+      min-height: calc(100dvh / var(--zoom) - 1.5px - var(--ktop-h) - var(--legs));
     }
 
     .kpost {
@@ -221,15 +227,20 @@ const faviconVersion = Math.trunc(
       opacity: var(--forest-lm, 1);
     }
 
-    /* The fallen log from the clearing, lying in the grass under the board. */
+    /* The fallen log from the clearing, lying in the grass under the board.
+       Out of flow, so on a short window it may lie across the foot of the
+       planks instead of pushing the page into a scroll. */
     .klog {
       display: block;
-      grid-column: 4;
-      grid-row: 3;
-      align-self: end;
-      justify-self: center;
+      position: absolute;
+      z-index: 2;
+      grid-column: 4 / 5;
+      grid-row: 3 / 4;
+      bottom: 0.5rem;
+      left: 0;
+      right: 0;
       width: 15rem;
-      margin-bottom: 0.5rem;
+      margin-inline: auto;
       color: var(--forest-ink, var(--color-text-muted));
       opacity: var(--forest-lm, 1);
       pointer-events: none;
@@ -237,8 +248,6 @@ const faviconVersion = Math.trunc(
 
     .klog svg { display: block; width: 100%; height: auto; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
     .klog path { stroke-width: calc(1px / var(--zoom)); }
-
-    @media (max-height: 760px) { .klog { display: none; } }
 
     .kpost svg { position: absolute; overflow: visible; }
     .kpost-shaft { inset: 0; width: 100%; height: 100%; }
@@ -254,6 +263,15 @@ const faviconVersion = Math.trunc(
 
     .kpost path.wood { fill: var(--wood); stroke: none; }
     .kpost path.fine { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  }
+
+  /* A window that is short for its width (a laptop, 1920x1080): less sky
+     over the ridge, a lower roof and a shorter run of post, so the home
+     board still fits without a scroll. The same query is in Kiosk.astro,
+     Bay.astro and index.astro. */
+  @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
+    .kiosk { --ktop-h: 9rem; --legs: 2.4rem; }
+    .klog { width: 13rem; bottom: 0.3rem; }
   }
 
   /* The bear's rub: a short shiver through everything pinned up. */

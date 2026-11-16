@@ -48,6 +48,11 @@ import Pinned from '../components/Pinned.astro';
     min-height: 24rem;
   }
 
+  /* The board comes down to the grass: the note hangs in the middle of it. */
+  @media (min-width: 1280px) {
+    .lost { height: 100%; padding-bottom: 3rem; }
+  }
+
   .lost-nail { width: min(100%, 17rem); }
   .lost-nail svg { display: block; width: 100%; height: auto; overflow: visible; }
 

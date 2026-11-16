@@ -9,12 +9,13 @@ const name = 'Devah';
 
 <Pinned id="hello" as="section" class="hello" lean={1.1} pin="two" data-hero>
   <h1 class="hero-heading">
-    <span class="greeting" data-greeting>Hi!</span> I'm
-    <span class="hero-name" aria-label={name}>
-      {name.split('').map((ch) => (
-        <span class="wave-letter" aria-hidden="true">{ch}</span>
-      ))}
-    </span>
+    <span class="greeting" data-greeting>Hi!</span>
+    <span class="whitespace-nowrap">I'm
+      <span class="hero-name" aria-label={name}>
+        {name.split('').map((ch) => (
+          <span class="wave-letter" aria-hidden="true">{ch}</span>
+        ))}
+      </span></span>
   </h1>
       {/* Time-aware greeting, set while the document is still parsing so the
           heading never paints as "Hi!" and then changes under the reader.
@@ -65,7 +66,7 @@ const name = 'Devah';
 </Pinned>
 
 <Pinned id="currently-now" as="section" class="hello hello--now" lean={1.6} pin="mid">
-  <h2 class="note-label">Currently</h2>
+  <h2 class="note-label">Now</h2>
   <p>
     Currently, I'm a Member of Technical Staff at
     <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
