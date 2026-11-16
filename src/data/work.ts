@@ -125,3 +125,9 @@ export function register(lens?: LensId): { current: WorkRow[]; top: WorkRow[]; a
     also: rest.filter((e) => !e.lenses[lens]).map((e) => row(e)),
   };
 }
+
+/** "Aug 2025 — Dec 2025" as month counts (year * 12 + month); a role still running ends at Infinity. */
+export function months(dates = ''): { start: number; end: number } {
+  const [end, start] = span(dates);
+  return { start, end };
+}

@@ -1,0 +1,216 @@
+---
+// A log seen end-on: the picture half of the Work and Classes pages. Time
+// runs outward from the pith the way a tree keeps it, one ring a year (or a
+// semester), and the page pins things to the rings: wire arcs for a span of
+// months, brass tacks with a number that matches a plank in the list beside
+// it. The list is the readable, accessible part; this is aria-hidden.
+//
+// The page works in polar terms (theta 0 at twelve o'clock, clockwise; r out
+// to 186 where the bark starts) and this component bends them to the tree's
+// own slightly-off-round outline.
+import { mulberry, f, wobble, ringPath, ringPoint, wander } from './wood';
+
+export interface Ring { r: number; strong?: boolean }
+export interface Band { key: string; r0: number; r1: number }
+export interface Arc { key: string; pts: [number, number][]; dim?: boolean }
+export interface Tack { key: string; theta: number; r: number; n: string; dim?: boolean }
+export interface Label { text: string; theta: number; r: number; key?: string; middle?: boolean }
+
+interface Props {
+  seed?: number;
+  rings: Ring[];
+  bands?: Band[];
+  arcs?: Arc[];
+  tacks?: Tack[];
+  labels?: Label[];
+  /** rings draw in from the pith on arrival */
+  grow?: boolean;
+  class?: string;
+}
+
+const { seed = 29, rings, bands = [], arcs = [], tacks = [], labels = [], grow = false, class: cls } = Astro.props;
+
+const C = 200, R = 186;
+const w = wobble(seed, 0.014);
+const rnd = mulberry(seed);
+const kOf = (r: number) => 0.25 + 0.75 * (r / R);
+const pt = (theta: number, r: number) => ringPoint(C, C, r, r, theta, w, kOf(r));
+const ring = (r: number, n?: number) => ringPath(C, C, r, r, w, { k: kOf(r), n: n ?? 16 + Math.round(r / 5) });
+
+const face = ring(R, 56);
+const bark = ringPath(C, C, R + 9, R + 9, w, { k: 1.3, n: 56, jitter: () => (rnd() - 0.5) * 1.6 });
+const annulus = (b: Band) => `${ring(b.r1)} ${ring(Math.max(b.r0, 0.5))}`;
+const line = (pts: [number, number][]) => pts.map(([th, r], i) => { const p = pt(th, r); return `${i ? 'L' : 'M'}${f(p[0])} ${f(p[1])}`; }).join(' ');
+
+// bark texture: short radial ticks in the rim, and a few drying checks
+let ticks = '';
+for (let i = 0; i < 54; i++) {
+  const th = ((i + rnd() * 0.8) / 54) * Math.PI * 2;
+  const a = ringPoint(C, C, R + 2, R + 2, th, w, 1.05), b = ringPoint(C, C, R + 6.5 + rnd() * 2, R + 6.5 + rnd() * 2, th + (rnd() - 0.5) * 0.02, w, 1.2);
+  ticks += `M${f(a[0])} ${f(a[1])} L${f(b[0])} ${f(b[1])} `;
+}
+let checks = '';
+for (let i = 0; i < 3; i++) {
+  const th = rnd() * Math.PI * 2;
+  const a = pt(th, 2), b = pt(th + (rnd() - 0.5) * 0.3, 9 + rnd() * 6);
+  checks += wander(a[0], a[1], b[0], b[1], rnd, 1, 2) + ' ';
+}
+---
+
+<svg class:list={['ringlog', grow && 'ringlog--grow', cls]} viewBox="0 0 400 400" aria-hidden="true" data-ringlog>
+  {/* chocks either side, so it does not roll */}
+  <path class="chock" d="M52 404 L104 404 L98 372 Q92 366 86 371Z M348 404 L296 404 L303 370 Q309 365 315 370Z" />
+  <path class="tick" d="M62 399 L96 398 M70 392 L97 390 M338 399 L304 398 M331 391 L304 389" />
+  <path class="bark" d={bark} />
+  <path class="tick" d={ticks} />
+  <path class="face" d={face} />
+  {bands.map((b) => <path class="band" fill-rule="evenodd" d={annulus(b)} data-key={b.key} />)}
+  {rings.map((g, i) => (
+    <path class:list={['ring', g.strong && 'ring--strong']} d={ring(g.r)} pathLength="1" style={`--d:${Math.round((g.r / R) * 900)}ms`} />
+  ))}
+  <path class="check" d={checks} />
+  {labels.map((l) => {
+    const p = pt(l.theta, l.r);
+    return <text class="year" x={f(p[0])} y={f(p[1])} data-key={l.key} text-anchor={l.middle ? 'middle' : undefined}>{l.text}</text>;
+  })}
+  {arcs.map((a) => <path class:list={['arc', a.dim && 'is-dim']} d={line(a.pts)} data-key={a.key} />)}
+  {tacks.map((t) => {
+    const p = pt(t.theta, t.r);
+    return (
+      <g class:list={['tack', t.dim && 'is-dim']} data-key={t.key} transform={`translate(${f(p[0])} ${f(p[1])})`}>
+        <circle class="tack-hit" r="13" />
+        <circle class="tack-shadow" cx="0.8" cy="1.2" r="8.2" />
+        <circle class="tack-head" r="8" />
+        <path class="tack-shine" d="M-5 -2.6 A5.6 5.6 0 0 1 -0.6 -5.6" />
+        <text class="tack-n" y="3.3">{t.n}</text>
+      </g>
+    );
+  })}
+</svg>
+
+<script>
+  // The log and the list beside it point at each other. Inside a
+  // [data-rings] page, anything sharing a data-key lights together: a plank
+  // under the pointer (or holding focus) lights its wire, tack or ring, and
+  // the other way round. Clicking a mark brings its plank into view.
+  function initRings() {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-rings]')) {
+      const hot = (key: string | undefined, on: boolean) => {
+        if (!key) return;
+        for (const el of root.querySelectorAll(`[data-key="${key}"]`)) el.classList.toggle('is-hot', on);
+      };
+      for (const el of root.querySelectorAll<HTMLElement | SVGElement>('[data-key]')) {
+        const key = el.dataset.key;
+        el.addEventListener('pointerenter', () => hot(key, true));
+        el.addEventListener('pointerleave', () => hot(key, false));
+        el.addEventListener('focusin', () => hot(key, true));
+        el.addEventListener('focusout', () => hot(key, false));
+        if (el instanceof SVGElement) {
+          el.addEventListener('click', () => {
+            const plank = root.querySelector<HTMLElement>(`li[data-key="${key}"]`);
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            plank?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+            plank?.querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
+          });
+        }
+      }
+    }
+  }
+  document.addEventListener('astro:page-load', initRings);
+</script>
+
+<style>
+  .ringlog {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .ringlog path, .ringlog circle {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .ringlog .bark { fill: var(--bark); }
+  .ringlog .tick { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  .ringlog .face { fill: var(--wood); }
+  .ringlog .chock { fill: var(--wood-heart); }
+  .ringlog .check { opacity: 0.4; }
+
+  .ringlog .ring { opacity: 0.2; stroke-width: calc(0.8px / var(--zoom)); vector-effect: none; }
+  .ringlog .ring--strong { opacity: 0.55; stroke-width: calc(1px / var(--zoom)); }
+
+  .ringlog .band {
+    stroke: none;
+    fill: oklch(76% 0.105 272);
+    fill-opacity: 0;
+    transition: fill-opacity 0.2s ease;
+    pointer-events: fill;
+  }
+  .ringlog .band:global(.is-hot) { fill-opacity: 0.2; }
+
+  .year {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    fill: oklch(78% 0.016 80);
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+  .year:global(.is-hot) { fill: var(--color-text); }
+
+  .ringlog .arc {
+    stroke: var(--brass);
+    stroke-width: calc(2.2px / var(--zoom));
+    opacity: 0.95;
+    transition: opacity 0.2s ease, stroke 0.2s ease;
+    pointer-events: stroke;
+  }
+  .ringlog .arc.is-dim { opacity: 0.3; }
+
+  .tack { cursor: pointer; transition: opacity 0.2s ease; }
+  .tack.is-dim { opacity: 0.45; }
+  .ringlog .tack-hit { stroke: none; fill: transparent; pointer-events: fill; }
+  .ringlog .tack-shadow { stroke: none; fill: oklch(18% 0.01 60); fill-opacity: 0.7; }
+  .ringlog .tack-head { fill: var(--brass); stroke: oklch(52% 0.08 80); transition: fill 0.2s ease; }
+  .ringlog .tack-shine { stroke: oklch(93% 0.06 92); stroke-width: calc(1.2px / var(--zoom)); }
+  .tack-n {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 9.5px;
+    text-anchor: middle;
+    fill: oklch(24% 0.03 70);
+    pointer-events: none;
+  }
+
+  .ringlog .arc:global(.is-hot) { stroke: oklch(80% 0.1 272); opacity: 1; stroke-width: calc(3px / var(--zoom)); }
+  .tack:global(.is-hot) { opacity: 1; }
+  .tack:global(.is-hot) .tack-head { fill: oklch(82% 0.095 272); stroke: oklch(55% 0.1 272); }
+
+  /* Growth: each ring draws round from twelve o'clock, the inner ones first. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ringlog--grow .ring {
+      stroke-dasharray: 1;
+      animation: ring-grow 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) var(--d) backwards;
+    }
+    .ringlog--grow .year,
+    .ringlog--grow .tack,
+    .ringlog--grow .arc {
+      animation: ring-fade 0.5s ease 0.9s backwards;
+    }
+  }
+
+  @keyframes ring-grow {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes ring-fade {
+    from { opacity: 0; }
+  }
+</style>

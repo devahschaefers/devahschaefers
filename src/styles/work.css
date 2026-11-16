@@ -434,3 +434,175 @@
     transition: none;
   }
 }
+
+/* ── The Split Log ─────────────────────────────────────
+   Long reads (SplitLog.astro). The log lies in sawn lengths, `.bolt`: a
+   planed face with a strip of bark down each side, and a kerf between one
+   bolt and the next where the forest shows through. */
+
+.splitlog {
+  width: 100%;
+  max-width: 44rem;
+  margin-top: 2.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+@media (min-width: 1024px) {
+  .splitlog { margin-top: 3.25rem; }
+}
+
+.splitlog-defs { position: absolute; }
+
+.splitlog-defs path {
+  fill: none;
+  stroke: var(--wood-ink);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.splitlog-defs .p-wood { fill: var(--wood); stroke: none; }
+.splitlog-defs .p-bark { fill: var(--bark); stroke: none; }
+.splitlog-defs .p-furrow { opacity: 0.55; stroke-width: calc(0.8px / var(--zoom)); }
+.splitlog-defs .p-grain { opacity: 0.26; stroke-width: calc(0.8px / var(--zoom)); }
+.splitlog-defs .p-grain--far { opacity: 0.15; }
+.splitlog-defs .p-knot { opacity: 0.4; stroke-width: calc(0.8px / var(--zoom)); }
+.splitlog-defs .p-inner { opacity: 0.5; }
+
+.work-post.work-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+.work-post.work-copy[hidden] { display: none; }
+.work-post > .bolt + .bolt { margin-top: 0; }
+
+.bolt {
+  position: relative;
+  isolation: isolate;
+  /* the saw never runs quite square */
+  clip-path: polygon(0 3px, 100% 0, 100% calc(100% - 2px), 0 100%);
+}
+.bolt:nth-child(even) { clip-path: polygon(0 0, 100% 2.5px, 100% 100%, 0 calc(100% - 3px)); }
+.bolt:nth-child(3n) { margin-left: -0.55rem; margin-right: 0.55rem; }
+.bolt:nth-child(4n + 1) { margin-left: 0.45rem; margin-right: -0.45rem; }
+.bolt:nth-child(5n + 2) { margin-left: 0.2rem; margin-right: 0.5rem; }
+
+/* the face between the bark strips */
+.bolt::before {
+  content: '';
+  position: absolute;
+  inset: 0 2.6rem;
+  background: var(--wood);
+  z-index: -2;
+}
+
+/* the pen line along each cut end: two slivers of one clip */
+.bolt::after {
+  content: '';
+  position: absolute;
+  inset: 0 0.25rem;
+  background: var(--wood-ink);
+  opacity: 0.8;
+  pointer-events: none;
+  clip-path: polygon(0 3px, 100% 0, 100% 1px, 0 4px, 0 calc(100% - 1px), 100% calc(100% - 3px), 100% calc(100% - 2px), 0 100%);
+}
+.bolt:nth-child(even)::after {
+  clip-path: polygon(0 0, 100% 2.5px, 100% 3.5px, 0 1px, 0 calc(100% - 4px), 100% calc(100% - 1px), 100% 100%, 0 calc(100% - 3px));
+}
+
+.bolt-edge {
+  position: absolute;
+  top: 0;
+  width: 3rem;
+  height: 100%;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bolt-edge--l { left: 0; }
+.bolt-edge--r { right: 0; }
+.bolt-edge rect {
+  height: calc(100% + 960px);
+  transform: translateY(calc(-1 * var(--ph, 0px)));
+}
+
+.bolt-body { padding: 1.5rem 3.7rem 1.6rem; }
+.bolt-body > * + * { margin-top: 1rem; }
+.bolt-body > :first-child { margin-top: 0; }
+.bolt-body > h2:first-child {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.work-post .bolt-body h3 { margin-top: 1.5rem; }
+
+@media (max-width: 639px) {
+  .bolt-body { padding: 1.3rem 1.55rem 1.4rem; }
+  .bolt::before { inset: 0 1.2rem; }
+  .bolt:nth-child(n) { margin-inline: 0; }
+}
+
+/* head and foot of the log */
+.splitlog-title {
+  font-size: 1.75rem;
+  margin-top: 0.4rem;
+  text-wrap: balance;
+}
+
+.splitlog .work-page-header { margin-bottom: 0; }
+.splitlog .work-page-related { margin-top: 1rem; padding-top: 0; border-top: 0; }
+.splitlog .work-page-related:empty { display: none; }
+.splitlog .back-to-top { margin-top: 0; }
+
+.splitlog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+}
+.bolt--foot .bolt-body { padding-block: 1.1rem; }
+
+/* ── Log end and planks ───────────────────────────────
+   Work and Classes: the log end (RingLog.astro) on the left keeps the time,
+   the planks on the right say it in words. */
+
+.work {
+  width: 100%;
+  max-width: 68rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.work-log { max-width: 19rem; width: 100%; margin-inline: auto; }
+
+.work-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+.work-list .offcut { align-self: center; }
+
+@media (min-width: 1024px) {
+  .work {
+    grid-template-columns: minmax(0, 27rem) minmax(21.5rem, 36rem);
+    justify-content: center;
+    gap: clamp(1rem, 3%, 3rem);
+    padding-top: 3.25rem;
+  }
+  .work-log { max-width: none; margin: 0; container-type: inline-size; }
+  .work-log-pin {
+    position: sticky;
+    /* lying on the floor of the clearing, however far the list has scrolled */
+    top: calc(100vh / var(--zoom) - 100cqw - 2.2rem);
+  }
+}
+

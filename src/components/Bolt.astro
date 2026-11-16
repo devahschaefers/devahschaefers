@@ -1,0 +1,19 @@
+---
+// One sawn length of the split log (see SplitLog.astro and the rehype plugin
+// that cuts the MDX into the same pieces).
+interface Props {
+  i?: number;
+  class?: string;
+}
+
+const { i = 0, class: cls } = Astro.props;
+const phase = (i * 197 + 61) % 720;
+---
+
+<section class:list={['bolt', cls]}>
+  <svg class="bolt-edge bolt-edge--l" aria-hidden="true" style={`--ph:${phase}px`}><rect width="48" height="100%" fill="url(#bark-l)" /></svg>
+  <svg class="bolt-edge bolt-edge--r" aria-hidden="true" style={`--ph:${phase + 233}px`}><rect width="48" height="100%" fill="url(#bark-r)" /></svg>
+  <div class="bolt-body">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,421 @@
+---
+// The Work page, whole or cut for one reader. On the left a log end keeps
+// the time: a ring a year, each role a brass wire along the months it ran,
+// with a numbered tack at its middle. On the right the same work in words,
+// one plank each. A lens (`/experience/<lens>`, the link to share) is a
+// wedge driven into the list: that reader's entries come to the top in their
+// own order and their own wording, and the rest drop below the kerf.
+import Plank from './Plank.astro';
+import RingLog, { type Arc, type Tack, type Ring, type Label } from './RingLog.astro';
+import Contact from './Contact.astro';
+import { lenses, register, work, months, type LensId, type WorkRow } from '../data/work';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const cat = lens ? lenses.find((l) => l.id === lens)! : undefined;
+const reg = register(lens);
+
+// ── Time to radius. The early years are packed tight round the pith, as
+// a young tree's are; from 2024 each year gets a full band.
+const T0 = 2021 * 12;
+const now = new Date();
+const NOW = Math.min(2026 * 12 + 11.5, now.getFullYear() * 12 + now.getMonth() + now.getDate() / 30);
+const KNOTS: [number, number][] = [[0, 14], [36, 62], [48, 104], [60, 146], [72, 186]];
+function radius(t: number) {
+  const m = Math.max(0, Math.min(72, t - T0));
+  for (let i = 1; i < KNOTS.length; i++) {
+    if (m <= KNOTS[i][0]) {
+      const [a, ra] = KNOTS[i - 1], [b, rb] = KNOTS[i];
+      return ra + ((m - a) / (b - a)) * (rb - ra);
+    }
+  }
+  return 186;
+}
+const theta = (t: number) => (((t - T0) % 12) / 12) * Math.PI * 2;
+
+// roles in the order they began: the number on the tack and on the plank
+const dated = work
+  .filter((e) => e.dates)
+  .map((e) => ({ e, ...months(e.dates) }))
+  .sort((a, b) => a.start - b.start || a.end - b.end);
+const numberOf = new Map(dated.map((d, i) => [d.e.slug, String(i + 1)]));
+
+// two roles running at once ride either side of the ring
+const lane = new Map<string, number>();
+dated.forEach((d, i) => {
+  const end = Math.min(d.end + 1, NOW);
+  const clash = dated.filter((o, k) => k !== i && o.start < end && Math.min(o.end + 1, NOW) > d.start && o.start >= 2024 * 12);
+  if (!clash.length || d.start < 2024 * 12) return lane.set(d.e.slug, 0);
+  const longest = [d, ...clash].sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+  lane.set(d.e.slug, longest === d ? -7 : 7);
+});
+
+const inLens = (slug: string) => !lens || !!work.find((e) => e.slug === slug)?.lenses[lens];
+const arcs: Arc[] = [];
+const tacks: Tack[] = [];
+for (const d of dated) {
+  const end = Math.min(d.end + 1, NOW); // a role runs to the end of its last month
+  const off = lane.get(d.e.slug) ?? 0;
+  const pts: [number, number][] = [];
+  const steps = Math.max(2, Math.ceil((end - d.start) * 5));
+  for (let i = 0; i <= steps; i++) {
+    const t = d.start + ((end - d.start) * i) / steps;
+    pts.push([theta(t) + (t - T0 >= 12 * Math.floor((t - T0) / 12) ? 0 : 0), radius(t) + off]);
+  }
+  const dim = !inLens(d.e.slug);
+  arcs.push({ key: d.e.slug, pts, dim });
+  const mid = (d.start + end) / 2;
+  tacks.push({ key: d.e.slug, theta: theta(mid), r: radius(mid) + off, n: numberOf.get(d.e.slug)!, dim });
+}
+// the current role has no dates on record: a tack on the newest wood, at today
+const current = work.find((e) => e.current);
+if (current) tacks.push({ key: current.slug, theta: theta(NOW) + 0.16, r: 178, n: '*' });
+
+const rings: Ring[] = [
+  { r: 6 }, { r: 22 }, { r: 30 }, { r: 38 }, { r: 46 }, { r: 54 },
+  { r: 62, strong: true }, { r: 76 }, { r: 90 },
+  { r: 104, strong: true }, { r: 118 }, { r: 132 },
+  { r: 146, strong: true }, { r: 160 }, { r: 173 },
+];
+const labels: Label[] = [
+    { text: '2024', theta: 0.2, r: 86 },
+  { text: '2025', theta: 0.15, r: 129 },
+  { text: '2026', theta: 0.12, r: 169 },
+];
+
+const lensLabel = (id: LensId) => lenses.find((l) => l.id === id)!.label;
+const rows: { row: WorkRow; group: 'current' | 'top' | 'also' }[] = [
+  ...reg.current.map((row) => ({ row, group: 'current' as const })),
+  ...reg.top.map((row) => ({ row, group: 'top' as const })),
+  ...reg.also.map((row) => ({ row, group: 'also' as const })),
+];
+const firstAlso = rows.findIndex((r) => r.group === 'also');
+---
+
+<div class="work" data-rings>
+  <div class="work-log">
+    <div class="work-log-pin" transition:name="work-ringlog">
+      <RingLog rings={rings} arcs={arcs} tacks={tacks} labels={labels} seed={29} />
+    </div>
+  </div>
+
+  <div class="work-list">
+    <Plank class="work-head" seed={3} transition:name="work-head" nails>
+      <h1 class="stencil work-title">Work{cat && <span class="work-title-lens"> / {cat.label}</span>}</h1>
+      <p class="work-tagline">
+        {cat ? cat.tagline : 'Everything, newest first. Drive a wedge to re-cut the list for one kind of reader.'}
+      </p>
+      <nav class="wedges" aria-label="Cut the list for">
+        {lenses.map((l) => (
+          <a
+            href={l.id === lens ? '/experience' : `/experience/${l.id}`}
+            class:list={['wedge', l.id === lens && 'is-driven']}
+            aria-current={l.id === lens ? 'true' : undefined}
+            aria-label={l.id === lens ? `${l.label} (showing; select to show everything)` : `Cut for ${l.label}`}
+            data-lens-link
+          >
+            <svg viewBox="0 0 64 40" aria-hidden="true">
+              <path class="steel" d="M3 2.5 Q32 1 61 2.8 L49 37.5 Q32 39 15 37.4Z" />
+              <path class="struck" d="M9 6.5 Q32 5.4 55 6.8" />
+            </svg>
+            <span class="stencil">{l.label}</span>
+          </a>
+        ))}
+        <svg class="kerf" viewBox="0 0 400 6" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 3.4 Q60 2.2 120 3.2 T250 2.8 T400 3.3" />
+        </svg>
+      </nav>
+      <p class="work-key">
+        <span class="key-tack" aria-hidden="true">1</span> a ring a year from 2021 at the pith; a wire and a tack for each role's months
+      </p>
+    </Plank>
+
+    <ol class="planks" role="list">
+      {rows.map(({ row, group }, i) => {
+        const e = row.entry;
+        const n = e.current ? '*' : numberOf.get(e.slug);
+        const wording = group === 'top' && lens ? row.wording : undefined;
+        return (
+          <Fragment>
+            {i === firstAlso && (
+              <li class="also-kerf" aria-hidden="false">
+                <span class="stencil">Also on the pile</span>
+              </li>
+            )}
+            <Plank
+              as="li"
+              seed={i * 3 + e.slug.length}
+              class:list={['wp', `wp--${group}`, wording && 'wp--worded']}
+              data-key={e.slug}
+              transition:name={`wp-${e.slug}`}
+            >
+              <a class="wp-link" href={row.href} target={e.link ? '_blank' : undefined} rel={e.link ? 'noopener noreferrer' : undefined}>
+                {n ? <span class="wp-tack" aria-hidden="true">{n}</span> : <span class="wp-nail" aria-hidden="true"></span>}
+                <span class="wp-title">{e.title}</span>
+                {e.company && <span class="wp-meta">{e.company}{e.dates && ` · ${e.dates}`}{e.current && ' · now'}</span>}
+                {!e.company && wording?.stat && <span class="wp-meta">{wording.stat}</span>}
+              </a>
+              {wording?.summary && <p class="wp-summary stencil">{wording.summary}</p>}
+              {wording?.bullets && (
+                <ul class="wp-bullets">
+                  {wording.bullets.map((b) => <li>{b}</li>)}
+                </ul>
+              )}
+              {wording?.description && <p class="wp-desc">{wording.description}</p>}
+              {!wording && !e.current && (
+                <p class="wp-filed">
+                  {[row.lens, ...row.others].filter(Boolean).map((id) => lensLabel(id as LensId)).join(' · ')}
+                </p>
+              )}
+            </Plank>
+          </Fragment>
+        );
+      })}
+    </ol>
+
+    <Contact />
+  </div>
+</div>
+
+<script>
+  // Choosing a wedge is a plain link to /experience/<lens>, so the address
+  // bar always holds what is on screen. The planks slide to their new places
+  // (each has its own view-transition name) and the rest of the wood stays
+  // put instead of rolling out: see html.is-recut in global.css.
+  function initWedges() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')) {
+      a.addEventListener('click', () => document.documentElement.classList.add('is-recut'));
+    }
+    setTimeout(() => document.documentElement.classList.remove('is-recut'), 700);
+  }
+  document.addEventListener('astro:page-load', initWedges);
+</script>
+
+
+<style>
+  /* ── The head board: title, the wedges, the key ── */
+  .work :global(.work-head) { margin-bottom: 1.1rem; }
+  .work :global(.work-head .plank-body) { padding: 1.1rem 1.6rem 0.9rem; }
+
+  .work-title { font-size: 1.9rem; }
+  .work-title-lens { color: var(--color-pop); }
+
+  .work-tagline {
+    margin-top: 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    min-height: 3em;
+  }
+
+  .wedges {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .wedge {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 4.3rem;
+    height: 2.6rem;
+    text-decoration: none;
+    color: var(--color-text);
+    border-radius: 4px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .wedge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .wedge path {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(1px / var(--zoom));
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  .wedge .steel { fill: oklch(25% 0.008 285); transition: fill 0.2s ease; }
+  .wedge .struck { opacity: 0.5; }
+  .wedge span {
+    position: relative;
+    display: block;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1;
+    padding-top: 0.72rem;
+  }
+  .wedge:hover { transform: translateY(0.18rem); }
+  .wedge:hover .steel { fill: oklch(29% 0.012 285); }
+  /* driven: sunk into the kerf, painted */
+  .wedge.is-driven { transform: translateY(0.5rem); color: oklch(84% 0.08 272); }
+  .wedge.is-driven .steel { fill: oklch(34% 0.07 275); }
+  .wedge:focus { outline: none; }
+  .wedge:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  /* the saw cut the wedges stand in; the board hides what is driven below it */
+  .kerf {
+    position: absolute;
+    left: -0.6rem;
+    right: -0.6rem;
+    bottom: 0.2rem;
+    width: calc(100% + 1.2rem);
+    height: 0.4rem;
+    z-index: 2;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .kerf path {
+    fill: none;
+    stroke: var(--bark);
+    stroke-width: calc(3px / var(--zoom));
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+  }
+
+  .work-key {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.74rem;
+  }
+
+  .key-tack, .wp-tack {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--brass);
+    box-shadow: inset 0 0 0 1px oklch(52% 0.08 80), 0.06rem 0.1rem 0 oklch(18% 0.01 60 / 0.7);
+    color: oklch(24% 0.03 70);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    transition: background-color 0.2s ease;
+  }
+
+  /* ── The planks ── */
+  .planks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .planks :global(.wp) { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .planks :global(.wp:nth-child(odd)) { margin-left: 0.5rem; margin-right: -0.3rem; }
+  .planks :global(.wp:nth-child(3n)) { margin-left: -0.35rem; margin-right: 0.45rem; }
+  .planks :global(.wp .plank-body) { padding: 0.7rem 1.4rem 0.75rem 1.1rem; }
+  .planks :global(.wp--also .plank-body), .planks :global(.wp--current .plank-body) { padding-block: 0.55rem; }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .planks :global(.wp:hover) { transform: translateX(0.3rem); }
+  }
+  .planks :global(.wp.is-hot .wp-tack) { background: oklch(82% 0.095 272); }
+
+  .wp-link {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.7rem;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 4px;
+  }
+  /* the whole plank is the link */
+  .wp-link::after { content: ''; position: absolute; inset: 0; }
+  .wp-link:focus { outline: none; }
+  .wp-link:focus-visible::after { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 4px; }
+
+  .wp-nail {
+    justify-self: center;
+    width: 0.34rem;
+    height: 0.34rem;
+    border-radius: 50%;
+    background: var(--wood-ink);
+  }
+
+  .wp-title { font-size: 0.92rem; font-weight: 600; line-height: 1.4; }
+  .wp-link:hover .wp-title { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 4px; }
+  .wp-meta {
+    grid-column: 2;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .wp-summary, .wp-bullets, .wp-desc, .wp-filed { margin-left: 1.95rem; }
+
+  .wp-summary {
+    margin-top: 0.5rem;
+    color: var(--color-pop);
+    font-size: 0.8rem;
+  }
+
+  .wp-bullets {
+    margin-top: 0.3rem;
+    list-style: none;
+    padding: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .wp-bullets li { position: relative; padding-left: 0.95rem; }
+  .wp-bullets li + li { margin-top: 0.22rem; }
+  /* a chip of wood for a bullet */
+  .wp-bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.52em;
+    width: 0.4rem;
+    height: 0.22rem;
+    background: var(--color-text-muted);
+    clip-path: polygon(0 30%, 100% 0, 85% 100%, 10% 90%);
+  }
+
+  .wp-desc {
+    margin-top: 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .wp-filed {
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+    margin-top: 0.1rem;
+  }
+
+  /* the kerf between this reader's cut and the rest of the pile */
+  .also-kerf {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.7rem 0 0.15rem;
+    padding: 0.2rem 0.9rem;
+    width: fit-content;
+    background: var(--bark);
+    border-radius: 2px 5px 3px 6px / 4px 2px 5px 3px;
+    box-shadow: 0 0 0 calc(1px / var(--zoom)) var(--wood-ink);
+    color: oklch(80% 0.014 80);
+    font-size: 0.7rem;
+  }
+
+  @media (max-width: 639px) {
+    .wp-summary, .wp-bullets, .wp-desc, .wp-filed { margin-left: 0; }
+    .planks :global(.wp) { margin-inline: 0 !important; }
+    .wedge { width: 3.9rem; }
+    .wedges { gap: 0.3rem; }
+  }
+</style>

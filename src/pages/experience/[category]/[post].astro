@@ -1,9 +1,9 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Contact from '../../../components/Contact.astro';
-import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
-import Sheet from '../../../components/Sheet.astro';
+import SplitLog from '../../../components/SplitLog.astro';
+import Bolt from '../../../components/Bolt.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -35,79 +35,50 @@ const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
-  <article
-    class="work-page reveal"
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience" reach={28.5}>
+  <SplitLog
+    class="work-page"
     data-work-reader
     data-work-mode={initialWorkMode}
     data-work-full-available={String(canReadFull)}
   >
-    <header class="work-page-header">
-      <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
-          ← Back to {cat.label}
-        </a>
+    <Bolt>
+      <header class="work-page-header">
+        <div class="work-page-topline">
+          <a href={`/experience/${cat.id}`} class="link-internal">
+            ← Back to {cat.label}
+          </a>
 
-        {TldrContent && (
-          <div class="tldr-toggle" role="group" aria-label="Reading mode">
-            <button
-              type="button"
-              class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'full', 'is-disabled': !canReadFull }]}
-              data-work-mode-button="full"
-              aria-pressed={String(initialWorkMode === 'full')}
-              aria-disabled={String(!canReadFull)}
-              disabled={!canReadFull}
-            >
-              Full
-            </button>
-            <button
-              type="button"
-              class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'tldr' }]}
-              data-work-mode-button="tldr"
-              aria-pressed={String(initialWorkMode === 'tldr')}
-            >
-              TLDR
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div class="flex flex-col items-start gap-1">
-        <div class="work-page-kicker">
-          <span
-            transition:name={`work-category-label-${cat.id}`}
-            class="work-row-title--transition"
-          >
-            {cat.label}
-          </span>
-          <span>/</span>
+          {TldrContent && (
+            <div class="tldr-toggle" role="group" aria-label="Reading mode">
+              <button
+                type="button"
+                class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'full', 'is-disabled': !canReadFull }]}
+                data-work-mode-button="full"
+                aria-pressed={String(initialWorkMode === 'full')}
+                aria-disabled={String(!canReadFull)}
+                disabled={!canReadFull}
+              >
+                Full
+              </button>
+              <button
+                type="button"
+                class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'tldr' }]}
+                data-work-mode-button="tldr"
+                aria-pressed={String(initialWorkMode === 'tldr')}
+              >
+                TLDR
+              </button>
+            </div>
+          )}
         </div>
 
-        {experience ? (
-          <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
-            class="work-row-title--transition work-page-meta"
-          >
-            {experience.role} @ {experience.company} · {experience.dates}
-          </div>
-        ) : (
-          <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
-            class="section-heading inline-block max-w-full mb-0!"
-          >
-            {post.data.title}
-          </h1>
-        )}
-      </div>
-
-      {experience && (
-        <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
-          {post.data.title}
-        </h1>
-      )}
-      <LeafRule />
-    </header>
+        <div class="work-page-meta">
+          {cat.label}{experience && <> / {experience.role} @ {experience.company} · {experience.dates}</>}
+        </div>
+        <h1 class="stencil splitlog-title">{post.data.title}</h1>
+      </header>
+    </Bolt>
 
     {Content && (
       <div
@@ -131,21 +102,23 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       </div>
     )}
 
-    <BackToTop />
-
-    <div class="work-page-related">
-      {post.data.categories
-        .filter((category) => category !== cat.id)
-        .map((category) => categories.find((item) => item.id === category))
-        .filter(Boolean)
-        .map((category) => (
-          <a href={`/experience/${category.id}/${postSlug}`} class="link-internal">
-            Also in {category.label} →
-          </a>
-        ))}
-    </div>
-  </article>
-  </Sheet>
+    <Bolt i={7} class="bolt--foot">
+      <div class="splitlog-foot">
+        <BackToTop />
+        <div class="work-page-related">
+          {post.data.categories
+            .filter((category) => category !== cat.id)
+            .map((category) => categories.find((item) => item.id === category))
+            .filter(Boolean)
+            .map((category) => (
+              <a href={`/experience/${category.id}/${postSlug}`} class="link-internal">
+                Also in {category.label} →
+              </a>
+            ))}
+        </div>
+      </div>
+    </Bolt>
+  </SplitLog>
 
   <Contact />
 

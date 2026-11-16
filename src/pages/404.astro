@@ -1,28 +1,80 @@
 ---
+// Off the trail: a stump with nothing written on it, the axe left in it,
+// and a board propped beside it that says so.
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
-import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Stump from '../components/Stump.astro';
+import Plank from '../components/Plank.astro';
+import Axe from '../components/Axe.astro';
 ---
 
 <Layout
   title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  description="That page isn't here. The trail back starts at the blazes."
   current="none"
   centered
+  reach={31}
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
-        </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
+  <div class="nope">
     <Contact />
+    <Stump bare seed={207} class="nope-stump">
+      <Axe class="nope-axe" slot="beside" />
+    </Stump>
+    <Plank class="nope-board" seed={77} nails>
+      <h1 class="stencil nope-title">Off the trail</h1>
+      <p class="nope-copy">
+        There's nothing at this address. It may have moved, or the link that
+        brought you here was mistyped.
+      </p>
+      <a href="/" class="link-internal">← Back to the clearing</a>
+    </Plank>
   </div>
 </Layout>
+
+<style>
+  .nope {
+    margin-top: auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1.5rem;
+    width: 100%;
+    padding-top: 6rem;
+  }
+
+  .nope :global(.nope-stump) { margin: 0; flex: none; }
+
+  /* sunk in the face, haft in the air */
+  .nope :global(.nope-axe) {
+    position: absolute;
+    left: 10.4em;
+    top: 5.4em;
+    width: 9.5em;
+    height: auto;
+    transform: rotate(202deg);
+    transform-origin: 55% 12%;
+  }
+
+  .nope :global(.nope-board) {
+    width: min(100%, 21rem);
+    margin-bottom: 0.6rem;
+    transform: rotate(-1.6deg);
+  }
+  .nope :global(.nope-board .plank-body) { padding: 1.2rem 1.8rem 1.1rem; }
+
+  .nope-title { font-size: 1.5rem; }
+  .nope-copy {
+    margin: 0.5rem 0 0.7rem;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .nope :global(.offcut) { margin: 0 0 0.2rem; padding: 0; width: 10rem; }
+
+  @media (max-width: 899px) {
+    .nope { flex-direction: column-reverse; align-items: center; padding-top: 2.5rem; }
+    .nope :global(.offcut) { order: -1; margin-top: 1rem; }
+    .nope :global(.nope-board) { transform: none; }
+  }
+</style>

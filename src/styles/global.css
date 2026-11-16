@@ -421,3 +421,11 @@ html.is-away *::before,
 html.is-away *::after {
   animation-play-state: paused !important;
 }
+
+/* Re-cutting the Work list (a wedge, WorkRings.astro): the wood stays where
+   it is and only the planks move. */
+html.is-recut::view-transition-old(wood),
+html.is-recut::view-transition-new(wood) {
+  animation: none;
+}
+html.is-recut::view-transition-old(wood) { opacity: 0; }

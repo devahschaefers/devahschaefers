@@ -1,0 +1,94 @@
+---
+// The long read: a log split down its length and laid in the clearing, the
+// planed face up. Copy is set on the face; the two long edges are bark,
+// drawn from a 720px tile so they never stretch and never rule a straight
+// line down the page; and the saw has been through at every section, so the
+// log lies in bolts with the forest showing through the kerfs.
+//
+// The bark is two SVG patterns defined once here. Each bolt (Bolt.astro, or
+// a <section class="bolt"> cut from the MDX by src/plugins/rehype-bolts.mjs)
+// fills a 3rem strip down each side with them. Styles are in work.css.
+import { mulberry, f, wander } from './wood';
+
+interface Props {
+  class?: string;
+  tag?: string;
+  [key: string]: unknown;
+}
+const { class: cls, tag: Tag = 'article', ...rest } = Astro.props;
+
+const TH = 720, TW = 48;
+function tile(seed: number) {
+  const r = mulberry(seed);
+  // the bark's outer silhouette and the line where bark meets wood; both
+  // start and end at the same x so the tile repeats without a step
+  const run = (x: number, amp: number, step: number, nick: number) => {
+    const pts: [number, number][] = [[x, 0]];
+    let drift = 0;
+    for (let y = step * (0.6 + r() * 0.5); y < TH - step * 0.5; y += step * (0.55 + r() * 0.9)) {
+      drift = drift * 0.5 + (r() - 0.5) * amp;
+      let dx = drift;
+      if (r() < nick) dx += (r() < 0.5 ? -1 : 1) * amp * (0.6 + r() * 0.5);
+      pts.push([f(Math.max(0.8, x + dx)), f(y)]);
+    }
+    pts.push([x, TH]);
+    return pts;
+  };
+  const outer = run(6.5, 7, 17, 0.26);
+  const inner = run(17.5, 3, 40, 0.1);
+  const L = (pts: [number, number][]) => pts.map(([x, y]) => `${x} ${y}`).join(' L');
+  const bark = `M${L(outer)} L${L([...inner].reverse())}Z`;
+  const wood = `M${L(inner)} L${TW + 1} ${TH} L${TW + 1} 0Z`;
+  // short strokes of furrow in the bark
+  let furrow = '';
+  for (let y = 4; y < TH; y += 9 + r() * 16) {
+    const x = 10 + r() * 5;
+    furrow += `M${f(x)} ${f(y)} l${f((r() - 0.5) * 1.4)} ${f(5 + r() * 9)} `;
+  }
+  // long grain on the planed face, fading toward the copy
+  let grain = '', grain2 = '';
+  for (let y = 0; y < TH; ) {
+    const len = 60 + r() * 150;
+    const x = 23 + r() * 5;
+    if (y + len < TH) grain += wander(x, y, x + (r() - 0.5) * 3, y + len, r, 1.6, 2) + ' ';
+    y += len + 26 + r() * 70;
+  }
+  for (let y = 30; y < TH; ) {
+    const len = 50 + r() * 110;
+    const x = 33 + r() * 9;
+    if (y + len < TH) grain2 += wander(x, y, x + (r() - 0.5) * 3, y + len, r, 1.6, 2) + ' ';
+    y += len + 60 + r() * 120;
+  }
+  // one knot per tile, cut through at the edge of the face
+  const ky = 180 + r() * 380;
+  const knot = `M19 ${f(ky - 13)} Q32 ${f(ky - 9)} 31 ${f(ky)} Q32 ${f(ky + 9)} 19 ${f(ky + 13)} M19 ${f(ky - 7)} Q24 ${f(ky - 5)} 24.5 ${f(ky)} Q24 ${f(ky + 5)} 19 ${f(ky + 7)} M20 ${f(ky - 2)} q3 2 0 4`
+    + ` M20 ${f(ky - 21)} Q36 ${f(ky - 15)} 38 ${f(ky + 2)} M20 ${f(ky + 22)} Q33 ${f(ky + 17)} 36.5 ${f(ky + 9)}`;
+  return { bark, wood, outer: `M${L(outer)}`, inner: `M${L(inner)}`, furrow, grain, grain2, knot };
+}
+const tiles = { l: tile(733), r: tile(1291) };
+---
+
+<Tag class:list={['splitlog', 'on-wood', cls]} {...rest}>
+  <svg class="splitlog-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      {(['l', 'r'] as const).map((side) => {
+        const t = tiles[side];
+        return (
+          <pattern id={`bark-${side}`} width={TW} height={TH} patternUnits="userSpaceOnUse">
+            <g transform={side === 'r' ? `translate(${TW} 0) scale(-1 1)` : undefined}>
+              <path class="p-wood" d={t.wood} />
+              <path class="p-bark" d={t.bark} />
+              <path class="p-furrow" d={t.furrow} />
+              <path class="p-grain" d={t.grain} />
+              <path class="p-grain p-grain--far" d={t.grain2} />
+              <path class="p-knot" d={t.knot} />
+              <path class="p-inner" d={t.inner} />
+              <path class="p-outer" d={t.outer} />
+            </g>
+          </pattern>
+        );
+      })}
+    </defs>
+  </svg>
+  <slot />
+</Tag>

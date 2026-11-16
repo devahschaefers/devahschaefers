@@ -28,6 +28,7 @@ for (let i = 0; i < 16; i++) {
 
 
 <footer class:list={['offcut', beside && 'offcut--beside']}>
+  <div class="offcut-disc">
   <svg class="offcut-art" viewBox="0 0 200 104" aria-hidden="true">
     <path class="bark" d={`${side}Z`} />
     <path class="tick" d={ticks} />
@@ -80,6 +81,7 @@ for (let i = 0; i < 16; i++) {
         <path d="M23.955 13.587l-1.342-4.135-2.664-8.189a.455.455 0 0 0-.867 0L16.418 9.45H7.582L4.919 1.263a.455.455 0 0 0-.867 0L1.386 9.45.044 13.587a.924.924 0 0 0 .331 1.03L12 23.054l11.625-8.443a.92.92 0 0 0 .33-1.024"></path>
       </svg>
     </a>
+  </div>
   </div>
   <!-- Inline whisper, not a toast: reserved line under the icons so nothing
        shifts when it appears. aria-live so screen readers hear the copy. -->
@@ -163,20 +165,17 @@ for (let i = 0; i < 16; i++) {
   .offcut-art .ring { opacity: 0.2; stroke-width: calc(0.8px / var(--zoom)); }
   .offcut-art .tick { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
 
+  .offcut-disc { position: relative; }
+
   /* the icons lie on the face: the top 86% of the drawing is the ellipse */
   .offcut-icons {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 1.4em;
-    aspect-ratio: 200 / 90;
+    inset: 0 0 14% 0;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.1rem;
   }
-  .offcut:not(.offcut--beside) .offcut-icons { bottom: auto; top: 2.5rem; }
-  .offcut--beside .offcut-icons { bottom: auto; top: 0; }
 
   .social-link {
     --lift: 0px;
@@ -218,7 +217,6 @@ for (let i = 0; i < 16; i++) {
     user-select: none;
   }
 
-  .offcut:not(.offcut--beside) { margin-bottom: 1.4rem; }
 
   .copy-whisper.is-visible {
     opacity: 1;

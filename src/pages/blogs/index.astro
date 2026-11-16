@@ -1,9 +1,12 @@
 ---
+// Blogs: a stack of sawn boards drying at the edge of the clearing, seen
+// from the end. One board a post, stickers between the courses, and the
+// stock that is not written yet underneath.
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Plank from '../../components/Plank.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { mulberry, f } from '../../components/wood';
 import { getCollection } from 'astro:content';
 
 const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
@@ -11,52 +14,187 @@ const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 const posts = workPosts
   .filter((post) => post.data.published)
   .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+
+// end grain: the arcs of the rings the board was sawn through
+function endGrain(seed: number) {
+  const r = mulberry(seed);
+  const cx = 20 + r() * 60, cy = 150 + r() * 120, flip = r() < 0.5;
+  let d = '';
+  for (let k = 0; k < 7; k++) {
+    const rad = 70 + k * (16 + r() * 8) + r() * 6;
+    const y = (x: number) => { const dy = Math.sqrt(Math.max(0, rad * rad - (x - cx) * (x - cx))); return flip ? 100 - (cy - dy) : cy - dy; };
+    if (y(50) < 4 || y(50) > 96) continue;
+    d += `M6 ${f(y(6))} Q50 ${f(2 * y(50) - (y(6) + y(94)) / 2)} 94 ${f(y(94))} `;
+  }
+  return d;
+}
+const blanks = [{ w: 96, x: 1.5 }, { w: 100, x: -1 }, { w: 93, x: 3.5 }, { w: 98, x: 0.5 }];
 ---
 
 <Layout
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  centered
+  reach={31}
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+  <section class="stack">
+    <Plank class="board board--head" seed={41}>
+      <h1 class="stencil stack-title">Blogs</h1>
+      <p class="stack-intro">[WIP] The full write-ups behind my work, and other thoughts.</p>
+      <svg class="endgrain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={endGrain(41)} /></svg>
+    </Plank>
 
-    <div>
-      {posts.map((post) => {
+    <ul class="courses" role="list">
+      {posts.map((post, i) => {
         const slug = getWorkPostSlug(post);
         return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
+          <Fragment>
+            <li class="stickers" aria-hidden="true"><i></i><i></i><i></i></li>
+            <Plank as="li" class:list={['board', `board--${i % 2 ? 'odd' : 'even'}`]} seed={50 + i * 7}>
+              <a href={`/blogs/${slug}`} class="board-link">
+                <span class="board-title">{post.data.title}</span>
+                {post.data.context && <span class="board-context">{post.data.context}</span>}
+              </a>
+              <span class="board-arrow" aria-hidden="true">→</span>
+              <svg class="endgrain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={endGrain(50 + i * 7)} /></svg>
+            </Plank>
+          </Fragment>
         );
       })}
-    </div>
-  </section>
-  </Sheet>
+    </ul>
 
-  <Contact />
+    <div class="stock" aria-hidden="true">
+      {blanks.map((b, i) => (
+        <Fragment>
+          <div class="stickers"><i></i><i></i><i></i></div>
+          <Plank class="board board--blank" seed={90 + i * 5} style={`width:${b.w}%;margin-left:${b.x}%`}>
+            <svg class="endgrain" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={endGrain(90 + i * 5)} /></svg>
+          </Plank>
+        </Fragment>
+      ))}
+      <div class="stickers stickers--ground"><i></i><i></i><i></i></div>
+    </div>
+    <Contact />
+  </section>
 </Layout>
+
+<style>
+  .stack {
+    position: relative;
+    width: 100%;
+    max-width: 41rem;
+    margin-top: auto;
+    padding-top: 2.5rem;
+  }
+
+  .stack :global(.offcut) { margin: 1.4rem auto 1rem; padding: 0; }
+
+  /* room beside the stack: the offcut lies on the ground to its right */
+  @media (min-width: 1800px) {
+    .stack { margin-right: 11rem; }
+    .stack :global(.offcut) {
+      position: absolute;
+      left: calc(100% + 0.6rem);
+      bottom: 0;
+      margin: 0;
+    }
+  }
+
+  .courses { list-style: none; margin: 0; padding: 0; }
+
+  .stack :global(.board) { position: relative; }
+  .stack :global(.board--head) { width: 78%; margin-left: 4%; }
+  .stack :global(.board--even) { width: 100%; margin-left: -1.2%; }
+  .stack :global(.board--odd) { width: 97%; margin-left: 3%; }
+  .stack :global(.board .plank-body) { padding: 1rem 4.6rem 1.05rem 1.6rem; }
+  .stack :global(.board--head .plank-body) { padding-block: 1.1rem 1.15rem; }
+  .stack :global(.board--blank .plank-body) { padding: 0; height: 1.9rem; }
+  .stack :global(.board--blank:nth-of-type(2) .plank-body) { height: 2.4rem; }
+
+  .stack-title { font-size: 2rem; }
+  .stack-intro {
+    margin-top: 0.3rem;
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+  }
+
+  /* the sawn end of each board, at its right */
+  .endgrain {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 3.1rem;
+    height: 100%;
+    overflow: hidden;
+    border-left: calc(1px / var(--zoom)) solid var(--wood-ink);
+    background: var(--wood-heart);
+    clip-path: polygon(0 3%, 100% 6%, 100% 95%, 0 98%);
+    pointer-events: none;
+  }
+  .endgrain path {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(0.8px / var(--zoom));
+    vector-effect: non-scaling-stroke;
+    opacity: 0.5;
+  }
+
+  .board-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .board-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .board-link:focus { outline: none; }
+  .board-link:focus-visible::after { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 4px; }
+
+  .board-title { font-size: 1.02rem; font-weight: 600; line-height: 1.4; }
+  .board-context { color: var(--color-text-muted); font-size: 0.82rem; }
+  .board-link:hover .board-title { text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 4px; }
+
+  .board-arrow {
+    position: absolute;
+    right: 3.9rem;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--color-text-muted);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+  }
+  .stack :global(.board:hover) .board-arrow { color: var(--color-pop); transform: translateX(4px); }
+
+  /* a post's board slides out of the stack a little under the pointer */
+  .courses :global(.board) { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .courses :global(.board:hover) { transform: translateX(-0.5rem); }
+  }
+
+  /* stickers: the sticks laid between courses so air can get through */
+  .stickers {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 9% 13%;
+    height: 0.62rem;
+  }
+  .stickers i {
+    width: 1.5rem;
+    height: 100%;
+    background: var(--bark);
+    box-shadow: inset 0 0 0 calc(1px / var(--zoom)) var(--wood-ink);
+    border-radius: 1px 2px 1px 2px;
+  }
+  .stickers i:nth-child(2) { translate: 0.6rem 0; }
+  .stickers--ground { height: 0.9rem; }
+  .stickers--ground i { width: 2.4rem; }
+
+
+  @media (max-width: 639px) {
+    .stack :global(.board) { width: 100% !important; margin-left: 0 !important; }
+    .stack :global(.board .plank-body) { padding: 0.9rem 3rem 0.95rem 1.1rem; }
+    .endgrain { width: 1.6rem; }
+    .board-arrow { right: 2.1rem; }
+    .stack :global(.board--blank:nth-of-type(n + 2)) { display: none; }
+  }
+</style>

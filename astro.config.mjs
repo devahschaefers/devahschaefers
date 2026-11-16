@@ -3,10 +3,11 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 
 import tailwindcss from '@tailwindcss/vite';
+import rehypeBolts from './src/plugins/rehype-bolts.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-  integrations: [mdx()],
+  integrations: [mdx({ rehypePlugins: [rehypeBolts] })],
   vite: {
     plugins: [tailwindcss()]
   },
