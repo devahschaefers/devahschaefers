@@ -6,6 +6,7 @@ import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import Pinned from '../../../components/Pinned.astro';
 import Reading from '../../../components/Reading.astro';
+import ProseTable from '../../../components/ProseTable.astro';
 import WorkCard from '../../../components/WorkCard.astro';
 import { categories } from '../../../data/experience';
 import { boardOrder, type LensId } from '../../../data/work';
@@ -122,7 +123,7 @@ const alsoIn = post.data.categories
           hidden={initialWorkMode !== 'full'}
           aria-hidden={String(initialWorkMode !== 'full')}
         >
-          <Content />
+          <Content components={{ table: ProseTable }} />
         </div>
       )}
 
@@ -133,7 +134,7 @@ const alsoIn = post.data.categories
           hidden={initialWorkMode !== 'tldr'}
           aria-hidden={String(initialWorkMode !== 'tldr')}
         >
-          <TldrContent />
+          <TldrContent components={{ table: ProseTable }} />
         </div>
       )}
 

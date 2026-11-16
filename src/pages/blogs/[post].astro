@@ -6,6 +6,7 @@ import BackToTop from '../../components/BackToTop.astro';
 import Contents from '../../components/Contents.astro';
 import Pinned from '../../components/Pinned.astro';
 import Reading from '../../components/Reading.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -51,7 +52,7 @@ const { Content, headings } = await render(post);
       </div>
 
       <div class="work-post work-copy">
-        <Content />
+        <Content components={{ table: ProseTable }} />
       </div>
 
       <BackToTop />
