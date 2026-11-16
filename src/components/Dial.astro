@@ -26,10 +26,10 @@ const { current = 'home' } = Astro.props;
 // `perch` is where on the upper rim the owl sits, in degrees from the top;
 // `arc` is the word's place along the half-dial, in degrees from its crown.
 const links = [
-  { href: '/', label: 'Home', key: 'home', q: 'nw', turn: 0, perch: -34, arc: -22.5 },
-  { href: '/experience', label: 'Work', key: 'experience', q: 'ne', turn: 90, perch: 34, arc: -7.5 },
-  { href: '/blogs', label: 'Blogs', key: 'blogs', q: 'sw', turn: 270, perch: -12, arc: 7.5 },
-  { href: '/classes', label: 'Classes', key: 'classes', q: 'se', turn: 180, perch: 12, arc: 22.5 },
+  { href: '/', label: 'Home', key: 'home', q: 'nw', turn: 0, perch: -34, arc: -19.5 },
+  { href: '/experience', label: 'Work', key: 'experience', q: 'ne', turn: 90, perch: 34, arc: -6.5 },
+  { href: '/blogs', label: 'Blogs', key: 'blogs', q: 'sw', turn: 270, perch: -12, arc: 6.5 },
+  { href: '/classes', label: 'Classes', key: 'classes', q: 'se', turn: 180, perch: 12, arc: 19.5 },
 ] as const;
 
 const f = (n: number) => Math.round(n * 100) / 100;
@@ -74,9 +74,9 @@ const arcTicks = Array.from({ length: 25 }, (_, h) => {
   const deg = (h / 24 - 0.5) * 68;
   return `M${arcAt(deg, h % 6 === 0 ? 306 : 311)} L${arcAt(deg, 320)}`;
 }).join(' ');
-const ARC_RIM = `M${arcAt(-40, 320)} A320 320 0 0 1 ${arcAt(40, 320)} L400 90 L0 90Z`;
+const ARC_RIM = `M${arcAt(-40, 320)} A320 320 0 0 1 ${arcAt(40, 320)} L400 104 L0 104Z`;
 const ARC_RING = `M${arcAt(-39, 306)} A306 306 0 0 1 ${arcAt(39, 306)}`;
-const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}`).join(' ');
+const arcDividers = [-13, 0, 13].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}`).join(' ');
 ---
 
 <nav
@@ -125,7 +125,7 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
   </div>
 
   {/* The half-dial. < lg only. */}
-  <svg class="dial-arc" viewBox="0 0 400 90" aria-hidden="true">
+  <svg class="dial-arc" viewBox="0 0 400 104" aria-hidden="true">
     <path class="paper inked" d={ARC_RIM} />
     <path d={ARC_RING} />
     <path d={arcTicks} />
@@ -265,18 +265,18 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
     bottom: 0;
     z-index: 21;
     width: var(--w);
-    height: calc(var(--s) * 76);
+    height: calc(var(--s) * 92);
     transform: translateX(-50%);
   }
 
-  .dial-stake, .dial-disc { display: none; }
+  .dial .dial-stake, .dial .dial-disc { display: none; }
 
-  .dial-arc {
+  .dial .dial-arc {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
-    height: calc(var(--s) * 90);
+    height: calc(var(--s) * 104);
   }
 
   .arc-marker {
@@ -290,9 +290,9 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
   .sector {
     position: absolute;
     left: 50%;
-    top: calc(var(--s) * 27);
+    top: calc(var(--s) * 25);
     padding: 0.5rem 0.55rem;
-    transform-origin: 50% calc(var(--s) * 303);
+    transform-origin: 50% calc(var(--s) * 305);
     transform: translateX(-50%) rotate(var(--arc));
     border-radius: 6px;
   }
@@ -304,14 +304,14 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
     text-underline-offset: 4px;
   }
 
-  .sector .perch { left: 50%; top: calc(var(--s) * -27 + 2px); }
+  .sector .perch { left: 50%; top: calc(var(--s) * -15); }
 
   /* ── The disc on its stake (lg and up) ── */
-  @media (min-width: 1024px) {
+  @media (min-width: 1180px) {
     .dial {
-      --d: 11.5rem;
-      --rise: 4.25rem;
-      left: max(1rem, 50% - 27.5rem - var(--d) - 1.1rem);
+      --d: 12rem;
+      --rise: 4rem;
+      left: max(0.75rem, 50% - 28rem - var(--d) - 1.4rem);
       bottom: 0;
       z-index: 5;
       width: var(--d);
@@ -320,8 +320,8 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
       font-size: 0.72rem;
     }
 
-    .dial-arc { display: none; }
-    .dial-stake, .dial-disc { display: block; }
+    .dial .dial-arc { display: none; }
+    .dial .dial-stake, .dial .dial-disc { display: block; }
 
     .dial-disc {
       position: absolute;
@@ -378,10 +378,10 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
       justify-content: center;
       z-index: 1;
     }
-    .sector--nw { right: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 100% 0 0 0; padding: 14% 0 0 12%; }
-    .sector--ne { left: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 0 100% 0 0; padding: 14% 12% 0 0; }
-    .sector--sw { right: 50%; top: calc(var(--d) / 2); border-radius: 0 0 0 100%; padding: 0 0 14% 12%; }
-    .sector--se { left: 50%; top: calc(var(--d) / 2); border-radius: 0 0 100% 0; padding: 0 12% 14% 0; }
+    .sector--nw { right: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 100% 0 0 0; padding: 0 0 9% 8%; }
+    .sector--ne { left: 50%; bottom: calc(var(--rise) + var(--d) / 2); border-radius: 0 100% 0 0; padding: 0 8% 9% 0; }
+    .sector--sw { right: 50%; top: calc(var(--d) / 2); border-radius: 0 0 0 100%; padding: 9% 0 0 8%; }
+    .sector--se { left: 50%; top: calc(var(--d) / 2); border-radius: 0 0 100% 0; padding: 9% 8% 0 0; }
 
     .sector:hover { background-color: color-mix(in oklch, var(--color-pop) 8%, transparent); }
     .sector[aria-current="page"] .sector-label { text-decoration: none; }
@@ -391,7 +391,7 @@ const arcDividers = [-15, 0, 15].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
   }
 
   @media (min-width: 2100px) {
-    .dial { --d: 13.5rem; --rise: 6.5rem; }
+    .dial { --d: 15rem; --rise: 6rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {

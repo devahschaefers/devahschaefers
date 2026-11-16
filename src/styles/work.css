@@ -9,7 +9,7 @@
 .register {
   --ink: var(--forest-ink, var(--color-text-muted));
   --hair: calc(1px / var(--zoom));
-  --cols: 2.1rem minmax(0, 1.45fr) minmax(0, 1fr) 6.4rem 9.9rem 1rem;
+  --cols: 2.1rem minmax(0, 1.55fr) minmax(0, 1fr) 5.8rem 9.7rem 1rem;
 }
 
 .register-lede {
@@ -88,8 +88,8 @@
 }
 
 .reg-entry strong { color: var(--color-text); font-weight: 600; }
-.reg-at { color: var(--color-text-secondary); }
-.reg-at::before { content: " · "; color: var(--color-text-muted); }
+.reg-entry strong { display: block; }
+.reg-at { display: block; color: var(--color-text-secondary); font-size: 0.78rem; }
 
 .reg-subject { font-style: italic; color: var(--color-text-secondary); }
 
@@ -163,8 +163,6 @@ details[open] .reg-notes { animation: notes-open 0.3s cubic-bezier(0.22, 1, 0.36
   .reg-rows { border-top: calc(2px / var(--zoom)) solid var(--ink); }
   .reg-line { column-gap: 0.5rem; row-gap: 0.1rem; }
   .reg-entry { grid-column: 2; }
-  .reg-at { display: block; }
-  .reg-at::before { content: none; }
   .reg-subject, .reg-filed, .reg-when { grid-column: 2; }
   .reg-subject:empty, .reg-filed:empty { display: none; }
   .reg-mark { grid-column: 3; grid-row: 1; }
@@ -188,6 +186,7 @@ details[open] .reg-notes { animation: notes-open 0.3s cubic-bezier(0.22, 1, 0.36
   transition: background-color 0.15s ease;
 }
 
+.contents-row { padding-block: 0.4rem; }
 a.contents-row:hover { background-color: color-mix(in oklch, var(--color-pop) 7%, transparent); text-decoration: none; }
 a.contents-row:focus-visible { outline: 2px solid var(--color-pop); outline-offset: -2px; }
 
@@ -203,6 +202,15 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
   height: 0.5em;
   margin-bottom: 0.36em;
   border-bottom: calc(1.5px / var(--zoom)) dotted var(--forest-ink, var(--color-text-muted));
+}
+
+.contents-blurb {
+  display: block;
+  margin: 0.1rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .contents-end { flex: none; max-width: 62%; text-align: right; font-size: 0.76rem; color: var(--color-text-muted); }
@@ -257,7 +265,7 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
 
 .margin-sections { counter-reset: sec; }
 .margin-sections li { counter-increment: sec; display: flex; gap: 0.5rem; }
-.margin-sections li::before { content: counter(sec, lower-roman) "."; flex: none; width: 1.5rem; color: var(--color-text-muted); }
+.margin-sections li::before { content: counter(sec, lower-roman) "."; flex: none; width: 1.9rem; color: var(--color-text-muted); }
 .margin-sections a.is-here { color: var(--color-text); }
 
 /* The section list belongs to the full text only. */

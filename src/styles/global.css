@@ -128,8 +128,8 @@ textarea {
 
 /* ── The Clearing ──────────────────────────────────────
    `main` is the clearing between the trees, and the almanac leaf
-   (Almanac.astro) hangs in it. Below lg it is the whole body width, with room
-   at the foot for the docked half-dial. From lg the leaf is as wide as its
+   (Almanac.astro) hangs in it. Below 1180px it is the body width, with room
+   at the foot for the docked half-dial. From 1180px the leaf is as wide as its
    page asks (--leaf-w, set by the leaf's size), centred, and never closer
    than 13.5rem to the left edge: that strip is the ground the dial (Dial.astro)
    stands on. */
@@ -147,21 +147,26 @@ textarea {
 
 .clearing:has(.leaf--stub) { --leaf-w: 31rem; }
 .clearing:has(.leaf--contents) { --leaf-w: 44rem; }
-.clearing:has(.leaf--essay) { --leaf-w: 55rem; }
+.clearing:has(.leaf--essay), .clearing:has(.register) { --leaf-w: 56rem; }
 
 /* Centred pages hang the leaf mid-clearing: the auto margins on the leaf
    and on the footer split the free space, so the log still rests on the
    floor. */
-.clearing--centered > .leaf { margin-top: auto; }
-.clearing--centered > .leaf + * { margin-top: auto; }
+main.clearing--centered { padding-top: 3rem; }
+main.clearing--centered > .leaf { margin-top: auto; }
+main.clearing--centered > .leaf + * { margin-top: auto; }
 
 @media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
+  .clearing { padding-inline: 1rem; max-width: 48rem; margin-inline: auto; }
 }
 
-@media (min-width: 1024px) {
+/* 4.75rem is kept free on the right for the thumb-index tabs that hang off
+   the leaf's fore-edge. */
+@media (min-width: 1180px) {
   .clearing {
-    width: min(var(--leaf-w), 100% - 13.5rem - 1.5rem);
+    max-width: none;
+    margin-right: 0;
+    width: min(var(--leaf-w), 100% - 13.5rem - 4.75rem);
     margin-left: max(13.5rem, 50% - var(--leaf-w) / 2);
     padding-inline: 0;
     padding-bottom: 0.75rem;

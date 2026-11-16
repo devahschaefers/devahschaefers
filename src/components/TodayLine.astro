@@ -168,14 +168,15 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     gap: 0.1rem 0;
     margin: 0;
   }
-  .today--line > * + *::before {
+  /* The separators trail their item, so a wrapped line never starts on one. */
+  .today--line > *:not(:last-child) { margin-right: 1.6em; position: relative; }
+  .today--line > *:not(:last-child)::after {
     content: "·";
-    margin: 0 0.55em;
+    position: absolute;
+    left: calc(100% + 0.5em);
     color: var(--ink);
-    display: inline-block;
-    text-decoration: none;
+    pointer-events: none;
   }
-  .today--line .today-weather::before { cursor: default; }
 
   /* ── The home band ── */
   .today--band {
@@ -183,7 +184,7 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     grid-template-columns: 1fr;
     gap: 0.9rem;
     align-items: center;
-    padding: 0.85rem 0;
+    padding: 0.6rem 0;
     border-block: calc(1px / var(--zoom)) solid var(--ink);
   }
 
@@ -229,7 +230,7 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     text-transform: uppercase;
     letter-spacing: 0.12em;
   }
-  .today-facts dd { margin: 0; color: var(--color-text-secondary); font-size: 0.78rem; }
+  .today-facts dd { margin: 0; white-space: nowrap; color: var(--color-text-secondary); font-size: 0.78rem; }
 
   @media (min-width: 640px) {
     .today--band {

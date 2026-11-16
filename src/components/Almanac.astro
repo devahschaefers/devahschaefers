@@ -156,7 +156,7 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
 
     <slot />
 
-    {folio && !stub && <p class="leaf-folio" aria-hidden="true">&mdash; {folio} &mdash;</p>}
+    {folio && !stub && !home && <p class="leaf-folio" aria-hidden="true">&mdash; {folio} &mdash;</p>}
   </div>
 </div>
 
@@ -263,6 +263,7 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
     position: relative;
     padding: 2.6rem 1.15rem 2.6rem 1.6rem;
   }
+  .leaf--home .leaf-body { padding-top: 2.3rem; padding-bottom: 2.3rem; }
 
   /* ── Masthead ── */
   .mast { margin-bottom: 1.6rem; }
@@ -323,7 +324,7 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
   }
 
   /* Home: the almanac's own title page. */
-  .mast--home { text-align: center; margin-bottom: 1.5rem; }
+  .mast--home { text-align: center; margin-bottom: 1.3rem; }
 
   .mast-over {
     display: flex;
@@ -348,7 +349,7 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
   }
 
   .mast-sub {
-    margin: 0.3rem 0 1.15rem;
+    margin: 0.25rem 0 0.9rem;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 1.25rem;
@@ -403,13 +404,13 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
     .leaf-stitch { left: 1.35rem; }
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 1180px) {
     .leaf { margin-top: 3.6rem; }
     .leaf-body { padding: 3rem 3rem 3rem 3.4rem; }
   }
 
   /* A laptop is short: hang the leaf on a shorter cord there. */
-  @media (min-width: 1024px) and (max-height: 960px) {
+  @media (min-width: 1180px) and (max-height: 960px) {
     .leaf { margin-top: 2.6rem; }
     .leaf-body { padding-block: 2.5rem 2.4rem; }
   }

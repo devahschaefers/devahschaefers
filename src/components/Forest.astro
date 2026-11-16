@@ -212,6 +212,14 @@
   // sheet's strings standing in an empty void until every font had arrived.
   init();
   document.addEventListener('astro:page-load', () => { init(); firstLoad = false; });
+  // A client-side navigation replaces <html>'s attributes with the new
+  // page's, which drops the night's ink and the away flag set here.
+  document.addEventListener('astro:after-swap', () => {
+    const root = document.documentElement;
+    if (lastInk) root.style.setProperty('--forest-ink', lastInk);
+    if (lastLm) root.style.setProperty('--forest-lm', lastLm);
+    root.classList.toggle('is-away', away);
+  });
   // The plank's words are laid out by their glyph widths, so the owl's perch
   // moves when the webfont swaps in.
   document.fonts?.ready.then(() => onResize());
