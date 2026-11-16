@@ -96,17 +96,35 @@ export interface WorkRow {
   /** the other lenses this entry is also written for */
   others: LensId[];
   href?: string;
+  /** a project's one number: this lens's, else the first lens that has one */
+  stat?: string;
+  /** the years on the register's right edge: "2024–25", "2026–now", "current" */
+  when?: string;
+}
+
+/** "Aug 2024 — Jan 2025" → "2024–25"; "Jan 2026 — Present" → "2026–now" */
+function years(dates?: string): string | undefined {
+  if (!dates) return undefined;
+  const [from, to = ''] = dates.split('—').map((part) => part.trim());
+  const a = from.match(/\d{4}/)?.[0];
+  const b = /present/i.test(to) ? 'now' : to.match(/\d{4}/)?.[0];
+  if (!a) return undefined;
+  if (!b || b === a) return a;
+  return b === 'now' ? `${a}–now` : `${a}–${b.slice(2)}`;
 }
 
 function row(entry: WorkEntry, lens?: LensId): WorkRow {
   const filed = lenses.map((l) => l.id).filter((id) => entry.lenses[id]);
   const use = lens && entry.lenses[lens] ? lens : filed[0];
+  const wording = use ? entry.lenses[use] : undefined;
   return {
     entry,
     lens: use,
-    wording: use ? entry.lenses[use] : undefined,
+    wording,
     others: filed.filter((id) => id !== use),
     href: entry.link ?? (use ? `/experience/${use}/${entry.slug}` : undefined),
+    stat: entry.kind === 'project' ? wording?.stat ?? filed.map((id) => entry.lenses[id]!.stat).find(Boolean) : undefined,
+    when: entry.current ? 'current' : years(entry.dates),
   };
 }
 

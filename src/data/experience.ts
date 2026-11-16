@@ -58,12 +58,14 @@ export const categories: Category[] = [
         title: 'Disaster Response NLP',
         description:
           'Sentiment analysis on ~45K disaster tweets across 14 events using RoBERTa and VADER. Batch processing cut inference time roughly in half.',
+        stat: '~45K tweets',
         postSlug: 'disaster-nlp',
       },
       {
         title: 'Disinformation Detection System',
         description:
           'Classification system using Logistic Regression with GloVe embeddings and Bag-of-Words features. 91% accuracy and 87% F1-score, iterated via confusion-matrix analysis.',
+        stat: '91% accuracy',
         postSlug: 'disinfo-detection',
       },
     ],
@@ -161,12 +163,14 @@ export const categories: Category[] = [
         title: 'Resume Editing Agent',
         description:
           'An agent that tailors resumes per job and treats formatting as a hard constraint, verifying the rendered PDF with pdftotext to keep bullets clean and the resume to one page — speeding up my application process by roughly 10x.',
+        stat: '~10x faster applying',
         postSlug: 'resume-editing-agent',
       },
       {
         title: 'AI File Organizer',
         description:
           'AI-based tool using recursive traversal, semantic indexing, and model-guided planning to organize directory trees. Two-stage Explorer/Organizer pipeline achieving 18x faster cleanup.',
+        stat: '18x faster cleanup',
         postSlug: 'ai-file-organizer',
       },
     ],
@@ -206,12 +210,14 @@ export const categories: Category[] = [
         title: 'Disaster Response NLP',
         description:
           'Processed ~45K disaster tweets across 14 events. Developed geospatial and textual models to identify locations of highest need, using word frequency analysis and sentiment scoring to extract actionable signals.',
+        stat: '~45K tweets',
         postSlug: 'disaster-nlp',
       },
       {
         title: 'Disinformation Detection System',
         description:
           'Collected and cleaned 1,000+ text samples via web scraping. Reduced preprocessing time by 40% with structured NLP pipelines for feature extraction.',
+        stat: '40% less prep time',
         postSlug: 'disinfo-detection',
       },
     ],

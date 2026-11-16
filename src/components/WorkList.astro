@@ -25,51 +25,71 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 ].filter((g) => g.rows.length > 0);
 ---
 
-<section class="register" id="experience" data-register data-lens={lens ?? 'all'} data-lens-label={active?.label ?? 'work'}>
-  <svg class="pencil" viewBox="0 0 10 90" aria-hidden="true">
-    <path class="string" d="M5 0 Q4.2 26 5 54" />
-    <path class="wood" d="M3.1 57 L3.1 79 L5 86.5 L6.9 79 L6.9 57Z" />
-    <path class="wood" d="M3.1 52.5 L6.9 52.5 L6.9 57 L3.1 57Z" />
-    <path class="line" d="M5 57 L5 79 M3.1 79 L6.9 79 M3.1 54.4 L6.9 54.4" />
-    <path class="lead" d="M4.3 83.8 L5 86.5 L5.7 83.8Z" />
+<section class="register" id="experience" data-register data-lens={lens ?? 'all'} data-lens-label={active?.label ?? 'Work'}>
+  <svg class="pencil" viewBox="0 0 16 124" aria-hidden="true">
+    <path class="string" d="M8 0 Q6.8 27 8 50.6" />
+    <path class="wood" d="M4 66.5 L12 66.5 L12 104 L4 104Z" />
+    <path class="wood" d="M4 104 Q5.1 105.5 6 104.5 Q7 105.7 8 104.5 Q9 105.7 10 104.5 Q10.9 105.5 12 104 L8.9 115.2 L7.1 115.2Z" />
+    <path class="cap" d="M4.5 60 L4.5 55.2 Q4.5 52.4 8 52.4 Q11.5 52.4 11.5 55.2 L11.5 60Z" />
+    <path class="cap" d="M4 60 L12 60 L12 66.5 L4 66.5Z" />
+    <path class="knot" d="M5.2 54.6 Q8 48.6 10.8 54.6" />
+    <path class="line" d="M6.7 66.5 L6.7 104 M9.3 66.5 L9.3 104 M4 62.2 L12 62.2 M4 64.3 L12 64.3" />
+    <path class="lead" d="M7.1 115.2 L8 118.6 L8.9 115.2Z" />
   </svg>
 
   <header class="register-top">
-  <h1 class="section-heading section-heading--accent">Work</h1>
-  <p class="reading">
-    <span class="reading-for">Reading for:</span>
-    <a href="/experience" class="lens" aria-current={!lens ? 'page' : undefined} data-lens-link>everything</a>
-    {lenses.map((l) => (
-      <span class="reading-item">
-        <span class="reading-dot" aria-hidden="true">·</span>
-        <a
-          href={`/experience/${l.id}`}
-          class="lens"
-          aria-current={l.id === lens ? 'page' : undefined}
-          title={l.tagline}
-          data-lens-link
-        ><span transition:name={`work-category-label-${l.id}`} class="lens-word">{l.label}</span></a>
+    <h1 class="section-heading section-heading--accent">Work</h1>
+    <p class="reading">
+      <span class="reading-for">Reading for:</span>
+      <span class="reading-list">
+        <a href="/experience" class="lens" aria-current={!lens ? 'page' : undefined} data-lens-link>everything</a>
+        {lenses.map((l) => (
+          <span class="reading-item">
+            <span class="reading-dot" aria-hidden="true">·</span>
+            <a
+              href={`/experience/${l.id}`}
+              class="lens"
+              aria-current={l.id === lens ? 'page' : undefined}
+              title={l.tagline}
+              data-lens-link
+            ><span transition:name={`work-category-label-${l.id}`} class="lens-word">{l.label}</span></a>
+          </span>
+        ))}
       </span>
-    ))}
-  </p>
+    </p>
   </header>
   <LeafRule class="register-rule" />
 
-  {groups.map((group, g) => (
+  {groups.map((group) => (
     <Fragment>
       {group.head && <p class:list={['register-head', group.dim && 'register-head--also']}>{group.head}</p>}
       <ul class:list={['rows', group.dim && 'rows--also']}>
-        {group.rows.map(({ entry, wording, lens: used, others, href }, i) => {
+        {group.rows.map(({ entry, wording, others, href, stat, when }, i) => {
           const tick = Boolean(lens) && !group.dim && group.head !== undefined && i === 0;
-          const sum = entry.current ? 'current' : wording?.summary ?? wording?.stat;
+          // The right-hand note: a role's name for the work in this reading,
+          // or a project's one number. Narrow sheets keep the org on the row
+          // and move a role's note into the unfolded lines.
+          const role = wording?.summary;
+          const sum = role ?? stat;
           const meta = entry.company ?? 'Project';
+          const dot = Boolean(stat) || Boolean(entry.current);
           const title = (
             <a class="row-title" href={href} target={entry.link ? '_blank' : undefined} rel={entry.link ? 'noopener' : undefined}>
               {entry.title}{entry.link && <span class="row-out" aria-hidden="true"> ↗</span>}
             </a>
           );
+          const sub = (
+            <Fragment>
+              <span class="row-sub">
+                <span class:list={['row-meta', dot && 'row-meta--dot']}>{meta}</span>
+                {sum && <span class:list={['row-sum', role && 'row-sum--role']}>{sum}</span>}
+                {entry.current && <span class="row-sum row-sum--now">{when}</span>}
+              </span>
+              {!entry.current && <span class="row-when">{when}</span>}
+            </Fragment>
+          );
           return (
-            <li class:list={['entry', tick && 'entry--tick']} transition:name={`work-entry-${entry.slug}`}>
+            <li class:list={['entry', tick && 'entry--tick']} data-slug={entry.slug} transition:name={`work-entry-${entry.slug}`}>
               {tick && (
                 <svg class="tick" viewBox="-1 -10 27 16" aria-hidden="true">
                   <path d="M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z" />
@@ -84,13 +104,15 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
                       <path class="fern-frond" d="M2 11.2 Q5 8 10.6 1.4 M4 8.8 L3.5 6 M4 8.8 L6.8 9.1 M6 6.5 L5.6 4.1 M6 6.5 L8.4 6.8 M8 4.2 L7.8 2.5 M8 4.2 L9.7 4.4" />
                     </svg>
                     {title}
-                    <span class="row-sub">
-                      <span class:list={['row-meta', sum && 'row-meta--dot']}>{meta}</span>
-                      {sum && <span class="row-sum">{sum}</span>}
-                    </span>
+                    {sub}
                   </summary>
                   <div class="unfold">
-                    {entry.dates && <p class="unfold-meta">{entry.dates}</p>}
+                    {(entry.dates || role) && (
+                      <p class="unfold-meta">
+                        {role && <span class="unfold-sum">{role}</span>}
+                        {entry.dates && <span class="unfold-dates">{entry.dates}</span>}
+                      </p>
+                    )}
                     {wording.bullets && <ul class="unfold-list">{wording.bullets.map((b) => <li>{b}</li>)}</ul>}
                     {wording.description && <p class="unfold-text">{wording.description}</p>}
                     <p class="unfold-foot">
@@ -112,10 +134,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
                     <path class="fern-bud" d="M6 11.5 Q5.6 9 6 7.4 M6 7.4 Q3.6 5.6 6 2.6 Q8.4 5.6 6 7.4Z" />
                   </svg>
                   {title}
-                  <span class="row-sub">
-                    <span class:list={['row-meta', sum && 'row-meta--dot']}>{meta}</span>
-                    {sum && <span class="row-sum">{sum}</span>}
-                  </span>
+                  {sub}
                 </div>
               )}
             </li>
@@ -129,24 +148,59 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 <script>
   // Remember which reading the visitor is on, so a write-up's "Back" returns
   // there (write-ups are filed under one lens each, and an "Also" row has to
-  // borrow another lens's route). Keep the keyboard on the lens word across a
+  // borrow another lens's route). Keep the keyboard where it was across a
   // lens change, and let the woodpecker answer a hover as it does the boards.
+  //
+  // A row left unfolded stays unfolded through a change of reading: it is
+  // opened in the incoming page before the view transition takes its picture,
+  // so the row slides to its new place already open, in its new wording,
+  // instead of a tall open row cross-fading into a short closed one.
+  const LENS_PATH = /^\/experience(\/[a-z]+)?\/?$/;
+  let keepOpen: string[] = [];
+
+  document.addEventListener('astro:after-swap', () => {
+    if (!keepOpen.length) return;
+    for (const slug of keepOpen) {
+      const details = document.querySelector<HTMLDetailsElement>(`[data-register] [data-slug="${slug}"] details`);
+      if (!details) continue;
+      details.dataset.kept = '';
+      details.open = true;
+    }
+    keepOpen = [];
+  });
+
   function initRegister() {
     const reg = document.querySelector<HTMLElement>('[data-register]');
     if (!reg) return;
-    let cameByLens = false;
+    let focusTo: string | null = null;
     try {
-      cameByLens = sessionStorage.getItem('work-lens-nav') === '1';
+      focusTo = sessionStorage.getItem('work-lens-nav');
       sessionStorage.removeItem('work-lens-nav');
       sessionStorage.setItem('work-from', JSON.stringify({ href: location.pathname, label: reg.dataset.lensLabel }));
     } catch { /* storage unavailable: Back falls to the write-up's own lens */ }
-    if (cameByLens) reg.querySelector<HTMLAnchorElement>('[data-lens-link][aria-current]')?.focus({ preventScroll: true });
+    if (focusTo === 'lens') reg.querySelector<HTMLAnchorElement>('[data-lens-link][aria-current]')?.focus({ preventScroll: true });
+    else if (focusTo) reg.querySelector<HTMLElement>(`[data-slug="${focusTo}"] summary`)?.focus();
+
     for (const a of reg.querySelectorAll<HTMLAnchorElement>('[data-lens-link]')) {
       a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
-      a.addEventListener('click', (e) => {
-        // only keyboard activations (detail 0) need the focus carried over
-        if (e.detail === 0) try { sessionStorage.setItem('work-lens-nav', '1'); } catch { /* fine */ }
-      });
+    }
+
+    reg.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+      if (!a || !LENS_PATH.test(new URL(a.href, location.href).pathname)) return;
+      keepOpen = [...reg.querySelectorAll<HTMLDetailsElement>('details[open]')]
+        .map((d) => d.closest<HTMLElement>('[data-slug]')?.dataset.slug ?? '')
+        .filter(Boolean);
+      // only keyboard activations (detail 0) need the focus carried over
+      if (e.detail !== 0) return;
+      const from = a.closest<HTMLElement>('[data-slug]')?.dataset.slug;
+      try { sessionStorage.setItem('work-lens-nav', from ?? 'lens'); } catch { /* fine */ }
+    });
+
+    // closing a row that came through a lens change open gives it back its
+    // unfold animation for next time
+    for (const d of reg.querySelectorAll<HTMLDetailsElement>('details')) {
+      d.addEventListener('toggle', () => { if (!d.open) delete d.dataset.kept; });
     }
   }
   document.addEventListener('astro:page-load', initRegister);
@@ -159,14 +213,18 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     position: relative;
   }
 
+  /* "Work", then "Reading for:", then the five words as one unit: on a
+     phone the words drop to their own line together instead of breaking
+     after a dot. */
   .register-top {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.2rem 1rem;
+    gap: 0.15rem 0.5rem;
+    padding-right: 0.75rem;
   }
 
-  .register-top h1 { margin-bottom: 0; }
+  .register-top h1 { margin: 0 0.5rem 0 0; }
   .register :global(.register-rule) { margin-bottom: 0.45rem; }
 
   /* ── The pencil on its string, tied to the sheet's right pin ───────── */
@@ -174,15 +232,15 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     position: absolute;
     /* the pin sits 2.33% in from the sheet's edge and 1.15rem down; the
        section starts inside the sheet's padding */
-    right: calc(var(--sheet-pad-x) * -1 + (100% + var(--sheet-pad-x) * 2) * 0.0233 - 0.3125rem);
+    right: calc(var(--sheet-pad-r) * -1 + (100% + var(--sheet-pad-x) + var(--sheet-pad-r)) * 0.0233 - 0.5rem);
     top: calc(var(--sheet-pad-top) * -1 + 1.15rem);
-    width: 0.625rem;
-    height: 5.625rem;
+    width: 1rem;
+    height: 7.75rem;
     overflow: visible;
     pointer-events: none;
     transform-origin: 50% 0;
-    transform: rotate(-4deg);
-    animation: pencil-swing 2.2s cubic-bezier(0.36, 0, 0.3, 1) 0.3s backwards;
+    transform: rotate(-3deg);
+    animation: pencil-swing 2.4s cubic-bezier(0.36, 0, 0.3, 1) 0.3s backwards;
   }
 
   .pencil path {
@@ -195,33 +253,49 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   }
 
   .pencil .string { stroke-width: calc(0.8px / var(--zoom)); opacity: 0.9; }
-  .pencil .wood { fill: var(--color-bg); }
-  .pencil .line { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.8; }
+  .pencil .wood { fill: color-mix(in oklch, var(--color-pop) 16%, var(--color-bg)); }
+  .pencil .cap { fill: var(--color-bg); }
+  .pencil .knot { stroke-width: calc(0.8px / var(--zoom)); }
+  .pencil .line { stroke-width: calc(0.6px / var(--zoom)); opacity: 0.75; }
   .pencil .lead { fill: var(--forest-ink, var(--color-text-muted)); }
 
+  /* on the zoomed desktop sheets it can afford to be a real pencil */
+  @media (min-width: 1024px) {
+    .pencil {
+      right: calc(var(--sheet-pad-r) * -1 + (100% + var(--sheet-pad-x) + var(--sheet-pad-r)) * 0.0233 - 0.625rem);
+      width: 1.25rem;
+      height: 9.6875rem;
+    }
+  }
+
+  /* a knock and a settle; it swings wider away from the rows than into them */
   @keyframes pencil-swing {
-    0% { transform: rotate(-4deg); }
-    14% { transform: rotate(9deg); }
-    34% { transform: rotate(-12deg); }
+    0% { transform: rotate(-3deg); }
+    14% { transform: rotate(4deg); }
+    34% { transform: rotate(-10deg); }
     54% { transform: rotate(1deg); }
-    72% { transform: rotate(-7deg); }
-    88% { transform: rotate(-3deg); }
-    100% { transform: rotate(-4deg); }
+    72% { transform: rotate(-6deg); }
+    88% { transform: rotate(-2deg); }
+    100% { transform: rotate(-3deg); }
   }
 
   /* ── The lens sentence ─────────────────────────────── */
   .reading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.1rem 0.4rem;
-    padding-right: 0.75rem;
+    display: contents;
     color: var(--color-text-muted);
     font-size: 0.8125rem;
     line-height: 1.6;
   }
 
-  .reading-for { margin-right: 0.1rem; }
+  .reading-for { white-space: nowrap; }
+
+  .reading-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.4rem;
+  }
+
   .reading-item { display: inline-flex; gap: 0.4rem; white-space: nowrap; }
 
   .lens {
@@ -260,9 +334,9 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.15rem;
+    margin: 0.7rem 0 0.1rem;
     color: var(--color-text-muted);
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     line-height: 1.5;
     letter-spacing: 0.02em;
   }
@@ -270,12 +344,17 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   .register-head::after {
     content: "";
     flex: 1;
+    min-width: 1.5rem;
     height: calc(1px / var(--zoom));
     background: var(--rule);
   }
 
+  /* on a phone the lens's tagline wraps; a hairline squeezed in after its
+     second line reads as a stray dash, so it stands as a caption */
+  .register-head:not(.register-head--also)::after { display: none; }
+
   .register-head--also {
-    margin-top: 0.5rem;
+    margin-top: 1rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-weight: 600;
@@ -292,13 +371,13 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   summary { list-style: none; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
 
-  /* Two lines by default (phones, narrow sheets) */
+  /* Two lines by default (phones, narrow sheets): the title, then where */
   .row {
     display: grid;
     grid-template-columns: 0.95rem minmax(0, 1fr);
     column-gap: 0.4rem;
     align-items: baseline;
-    padding: 0.42rem 0 0.44rem;
+    padding: 0.5rem 0 0.52rem;
     border-radius: 4px;
   }
 
@@ -322,7 +401,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   .row-out { color: var(--color-text-muted); font-weight: 400; }
 
-  /* narrow: "org · what it was", breaking at the dot when it must */
+  /* narrow: "org" or "org · number"; a role's own note waits in the fold */
   .row-sub {
     grid-column: 2;
     min-width: 0;
@@ -332,7 +411,9 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   .row-meta { color: var(--color-text-muted); }
   .row-sum { color: var(--color-text-secondary); white-space: nowrap; }
+  .row-sum--role { display: none; }
   .row-meta--dot::after { content: " · "; }
+  .row-when { display: none; }
 
   .rows--also .row-title { color: var(--color-text-secondary); font-weight: 500; }
   .rows--also .row-title:hover,
@@ -372,13 +453,14 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   details[open] .fern-curl { opacity: 0; transform: rotate(50deg) scale(0.5); }
   details[open] .fern-frond { opacity: 1; transform: none; }
 
-  /* The top match's tick: a beech leaf in the margin */
+  /* The top match's tick: a beech leaf in the margin, clear of the paper's
+     cut edge */
   .tick {
     position: absolute;
-    right: calc(100% + 0.1rem);
-    top: 0.62rem;
-    width: 0.62rem;
-    height: 0.37rem;
+    right: calc(100% + 0.05rem);
+    top: 0.82rem;
+    width: 0.5rem;
+    height: 0.3rem;
     overflow: visible;
     transform: rotate(-24deg);
     animation: tick-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s backwards;
@@ -402,19 +484,24 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   /* ── The unfolded lines ────────────────────────────── */
   .unfold {
-    padding: 0.1rem 0 0.7rem 1.35rem;
+    padding: 0 0 0.8rem 1.35rem;
     color: var(--color-text-secondary);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     line-height: 1.6;
     animation: unfold-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* opened by a lens change: already in place, no second entrance */
+  details[data-kept] .unfold { animation: none; }
+  details[data-kept] .fern path { transition: none; }
 
   @keyframes unfold-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: none; }
   }
 
-  .unfold-meta { color: var(--color-text-muted); margin-bottom: 0.3rem; }
+  .unfold-meta { color: var(--color-text-muted); margin-bottom: 0.35rem; }
+  .unfold-sum { display: block; color: var(--color-text-secondary); }
   .unfold-list { list-style: none; margin: 0; padding: 0; }
   .unfold-list li { position: relative; padding-left: 0.9rem; }
   .unfold-list li + li { margin-top: 0.3rem; }
@@ -423,7 +510,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     content: "";
     position: absolute;
     left: 0.05rem;
-    top: 0.72em;
+    top: 0.8em;
     width: 0.4rem;
     height: calc(1px / var(--zoom));
     background: var(--forest-ink, var(--color-text-muted));
@@ -433,8 +520,8 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.2rem 1rem;
-    margin-top: 0.5rem;
+    gap: 0.3rem 1rem;
+    margin-top: 0.6rem;
     color: var(--color-text-muted);
   }
 
@@ -453,11 +540,13 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   /* ── One line per entry once the sheet is wide enough ─────────────── */
   @container (min-width: 27rem) {
     .reading { font-size: 0.75rem; }
+    .register-top { padding-right: 1rem; }
 
     .row {
       display: flex;
+      align-items: baseline;
       gap: 0.4rem;
-      padding: 0.22rem 0 0.24rem;
+      padding: 0.24rem 0 0.26rem;
     }
 
     .fern { flex: none; width: 0.7rem; height: 0.7rem; align-self: center; }
@@ -469,15 +558,59 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
       align-items: baseline;
       justify-content: space-between;
       gap: 0.75rem;
+      min-width: 0;
       font-size: 0.625rem;
     }
 
     .row-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .row-sum { flex: none; margin-left: auto; }
+    .row-sum--role { display: inline; }
     .row-meta--dot::after { content: none; }
-    .tick { top: 0.5rem; }
+    .tick { right: calc(100% + 0.15rem); top: 0.55rem; width: 0.62rem; height: 0.37rem; }
+    .register-head:not(.register-head--also)::after { display: block; }
 
-    .unfold { font-size: 0.6875rem; padding-left: 1.1rem; padding-right: 0.75rem; }
+    .unfold { font-size: 0.6875rem; padding-left: 1.1rem; padding-right: 1rem; }
+    .unfold-sum { display: none; }
+    .unfold-meta { margin-bottom: 0.3rem; }
+    .register-head { font-size: 0.625rem; margin-top: 0.6rem; }
+    .register-head--also { margin-top: 0.85rem; }
+  }
+
+  /* ── A wide sheet (Devah's 2560 screen): a size up, room between the
+     lines, and the years in their own column on the right ──────────── */
+  @container (min-width: 38rem) {
+    .reading { font-size: 0.8125rem; }
+
+    .row { gap: 0.5rem; padding: 0.4rem 0 0.42rem; }
+    .fern { width: 0.75rem; height: 0.75rem; }
+    .row-title { font-size: 0.75rem; }
+    .row-sub { font-size: 0.6875rem; gap: 1rem; }
+
+    .row-when {
+      display: block;
+      flex: none;
+      width: 8ch;
+      margin-left: 0.5rem;
+      color: var(--color-text-muted);
+      font-size: 0.6875rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* "current" stands in the years column too */
+    .row-sum--now { width: 8ch; text-align: right; color: var(--color-text-secondary); }
+
+    .tick { top: 0.78rem; width: 0.7rem; height: 0.42rem; }
+
+    .unfold { font-size: 0.75rem; padding: 0.05rem 1rem 1rem 1.25rem; }
+    .unfold-list,
+    .unfold-text { max-width: 74ch; }
+    .unfold-list li + li { margin-top: 0.35rem; }
+    .unfold-foot { margin-top: 0.75rem; }
+
+    .register-head { font-size: 0.6875rem; margin: 0.95rem 0 0.2rem; }
+    .register-head--also { margin-top: 1.25rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -490,15 +623,32 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
 <style is:global>
   /* The register's sheet: a little less margin than a reading sheet, so a
-     whole entry fits on one ruled line. The pencil measures from these. */
-  .sheet.sheet--register { --sheet-pad-x: 1rem; --sheet-pad-top: 1.9rem; }
+     whole entry fits on one ruled line, and a lane on the right for the
+     pencil. The pencil measures from these. */
+  .sheet.sheet--register { --sheet-pad-x: 1rem; --sheet-pad-r: var(--sheet-pad-x); --sheet-pad-top: 1.9rem; }
 
   @media (min-width: 768px) {
     .sheet.sheet--register { --sheet-pad-x: 1.25rem; --sheet-pad-top: 2.2rem; }
-    .sheet.sheet--register > .sheet-body { padding-inline: var(--sheet-pad-x); }
+    .sheet.sheet--register > .sheet-body { padding-inline: var(--sheet-pad-x) var(--sheet-pad-r); }
   }
 
+  /* From lg the register is wider than a reading sheet. It grows to the
+     right only (the fingerpost stands at its left edge), by as much as the
+     right-hand gutter can spare while keeping 9rem of forest, up to 12rem:
+     nothing at 1440, about 8rem at 1920, the full 12rem at 2560. 100vw is
+     the unzoomed viewport, so it is divided by the zoom to get CSS px. */
   @media (min-width: 1024px) {
-    main > .sheet.sheet--register { margin-top: 2rem; }
+    main > .sheet.sheet--register {
+      --sheet-pad-x: 1.5rem;
+      --sheet-pad-r: calc(var(--sheet-pad-x) + 0.75rem);
+      --reg-extra: clamp(0rem, 100vw / var(--zoom) / 2 - 27rem, 12rem);
+      width: calc(100% + var(--reg-extra));
+      margin-top: 2rem;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    main > .sheet.sheet--register { --sheet-pad-x: 1.75rem; --sheet-pad-r: calc(var(--sheet-pad-x) + 0.75rem); --sheet-pad-top: 2.4rem; }
+    main > .sheet.sheet--register > .sheet-body { padding-top: var(--sheet-pad-top); }
   }
 </style>
