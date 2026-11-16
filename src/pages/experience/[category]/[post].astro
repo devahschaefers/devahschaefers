@@ -204,19 +204,23 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       });
     };
 
-    // "Back" returns to the home variant the visitor came from: `/` or one
-    // of the /for/<lens> pages (Home.astro notes the last one opened).
+    // "Back" returns to the home variant this write-up was opened from: `/`
+    // or one of the /for/<lens> pages (Home.astro notes it on the click).
     const LENS_LABELS = { ml: 'ML', swe: 'SWE', agents: 'Agents', data: 'Data' };
     const setupWorkBack = () => {
       const back = document.querySelector('[data-work-back]');
       if (!(back instanceof HTMLAnchorElement)) return;
-      let from = '';
-      try { from = (window.sessionStorage.getItem('work-from') ?? '').replace(/\/+$/, ''); } catch { return; }
+      let from = null;
+      try {
+        const note = JSON.parse(window.sessionStorage.getItem('work-from') ?? 'null');
+        if (note && note.to === window.location.pathname.replace(/\/+$/, '')) from = String(note.from).replace(/\/+$/, '');
+      } catch { return; }
+      if (from === null) return;
       const lens = from.match(/^\/for\/(\w+)$/)?.[1];
       if (lens && lens in LENS_LABELS) {
         back.href = `/for/${lens}#work`;
         back.textContent = `← Back to ${LENS_LABELS[lens]}`;
-      } else if (from === '' && window.sessionStorage.getItem('work-from') !== null) {
+      } else if (from === '') {
         back.href = '/#work';
         back.textContent = '← Back to work';
       }

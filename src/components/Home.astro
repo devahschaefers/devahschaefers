@@ -79,17 +79,18 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
         </span>
       </p>
 
-      <ol class="picks">
+      {/* For everyone: the top of each lens, one line apiece, marked with
+          the lens it leads. For one lens: its top three in its own words. */}
+      <ol class:list={['picks', !cat && 'picks--brief']}>
         {lead.map(({ entry, lens: id }, i) => (
           <li>
             <a href={hrefOf(entry, id)} class="pick" data-hero={i === 0 ? '' : undefined}>
+              {!cat && <span class="pick-lens">{label(id)}</span>}
               <span class="pick-head">
                 <span class="pick-thing" transition:name={`work-${entry.slug}`}>{wording(entry, id).summary}</span>
-                {!cat && <span class="pick-lens">{label(id)}</span>}
+                <span class="pick-side">{cat ? entry.dates : entry.company}</span>
               </span>
-              <span class="pick-ctx">
-                {context(entry)}{cat && entry.dates ? ` · ${entry.dates}` : ''}
-              </span>
+              {cat && <span class="pick-ctx">{context(entry)}</span>}
               {cat && <span class="pick-line">{tailored(entry, id)}</span>}
             </a>
           </li>
@@ -116,12 +117,14 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
         show this for
         {lenses.map((l) => (
           <>
+            {' '}
             {l.id === lens
               ? <span class="lens-on" aria-current="true">{l.label}</span>
               : <a href={`/for/${l.id}#work`} class="lens-link">{l.label}</a>}
-            <span class="lens-dot" aria-hidden="true">·</span>
+            {' ·'}
           </>
         ))}
+        {' '}
         {cat
           ? <a href="/#work" class="lens-link">everyone</a>
           : <span class="lens-on" aria-current="true">everyone</span>}
@@ -136,8 +139,8 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   // The Work board points at this page's second sheet, so "where you are" is
   // a scroll position, not a route: once the work sheet is what's being
   // read, the Work board takes the highlight and the owl hops over to it.
-  // The last home variant visited is remembered for the session so a
-  // write-up's "back" returns to the same wording (see [post].astro).
+  // Opening a write-up notes which home variant it was opened from, so its
+  // "back" returns to the same wording (see [post].astro).
   let watcher: IntersectionObserver | undefined;
 
   function setBoard(onWork: boolean) {
@@ -157,7 +160,14 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     watcher = undefined;
     const sheet = document.querySelector<HTMLElement>('#work[data-sheet]');
     if (!sheet) return;
-    try { sessionStorage.setItem('work-from', location.pathname); } catch { /* back falls to the lens */ }
+    // Following an entry notes which home variant it was opened from.
+    for (const a of sheet.querySelectorAll<HTMLAnchorElement>('a[href^="/experience/"]')) {
+      a.addEventListener('click', () => {
+        try {
+          sessionStorage.setItem('work-from', JSON.stringify({ to: a.pathname.replace(/\/+$/, ''), from: location.pathname }));
+        } catch { /* back falls to the write-up's own lens */ }
+      });
+    }
     // "Being read": the sheet's top has come up past the middle of the screen.
     watcher = new IntersectionObserver(([e]) => setBoard(e.isIntersecting), { rootMargin: '0px 0px -50% 0px' });
     watcher.observe(sheet);
@@ -169,14 +179,13 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
 <style>
   /* With a second sheet under it the note hangs a little higher, so the top
      of the work is on the first screen. */
-  :global(.home-note.sheet) { margin-top: 1.25rem; }
+  :global(.clearing .home-note.sheet) { margin-top: 1.25rem; }
 
   @media (min-width: 1024px) {
-    :global(.home-note.sheet) { margin-top: 1.1rem; }
+    :global(.clearing .home-note.sheet) { margin-top: 0.6rem; }
   }
 
-  /* A touch narrower than the note it hangs from. */
-  :global(.work-sheet.sheet--note) { max-width: 27.5rem; scroll-margin-top: 2.5rem; }
+  :global(.work-sheet.sheet) { scroll-margin-top: 2.5rem; }
 
   .work { position: relative; }
 
@@ -248,7 +257,7 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     display: flex;
     align-items: baseline;
     gap: 0.6rem;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.3rem;
     color: var(--color-text-secondary);
     font-size: 0.86rem;
     line-height: 1.5;
@@ -265,6 +274,20 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   }
 
   .now-mark { color: var(--color-pop); }
+
+  /* One column of marks down the brief list: NOW, then a lens per pick. */
+  .now-mark,
+  .picks--brief .pick-lens { width: 3.9rem; }
+
+  .picks--brief .pick {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .picks--brief .pick-head { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 0; }
+  /* The brief rows are too tight for the arrow; the tint and the bold do it. */
+  .picks--brief .pick-thing::after { content: none; }
 
   /* ── Picks ── */
   .picks,
@@ -348,7 +371,15 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   .pick-ctx { color: var(--color-text-muted); }
   .pick-line { margin-top: 0.12rem; color: var(--color-text-secondary); }
 
-  .pick:hover .pick-ctx { color: var(--color-text-secondary); }
+  .pick-side {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .pick:hover .pick-ctx,
+  .pick:hover .pick-side { color: var(--color-text-secondary); }
 
   /* ── Everything else ── */
   .rest-label {
@@ -396,7 +427,6 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
 
   .lens-link:hover { color: var(--color-pop); }
   .lens-on { color: var(--color-pop); font-weight: 600; }
-  .lens-dot { margin-inline: 0.15em; }
 
   /* From md the page is zoomed, so the same sheet takes smaller type. */
   @media (min-width: 768px) {
@@ -404,6 +434,9 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     .tag { right: -1.5rem; top: -2.45rem; font-size: 0.68rem; }
     .now { font-size: 0.8rem; }
     .now-mark, .pick-lens, .rest-label { font-size: 0.64rem; }
+    .now-mark, .picks--brief .pick-lens { width: 2.9rem; }
+    .now, .picks--brief .pick { gap: 0.5rem; }
+    .pick-side { font-size: 0.7rem; }
     .pick { padding-block: 0.3rem; }
     .pick-thing { font-size: 0.84rem; }
     .pick-ctx, .pick-line { font-size: 0.74rem; }
