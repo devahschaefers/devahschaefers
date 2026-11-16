@@ -10,9 +10,12 @@ import { vine, type Family } from './specimen';
 interface Props {
   seed: string;
   family: Family;
+  /** length of the copy in characters: the vine is drawn about as long as the sheet */
+  chars?: number;
 }
-const { seed, family } = Astro.props;
-const v = vine(seed, family, 5200);
+const { seed, family, chars = 4000 } = Astro.props;
+// a unit is 0.1rem; a 35rem column of this type runs about 0.4 units a character
+const v = vine(seed, family, Math.round(Math.min(5200, Math.max(700, chars * 0.42 + 500)) / 10) * 10);
 ---
 
 <Paper tone="sheet" class="sheet read" seed={`read-${seed}`} wrem={58} runs={180}>

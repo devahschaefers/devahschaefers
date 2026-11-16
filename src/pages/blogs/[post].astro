@@ -28,7 +28,7 @@ const family = FAMILY_OF[post.data.categories[0]] as Family;
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs" width="62rem" tall>
-  <ReadSheet seed={slug} family={family}>
+  <ReadSheet seed={slug} family={family} chars={post.body?.length}>
     <article class="reveal">
       <header class="read-header">
         <a href="/blogs" class="link-internal">← Back to blogs</a>

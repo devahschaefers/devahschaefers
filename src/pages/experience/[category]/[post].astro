@@ -45,7 +45,7 @@ const others = post.data.categories
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience" width="62rem" tall>
-  <ReadSheet seed={postSlug} family={family}>
+  <ReadSheet seed={postSlug} family={family} chars={(canReadFull ? post.body : tldrPost?.body ?? post.body)?.length}>
     <article
       class="work-page reveal"
       data-work-reader
