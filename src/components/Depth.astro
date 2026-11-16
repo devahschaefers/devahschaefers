@@ -20,7 +20,7 @@
 import { getCollection } from 'astro:content';
 import FarSheet from './FarSheet.astro';
 import { inkPart, inkWhole } from './forestInk';
-import { slip, sprig, tuft } from './depth/draw';
+import { shoot, slip, sprig, tuft } from './depth/draw';
 import { categories } from '../data/experience';
 import { semesters } from '../data/classes';
 import { getWorkPostSlug, groupWorkPosts } from '../data/workContent';
@@ -62,7 +62,8 @@ const places: (FarItem & { place: string; short: string })[] = [
   {
     place: 'blogs', short: 'Blogs', key: 'blogs', href: '/blogs', label: 'Blogs',
     title: blogPosts[0]?.data.title,
-    lines: blogPosts.flatMap((p) => [p.data.title, p.data.blurb].filter(Boolean) as string[]),
+    // the first title is already the slip's readable line
+    lines: blogPosts.flatMap((p) => [p.data.title, p.data.blurb].filter(Boolean) as string[]).slice(1),
   },
   {
     place: 'classes', short: 'Classes', key: 'classes', href: '/classes', label: 'Classes',
@@ -80,7 +81,8 @@ const far = places.filter((p) => p.place !== 'home' && p.place !== current);
 //    places hang behind them, or take all three planes when there are none.
 type Tier = 't1' | 'tm' | 't2' | 't3';
 const MID: Record<number, [number, number][]> = {
-  1: [[15, 33]],
+  // one neighbour: in the open ground between the near and the mid trunk
+  1: [[45, 27]],
   2: [[15, 27], [45, 47]],
   3: [[14, 23], [44, 37], [17, 59]],
   4: [[13, 21], [44, 29], [16, 54], [47, 62]],
@@ -245,10 +247,12 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
   <div class="depth-front" aria-hidden="true">
     <div class="tree tree--near tree--edge" style="--lean:0.35deg">
       <svg class="tree-trunk" viewBox={trunkArt[1].viewBox} preserveAspectRatio="none"><use href="#depth-trunk-1" /></svg>
-      {([[25, -1, 2.5], [60, -1, 2.3], [86, -1, 2.5], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
-        const s = sprig(`edge-${j}`);
+      {([[27, -1, 2.1], [63, -1, 2.0], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
+        // over the paper's margin a twig is a short shoot of three broad
+        // leaves; into the field it is a full leafy sprig
+        const s = side < 0 ? shoot(`edge-${j}`) : sprig(`edge-${j}`);
         return (
-          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem${side < 0 ? ';--up:44deg' : ''}`} viewBox="0 -60 120 90">
+          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem${side < 0 ? ';--up:28deg' : ''}`} viewBox="0 -60 120 90">
             <path class="stem" d={s.stems} />
             {s.leaves.map((l) => (
               <g transform={l.t} class:list={[l.violet && 'violet']}>
@@ -455,9 +459,12 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       overflow: visible;
       transform-origin: 0 66.7%;
     }
-    .sprig--l { left: auto; right: calc(var(--tw) * 0.3); scale: -1 1; rotate: var(--up, 0deg); transform-origin: 100% 66.7%; }
+    /* A left-hand twig is the same drawing mirrored about its base, so it
+       still grows out of the trunk (mirroring about the box's far edge
+       would hang it, base outward, on the wrong side). */
+    .sprig--l { left: calc(var(--tw) * -0.3); scale: -1 1; rotate: var(--up, 0deg); transform-origin: 0 66.7%; }
     .tree--far .sprig, .tree--mid .sprig { left: calc(var(--tw) * 0.2); }
-    .tree--far .sprig--l, .tree--mid .sprig--l { left: auto; right: calc(var(--tw) * 0.2); }
+    .tree--far .sprig--l, .tree--mid .sprig--l { left: calc(var(--tw) * -0.2); }
     .sprig .leaf { fill: var(--color-bg); }
     .sprig .rib { opacity: 0.6; }
     .sprig .violet { color: color-mix(in oklch, var(--color-pop) calc(var(--tint) * 0.8), var(--color-bg)); }
@@ -526,7 +533,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       .depth--deep :global(.far--t2) { left: 29%; top: 3.5%; }
       .depth--deep :global(.far--t3) { left: 77%; top: 2%; }
       .depth--lost :global(.far--t2) { left: 40%; top: 30%; }
-      .depth--lost :global(.far--t3) { left: calc(30% + var(--n) * 22%); top: calc(2% + var(--n) * 5%); }
+      .depth--lost :global(.far--t3) { left: calc(28% + (var(--n) - 1) * 48%); top: calc(6% + (var(--n) - 1) * 8%); }
     }
 
     /* ── behind you ── */
@@ -587,7 +594,16 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     .card-arrow { font-family: var(--font-primary); font-size: 0.62em; font-weight: 500; }
     .card-perch { position: absolute; left: 62%; top: 0.1rem; width: 0; height: 0; }
     .card:hover { color: var(--color-text); translate: -0.2rem 0; }
-    .card.is-here { color: var(--color-pop); }
+    /* A long name (a post's title) breaks onto a second line rather than
+       running under the near sheet. */
+    .card.is-here {
+      max-width: 9.5rem;
+      white-space: normal;
+      text-wrap: balance;
+      line-height: 1.12;
+      padding-block: 0.22rem 0.26rem;
+      color: var(--color-pop);
+    }
     .card.is-here:hover { translate: 0 0; }
     .card:focus { outline: none; }
     .card:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
@@ -605,6 +621,8 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       overflow: hidden;
     }
     .tree--edge { left: calc(var(--near-l) + var(--near-w) - 1.3rem); z-index: auto; }
+    /* its shoots start at the bark, so they stay in the paper's margin */
+    .tree--edge .sprig--l { left: calc(var(--tw) * -0.12); }
   }
 
   /* Enough left gutter for the stack to stand in it, under the near trees. */
@@ -614,6 +632,10 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       left: calc(var(--near-l) * 0.5 - 4.1rem);
       bottom: 3.4rem;
     }
+    /* as wide as the gutter allows, up to a rem short of the near sheet's
+       paper (the % in --near-l needs the viewport-wide containing block) */
+    .behind { width: calc(var(--near-l) * 0.5 + 4.2rem); }
+    .card.is-here { max-width: 100%; }
   }
 
   @media (prefers-reduced-motion: reduce) {

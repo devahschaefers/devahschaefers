@@ -107,6 +107,26 @@ export function sprig(key: string) {
   return { stems, leaves, LEAF, RIB };
 }
 
+/**
+ * A short shoot for a twig seen up close (the edge tree): a stub of stem
+ * and three broad leaves, in the same 120 x 90 box as `sprig`. At the size
+ * of a margin, a full sprig's dozen leaves shrink to pen dots; three big
+ * ones still read as leaves.
+ */
+export function shoot(key: string) {
+  const r = mulberry(hash('shoot' + key));
+  const len = 52 + r() * 14, rise = 14 + r() * 10;
+  const mx = len * 0.55, my = -rise * 0.5 - 6;
+  const stems = `M0 0 Q${f(mx)} ${f(my)} ${f(len)} ${f(-rise)} M${f(len * 0.45)} ${f(-rise * 0.42 - 2)} Q${f(len * 0.5)} ${f(-rise - 10)} ${f(len * 0.42)} ${f(-rise - 22)}`;
+  const a = (Math.atan2(-rise - my, len - mx) * 180) / Math.PI;
+  const leaves = [
+    { t: `translate(${f(len)} ${f(-rise)}) rotate(${f(a + (r() - 0.5) * 16)}) scale(${f(1.7 + r() * 0.3)})`, violet: r() < 0.5 },
+    { t: `translate(${f(len * 0.42)} ${f(-rise - 22)}) rotate(${f(-96 + (r() - 0.5) * 20)}) scale(${f(1.3 + r() * 0.25)})`, violet: r() < 0.5 },
+    { t: `translate(${f(len * 0.7)} ${f(-rise * 0.75 - 4)}) rotate(${f(a + 58 + r() * 14)}) scale(${f(1.2 + r() * 0.25)})`, violet: r() < 0.5 },
+  ];
+  return { stems, leaves, LEAF, RIB };
+}
+
 /** A tuft of grass at the foot of a far trunk, in a 60 x 14 box, base at y = 14. */
 export function tuft(key: string) {
   const r = mulberry(hash('tuft' + key));

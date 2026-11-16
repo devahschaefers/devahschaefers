@@ -30,20 +30,24 @@ const { item, tier, x, y, n = 0, note, owl = false, blank = false } = Astro.prop
 const paper = slip(item.key, { runs: tier === 't1' ? 20 : tier === 't3' ? 10 : 14, tear: tier === 't3' ? 4.2 : 3.2 });
 const wood = plank(item.key);
 const tilt = ((hash(item.key) % 9) - 4) * 0.42;
+const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`;
 ---
 
+{/* The strings hang behind every sheet in the field, so a lower sheet's
+    strings never cross the words on one hung above it. */}
+<span class:list={['far-strings', `far--${tier}`]} style={place} aria-hidden="true">
+  <span class="far-string far-string--l"></span>
+  <span class="far-string far-string--r"></span>
+</span>
 <a
   href={item.href}
   class:list={['far', `far--${tier}`, owl && 'has-owl', blank && 'far--blank']}
-  style={`--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)};--tilt:${tilt.toFixed(2)}deg;view-transition-name:sheet-${item.key}`}
+  style={`${place};--tilt:${tilt.toFixed(2)}deg;view-transition-name:sheet-${item.key}`}
   aria-label={blank ? item.label : undefined}
   data-far
   data-board
   data-owl={owl ? '' : undefined}
 >
-  <span class="far-string far-string--l" aria-hidden="true"></span>
-  <span class="far-string far-string--r" aria-hidden="true"></span>
-
   <span class="far-hang">
   <span class="far-board">
     <svg class="far-wood" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
@@ -72,20 +76,25 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
 </a>
 
 <style>
-  .far {
-    /* per-plane sizes; --k shrinks the whole field on a narrow one */
+  .far, .far-strings {
+    /* per-plane sizes */
     --w: 9rem;
     --s: 0.45;
     --fade: 0;
     --pad: 0.55rem;
     --ink: var(--forest-ink, var(--color-text-muted));
     --line: calc(1px / var(--zoom));
+    --paper: color-mix(in oklch, oklch(26.6% 0.0105 285.6), var(--color-bg) calc(var(--fade) * 100%));
     position: absolute;
     left: calc(var(--x) * 1%);
     top: calc(var(--y) * 1%);
     width: var(--w);
     margin-left: calc(var(--w) / -2);
     display: block;
+  }
+
+  .far {
+    z-index: var(--z);
     color: var(--color-text-secondary);
     text-decoration: none;
     pointer-events: auto;
@@ -95,10 +104,10 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
 
   /* The four planes. Widths follow the field (cqw) between a floor that
      keeps the board legible and the size they hold on a wide screen. */
-  .far--t1 { --w: clamp(7.2rem, 29cqw, 12.6rem); --s: 0.5; --fade: 0; --pad: 0.7rem; z-index: 7; }
-  .far--tm { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; z-index: 7; }
-  .far--t2 { --w: clamp(4.7rem, 17.5cqw, 7.6rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; z-index: 4; }
-  .far--t3 { --w: clamp(3.6rem, 12.5cqw, 5.4rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; z-index: 2; }
+  .far--t1 { --w: clamp(7.2rem, 29cqw, 12.6rem); --s: 0.5; --fade: 0; --pad: 0.7rem; --z: 7; }
+  .far--tm { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; --z: 7; }
+  .far--t2 { --w: clamp(4.7rem, 17.5cqw, 7.6rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; --z: 4; }
+  .far--t3 { --w: clamp(3.6rem, 12.5cqw, 5.4rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; --z: 2; }
 
   /* Board and slip hang a little off level, each sheet its own way; the
      strings stay plumb. */
@@ -115,19 +124,24 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
     .far.has-owl:hover { scale: 1; }
   }
 
-  .far:hover, .far:focus-visible { --fade: 0; --ink: var(--color-text-secondary); }
+  .far:hover, .far:focus-visible,
+  .far-strings:has(+ .far:hover), .far-strings:has(+ .far:focus-visible) { --fade: 0; --ink: var(--color-text-secondary); }
   .far:focus { outline: none; }
   .far:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 4px; }
 
-  /* ── strings: from the pins up out of sight ── */
+  /* ── strings: from the pins up out of sight, under every sheet ── */
+  .far-strings {
+    z-index: 1;
+    height: 2.1rem;
+    pointer-events: none;
+  }
   .far-string {
     position: absolute;
-    bottom: calc(100% - 2.1rem);
+    bottom: 0;
     width: var(--line);
     height: 200rem;
     background: var(--ink);
     opacity: calc(0.85 - var(--fade) * 0.55);
-    pointer-events: none;
   }
   .far-string--l { left: 7%; }
   .far-string--r { right: 7%; }
@@ -177,7 +191,7 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
   .far path.grain { stroke-width: calc(var(--line) * 0.75); opacity: calc(0.6 - var(--fade) * 0.3); }
   .far path.scratch { opacity: 0.9; }
   .far path.paper {
-    fill: color-mix(in oklch, oklch(26.6% 0.0105 285.6), var(--color-bg) calc(var(--fade) * 100%));
+    fill: var(--paper);
     stroke-opacity: calc(1 - var(--fade) * 0.55);
   }
   .far path.pin { stroke-width: calc(var(--line) * 3); stroke-opacity: calc(1 - var(--fade) * 0.5); }
@@ -206,6 +220,19 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
     overflow: hidden;
     display: block;
     text-align: left;
+  }
+
+  /* Whatever runs past the foot of the slip fades into the paper instead
+     of being cut through the middle of a line. */
+  .far-body::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(0.82rem * 1.5 * var(--s) * 1.7);
+    background: linear-gradient(to bottom, transparent, var(--paper) 78%);
+    pointer-events: none;
   }
 
   .far-note {
@@ -256,10 +283,14 @@ const tilt = ((hash(item.key) % 9) - 4) * 0.42;
   /* A narrow field (a laptop): the slips are too small for two sizes of
      writing, so the readable line has the paper to itself. */
   @container field (max-width: 17rem) {
-    .far--tm .far-paper { aspect-ratio: 1.04; }
-    .far--tm .far-title, .far--t2 .far-title { font-size: 0.46rem; line-height: 1.34; }
+    .far--tm .far-title, .far--t2 .far-title { font-size: 0.46rem; line-height: 1.34; margin: 0; }
     .far--tm .far-lines, .far--t2 .far-lines { display: none; }
-    .far--tm .far-board { font-size: 1.04rem; }
+    .far--tm .far-board { font-size: 1.04rem; max-width: 150%; }
+    /* the slip is cut to the line it carries, so no empty paper crowds the
+       few inches of ground */
+    .far--tm .far-paper, .far--t2 .far-paper { aspect-ratio: auto; min-height: 2.4rem; }
+    .far--tm .far-body, .far--t2 .far-body { position: relative; inset: auto; padding: 0.5rem var(--pad) 0.55rem; }
+    .far--tm .far-body::after, .far--t2 .far-body::after { content: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
