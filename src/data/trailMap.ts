@@ -32,6 +32,8 @@ export interface MapLayout {
   trails: Record<LensId, Stop[]>;
   /** pencil trees: [x, y, kind] */
   trees: [number, number, 0 | 1][];
+  /** lane offsets for this layout: per lens, or per lens per stop */
+  lanes?: Partial<Record<LensId, number | Record<string, number>>>;
 }
 
 /** Which landmark is drawn for which piece of work. */
@@ -64,98 +66,110 @@ const lane: Record<LensId, number> = { ml: -2.2, data: 2.2, swe: -2.2, agents: 2
 
 const wide: MapLayout = {
   w: 504,
-  h: 400,
+  h: 420,
   head: { x: 252, y: 60, side: 'right' },
-  compass: [250, 368],
+  compass: [262, 392],
   waypoints: {
     'open-project-platform': { x: 30, y: 112, side: 'right' },
-    'chess-rag': { x: 30, y: 176, side: 'right' },
-    'resume-editing-agent': { x: 30, y: 240, side: 'right' },
-    'ai-file-organizer': { x: 30, y: 304, side: 'right' },
-    'raycast-calendar': { x: 30, y: 368, side: 'right' },
-    'classroom-scraper': { x: 246, y: 186, side: 'below' },
-    cubesat: { x: 246, y: 272, side: 'below' },
+    'chess-rag': { x: 30, y: 180, side: 'right' },
+    'resume-editing-agent': { x: 30, y: 248, side: 'right' },
+    'ai-file-organizer': { x: 30, y: 316, side: 'right' },
+    'raycast-calendar': { x: 30, y: 384, side: 'right' },
+    'classroom-scraper': { x: 250, y: 198, side: 'right' },
+    cubesat: { x: 250, y: 300, side: 'below' },
     'neurotech-eeg': { x: 474, y: 124, side: 'left' },
-    'chip-power-gnn': { x: 474, y: 198, side: 'left' },
-    'disaster-nlp': { x: 474, y: 274, side: 'left' },
-    'disinfo-detection': { x: 474, y: 350, side: 'left' },
+    'chip-power-gnn': { x: 474, y: 242, side: 'left' },
+    'disaster-nlp': { x: 474, y: 310, side: 'left' },
+    'disinfo-detection': { x: 474, y: 378, side: 'left' },
   },
   trails: {
     swe: [
       'abundant', [150, 78], [56, 82],
       'open-project-platform', 'chess-rag',
-      [40, 204], [150, 207],
+      [40, 210], [150, 214],
       'classroom-scraper', 'cubesat',
-      [150, 273], [48, 277],
+      [150, 290], [48, 292],
       'ai-file-organizer', 'raycast-calendar',
     ],
     agents: [
-      'abundant', [216, 106], [190, 140], [80, 147],
+      'abundant', [216, 106], [190, 144], [80, 150],
       'chess-rag', 'resume-editing-agent', 'ai-file-organizer',
     ],
     ml: [
-      'abundant', [330, 93], [440, 93],
+      'abundant', [302, 100], [440, 99],
       'neurotech-eeg', 'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
+    // down to the scraper and back up the far side of its sign
     data: [
-      'abundant', [250, 125],
+      'abundant', [238, 132],
       'classroom-scraper',
-      [305, 160], [440, 158],
+      [266, 164], [440, 164],
       'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
   },
   trees: [
-    [112, 52, 0], [92, 60, 1], [132, 58, 1], [378, 234, 0], [394, 238, 1],
-    [204, 354, 1], [292, 372, 0], [308, 378, 1], [386, 310, 0], [400, 314, 1],
+    [112, 52, 0], [92, 60, 1], [132, 58, 1], [378, 270, 0], [394, 274, 1],
+    [196, 394, 1], [326, 400, 0], [342, 406, 1], [386, 340, 0], [400, 344, 1],
   ],
 };
 
+// On the strip, shared runs keep to fixed lanes so trails never cross to
+// change sides: SWE on the inside of both rails, Agents and ML on the
+// outside, Data between ML and SWE. A trail passing a stop it skips keeps to
+// a straight outer lane beside it rather than swinging round it.
 const tall: MapLayout = {
   w: 326,
   h: 900,
   head: { x: 40, y: 104, side: 'right' },
-  compass: [286, 846],
+  compass: [286, 856],
   waypoints: {
-    'open-project-platform': { x: 44, y: 196, side: 'right' },
-    'neurotech-eeg': { x: 282, y: 262, side: 'left' },
-    'chess-rag': { x: 44, y: 328, side: 'right' },
-    'classroom-scraper': { x: 282, y: 394, side: 'left' },
-    'resume-editing-agent': { x: 44, y: 460, side: 'right' },
-    'chip-power-gnn': { x: 282, y: 526, side: 'left' },
-    cubesat: { x: 44, y: 592, side: 'right' },
-    'disaster-nlp': { x: 282, y: 658, side: 'left' },
-    'ai-file-organizer': { x: 44, y: 724, side: 'right' },
-    'disinfo-detection': { x: 282, y: 790, side: 'left' },
-    'raycast-calendar': { x: 44, y: 856, side: 'right' },
+    'open-project-platform': { x: 44, y: 206, side: 'right' },
+    'neurotech-eeg': { x: 282, y: 272, side: 'left' },
+    'chess-rag': { x: 44, y: 338, side: 'right' },
+    'classroom-scraper': { x: 282, y: 404, side: 'left' },
+    'resume-editing-agent': { x: 44, y: 470, side: 'right' },
+    'chip-power-gnn': { x: 282, y: 536, side: 'left' },
+    cubesat: { x: 44, y: 602, side: 'right' },
+    'disaster-nlp': { x: 282, y: 668, side: 'left' },
+    'ai-file-organizer': { x: 44, y: 734, side: 'right' },
+    'disinfo-detection': { x: 282, y: 800, side: 'left' },
+    'raycast-calendar': { x: 44, y: 866, side: 'right' },
   },
   trails: {
     swe: [
       'abundant', 'open-project-platform', 'chess-rag',
-      [56, 356], [180, 362], [266, 366],
+      [60, 366], [180, 372], [262, 378],
       'classroom-scraper',
-      [310, 430], [312, 520], [300, 556], [180, 560], [70, 562],
+      // back across between the tent and the bridge, not round the bridge
+      [280, 458], [250, 498], [120, 503], [64, 512],
       'cubesat', 'ai-file-organizer', 'raycast-calendar',
     ],
     agents: [
-      'abundant', [18, 150], [14, 200], [18, 250],
+      'abundant', [20, 160], [15, 210], [20, 262],
       'chess-rag', 'resume-editing-agent',
-      [18, 540], [14, 592], [18, 644],
+      [20, 546], [15, 602], [20, 658],
       'ai-file-organizer',
     ],
     ml: [
-      'abundant', [90, 150], [200, 160], [262, 190],
+      'abundant', [64, 158], [130, 170], [228, 176], [278, 220],
       'neurotech-eeg',
-      [308, 340], [312, 394], [308, 448],
+      [292, 338], [312, 382], [312, 430], [292, 478],
       'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
     data: [
-      'abundant', [100, 136], [220, 142], [300, 180], [314, 262], [306, 330],
+      'abundant', [66, 146], [130, 154], [236, 156], [298, 190], [314, 238], [314, 308], [298, 356],
       'classroom-scraper', 'chip-power-gnn', 'disaster-nlp', 'disinfo-detection',
     ],
   },
+  lanes: {
+    swe: { abundant: 2.2, 'classroom-scraper': -2.2, default: 2.2 },
+    agents: -2.2,
+    ml: 2.2,
+    data: { abundant: 2.2, 'classroom-scraper': 2.2, default: -2.2 },
+  },
   trees: [
-    [92, 262, 1], [76, 268, 0], [170, 430, 0],
-    [128, 630, 0], [150, 640, 1], [190, 826, 0], [160, 760, 1], [120, 500, 1],
+    [92, 272, 1], [76, 278, 0], [170, 440, 0],
+    [128, 640, 0], [150, 650, 1], [190, 836, 0], [160, 770, 1], [120, 520, 1],
   ],
 };
 
@@ -171,7 +185,9 @@ function points(layout: MapLayout, lens: LensId): Pt[] {
     const wp = stop === 'abundant' ? layout.head : layout.waypoints[stop];
     // every trail leaves from the foot of the flag
     const dy = stop === 'abundant' ? 12 : 0;
-    return [wp.x + lane[lens], wp.y + dy] as Pt;
+    const own = layout.lanes?.[lens];
+    const dx = typeof own === 'number' ? own : own ? (own[stop] ?? own.default ?? lane[lens]) : lane[lens];
+    return [wp.x + dx, wp.y + dy] as Pt;
   });
 }
 

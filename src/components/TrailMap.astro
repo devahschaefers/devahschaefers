@@ -141,8 +141,8 @@ const lensCss = allIds.map((l) => `
               const dash = dashOf[l.id];
               return (
                 <g class:list={['tm-trail', `tm-trail--${l.id}`]}>
-                  <path class="tm-trail-pencil" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} stroke-width={dash.w} />
-                  <path class="tm-trail-ink" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} stroke-width={dash.w + 0.5} mask={`url(#tm-${id}-${l.id})`} />
+                  <path class="tm-trail-pencil" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} style={`--w:${dash.w}`} />
+                  <path class="tm-trail-ink" d={d} stroke-dasharray={dash.dash} stroke-linecap={dash.cap} style={`--w:${dash.w + 0.5}`} mask={`url(#tm-${id}-${l.id})`} />
                   <a href={`/experience/${l.id}`} tabindex="-1" data-preview={l.id}>
                     <path class="tm-trail-hit" d={d} />
                   </a>
@@ -371,9 +371,13 @@ const lensCss = allIds.map((l) => `
   }
 
   /* ── The ground: title, sign and map share one box ── */
+  /* The ground is a size container: on a wide sheet the map grows with it,
+     and its icons and lettering grow by less, so there is more room between
+     them rather than just a bigger picture. */
   .tm-ground {
     position: relative;
     margin-inline: -0.5rem;
+    container-type: inline-size;
   }
 
   .tm-head {
@@ -385,10 +389,11 @@ const lensCss = allIds.map((l) => `
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.6rem 1rem;
+    padding-inline: 0.5rem;
   }
 
   .tm-title {
-    margin: 0 0 0 0.5rem;
+    margin: 0;
     line-height: 1.75rem;
   }
 
@@ -451,15 +456,28 @@ const lensCss = allIds.map((l) => `
 
   /* ── The map ── */
   .tm-map {
+    /* landmark size; label offsets and stop numbers hang off it */
+    --ic: 28px;
     position: relative;
     width: 100%;
-    max-width: calc(var(--map-w) * 1px);
     margin-inline: auto;
     font-size: 0.8rem;
     line-height: 1.28;
   }
 
-  .tm-map--wide { display: none; aspect-ratio: var(--map-w) / var(--map-h); }
+  /* 504 map units fill a 504px ground at 1:1 (a laptop sheet). Wider, the
+     map scales up; lettering reaches body size and landmarks a fifth more. */
+  .tm-map--wide {
+    --ic: clamp(28px, 5.556cqw, 34px);
+    /* A trail's pen in map units, so it draws about as heavy at any map
+       size: 1 at 504px, ~504/width above (a straight-line fit of it). */
+    --pen-u: clamp(0.6px, 1.6854px - 0.136cqw, 1.2px);
+    display: none;
+    max-width: 46rem;
+    aspect-ratio: var(--map-w) / var(--map-h);
+    font-size: clamp(0.8rem, 2.54cqw, 0.9375rem);
+  }
+
   .tm-map--tall { height: calc(var(--map-h) * 1px); max-width: 24rem; }
 
   .tm-ink {
@@ -483,6 +501,8 @@ const lensCss = allIds.map((l) => `
     font-weight: 600;
   }
 
+  .tm-trail-pencil,
+  .tm-ink .tm-trail-ink { stroke-width: calc(var(--w) * var(--pen-u, 1px)); }
   .tm-trail-pencil { opacity: 0.8; transition: opacity 0.3s ease; }
   .tm:not([data-show="all"]) .tm-trail-pencil { opacity: 0.34; }
 
@@ -530,10 +550,10 @@ const lensCss = allIds.map((l) => `
 
   .tm-wp-icon {
     position: absolute;
-    left: -14px;
-    top: -15px;
-    width: 28px;
-    height: 28px;
+    left: calc(var(--ic) * -0.5);
+    top: calc(var(--ic) * -0.536);
+    width: var(--ic);
+    height: var(--ic);
     overflow: visible;
     opacity: calc(var(--wp-ink) * var(--forest-lm, 1));
     transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -556,15 +576,21 @@ const lensCss = allIds.map((l) => `
   .tm-wp--here .tm-wp-icon path.fill { stroke: var(--color-pop); }
 
   .tm-wp-label {
+    --gap: calc(var(--ic) * 0.68);
     position: absolute;
     display: block;
     width: max-content;
     max-width: 9.4rem;
   }
 
-  .tm-wp--right .tm-wp-label { left: 19px; top: 0; transform: translateY(-50%); }
-  .tm-wp--left .tm-wp-label { right: 19px; top: 0; transform: translateY(-50%); text-align: right; }
-  .tm-wp--below .tm-wp-label { left: 0; top: 16px; max-width: 10rem; transform: translateX(-50%); text-align: center; }
+  .tm-wp--right .tm-wp-label { left: var(--gap); top: 0; transform: translateY(-50%); }
+  .tm-wp--left .tm-wp-label { right: var(--gap); top: 0; transform: translateY(-50%); text-align: right; }
+  .tm-wp--below .tm-wp-label { left: 0; top: calc(var(--ic) * 0.57); max-width: 10rem; transform: translateX(-50%); text-align: center; }
+
+  /* On the wide map a label's room is a share of the map, like its spot. */
+  .tm-map--wide .tm-wp-label { max-width: max(9.4rem, 29.8cqw); }
+  .tm-map--wide .tm-wp--below .tm-wp-label { max-width: max(10rem, 33.5cqw); }
+  .tm-map--wide .tm-wp--here .tm-wp-label { max-width: max(14rem, 44.4cqw); }
 
   .tm-wp-name,
   .tm-wp-sub { display: block; }
@@ -618,12 +644,13 @@ const lensCss = allIds.map((l) => `
 
   .tm-wp .tm-n {
     position: absolute;
-    top: -22px;
+    top: calc(var(--ic) * -0.79);
   }
 
-  .tm-wp--right .tm-n { left: -21px; }
-  .tm-wp--left .tm-n { right: -21px; }
-  .tm-wp--below .tm-n { left: -22px; }
+  .tm-wp--right .tm-n { left: calc(var(--ic) * -0.75); }
+  .tm-wp--left .tm-n { right: calc(var(--ic) * -0.75); }
+  .tm-wp--below .tm-n { left: calc(var(--ic) * -0.79); }
+  .tm-map--wide .tm-n { font-size: clamp(0.72rem, 2.29cqw, 0.84rem); }
 
   .tm-wp:hover .tm-wp-icon,
   .tm-wp.is-hot .tm-wp-icon { transform: scale(1.14) rotate(-3deg); opacity: var(--forest-lm, 1); }
@@ -778,7 +805,7 @@ const lensCss = allIds.map((l) => `
   /* ── Phones: bigger lettering on the strip ── */
   @media (max-width: 767px) {
     .tm-map { font-size: 0.84rem; }
-    .tm-wp-label { max-width: 10.3rem; }
+    .tm-wp-label { max-width: 10.6rem; }
     .tm-wp-sub { font-size: 0.86em; }
     .tm-wp-kicker { font-size: 0.8em; }
     .tm-n { font-size: 0.74rem; }
@@ -795,7 +822,7 @@ const lensCss = allIds.map((l) => `
     .tm-ground { margin-inline: -1rem; }
     .tm-map--wide { display: block; }
     .tm-map--tall { display: none; }
-    .tm-head { flex-wrap: nowrap; max-width: 31.5rem; margin-inline: auto; }
+    .tm-head { flex-wrap: nowrap; padding-inline: 1rem; }
     .tm-sign { flex: 0 1 22.5rem; font-size: 0.75rem; }
   }
 

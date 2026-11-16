@@ -12,6 +12,8 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** a wider clearing on big screens (the work map); the left edge stays put */
+  wide?: boolean;
 }
 
 const {
@@ -19,6 +21,7 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  wide = false,
 } = Astro.props;
 
 // The page is a clearing. Below lg the body is the whole clearing with the
@@ -62,7 +65,7 @@ const faviconVersion = Math.trunc(
     <Forest />
     <Touches />
     <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top", wide && "clearing--wide"]}>
       <slot />
     </main>
   </body>

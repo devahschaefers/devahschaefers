@@ -140,6 +140,13 @@ textarea {
   }
 
   .clearing--top { padding-top: 0; }
+
+  /* The work map wants room more than a reading measure does. On big
+     screens it takes some of the right gutter: the left edge stays where the
+     fingerpost expects it, and the forest keeps at least 18rem on the right. */
+  .clearing--wide {
+    width: min(46rem, max(36rem, 100% - max(8.5rem, 50% - 18rem) - 18rem), 100% - 8.5rem - 3rem);
+  }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

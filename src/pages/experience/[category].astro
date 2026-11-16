@@ -14,7 +14,7 @@ export function getStaticPaths() {
 const { lens } = Astro.props;
 ---
 
-<Layout title={`Devah Schaefers — ${lens.label} Experience`} description={lens.tagline} current="experience">
+<Layout title={`Devah Schaefers — ${lens.label} Experience`} description={lens.tagline} current="experience" wide>
   <Sheet>
     <TrailMap lens={lens.id} />
   </Sheet>
