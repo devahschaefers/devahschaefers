@@ -1,0 +1,30 @@
+---
+// A moved page. The site is static (GitHub Pages), so an old URL is a tiny
+// page that sends the visitor on. Astro's own redirect pages are white with a
+// line of link text and wait for a meta refresh, which flashes on the way
+// through. This one is the night's colour and leaves from a script in the
+// head, before anything is painted; the meta refresh and the link are there
+// for a browser without scripts.
+interface Props {
+  to: string;
+}
+
+const { to } = Astro.props;
+const canonical = new URL(to.replace(/#.*$/, ''), Astro.site ?? Astro.url).href;
+---
+
+<!doctype html>
+<html lang="en" style="background:#1e1e22;color-scheme:dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Devah Schaefers</title>
+    <script is:inline define:vars={{ to }}>location.replace(to);</script>
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark only" />
+    <link rel="canonical" href={canonical} />
+  </head>
+  <body style="background:#1e1e22;color:#8f8d89;font:14px ui-monospace,monospace">
+    <noscript><a href={to} style="color:inherit">Continue to {to}</a></noscript>
+  </body>
+</html>

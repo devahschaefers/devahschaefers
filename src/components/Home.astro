@@ -24,8 +24,6 @@ const { posts } = groupWorkPosts(await getCollection('work'));
 const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb]));
 
 const label = (id: LensId) => getLens(id)!.label;
-const context = (e: (typeof lead)[number]['entry']) =>
-  e.kind === 'role' ? `${e.title}, ${e.company}` : 'Project';
 
 const lead = picks(lens);
 const others = rest(lens);
@@ -71,11 +69,11 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
         <span class="sr-only">{cat ? `, shown for ${cat.label}` : ''}</span>
       </h2>
 
-      <p class="now">
+      <p class:list={['now', !cat && 'now--brief']}>
         <span class="now-mark">now</span>
         <span>
-          {currentRole.title} at
-          <a href={currentRole.link} class="link-external" target="_blank" rel="noopener noreferrer">{currentRole.company}</a>
+          {currentRole.title} <span class="nowrap">at
+          <a href={currentRole.link} class="link-external" target="_blank" rel="noopener noreferrer">{currentRole.company}</a></span>
         </span>
       </p>
 
@@ -90,7 +88,13 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
                 <span class="pick-thing" transition:name={`work-${entry.slug}`}>{wording(entry, id).summary}</span>
                 <span class="pick-side">{cat ? entry.dates : entry.company}</span>
               </span>
-              {cat && <span class="pick-ctx">{context(entry)}</span>}
+              {cat && (
+                <span class="pick-ctx">
+                  {entry.kind === 'role'
+                    ? <>{entry.title}, <span class="nowrap">{entry.company}</span></>
+                    : 'Project'}
+                </span>
+              )}
               {cat && <span class="pick-line">{tailored(entry, id)}</span>}
             </a>
           </li>
@@ -113,21 +117,23 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
         </>
       )}
 
+      {/* On phones the options drop under "show this for" as one row, so
+          the line never breaks after a separator. */}
       <p class="lens-line">
         show this for
-        {lenses.map((l) => (
-          <>
-            {' '}
-            {l.id === lens
-              ? <span class="lens-on" aria-current="true">{l.label}</span>
-              : <a href={`/for/${l.id}#work`} class="lens-link">{l.label}</a>}
-            {' ·'}
-          </>
-        ))}
-        {' '}
-        {cat
-          ? <a href="/#work" class="lens-link">everyone</a>
-          : <span class="lens-on" aria-current="true">everyone</span>}
+        <span class="lens-opts">
+          {lenses.map((l) => (
+            <>
+              {l.id === lens
+                ? <span class="lens-on" aria-current="true">{l.label}</span>
+                : <a href={`/for/${l.id}#work`} class="lens-link">{l.label}</a>}
+              {' · '}
+            </>
+          ))}
+          {cat
+            ? <a href="/#work" class="lens-link">everyone</a>
+            : <span class="lens-on" aria-current="true">everyone</span>}
+        </span>
       </p>
     </section>
   </Sheet>
@@ -141,7 +147,15 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   // read, the Work board takes the highlight and the owl hops over to it.
   // Opening a write-up notes which home variant it was opened from, so its
   // "back" returns to the same wording (see [post].astro).
-  let watcher: IntersectionObserver | undefined;
+  let watch: (() => void) | undefined;
+
+  function unwatch() {
+    if (!watch) return;
+    window.removeEventListener('scroll', watch);
+    window.removeEventListener('resize', watch);
+    window.removeEventListener('hashchange', watch);
+    watch = undefined;
+  }
 
   function setBoard(onWork: boolean) {
     const home = document.querySelector<HTMLElement>('[data-board="home"]');
@@ -156,8 +170,7 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   }
 
   function initHome() {
-    watcher?.disconnect();
-    watcher = undefined;
+    unwatch();
     const sheet = document.querySelector<HTMLElement>('#work[data-sheet]');
     if (!sheet) return;
     // Following an entry notes which home variant it was opened from.
@@ -168,12 +181,32 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
         } catch { /* back falls to the write-up's own lens */ }
       });
     }
-    // "Being read": the sheet's top has come up past the middle of the screen.
-    watcher = new IntersectionObserver(([e]) => setBoard(e.isIntersecting), { rootMargin: '0px 0px -50% 0px' });
-    watcher.observe(sheet);
+    // "Being read": the sheet's top has come up into the top quarter of the
+    // screen. On a tall screen both sheets fit at once and the page barely
+    // scrolls, so landing on it is Home; arriving by #work (the Work board,
+    // a /for/<lens>#work link) asks for the work, and the top half will do.
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const top = sheet.getBoundingClientRect().top;
+      setBoard(top < window.innerHeight * (location.hash === '#work' ? 0.5 : 0.25));
+    };
+    watch = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', watch, { passive: true });
+    window.addEventListener('resize', watch);
+    window.addEventListener('hashchange', watch);
+    // The router moves to #work with pushState (no hashchange), and on a
+    // screen where the page cannot scroll that far there is no scroll either.
+    document.querySelector('[data-board="experience"]')?.addEventListener('click', () => setTimeout(() => watch?.(), 60));
+    update();
   }
 
   document.addEventListener('astro:page-load', initHome);
+  document.addEventListener('astro:before-swap', unwatch);
 </script>
 
 <style>
@@ -183,6 +216,22 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
 
   @media (min-width: 1024px) {
     :global(.clearing .home-note.sheet) { margin-top: 0.6rem; }
+  }
+
+  /* Both home sheets wider than the base note: the work sheet's brief rows
+     (lens, title and arrow, where) need the room. From lg they take the
+     clearing's full width, the same column as every other page's sheet, so
+     the fingerpost's right-hand boards just reach the torn edge as they do
+     there, the note's first paragraph wraps a line shorter, and nothing
+     jumps sideways on the way to Blogs or a write-up. */
+  @media (min-width: 768px) {
+    :global(.clearing .home-note.sheet),
+    :global(.clearing .work-sheet.sheet) { max-width: 31rem; }
+  }
+
+  @media (min-width: 1024px) {
+    :global(.clearing .home-note.sheet),
+    :global(.clearing .work-sheet.sheet) { max-width: none; }
   }
 
   :global(.work-sheet.sheet) { scroll-margin-top: 2.5rem; }
@@ -276,8 +325,10 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   .now-mark { color: var(--color-pop); }
 
   /* One column of marks down the brief list: NOW, then a lens per pick. */
-  .now-mark,
+  .now--brief .now-mark,
   .picks--brief .pick-lens { width: 3.9rem; }
+
+  .nowrap { white-space: nowrap; }
 
   .picks--brief .pick {
     display: flex;
@@ -286,8 +337,6 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
   }
 
   .picks--brief .pick-head { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 0; }
-  /* The brief rows are too tight for the arrow; the tint and the bold do it. */
-  .picks--brief .pick-thing::after { content: none; }
 
   /* ── Picks ── */
   .picks,
@@ -342,23 +391,29 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     line-height: 1.45;
   }
 
-  /* The resting "this is a link" arrow, as on the write-up lists. */
+  /* The resting "this is a link" arrow, on every title on the sheet. It is
+     glued to the title's last word by a no-break space, so a title that wraps
+     takes its arrow with it instead of leaving it alone on a line. Inline (not
+     inline-block, which is a break opportunity), so the hover nudge moves it
+     by relative offset rather than a transform. */
   .pick-thing::after,
   .rest-thing::after {
-    content: "→";
-    display: inline-block;
-    margin-left: 0.5em;
+    content: "\00a0→";
+    position: relative;
+    left: 0;
     color: var(--color-text-muted);
     font-weight: 400;
-    opacity: 0.55;
-    transition: color 0.15s ease, opacity 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    opacity: 0.8;
+    transition: color 0.15s ease, opacity 0.15s ease, left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .pick:hover .pick-thing::after,
-  .rest-row:hover .rest-thing::after {
+  .rest-row:hover .rest-thing::after,
+  .pick:focus-visible .pick-thing::after,
+  .rest-row:focus-visible .rest-thing::after {
     color: var(--color-pop);
     opacity: 1;
-    transform: translateX(3px);
+    left: 3px;
   }
 
   .pick-ctx,
@@ -434,7 +489,7 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     .tag { right: -1.5rem; top: -2.45rem; font-size: 0.68rem; }
     .now { font-size: 0.8rem; }
     .now-mark, .pick-lens, .rest-label { font-size: 0.64rem; }
-    .now-mark, .picks--brief .pick-lens { width: 2.9rem; }
+    .now--brief .now-mark, .picks--brief .pick-lens { width: 2.9rem; }
     .now, .picks--brief .pick { gap: 0.5rem; }
     .pick-side { font-size: 0.7rem; }
     .pick { padding-block: 0.3rem; }
@@ -445,10 +500,40 @@ const eyeX = TAG_W - 7.2, eyeY = TAG_H / 2;
     .lens-line { font-size: 0.72rem; }
   }
 
+  /* Phones: what an entry is goes on its own line and where/when it was goes
+     under it, on every row alike, instead of a right-hand column that only
+     some rows have room for. The picks read title, role, dates, line. */
+  @media (max-width: 639px) {
+    .pick-head { display: contents; }
+    .picks:not(.picks--brief) .pick { display: flex; flex-direction: column; }
+    .pick-thing { order: 0; }
+    .pick-ctx { order: 1; }
+    .pick-side { order: 2; }
+    .pick-line { order: 3; }
+    .picks--brief .pick-head { display: block; }
+    .pick-side, .rest-thing, .rest-ctx { display: block; }
+    .picks--brief .pick-side { margin-top: 0.05rem; }
+    .rest-row { display: block; padding-block: 0.3rem; line-height: 1.4; }
+    .rest-ctx { margin-top: 0.1rem; }
+    .lens-opts { display: block; }
+  }
+
+  /* A laptop screen at this zoom is about 530 CSS px tall. Close the note's
+     spacing up there so the first entry under a lens is on the first screen
+     whole (see the matching hero rule in Hero.astro). */
+  @media (min-width: 1024px) and (max-height: 1000px) {
+    :global(.clearing .home-note.sheet) { margin-top: 0.3rem; }
+    :global(.clearing .home-note .sheet-body) { padding-top: 1.8rem; padding-bottom: 1.9rem; }
+    :global(.clearing .work-sheet .sheet-body) { padding-top: 1.8rem; }
+    .work-heading { margin-bottom: 0.5rem; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tag { animation: none; }
     .pick, .rest-row { transition: background-color 0.15s ease; }
     .pick:hover, .rest-row:hover, .pick:active, .rest-row:active { transform: none; }
-    .pick:hover .pick-thing::after, .rest-row:hover .rest-thing::after { transform: none; }
+    .pick-thing::after, .rest-thing::after { transition: color 0.15s ease, opacity 0.15s ease; }
+    .pick:hover .pick-thing::after, .rest-row:hover .rest-thing::after,
+    .pick:focus-visible .pick-thing::after, .rest-row:focus-visible .rest-thing::after { left: 0; }
   }
 </style>

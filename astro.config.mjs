@@ -12,15 +12,9 @@ export default defineConfig({
   },
   site: "https://devahschaefers.fyi",
   // The work index moved onto the home page's second sheet. The old index
-  // and lens URLs still resolve (static output writes a meta-refresh page
-  // for each); the write-ups under /experience/<lens>/<slug> are unchanged.
-  redirects: {
-    '/experience': '/#work',
-    '/experience/ml': '/for/ml#work',
-    '/experience/swe': '/for/swe#work',
-    '/experience/agents': '/for/agents#work',
-    '/experience/data': '/for/data#work',
-  },
+  // and lens URLs still resolve through src/pages/experience/index.astro and
+  // [category].astro (dark, script-first redirect pages, so no white flash);
+  // the write-ups under /experience/<lens>/<slug> are unchanged.
   // Honor an externally assigned port (e.g. tooling that sets PORT) so
   // multiple dev servers can coexist; falls back to Astro's default 4321.
   server: process.env.PORT ? { port: Number(process.env.PORT) } : {},

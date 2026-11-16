@@ -137,7 +137,29 @@ const pl = plank();
 <script>
   // Hovering a board makes the woodpecker tap. Listeners live on the links so
   // they go with the old DOM on swap; page-load rebinds the fresh ones.
+  // The visitor's home is the variant they arrived on: `/`, or the
+  // /for/<lens> link Devah sent them. It is kept for the visit, so Home and
+  // Work lead back to the same wording from every page (Blogs, Classes, a
+  // write-up opened from another lens), not only from the pages that know
+  // their lens. Choosing "everyone" (or landing on `/`) resets it.
+  const HOME_KEY = 'work-home';
+  function rememberHome() {
+    let home: string | null = null;
+    try {
+      const m = location.pathname.match(/^\/for\/(ml|swe|agents|data)\/?$/);
+      if (m) sessionStorage.setItem(HOME_KEY, `/for/${m[1]}`);
+      else if (location.pathname === '/') sessionStorage.setItem(HOME_KEY, '/');
+      home = sessionStorage.getItem(HOME_KEY);
+    } catch { /* no storage: the server's links stand */ }
+    if (!home || !/^\/(for\/(ml|swe|agents|data))?$/.test(home)) return;
+    const homeBoard = document.querySelector<HTMLAnchorElement>('[data-board="home"]');
+    const workBoard = document.querySelector<HTMLAnchorElement>('[data-board="experience"]');
+    if (homeBoard) homeBoard.href = home;
+    if (workBoard) workBoard.href = `${home}#work`;
+  }
+
   function initTrail() {
+    rememberHome();
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
       a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
     }

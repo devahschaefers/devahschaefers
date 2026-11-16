@@ -1,0 +1,13 @@
+---
+// The old per-lens Work pages. Each is now home addressed to that lens.
+import Redirect from '../../layouts/Redirect.astro';
+import { lenses } from '../../data/work';
+
+export function getStaticPaths() {
+  return lenses.map((lens) => ({ params: { category: lens.id } }));
+}
+
+const { category } = Astro.params;
+---
+
+<Redirect to={`/for/${category}#work`} />
