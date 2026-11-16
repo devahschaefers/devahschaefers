@@ -8,7 +8,7 @@
 // calls. Trunks don't sway, so their cross-hatching is painted once into a
 // static layer by `drawStatic`.
 
-import { art, paint, place, bough, appendBough, type BranchInk } from './art';
+import { art, paint, place, bough, appendBough, Stamper, type BranchInk } from './art';
 import { clamp, lerp, mulberry32, noise1, snoise1, TAU } from './rng';
 import type { Palette } from './palette';
 import type { Season, Wind } from './world';
@@ -454,17 +454,25 @@ export class Flora {
     ctx.globalAlpha = 1;
   }
 
+  private stamper = new Stamper();
+
   drawLeaves(ctx: CanvasRenderingContext2D, ink: string, violet: string, alpha: number, season: Season) {
     const keep = season === 'winter' ? .16 : 1;
     const colored = season === 'autumn' || season === 'spring';
+    const leaf = art.plants.part('leaf'), oak = art.plants.part('oak');
+    // A leaf is at most ~24 units long before scaling; anything further than
+    // that outside the viewport cannot leave a mark on it.
+    const { W, H } = this.L;
+    const st = this.stamper;
+    st.begin(ctx, this.barkPalette);
     for (let j = 0; j < this.ln; j++) {
       if ((this.lPhase[j] * .1) % 1 > keep) continue;
+      const x = this.lX[j], y = this.lY[j], sc = this.lSize[j] / 20, m = 26 * sc;
+      if (x < -m || x > W + m || y < -m || y > H + m) continue;
       const accent = this.lViolet[j] && (colored || j % 9 === 0);
-      ctx.globalAlpha = alpha * (accent ? .9 : .82);
-      place(ctx, art.plants.part(j % 5 === 0 ? 'oak' : 'leaf'), this.barkPalette,
-        accent ? violet : ink, this.lX[j], this.lY[j], this.lA[j], this.lSize[j] / 20);
+      st.put(j % 5 === 0 ? oak : leaf, accent ? violet : ink, alpha * (accent ? .9 : .82), x, y, this.lA[j], sc);
     }
-    ctx.globalAlpha = 1;
+    st.end();
   }
 
   /** Grass (the gutter tufts, or with `front` the ones under the column), ferns and pebbles. */
