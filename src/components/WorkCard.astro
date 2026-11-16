@@ -58,12 +58,13 @@ const external = !!entry.link;
   </span>
   {variants.map((v) => (
     <span class="wcard-words" data-w={v.key}>
-      <span class="wcard-head">{v.head}</span>
+      <span class="wcard-head">{v.head}{compact && !external && <span class="wcard-go" aria-hidden="true">{' '}→</span>}</span>
       {v.sub && <span class="wcard-sub">{v.sub}</span>}
       {!compact && v.body && <span class="wcard-body">{v.body}</span>}
       {!compact && v.stat && <span class="wcard-stat">{v.stat}</span>}
     </span>
   ))}
+  {!compact && !external && <span class="wcard-read">read the write-up <span aria-hidden="true">→</span></span>}
 </Pinned>
 
 <style>
@@ -102,6 +103,30 @@ const external = !!entry.link;
   }
 
   .wcard-out { color: var(--color-text-muted); }
+
+  /* Notes that open a write-up say so: a small mark on the home board, a
+     line at the foot of each card on the Work board. */
+  .wcard-go {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+
+  .wcard-read {
+    margin-top: auto;
+    padding-top: 0.45rem;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    transition: color 0.15s ease;
+  }
+
+  .wcard:hover .wcard-go,
+  .wcard:hover .wcard-read,
+  .wcard:focus-visible .wcard-go,
+  .wcard:focus-visible .wcard-read { color: var(--color-pop); }
 
   .wcard-words { display: flex; flex-direction: column; gap: 0.2rem; }
 

@@ -18,6 +18,9 @@ const { lens } = Astro.props;
 const all = boardOrder(lens);
 const now = all.find((e) => e.current);
 const entries = all.filter((e) => !e.current);
+// With a ribbon pulled, a lettered rail divides that visitor's work from the
+// rest of the board (the script moves it as ribbons are pulled).
+const matching = lens ? entries.filter((e) => e.lenses[lens]).length : entries.length;
 ---
 
 <section class="workboard" data-workboard data-lens={lens ?? ''}>
@@ -43,10 +46,14 @@ const entries = all.filter((e) => !e.current);
   </header>
 
   <div class="workboard-cards" data-cards>
-    {entries.map((entry) => <WorkCard entry={entry} lens={lens} />)}
-  </div>
-  <div class="workboard-foot">
-    <Contact />
+    {entries.slice(0, matching).map((entry) => <WorkCard entry={entry} lens={lens} />)}
+    <h2 class="workboard-rail" data-rail>
+      <span class="workboard-rail-words">Other work</span>
+    </h2>
+    {entries.slice(matching).map((entry) => <WorkCard entry={entry} lens={lens} />)}
+    <div class="workboard-foot" data-foot>
+      <Contact />
+    </div>
   </div>
 </section>
 
@@ -57,7 +64,10 @@ const entries = all.filter((e) => !e.current);
     const list = board.querySelector<HTMLElement>('[data-cards]');
     if (!list) return;
     const cards = [...list.querySelectorAll<HTMLAnchorElement>('[data-card]')];
-    const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+    const rail = list.querySelector<HTMLElement>('[data-rail]');
+    const foot = list.querySelector<HTMLElement>('[data-foot]');
+    const moving: HTMLElement[] = rail ? [...cards, rail] : cards;
+    const before = new Map(moving.map((c) => [c, c.getBoundingClientRect()]));
 
     board.dataset.lens = lens;
     for (const b of board.querySelectorAll<HTMLElement>('[data-ribbon]')) {
@@ -73,17 +83,22 @@ const entries = all.filter((e) => !e.current);
       return lens ? (rank !== null ? Number(rank) : 100 + base) : base;
     };
     cards.sort((a, b) => key(a) - key(b));
+    const inLens = (c: HTMLElement) => !!lens && (c.dataset.in ?? '').split(' ').includes(lens);
+    let railed = false;
     for (const c of cards) {
+      if (rail && !railed && lens && !inLens(c)) { list.appendChild(rail); railed = true; }
       list.appendChild(c);
       const href = (lens && c.getAttribute(`data-href-${lens}`)) || c.dataset.hrefBase;
       if (href) c.href = href;
     }
+    if (rail && !railed) list.appendChild(rail);
+    if (foot) list.appendChild(foot);
 
     const url = lens ? `/experience/${lens}` : '/experience';
     if (location.pathname !== url) history.replaceState(history.state, '', url);
 
     if (reduce) return;
-    for (const c of cards) {
+    for (const c of moving) {
       const a = before.get(c)!, b = c.getBoundingClientRect();
       const z = c.offsetWidth ? b.width / c.offsetWidth : 1;
       const dx = (a.left - b.left) / z, dy = (a.top - b.top) / z;
@@ -154,8 +169,53 @@ const entries = all.filter((e) => !e.current);
   .workboard-now:hover { border-color: var(--color-pop); text-decoration: none; }
   .workboard-now:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
 
-  .workboard-foot { margin-top: 1.5rem; display: flex; justify-content: flex-end; }
+  .workboard-foot { display: flex; justify-content: flex-end; align-self: end; }
   .workboard-foot :global(.tearoff) { width: min(100%, 15.3rem); }
+
+  /* The rail between a visitor's work and the rest: a lath nailed across
+     the board with the words cut into it. Only while a ribbon is pulled. */
+  .workboard-rail {
+    display: none;
+    grid-column: 1 / -1;
+    position: relative;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0.35rem -0.6rem 0.1rem;
+    padding: 0.3rem 1.1rem;
+    background: var(--wood);
+    border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+    rotate: -0.25deg;
+    color: var(--color-text-muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  /* nail heads at both ends, and a pen line running off the words */
+  .workboard-rail::before,
+  .workboard-rail::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 0.32rem;
+    height: 0.32rem;
+    margin-top: -0.16rem;
+    border-radius: 50%;
+    background: var(--forest-ink, var(--color-text-muted));
+  }
+  .workboard-rail::before { left: 0.4rem; }
+  .workboard-rail::after { right: 0.4rem; }
+
+  .workboard-rail-words { display: flex; align-items: center; gap: 0.8rem; flex: 1; }
+  .workboard-rail-words::after {
+    content: "";
+    flex: 1;
+    border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--color-text-muted) 55%, transparent);
+  }
+
+  .workboard:not([data-lens=""]) .workboard-rail { display: flex; }
 
   .workboard-says strong { color: var(--color-pop); font-weight: 600; }
   .workboard-hint { color: var(--color-text-muted); }
@@ -179,12 +239,9 @@ const entries = all.filter((e) => !e.current);
   @media (min-width: 1280px) {
     .workboard-head :global(.ribbons) { margin-top: -1.6rem; margin-right: 1rem; }
     .workboard-says { min-height: 0; }
+    /* Eleven cards and the contact slip make three rows of four; the rail,
+       when a ribbon is pulled, takes a row of its own. */
     .workboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.15rem 1.3rem; }
-    /* Eleven cards and the contact card make three rows of four. */
-    .workboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.3rem; }
-    .workboard-head { grid-column: 1 / -1; }
-    .workboard-cards { grid-column: 1 / -1; grid-row: 2; }
-    .workboard-foot { grid-column: 4; grid-row: 2; align-self: end; margin: 0; }
     .workboard-foot :global(.tearoff) { width: 100%; }
   }
 
@@ -217,11 +274,36 @@ const entries = all.filter((e) => !e.current);
     z-index: 0;
   }
 
+  /* The pin that let go is gone; the hole it left in the paper shows, and
+     the one still holding is a plain grey tack. */
   .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]):not(.wcard--current) .pinned-pin--right),
   .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current) .pinned-pin--right),
   .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current) .pinned-pin--right),
   .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current) .pinned-pin--right) {
+    top: 0.42rem;
+    right: 0.62rem;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .workboard:not([data-lens=""]) :global([data-card]:not(.wcard--current) .pinned-pin--right .stem),
+  .workboard:not([data-lens=""]) :global([data-card]:not(.wcard--current) .pinned-pin--right .glint) {
+    transition: opacity 0.2s ease;
+  }
+
+  .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]):not(.wcard--current) .pinned-pin--right :is(.stem, .glint)),
+  .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current) .pinned-pin--right :is(.stem, .glint)),
+  .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current) .pinned-pin--right :is(.stem, .glint)),
+  .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current) .pinned-pin--right :is(.stem, .glint)) {
     opacity: 0;
+  }
+
+  .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]):not(.wcard--current) .pinned-pin--right .head),
+  .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current) .pinned-pin--right .head),
+  .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current) .pinned-pin--right .head),
+  .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current) .pinned-pin--right .head) {
+    fill: oklch(13% 0.006 285);
+    stroke: var(--forest-ink, var(--color-text-muted));
   }
 
   /* The thread a card is tied with shows up when its ribbon is pulled. */
