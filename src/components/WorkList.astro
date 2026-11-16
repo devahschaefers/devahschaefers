@@ -59,6 +59,10 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     </p>
   </header>
   <LeafRule class="register-rule" />
+  <p class="register-hint">
+    <span class="hint-part"><svg class="hint-fern" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11.5 C6 8.4 3 6.8 3 4.4 C3 2.6 4.6 1.3 6.3 1.3 C8 1.3 9.3 2.6 9.3 4.2 C9.3 5.6 8.2 6.7 6.8 6.7 C5.7 6.7 4.9 5.9 4.9 4.9 C4.9 4.1 5.5 3.5 6.3 3.5 C6.9 3.5 7.3 3.9 7.3 4.4" /></svg><span class="sr-only">A fern</span> unfolds the details</span>
+    <span class="hint-part hint-part--then">a title opens its write-up</span>
+  </p>
 
   {groups.map((group) => (
     <Fragment>
@@ -66,13 +70,14 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
       <ul class:list={['rows', group.dim && 'rows--also']}>
         {group.rows.map(({ entry, wording, others, href, stat, when }, i) => {
           const tick = Boolean(lens) && !group.dim && group.head !== undefined && i === 0;
-          // The right-hand note: a role's name for the work in this reading,
-          // or a project's one number. Narrow sheets keep the org on the row
-          // and move a role's note into the unfolded lines.
+          // Beside the title, what it was in this reading (a role's own
+          // name for the work, or a project's one number), so two rows
+          // titled "Software Engineer" read apart at a glance; where and
+          // when stand on the right. Phones keep title / org, and a role's
+          // note waits in the unfolded lines.
           const role = wording?.summary;
-          const sum = role ?? stat;
+          const note = role ?? stat;
           const meta = entry.company ?? 'Project';
-          const dot = Boolean(stat) || Boolean(entry.current);
           const title = (
             <a class="row-title" href={href} target={entry.link ? '_blank' : undefined} rel={entry.link ? 'noopener' : undefined}>
               {entry.title}{entry.link && <span class="row-out" aria-hidden="true"> ↗</span>}
@@ -80,12 +85,10 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
           );
           const sub = (
             <Fragment>
-              <span class="row-sub">
-                <span class:list={['row-meta', dot && 'row-meta--dot']}>{meta}</span>
-                {sum && <span class:list={['row-sum', role && 'row-sum--role']}>{sum}</span>}
-                {entry.current && <span class="row-sum row-sum--now">{when}</span>}
-              </span>
-              {!entry.current && <span class="row-when">{when}</span>}
+              <span class="row-break" aria-hidden="true"></span>
+              {note && <span class:list={['row-note', role && 'row-note--role']}>{note}</span>}
+              <span class="row-meta">{meta}</span>
+              <span class:list={['row-when', entry.current && 'row-when--now']}>{when}</span>
             </Fragment>
           );
           return (
@@ -336,7 +339,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     gap: 0.5rem;
     margin: 0.7rem 0 0.1rem;
     color: var(--color-text-muted);
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     line-height: 1.5;
     letter-spacing: 0.02em;
   }
@@ -355,6 +358,7 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
 
   .register-head--also {
     margin-top: 1rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-weight: 600;
@@ -376,59 +380,122 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   summary { list-style: none; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
 
-  /* Two lines by default (phones, narrow sheets): the title, then where */
+  /* Two lines by default (phones, narrow sheets): the title, then the org
+     (· a project's number). A row is a flex line that breaks after the
+     title; on wider sheets the break goes and it all sits on one line. */
   .row {
-    display: grid;
-    grid-template-columns: 0.95rem minmax(0, 1fr);
-    column-gap: 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    padding: 0.5rem 0 0.52rem;
-    border-radius: 4px;
+    column-gap: 0.4rem;
+    padding: 0.5rem 0.4rem 0.52rem;
+    margin-inline: -0.4rem;
+    border-radius: 5px;
+    transition: background-color 0.15s ease;
   }
 
+  /* the whole row unfolds it, not just the fern: say so on hover, except
+     over the title, which goes somewhere else */
+  summary.row:hover:not(:has(.row-title:hover)) {
+    background-color: color-mix(in oklch, var(--color-pop) 7%, var(--paper, transparent));
+  }
+
+  .fern { order: 0; }
+  .row-title { order: 1; }
+  .row-break { order: 2; flex-basis: 100%; height: 0; }
+  .row-meta { order: 3; margin-left: 1.35rem; }
+  .row-note { order: 4; }
+  .row-when { order: 5; }
+
+  /* Titles are links to the write-ups, so they look like links at rest: a
+     fine rule under them that the accent draws over on hover. */
   .row-title {
-    justify-self: start;
-    max-width: 100%;
+    max-width: calc(100% - 1.35rem);
     color: var(--color-text);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.4;
     text-decoration: none;
-    background-image: linear-gradient(var(--color-pop), var(--color-pop));
+    background-image: linear-gradient(var(--color-pop), var(--color-pop)), linear-gradient(var(--rule), var(--rule));
     background-repeat: no-repeat;
-    background-size: 0 1px;
-    background-position: 0 100%;
+    background-size: 0 1px, 100% 1px;
+    background-position: 0 100%, 0 100%;
     transition: color 0.15s ease, background-size 0.25s ease;
   }
 
   .row-title:hover,
-  .row-title:focus-visible { color: var(--color-pop); background-size: 100% 1px; }
+  .row-title:focus-visible { color: var(--color-pop); background-size: 100% 1px, 100% 1px; }
 
   .row-out { color: var(--color-text-muted); font-weight: 400; }
 
-  /* narrow: "org" or "org · number"; a role's own note waits in the fold */
-  .row-sub {
-    grid-column: 2;
-    min-width: 0;
-    font-size: 0.75rem;
+  .row-meta,
+  .row-note,
+  .row-when {
+    font-size: 0.8125rem;
     line-height: 1.5;
   }
 
-  .row-meta { color: var(--color-text-muted); }
-  .row-sum { color: var(--color-text-secondary); white-space: nowrap; }
-  .row-sum--role { display: none; }
-  .row-meta--dot::after { content: " · "; }
-  .row-when { display: none; }
+  .row-meta { min-width: 0; color: var(--color-text-muted); }
+  .row-note { color: var(--color-text-secondary); white-space: nowrap; }
+  .row-note--role { display: none; }
+  .row-when { display: none; color: var(--color-text-muted); white-space: nowrap; }
+  /* "org · number", "Abundant · current": the dot belongs to what follows */
+  .row-note::before,
+  .row-when--now::before { content: "· "; color: var(--color-text-muted); }
+  .row-when--now { display: inline; }
+  .row-note,
+  .row-when--now { margin-left: -0.15rem; }
 
   .rows--also .row-title { color: var(--color-text-secondary); font-weight: 500; }
   .rows--also .row-title:hover,
   .rows--also .row-title:focus-visible { color: var(--color-pop); }
-  .rows--also .row-sum { color: var(--color-text-muted); }
+  .rows--also .row-note { color: var(--color-text-muted); }
+
+  /* ── How the sheet works, in one line under the rule ─────────────── */
+  .register-hint {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.2em;
+    margin: -0.15rem 0 0.35rem;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+
+  /* the dot sits in the gap before the second half; if that half wraps
+     to its own line the dot falls outside the box and is clipped */
+  .hint-part { white-space: nowrap; }
+  .hint-part--then::before {
+    content: "·";
+    display: inline-block;
+    width: 1.2em;
+    margin-left: -1.2em;
+    text-align: center;
+  }
+
+  .hint-fern {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.1em;
+    vertical-align: -0.15em;
+    overflow: visible;
+  }
+
+  .hint-fern path {
+    fill: none;
+    stroke: var(--color-pop);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
 
   /* The fern: a fiddlehead that unrolls into a frond when the row opens */
   .fern {
+    flex: none;
     align-self: center;
-    width: 0.8rem;
+    width: 0.95rem;
     height: 0.8rem;
     overflow: visible;
     color: var(--forest-ink, var(--color-text-muted));
@@ -450,9 +517,11 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   .fern-frond { transform-origin: 0 100%; opacity: 0; transform: scale(0.35) rotate(-30deg); }
   .row--plain .fern { color: var(--color-pop); }
 
-  summary:hover .fern,
+  /* the fern answers the row, not the title: hovering the title is about
+     the write-up, not the unfolding */
+  summary:hover:not(:has(.row-title:hover)) .fern,
   summary:focus-visible .fern { color: var(--color-pop); }
-  summary:hover .fern-curl { transform: rotate(14deg) scale(1.08); }
+  summary:hover:not(:has(.row-title:hover)) .fern-curl { transform: rotate(14deg) scale(1.08); }
 
   details[open] .fern { color: var(--color-pop); }
   details[open] .fern-curl { opacity: 0; transform: rotate(50deg) scale(0.5); }
@@ -546,31 +615,34 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
   @container (min-width: 27rem) {
     .reading { font-size: 0.75rem; }
     .register-top { padding-right: 1rem; }
+    .register-hint { font-size: 0.625rem; }
 
-    .row {
-      display: flex;
-      align-items: baseline;
-      gap: 0.4rem;
-      padding: 0.24rem 0 0.26rem;
+    /* one line: fern, title, its note beside it; the org on the right */
+    .row { flex-wrap: nowrap; column-gap: 0.4rem; padding-block: 0.24rem 0.26rem; }
+    .row-break { display: none; }
+    .fern, .row-title, .row-note, .row-meta, .row-when { order: 0; }
+    .fern { width: 0.7rem; height: 0.7rem; }
+    .row-title { flex: none; max-width: none; font-size: 0.6875rem; line-height: 1.5; }
+
+    .row-note,
+    .row-meta,
+    .row-when { font-size: 0.625rem; }
+
+    .row-note { flex: none; margin-left: 0.15rem; }
+    .row-note--role { display: inline; }
+    .row-note::before { content: none; }
+
+    .row-meta {
+      flex: 1 1 auto;
+      margin-left: 0.75rem;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .fern { flex: none; width: 0.7rem; height: 0.7rem; align-self: center; }
-    .row-title { flex: none; font-size: 0.6875rem; line-height: 1.5; }
+    .row-when--now { flex: none; margin-left: 0; }
 
-    .row-sub {
-      flex: 1;
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.75rem;
-      min-width: 0;
-      font-size: 0.625rem;
-    }
-
-    .row-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .row-sum { flex: none; margin-left: auto; }
-    .row-sum--role { display: inline; }
-    .row-meta--dot::after { content: none; }
     .tick { right: calc(100% + 0.15rem); top: 0.55rem; width: 0.62rem; height: 0.37rem; }
     .register-head:not(.register-head--also)::after { display: block; }
 
@@ -581,30 +653,34 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     .register-head--also { margin-top: 0.85rem; }
   }
 
-  /* ── A wide sheet (Devah's 2560 screen): a size up, room between the
-     lines, and the years in their own column on the right ──────────── */
+  /* ── A wide sheet (1920 and up): a size up, room between the lines, and
+     the years in their own column on the right ─────────────────────── */
   @container (min-width: 37rem) {
     .reading { font-size: 0.8125rem; }
+    .register-hint { font-size: 0.6875rem; margin-bottom: 0.45rem; }
 
-    .row { gap: 0.5rem; padding: 0.4rem 0 0.42rem; }
+    .row { column-gap: 0.5rem; padding-block: 0.4rem 0.42rem; }
     .fern { width: 0.75rem; height: 0.75rem; }
     .row-title { font-size: 0.75rem; }
-    .row-sub { font-size: 0.6875rem; gap: 1rem; }
+
+    .row-note,
+    .row-meta,
+    .row-when { font-size: 0.6875rem; }
+
+    .row-meta { margin-left: 1rem; }
 
     .row-when {
       display: block;
       flex: none;
       width: 8ch;
       margin-left: 0.5rem;
-      color: var(--color-text-muted);
-      font-size: 0.6875rem;
       font-variant-numeric: tabular-nums;
       text-align: right;
-      white-space: nowrap;
     }
 
-    /* "current" stands in the years column too */
-    .row-sum--now { width: 8ch; text-align: right; color: var(--color-text-secondary); }
+    /* "current" stands in the years column */
+    .row-when--now { color: var(--color-text-secondary); }
+    .row-when--now::before { content: none; }
 
     .tick { top: 0.78rem; width: 0.7rem; height: 0.42rem; }
 
@@ -618,11 +694,31 @@ const groups: { rows: WorkRow[]; dim: boolean; head?: string }[] = [
     .register-head--also { margin-top: 1.25rem; }
   }
 
+  /* ── Devah's 2560 screen: one more size up, so the register reads at
+     the size of the rest of the site and fills the clearing ─────────── */
+  @container (min-width: 41rem) {
+    .reading { font-size: 0.875rem; }
+    .register-hint { font-size: 0.75rem; }
+
+    .row { padding-block: 0.5rem 0.52rem; }
+    .fern { width: 0.8rem; height: 0.8rem; }
+    .row-title { font-size: 0.8125rem; }
+
+    .row-note,
+    .row-meta,
+    .row-when { font-size: 0.75rem; }
+
+    .tick { top: 0.95rem; }
+    .unfold { font-size: 0.8125rem; }
+    .register-head { font-size: 0.75rem; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .pencil, .tick, .unfold { animation: none; }
     .fern path, .lens, .row-title { transition: none; }
     .lens:hover { transform: none; }
-    summary:hover .fern-curl { transform: none; }
+    summary:hover:not(:has(.row-title:hover)) .fern-curl { transform: none; }
+    .row { transition: none; }
   }
 </style>
 
