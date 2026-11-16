@@ -25,14 +25,11 @@ export interface Layout {
   /** centre line of the fingerpost in screen px, or -1 when the nav is a plank */
   postX: number;
   /**
-   * The copy's text box on screen this frame, kept current by the scene as
-   * the page scrolls (see overCopy); left Infinity and right -Infinity when
-   * the page has none.
+   * The copy's text boxes on screen this frame (left, top, right, bottom,
+   * flat), kept current by the scene as the page scrolls (see overCopy);
+   * empty when the page has none in view.
    */
-  readL: number;
-  readT: number;
-  readR: number;
-  readB: number;
+  reads: number[];
 }
 
 /**
@@ -42,11 +39,16 @@ export interface Layout {
  * world still crosses the sheet's edges but leaves the lines readable.
  */
 export function overCopy(L: Layout, x: number, y: number, band: number): number {
-  const d = Math.min(x - L.readL, L.readR - x, y - L.readT, L.readB - y);
-  if (d >= 0) return 1;
-  if (d <= -band) return 0;
-  const k = 1 + d / band;
-  return k * k * (3 - 2 * k);
+  const R = L.reads;
+  let best = 0;
+  for (let i = 0; i < R.length; i += 4) {
+    const d = Math.min(x - R[i], R[i + 2] - x, y - R[i + 1], R[i + 3] - y);
+    if (d >= 0) return 1;
+    if (d <= -band) continue;
+    const k = 1 + d / band, v = k * k * (3 - 2 * k);
+    if (v > best) best = v;
+  }
+  return best;
 }
 
 export interface Trunk {

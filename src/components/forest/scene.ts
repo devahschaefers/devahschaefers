@@ -152,7 +152,7 @@ export class Scene {
 
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, reads: [] };
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
     this.particles = new Particles(this.flora);
@@ -472,17 +472,22 @@ export class Scene {
   }
 
   /**
-   * Where the words are on screen now: the box measured with the page, moved
-   * by the scroll since. A still frame (reduced motion) is not redrawn as the
-   * page scrolls under it, so there the whole height of the column counts.
+   * Where the words are on screen now: the boxes measured with the page,
+   * moved by the scroll since, keeping only those near the window. A still
+   * frame (reduced motion) is not redrawn as the page scrolls under it, so
+   * there the whole height of each box's column counts.
    */
   private reread() {
-    const L = this.L, r = this.page.read;
-    if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
-    const dy = this.scrollY - this.page.scrollY;
-    L.readL = r[0]; L.readR = r[2];
-    L.readT = this.reduce ? -Infinity : r[1] - dy;
-    L.readB = this.reduce ? Infinity : r[3] - dy;
+    const L = this.L, r = this.page.read, out = L.reads;
+    out.length = 0;
+    if (!r) return;
+    const dy = this.scrollY - this.page.scrollY, m = 40 * L.u;
+    for (let i = 0; i < r.length; i += 4) {
+      if (this.reduce) { out.push(r[i], -Infinity, r[i + 2], Infinity); continue; }
+      const t = r[i + 1] - dy, b = r[i + 3] - dy;
+      if (b < -m || t > L.H + m) continue;
+      out.push(r[i], t, r[i + 2], b);
+    }
   }
 
   private draw() {
