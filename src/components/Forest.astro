@@ -145,19 +145,20 @@
     bear();
   }
 
-  // The bear ambles in from the left; a little later it is passing whatever
+  // The bear ambles in from the left; some seconds later it is passing whatever
   // hangs in the clearing, which swings (Sheet.astro, HangTag.astro).
   let nudgeTimer = 0;
   function bear() {
     call('summonBear');
     window.clearTimeout(nudgeTimer);
     nudgeTimer = window.setTimeout(() => {
+      document.dispatchEvent(new CustomEvent('forest:nudge'));
       for (const el of document.querySelectorAll('[data-sheet], [data-htag]')) {
         el.classList.remove('is-nudged');
         void (el as HTMLElement).offsetWidth;
         el.classList.add('is-nudged');
       }
-    }, 2600);
+    }, 9000);
   }
 
   // ── Away: the tab is hidden, or another window or app has the focus. The

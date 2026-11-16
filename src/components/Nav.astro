@@ -269,6 +269,23 @@ const pl = plank();
     }
   }
   document.addEventListener('astro:page-load', initTrail);
+
+  // The limb is disturbed: its twigs shake briefly. When the bear passes
+  // (Forest.astro), and when a sheet has just been reeled up and another
+  // lowered.
+  let stirTimer = 0;
+  function stir() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const bough = document.querySelector('.bough');
+    if (!bough) return;
+    bough.classList.remove('is-stirred');
+    void bough.getBoundingClientRect();
+    bough.classList.add('is-stirred');
+    window.clearTimeout(stirTimer);
+    stirTimer = window.setTimeout(() => bough.classList.remove('is-stirred'), 2800);
+  }
+  document.addEventListener('forest:nudge', stir);
+  document.addEventListener('astro:after-swap', () => window.setTimeout(stir, 350));
 </script>
 
 <style>
@@ -413,8 +430,10 @@ const pl = plank();
       opacity: 0.8;
     }
 
-    /* each twig nods on its own time, like the canopy behind it */
-    .twig { animation: twig-nod var(--dur) ease-in-out var(--delay) infinite alternate; }
+    /* The twigs are still at rest: animating inside the SVG repaints the
+       whole limb every frame, which Firefox does on the CPU. They shake
+       for a moment when something disturbs the limb (the script below). */
+    .bough:global(.is-stirred) .twig { animation: twig-nod 0.55s ease-in-out calc(var(--delay) * -0.05) 4 alternate; }
 
     .trail {
       position: static;
@@ -481,8 +500,8 @@ const pl = plank();
   }
 
   @keyframes twig-nod {
-    from { transform: rotate(-1.6deg); }
-    to { transform: rotate(1.9deg); }
+    from { transform: rotate(0); }
+    to { transform: rotate(3.2deg); }
   }
 
   @keyframes tag-sway {
@@ -493,6 +512,6 @@ const pl = plank();
   @media (prefers-reduced-motion: reduce) {
     .board { transition: color 0.15s ease; animation: none !important; }
     .board:hover { transform: none !important; }
-    .twig { animation: none !important; }
+    .bough .twig { animation: none !important; }
   }
 </style>
