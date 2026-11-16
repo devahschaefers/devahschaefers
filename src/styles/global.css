@@ -89,6 +89,11 @@ body {
 }
 
 body {
+  /* The root's clip keeps the scrollbar away but not a phone's layout
+     viewport: mid turn-in, the foot of a tall leaf projects far past the
+     screen and mobile Chrome widened the page (and the fixed forest canvas)
+     to fit it. Clipped here, it never counts as overflow. */
+  overflow-x: clip;
   background: var(--color-bg);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;

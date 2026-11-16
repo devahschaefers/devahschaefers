@@ -187,9 +187,14 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     // The page grew or shrank without the window changing (the Full/TLDR
     // switch, a late image): measure again so the scene knows where the
-    // words are now.
-    if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(document.documentElement);
+    // words are now. The canvas is watched too (init), so a canvas measured
+    // in a passing state is measured again once it settles.
+    if ('ResizeObserver' in window) {
+      sizeWatch = new ResizeObserver(onResize);
+      sizeWatch.observe(document.documentElement);
+    }
   }
+  let sizeWatch: ResizeObserver | null = null;
 
   let firstLoad = true;
 
@@ -208,6 +213,7 @@
     driver?.end();
     driver = null;
     start(canvas, front);
+    sizeWatch?.observe(canvas);
   }
 
   // Module scripts run once the document is parsed and its stylesheets are
