@@ -118,14 +118,14 @@ interface Tree {
 }
 const trees: Tree[] = mids.length
   ? [
-      { art: 2, x: 1.5, plane: 'far', flip: true, lean: 0.5, sprigs: [[12, 1, 3.2]] },
+      { art: 2, x: 7, plane: 'far', flip: true, lean: 0.5, sprigs: [[12, 1, 3.2]] },
       { art: 0, x: 29.5, plane: 'near', lean: -0.5, sprigs: [[9, 1, 6.5], [15, -1, 5.2], [89, 1, 5.6]] },
       { art: 1, x: 61.5, plane: 'mid', flip: true, lean: 0.7, sprigs: [[33, 1, 4.6], [47, -1, 3.6], [72, 1, 4.8]] },
       { art: 2, x: 83, plane: 'far', lean: -0.6, sprigs: [[40, -1, 3], [58, 1, 3.4]] },
       { art: 1, x: 98.5, plane: 'far', lean: 0.4, sprigs: [[30, -1, 3.2]] },
     ]
   : [
-      { art: 2, x: 4, plane: 'far', flip: true, lean: 0.5, sprigs: [[70, 1, 3.2]] },
+      { art: 2, x: 8, plane: 'far', flip: true, lean: 0.5, sprigs: [[70, 1, 3.2]] },
       { art: 0, x: 38, plane: 'near', lean: -0.5, sprigs: [[10, 1, 6.5], [19, -1, 5.4], [72, -1, 5.8], [80, 1, 6.2]] },
       { art: 2, x: 49.5, plane: 'far', lean: 0.8, sprigs: [[46, 1, 3.2], [60, -1, 2.8]] },
       { art: 1, x: 70, plane: 'mid', flip: true, lean: 0.7, sprigs: [[50, 1, 4.6], [61, -1, 4], [8, 1, 4.2]] },
@@ -239,29 +239,37 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
   </nav>
 </div>
 
+{/* One near tree stands right at the sheet's edge, in front of it: the paper
+    hangs behind a trunk, and its twigs lean over the margin. Wide screens. */}
+{trunkArt[1] && (
+  <div class="depth-front" aria-hidden="true">
+    <div class="tree tree--near tree--edge" style="--lean:0.35deg">
+      <svg class="tree-trunk" viewBox={trunkArt[1].viewBox} preserveAspectRatio="none"><use href="#depth-trunk-1" /></svg>
+      {([[23, -1, 1.7], [58, -1, 1.5], [84, -1, 1.7], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
+        const s = sprig(`edge-${j}`);
+        return (
+          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem;--sway:${7 + j}s`} viewBox="0 -60 120 90">
+            <path class="stem" d={s.stems} />
+            {s.leaves.map((l) => (
+              <g transform={l.t} class:list={[l.violet && 'violet']}>
+                <path class="leaf" d={s.LEAF} />
+                <path class="rib" d={s.RIB} />
+              </g>
+            ))}
+          </svg>
+        );
+      })}
+    </div>
+  </div>
+)}
+
 <script>
   // Hovering a far sheet makes the woodpecker tap, as the fingerpost's boards
-  // did. Scrolling a long sheet slides the planes a few pixels against each
-  // other, nearest most: one custom property, set at most once a frame.
+  // did.
   function bindFar() {
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
       a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
     }
-    parallax();
-  }
-  let queued = false;
-  function parallax() {
-    queued = false;
-    const depth = document.querySelector<HTMLElement>('[data-depth]');
-    if (depth) depth.style.setProperty('--sy', String(Math.min(window.scrollY, 4000)));
-  }
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!still) {
-    window.addEventListener('scroll', () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(parallax);
-    }, { passive: true });
   }
   document.addEventListener('astro:page-load', bindFar);
 
@@ -361,7 +369,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     vector-effect: non-scaling-stroke;
   }
 
-  .depth { display: none; }
+  .depth, .depth-front { display: none; }
 
   /* ── The fixed layer (1200px and up) ── */
   @media (min-width: 1200px) {
@@ -370,7 +378,6 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     .depth {
       --ink: var(--forest-ink, var(--color-text-muted));
       --line: calc(1px / var(--zoom));
-      --sy: 0;
       display: block;
       position: fixed;
       inset: 0;
@@ -406,9 +413,9 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       rotate: var(--lean);
       transform-origin: 50% 100%;
     }
-    .tree--near { z-index: 8; translate: 0 calc(var(--sy) * -0.016px); }
-    .tree--mid { --tw: 1.4rem; --tint: 58%; z-index: 5; bottom: 3.2%; translate: 0 calc(var(--sy) * -0.009px); }
-    .tree--far { --tw: 0.8rem; --tint: 40%; z-index: 1; bottom: 7%; translate: 0 calc(var(--sy) * -0.004px); }
+    .tree--near { z-index: 8; }
+    .tree--mid { --tw: 1.4rem; --tint: 58%; z-index: 5; bottom: 3.2%; }
+    .tree--far { --tw: 0.8rem; --tint: 40%; z-index: 1; bottom: 7%; }
 
     .tree-trunk {
       position: absolute;
@@ -479,7 +486,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       scale: -1 1;
       color: color-mix(in oklch, var(--ink) 78%, var(--color-bg));
       opacity: var(--forest-lm, 1);
-      translate: 0 calc(var(--sy) * -0.009px);
+     
     }
     .depth--deep .deer { left: 88%; }
     .deer :global(path) { stroke-width: calc(1px / var(--zoom)); }
@@ -519,17 +526,12 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       to { transform: translateX(4%); }
     }
 
-    /* planes slide against each other as a long sheet scrolls */
-    .field :global(.far--t1), .field :global(.far--tm) { translate: 0 calc(var(--sy) * -0.012px); }
-    .field :global(.far--t2) { translate: 0 calc(var(--sy) * -0.006px); }
-    .field :global(.far--t3) { translate: 0 calc(var(--sy) * -0.003px); }
-
     /* ── narrow field (a laptop): one or two columns up the right gutter ── */
     @container field (max-width: 17rem) {
       .tree--near, .tree--mid, .deer { display: none; }
-      .depth--open :global(.far--t1) { left: 50%; top: 31%; }
-      .depth--open :global(.far--t2) { left: 34%; top: 13%; }
-      .depth--open :global(.far--t3) { left: 78%; top: 5%; }
+      .depth--open :global(.far--t1) { left: 50%; top: 36%; }
+      .depth--open :global(.far--t2) { left: 30%; top: 8%; }
+      .depth--open :global(.far--t3) { left: 78%; top: 3%; }
       .depth--deep :global(.far--tm) {
         left: calc(27% + var(--c) * 47%);
         top: calc(31% + var(--r) * 26% + var(--c) * 4%);
@@ -553,6 +555,14 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     }
 
     .behind ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+
+    /* in the field's corner (no left gutter to stand in) it hugs the right */
+    @media (max-width: 2039px) {
+      .behind { bottom: 1.3rem; right: calc(var(--field-r) - 0.4rem); width: auto; }
+      .behind ol { align-items: flex-end; }
+      .behind li { margin-left: 0; margin-right: calc(var(--d) * 0.4rem); }
+      .behind-cap { text-align: right; margin-right: 1.6rem; }
+    }
 
     .behind-cap {
       display: block;
@@ -594,6 +604,20 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     .card.is-here:hover { translate: 0 0; }
     .card:focus { outline: none; }
     .card:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+  }
+
+  /* The edge tree needs a field wide enough to spare the ground. */
+  @media (min-width: 1700px) {
+    .depth-front {
+      --ink: var(--forest-ink, var(--color-text-muted));
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .tree--edge { left: calc(var(--near-l) + var(--near-w) - 1.3rem); z-index: auto; }
   }
 
   /* Enough left gutter for the stack to stand in it, under the near trees. */
