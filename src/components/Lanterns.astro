@@ -714,6 +714,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
 
     .unroll, .has-lens .unroll {
       --hole-x: 50%;
+      z-index: 3;
       --hole-y: calc(var(--s) * 0.5);
       --paper-top: calc(var(--s) * 0.75);
       --paper-bot: calc(var(--s) * 0.85);
@@ -786,9 +787,10 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       display: block;
       position: absolute;
       top: -1rem;
-      left: calc(max(0.8 * (var(--ml) - 116.5px), 13px) - var(--ml) - 29.6px);
-      right: calc(var(--s) * -2.2);
-      width: auto;
+      --bough-l: calc(max(0.8 * (var(--ml) - 116.5px), 13px) - var(--ml) - 29.6px);
+      left: var(--bough-l);
+      /* an svg is a replaced element: left + right would not stretch it */
+      width: calc(100% - var(--bough-l) + var(--s) * 2.2);
       height: calc(var(--s) * 4);
       z-index: 1;
       pointer-events: none;
@@ -890,6 +892,15 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: none; }
     .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: rotate(calc(var(--tilt) * 0.5)); }
     .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
+  }
+
+  /* Tall enough that the log shows under the lanterns: the bottom row is
+     all short project notes (no lens lights more than six), and they fit
+     below their tags, so they open downward like the rest. */
+  @media (min-width: 1360px) and (min-height: 1400px) {
+    .w-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: rotate(calc(var(--tilt) * 0.5)) translateY(-0.2rem) scaleY(0.82); }
+    .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: block; }
+    .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: rotate(calc(var(--tilt) * 0.5)); }
   }
 
   @media (prefers-reduced-motion: reduce) {
