@@ -188,7 +188,7 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
                         );
                       })}
                       <p class="wb-foot">
-                        <span class="wb-on">{filed.map((id) => lensOf(id).label).join(' + ')}</span>
+                        <span class="wb-on">{filed.map((id, k) => <>{k > 0 && ' + '}<span data-on={id}>{lensOf(id).label}</span></>)}</span>
                         <span class="wb-go" aria-hidden="true">write-up <span class="go-arrow">→</span></span>
                       </p>
                     </Plank>
@@ -307,24 +307,36 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
     were left at). */}
 <script is:inline>
   (() => {
-    // A lens's boards hang from its bough and, when strung between two,
-    // from the bough above it: frame them all with the bough, centred when
-    // they fit and from the top when they don't (under the phone's plank).
+    // A lens's boards hang from its bough (with the picker, on the lowest)
+    // and, when strung between two, from the bough above it. Frame them all
+    // when they fit; otherwise its own bough, tag and boards come first, with
+    // as much of the strung boards above as the window has room for; and on
+    // a phone, from the bough down (under the plank).
     const frame = (id, behavior) => {
       const tree = document.querySelector('[data-tree]');
       const branch = document.getElementById('branch-' + id);
-      if (!tree || !branch) return false;
-      let top = Infinity, bottom = -Infinity;
-      for (const el of [branch, ...tree.querySelectorAll('.plank--work[data-lenses~="' + id + '"]')]) {
-        const r = el.getBoundingClientRect();
-        top = Math.min(top, r.top);
-        bottom = Math.max(bottom, r.bottom);
-      }
+      const tier = tree && tree.querySelector('[data-tier="' + id + '"]');
+      if (!tree || !branch || !tier) return false;
+      const span = (els) => {
+        let top = Infinity, bottom = -Infinity;
+        for (const el of els) {
+          const r = el.getBoundingClientRect();
+          top = Math.min(top, r.top);
+          bottom = Math.max(bottom, r.bottom);
+        }
+        return [top, bottom];
+      };
+      const own = [branch, ...tier.querySelectorAll('.picker, .plank--work[data-lenses~="' + id + '"]')];
+      const [t0, b0] = span(own);
+      const [t1, b1] = span([...own, ...tree.querySelectorAll('.plank--work[data-lenses~="' + id + '"]')]);
       const vh = window.innerHeight;
       const lid = window.innerWidth < 768 ? 104 : vh * 0.05;
-      const fits = bottom - top <= vh - lid * 2;
-      const y = window.scrollY + (fits ? (top + bottom) / 2 - vh / 2 : top - lid);
-      window.scrollTo({ top: y, behavior });
+      const room = vh - lid * 2;
+      let y;
+      if (b1 - t1 <= room) y = (t1 + b1) / 2 - vh / 2;
+      else if (b0 - t0 <= room) y = b0 + lid - vh;
+      else y = t0 - lid;
+      window.scrollTo({ top: window.scrollY + y, behavior });
       return true;
     };
     window.__treeFrame = frame;
@@ -501,6 +513,39 @@ const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
       // pressing the chosen branch's own tag again lets go of it
       setLens(id && id === tree.dataset.lens && b.classList.contains('lens-tag') ? '' : id, b);
     }, { signal });
+
+    // ── Strings: each board's strings run up to the bough it hangs from
+    //    (and a shared board's down to the bough below), measured so they
+    //    end in a knot on the wood instead of vanishing behind it. ──
+    const tie = () => {
+      const tiers = [...tree.querySelectorAll<HTMLElement>('.tier--work')];
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      tiers.forEach((tierEl, i) => {
+        const lineAt = (t: HTMLElement | undefined) => t?.querySelector(':scope > .bough')?.getBoundingClientRect().top;
+        const above = lineAt(tierEl);
+        // tiers are written bottom-up: the bough below is the previous one's
+        const below = lineAt(tiers[i - 1]);
+        for (const pl of tierEl.querySelectorAll<HTMLElement>('.plank:not(.plank--bare)')) {
+          const r = pl.getBoundingClientRect();
+          const z = pl.offsetHeight ? r.height / pl.offsetHeight : 1;
+          // the strings start 0.9rem inside the board, behind its face
+          const inset = 0.9 * rem * z;
+          if (above !== undefined) pl.style.setProperty('--up', `${Math.max(0, (r.top + inset - above) / z)}px`);
+          if (pl.classList.contains('plank--tied') && below !== undefined) {
+            pl.style.setProperty('--down', `${Math.max(0, (below - r.bottom + inset) / z)}px`);
+          }
+        }
+      });
+      tree.classList.add('is-tied');
+    };
+    tie();
+    if ('ResizeObserver' in window) {
+      let queuedTie = 0;
+      const ro = new ResizeObserver(() => { cancelAnimationFrame(queuedTie); queuedTie = requestAnimationFrame(tie); });
+      ro.observe(tree);
+      signal.addEventListener('abort', () => ro.disconnect());
+    }
+    document.fonts?.ready.then(() => { if (!signal.aborted) tie(); });
 
     off = () => ctl.abort();
   }

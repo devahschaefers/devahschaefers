@@ -314,6 +314,32 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 .plank-strings--up { bottom: calc(100% - 0.9rem); }
 .plank-strings--down { top: calc(100% - 0.9rem); }
 
+/* Once the page has measured them (TallTree.astro, tie), the strings of the
+   work boards run exactly to the bough they are tied to, cross the near side
+   of it and end in a knot, so a board strung between two boughs shows both. */
+.tree.is-tied .tier--work .hang { overflow-y: visible; }
+.tree.is-tied .tier--work .plank-strings { z-index: 2; }
+.tree.is-tied .tier--work .plank-strings--up { height: var(--up, 90rem); }
+.tree.is-tied .tier--work .plank-strings--down { height: var(--down, 90rem); }
+
+.tree.is-tied .tier--work .plank-strings::before,
+.tree.is-tied .tier--work .plank-strings::after {
+  content: '';
+  position: absolute;
+  width: 0.5rem;
+  height: 0.38rem;
+  border: var(--ink-w) solid var(--ink);
+  border-radius: 45%;
+  background: var(--wood);
+}
+
+.tree.is-tied .tier--work .plank-strings::before { left: calc(-0.25rem - var(--ink-w) / 2); }
+.tree.is-tied .tier--work .plank-strings::after { right: calc(-0.25rem - var(--ink-w) / 2); }
+.tree.is-tied .tier--work .plank-strings--up::before,
+.tree.is-tied .tier--work .plank-strings--up::after { top: -0.19rem; }
+.tree.is-tied .tier--work .plank-strings--down::before,
+.tree.is-tied .tier--work .plank-strings--down::after { bottom: -0.19rem; }
+
 .plank-face {
   position: relative;
   /* above every string: a board hung lower runs its strings up behind the
@@ -429,8 +455,9 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .note--post:hover .go-arrow { transform: translateX(4px); }
 }
 
-/* A lens is chosen: its boards carry that lens's wording in full, the rest
-   fold down to their names. One block per lens keeps this CSS-only, so a
+/* A lens is chosen: its boards carry that lens's wording in full and a
+   brighter line; the rest keep their one-line summary and write-up, a step
+   quieter. One block per lens keeps this CSS-only, so a
    `/experience/<lens>` page arrives already worded. */
 [data-tree][data-lens='ml'] .plank--work[data-lenses~='ml'] .wb-copy[data-copy='ml'],
 [data-tree][data-lens='swe'] .plank--work[data-lenses~='swe'] .wb-copy[data-copy='swe'],
@@ -447,20 +474,16 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 [data-tree][data-lens='agents'] .plank--work[data-lenses~='agents'] .plank-wood path.wood,
 [data-tree][data-lens='data'] .plank--work[data-lenses~='data'] .plank-wood path.wood { stroke: var(--color-text-secondary); }
 
-[data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) :is(.wb-copy, .wb-go),
-[data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) :is(.wb-copy, .wb-go),
-[data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) :is(.wb-copy, .wb-go),
-[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) :is(.wb-copy, .wb-go) { display: none; }
-
 [data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) .wb-title,
 [data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) .wb-title,
 [data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) .wb-title,
-[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .wb-title { color: var(--color-text-muted); font-weight: 500; }
+[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .wb-title { color: var(--color-text-secondary); }
 
-[data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) .plank-wood,
-[data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) .plank-wood,
-[data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) .plank-wood,
-[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .plank-wood { opacity: 0.62; }
+/* the chosen branch's name in a board's footing */
+[data-tree][data-lens='ml'] .wb-on [data-on='ml'],
+[data-tree][data-lens='swe'] .wb-on [data-on='swe'],
+[data-tree][data-lens='agents'] .wb-on [data-on='agents'],
+[data-tree][data-lens='data'] .wb-on [data-on='data'] { color: var(--color-pop); }
 
 /* Picking a lens re-words the boards in place: the new words fade in so the
    change reads as the boards turning over, not the page jumping. */
@@ -935,6 +958,9 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 /* ── Phones: the trunk at the left edge, boards the full width ── */
 
 @media (max-width: 767px) {
+  /* anything scrolled to by its anchor (a write-up's headings, a board)
+     lands under the plank, not behind it */
+  html { scroll-padding-top: 6.5rem; }
   .stage { overflow-x: clip; }
   .tree { padding-top: 5.4rem; }
 
@@ -974,7 +1000,12 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
 
   .zone--crown { padding-top: 10.5rem; }
   .summit { top: 2.4rem; left: 1.2rem; width: min(15.5rem, 100% - 2rem); }
-  .name-leaf { width: min(13.5rem, 100%); }
+  /* bigger leaves with bigger words, hung closer together */
+  .name-leaf { width: min(15.5rem, 100%); margin-top: calc(var(--drop) * 0.45); }
+  .name-leaf-face { height: 6.6rem; }
+  .name-leaf-code { font-size: 0.8rem; }
+  .name-leaf-title, .name-leaf-at { font-size: 0.7rem; line-height: 1.35; }
+  .tier--leaves .hang { padding-bottom: 1.1rem; }
   .name-leaf:nth-child(even) { margin-left: auto; }
   .hang-l.leaves .name-leaf:nth-child(n) { margin-left: 0; }
   .leaves { display: contents; }
@@ -1027,9 +1058,20 @@ button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
   .rope .perch { left: 50%; }
 
   .zone > .ladder { display: none; }
+  /* the 404 keeps a short length of its ladder on the bark, the snapped
+     rung beside the sheet */
+  .zone--lost > .ladder {
+    display: block;
+    bottom: auto;
+    height: 30rem;
+    transform: scale(0.55);
+    transform-origin: 50% 0;
+    /* one short ladder, its foot trailing off down the bark */
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  }
   .zone--read > .read-r { padding: 0 0.7rem 0 0.4rem; }
   .lash { --tw: 71px; left: -3rem; width: 4.4rem; }
-  .zone--lost > .lost { padding: 3rem 0.9rem 3rem 0.8rem; }
+  .zone--lost > .lost { align-self: start; padding: 1.5rem 0.9rem 3rem 1.2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
