@@ -30,6 +30,8 @@ export interface PageInfo {
    * copy while still crossing the paper's edges. Null when there is no copy.
    */
   read: [number, number, number, number] | null;
+  /** the field card's writing (fixed, so it does not move with the scroll) */
+  card: [number, number, number, number] | null;
 }
 
 export function scrollMax(): number {
@@ -81,6 +83,10 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
+  let card: PageInfo['card'] = null;
+  const fc = document.querySelector('[data-fieldcard] .fc-body')?.getBoundingClientRect();
+  if (fc && fc.width > 0) card = [fc.left, fc.top, fc.right, fc.bottom];
+
   const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
@@ -92,6 +98,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
     read,
+    card,
   };
 }
 

@@ -325,16 +325,22 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
     border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--ink) 55%, transparent);
   }
 
+  /* The drawing fills its cell and no more: tall creatures (owl, woodpecker,
+     doe) used to spill over the dashed rule into the next row. In a row the
+     cell runs the row's full height, so they keep their size. */
   .fc-art {
-    display: grid;
-    place-items: center;
+    position: relative;
+    display: block;
     width: 2.5rem;
     height: 2.3rem;
     color: var(--color-text-secondary);
   }
 
-  .fc-art svg {
-    position: static;
+  .fc-row > .fc-art { align-self: stretch; height: auto; min-height: 2.3rem; }
+
+  .fieldcard .fc-art svg, .fc-art svg {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;

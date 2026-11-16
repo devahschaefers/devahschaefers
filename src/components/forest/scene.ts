@@ -154,7 +154,7 @@ export class Scene {
 
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0, cardL: Infinity, cardT: 0, cardR: -Infinity, cardB: 0 };
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
     this.particles = new Particles(this.flora);
@@ -487,7 +487,10 @@ export class Scene {
    * page scrolls under it, so there the whole height of the column counts.
    */
   private reread() {
-    const L = this.L, r = this.page.read;
+    const L = this.L, r = this.page.read, c = this.page.card;
+    // the field card hangs fixed, so its box stands still as the page scrolls
+    if (c) { L.cardL = c[0]; L.cardT = c[1]; L.cardR = c[2]; L.cardB = c[3]; }
+    else { L.cardL = Infinity; L.cardR = -Infinity; }
     if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
     const dy = this.scrollY - this.page.scrollY;
     L.readL = r[0]; L.readR = r[2];

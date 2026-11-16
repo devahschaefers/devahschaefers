@@ -33,6 +33,11 @@ export interface Layout {
   readT: number;
   readR: number;
   readB: number;
+  /** a second box of words that does not scroll (the hung field card) */
+  cardL: number;
+  cardT: number;
+  cardR: number;
+  cardB: number;
 }
 
 /**
@@ -42,7 +47,9 @@ export interface Layout {
  * world still crosses the sheet's edges but leaves the lines readable.
  */
 export function overCopy(L: Layout, x: number, y: number, band: number): number {
-  const d = Math.min(x - L.readL, L.readR - x, y - L.readT, L.readB - y);
+  const d = Math.max(
+    Math.min(x - L.readL, L.readR - x, y - L.readT, L.readB - y),
+    Math.min(x - L.cardL, L.cardR - x, y - L.cardT, L.cardB - y));
   if (d >= 0) return 1;
   if (d <= -band) return 0;
   const k = 1 + d / band;
