@@ -27,6 +27,8 @@ const stones = [
   { label: 'GitHub', href: 'https://github.com/devahschaefers', w: 4.7, dx: 0.25, icon: 'github' },
   { label: 'GitLab', href: 'https://gitlab.com/devahschaefers', w: 5.6, dx: -0.05, icon: 'gitlab' },
 ].map((s, i) => ({ ...s, ...stone(41 + i * 13) }));
+// the flat stone the cairn stands on, with what the cairn is for cut into it
+const slab = stone(97);
 ---
 
 <footer class="cairn" data-station data-side={side}>
@@ -68,6 +70,13 @@ const stones = [
         )}
       </a>
     ))}
+    <span class="slab">
+      <svg class="stone-rock" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+        <path class="rock" d={slab.d} />
+        <path class="crack" d={slab.crack} />
+      </svg>
+      <span class="slab-text">find me</span>
+    </span>
     <svg class="cairn-grass" viewBox="0 0 120 12" aria-hidden="true">
       <path d="M4 12 Q7 6 8 1 M11 12 Q13 7 12 3 M19 12 Q19 8 22 5 M98 12 Q99 6 96 2 M105 12 Q106 7 109 3 M113 12 Q113 9 116 6 M2 11.5 L24 11.5 M94 11.5 L118 11.5" />
     </svg>
@@ -207,6 +216,24 @@ const stones = [
   .stone-rock .crack { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.55; }
 
   .stone-icon { position: relative; width: 0.98rem; height: 0.98rem; }
+
+  /* The base slab: wider and flatter than the stones on it, its words cut
+     in small so the cairn says what it is before anyone hovers a stone. */
+  .slab {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 6.6rem;
+    height: 1.5rem;
+    margin-top: -0.14rem;
+  }
+  .slab-text {
+    position: relative;
+    color: var(--color-text-secondary);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    line-height: 1;
+  }
 
   .cairn-grass {
     display: block;

@@ -28,7 +28,11 @@
   flex: 1;
   width: 100%;
   min-width: 0;
-  padding: 0 0 4.5rem 2.1rem;
+  padding: 0 0 4.5rem 2.6rem;
+}
+
+@media (max-width: 1023px) {
+  .hill { --lane: 3.4rem; }
 }
 
 .hill:focus { outline: none; }
@@ -45,13 +49,31 @@
 
   .hill[data-walk="read"] {
     --w: 40rem;
-    --shift: 2.5rem;
+    --shift: 1.5rem;
     --inset: max(0rem, (100% - var(--w) - 2 * var(--shift)) / 2);
   }
 }
 
 @media (min-width: 1800px) {
   .hill[data-walk="read"] { --shift: 7rem; }
+}
+
+/* Work: the stops are many and short, so the bends between them are
+   tighter than on the other pages (the path still clears every stake); the
+   gap after the trailhead keeps its full width for the hairpin. */
+@media (min-width: 1024px) {
+  .hill[data-page="experience"][data-walk="wide"] {
+    --lane-tight: clamp(5rem, calc(7dvh / var(--zoom)), 5.6rem);
+  }
+  .hill[data-page="experience"][data-walk="wide"] .lens-trail > .stop + .stop {
+    margin-top: var(--lane-tight);
+  }
+  .hill[data-page="experience"][data-walk="wide"] .lens-trail > .stop--now + .stop {
+    margin-top: var(--lane);
+  }
+  .hill[data-page="experience"][data-walk="wide"] .stop > .station-body {
+    padding-bottom: 1.7rem;
+  }
 }
 
 /* Off the trail (the 404): the sign, the cairn and the ferns where the path

@@ -35,8 +35,9 @@ function plate(label: string) {
   const R = label.length * 6 + 16;
   const W = R + TIP;
   const d = `M0 ${f(0.7 + j())} Q${f(R * 0.5)} ${f(0.1 + j(0.6))} ${R} ${f(0.6 + j())} L${W} ${f(H / 2 + j())} L${R} ${f(H - 0.6 + j())} Q${f(R * 0.5)} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.7 + j())}Z`;
-  const gy = 12.4 + j(1.2), mid = R / 2;
-  const grain = `M7 ${f(4.6 + j())} L${f(mid - 3)} ${f(4.9)} M${f(mid + 4)} ${f(4.8)} L${f(R - 2)} ${f(4.5 + j())} M9 ${f(gy)} Q${f(mid)} ${f(gy + j(1.4))} ${f(R - 4)} ${f(gy - 0.3)}`;
+  const gy = 14.9 + j(0.4), mid = R / 2;
+  // grain along the plate's edges, clear of the lettering
+  const grain = `M7 ${f(2.3 + j(0.3))} L${f(mid - 3)} ${f(2.4)} M${f(mid + 4)} ${f(2.4)} L${f(R - 2)} ${f(2.2 + j(0.3))} M9 ${f(gy)} Q${f(mid)} ${f(gy + j(0.4))} ${f(R - 4)} ${f(gy - 0.2)}`;
   const nail = `M2.6 ${f(H / 2 - 1)} a1 1 0 1 0 0.01 0Z`;
   return { d, grain, nail, W, em: W / 10 };
 }
@@ -46,7 +47,7 @@ function plank() {
   const j = (a = 0.9) => (r() - 0.5) * a;
   const W = 400, PH = 17.5;
   const d = `M0 ${f(0.8 + j())} Q${W * 0.5} ${f(0.1 + j(0.6))} ${W} ${f(0.7 + j())} L${W} ${f(PH - 0.7 + j())} Q${W * 0.5} ${f(PH - 0.1 + j(0.6))} 0 ${f(PH - 0.8 + j())}Z`;
-  const grain = `M14 ${f(5 + j())} Q110 ${f(5.6 + j(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + j())} M24 ${f(12.3 + j())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + j(1.6))} ${W - 22} ${f(12.6 + j())}`;
+  const grain = `M14 ${f(2.3 + j(0.3))} Q110 ${f(2.6 + j(0.5))} 190 ${f(2.3)} M214 ${f(2.4)} L${W - 16} ${f(2.2 + j(0.3))} M24 ${f(15.3 + j(0.3))} L150 ${f(15.5)} M172 ${f(15.4)} Q290 ${f(15.1 + j(0.5))} ${W - 22} ${f(15.5 + j(0.3))}`;
   const nail = `M7 ${f(PH / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${W - 7} ${f(PH / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z`;
   return { d, grain, nail };
 }
@@ -115,14 +116,16 @@ const pl = plank();
     font-family: var(--font-heading);
     font-weight: 500;
     letter-spacing: 0.01em;
-    opacity: var(--forest-lm, 1);
-    transition: opacity 2s linear;
   }
 
+  /* The wood dims with the night like the forest's own ink; the painted
+     lettering does not, so it keeps its contrast on the plates. */
   .trail svg {
     display: block;
     overflow: visible;
     pointer-events: none;
+    opacity: var(--forest-lm, 1);
+    transition: opacity 2s linear;
   }
 
   .trail path {
@@ -151,6 +154,9 @@ const pl = plank();
 
   .mark:hover { color: var(--color-text); }
   .mark.is-active { color: var(--color-pop); }
+  /* the blaze stays the trail's violet; the name of the page you are on is
+     painted in a paler violet so it reads at more than 7:1 on the plate */
+  .mark.is-active .label { color: oklch(84% 0.07 270); }
 
   .mark:focus { outline: none; }
   .mark:focus-visible {
@@ -187,9 +193,9 @@ const pl = plank();
     display: flex;
     justify-content: space-evenly;
     align-items: stretch;
-    height: 1.75em;
-    margin: 3.2em 0 0 -2.1rem;
-    font-size: 0.84rem;
+    height: 2.2em;
+    margin: 3em 0 0 -2.6rem;
+    font-size: 0.9rem;
   }
 
   .plank {
@@ -201,8 +207,14 @@ const pl = plank();
 
   .trail .post, .trail .plate-wood { display: none; }
 
-  .mark { gap: 0.4em; padding: 0 0.25em; }
-  .mark-blaze { width: 0.62em; height: 0.62em; }
+  .mark { gap: 0.42em; padding: 0 0.3em; }
+  .mark-blaze { width: 0.7em; height: 0.7em; }
+  /* a thumb-sized target round each word on the plank: 44px tall */
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: calc((2.2em - 44px) / 2) -0.2em;
+  }
   .perch { left: 50%; top: 0; }
 
   /* ── Waymark post (lg and up) ── */
@@ -226,6 +238,8 @@ const pl = plank();
     .post-cap { position: absolute; left: 0; top: 0; width: 100%; height: 0.7em; }
     .post-shaft { position: absolute; left: 0; top: calc(0.7em - 1px); width: 100%; height: calc(100% - 0.7em + 1px); }
     .post-base { position: absolute; left: -0.9em; bottom: -0.1em; width: 3.4em; height: 0.95em; }
+
+    .mark::before { content: none; }
 
     .mark {
       position: absolute;
@@ -266,6 +280,6 @@ const pl = plank();
   @media (prefers-reduced-motion: reduce) {
     .mark { transition: color 0.15s ease; }
     .mark:hover { transform: none; }
-    .trail { transition: none; }
+    .trail svg { transition: none; }
   }
 </style>

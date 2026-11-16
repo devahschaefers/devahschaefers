@@ -87,17 +87,29 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     };
 
     if (!wideQuery.matches) {
-      // One column: the path runs down the left margin past every station.
-      const x = 0.95 * rem;
+      // One column: the path runs down the left margin past every station,
+      // and between two stations it turns out into the gap and back, so it
+      // still reads as a switchback and the walker shows the order.
+      const x = 1.25 * rem, out = 2.6 * rem;
       const first = stations[0] ? offsetIn(stations[0], root)[1] : 0;
       pts.push([x, Math.max(0, first - 0.6 * rem)]);
       let bottom = first + 40;
-      for (const s of stations) bottom = Math.max(bottom, offsetIn(s, root)[1] + s.offsetHeight);
+      stations.forEach((s, i) => {
+        const b = offsetIn(s, root)[1] + s.offsetHeight;
+        bottom = Math.max(bottom, b);
+        const next = stations[i + 1];
+        if (!next) return;
+        const gap = offsetIn(next, root)[1] - b;
+        if (gap < 2 * rem) return;
+        push(x, b + gap * 0.12, 2);
+        push(x + out, b + gap * 0.5, 2);
+        push(x, b + gap * 0.88, 2);
+      });
       if (end) {
         const [, ey] = offsetIn(end, root);
         bottom = Math.max(bottom, ey + end.offsetHeight * 0.5);
       }
-      pts.push([x, bottom]);
+      push(x, bottom, 2);
       return pts;
     }
 
@@ -108,9 +120,17 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
       const r = l + s.offsetWidth, b = t + s.offsetHeight;
       if (i === 0 && nav) {
         // The path starts at the foot of the waymark post, which is let
-        // down to just below the trailhead station.
+        // down to just below the trailhead station. On a wide Work hill the
+        // current role stands up beside the waymark; the path comes down
+        // to the post from its stakes, so it is the first stop walked.
         const footY = b + 1.1 * rem;
         nav.style.setProperty('--post-h', `${footY - nav.offsetTop}px`);
+        const now = root.querySelector<HTMLElement>('.stop--now');
+        if (now && now.offsetParent && getComputedStyle(now).position === 'absolute') {
+          const [nl, nt] = offsetIn(now, root);
+          const ny = nt + now.offsetHeight + 1.1 * rem;
+          if (ny < footY - 2 * rem) pts.push([nl + now.offsetWidth * 0.0233 + 0.4 * rem, ny]);
+        }
         pts.push([nav.offsetLeft + nav.offsetWidth / 2, footY]);
       }
       // wide: round the outside of the station; read: down its open side

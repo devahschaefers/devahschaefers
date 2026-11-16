@@ -78,7 +78,9 @@ export function plank(seed = 1) {
   const W = 400, H = 17.5;
   return {
     d: `M0 ${f(0.8 + j())} Q${W * 0.5} ${f(0.1 + j(0.6))} ${W} ${f(0.7 + j())} L${W} ${f(H - 0.7 + j())} Q${W * 0.5} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.8 + j())}Z`,
-    grain: `M14 ${f(5 + j())} Q110 ${f(5.6 + j(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + j())} M24 ${f(12.3 + j())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + j(1.6))} ${W - 22} ${f(12.6 + j())}`,
+    // The grain keeps to the plank's edges, clear of the lettering band in
+    // the middle, so no line ever runs through a name or a date.
+    grain: `M16 ${f(2.3 + j(0.3))} Q90 ${f(2.6 + j(0.5))} 176 ${f(2.2)} M232 ${f(2.4)} L${W - 18} ${f(2.2 + j(0.3))} M26 ${f(15.4 + j(0.3))} L140 ${f(15.6)} M178 ${f(15.5)} Q286 ${f(15.2 + j(0.5))} ${W - 24} ${f(15.6 + j(0.3))}`,
     nail: `M7 ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${W - 7} ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z`,
   };
 }

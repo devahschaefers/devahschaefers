@@ -22,7 +22,7 @@ const j = (a = 0.9) => (r() - 0.5) * a;
 const R = label.length * 6 + 34;
 const W = R + TIP;
 const d = `M0 ${f(0.7 + j())} Q${f(R * 0.5)} ${f(0.1 + j(0.6))} ${R} ${f(0.6 + j())} L${W} ${f(H / 2 + j())} L${R} ${f(H - 0.6 + j())} Q${f(R * 0.5)} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.7 + j())}Z`;
-const grain = `M22 ${f(4.5 + j())} L${f(R * 0.55)} ${f(4.8)} M${f(R * 0.62)} ${f(4.7)} L${f(R - 3)} ${f(4.4 + j())} M24 ${f(12.6 + j())} Q${f(R * 0.5)} ${f(12.4 + j(1.4))} ${f(R - 5)} ${f(12.3)}`;
+const grain = `M22 ${f(2.3 + j(0.3))} L${f(R * 0.55)} ${f(2.4)} M${f(R * 0.62)} ${f(2.4)} L${f(R - 3)} ${f(2.2 + j(0.3))} M24 ${f(14.9 + j(0.3))} Q${f(R * 0.5)} ${f(15 + j(0.4))} ${f(R - 5)} ${f(14.8)}`;
 ---
 
 <a href={href} class:list={['onward', back && 'onward--back']} data-trail-end data-side={side} style={`--w:${W / 10}em`}>
