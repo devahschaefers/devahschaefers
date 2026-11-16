@@ -200,7 +200,7 @@ export class Scene {
     const r = this.page.perch;
     if (!r || mode === 'none') {
       this.creatures.clearPerch();
-    } else if (mode === 'post' && !this.page.perchFlow) {
+    } else if (mode === 'post') {
       this.creatures.setPerch(r[0], r[1], hop);
     } else {
       this.plankPerchX = r[0]; this.plankPerchY = r[1]; this.plankScroll = this.scrollY;
@@ -238,6 +238,9 @@ export class Scene {
 
   /** Board hover: the woodpecker answers with a few taps. */
   peck() { this.creatures.peck(); }
+
+  /** The owl answers for the ML work on the work sheet with a hoot. */
+  hoot() { this.creatures.hoot(this.t); }
 
   /**
    * Reduced motion on a phone: the still frame has the owl on the plank, and
@@ -424,8 +427,8 @@ export class Scene {
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
     this.particles.update(dt, t, world, shake);
-    if (this.trailMode === 'plank' || this.page.perchFlow) {
-      // The plank (or a seat the page offered) scrolls with the page; the owl rides it.
+    if (this.trailMode === 'plank') {
+      // The plank scrolls with the page; the owl rides it.
       this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY, false);
     }
     this.creatures.climb(this.scrollProgress());

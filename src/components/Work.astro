@@ -31,7 +31,7 @@ const sections = lens
       { label: 'Projects', entries: picks.filter((e) => e.kind === 'project'), told: true },
     ];
 
-function row(e: WorkEntry, told: boolean) {
+function row(e: WorkEntry) {
   const mine = Boolean(lens && e.lenses[lens]);
   const w = wording(e, lens);
   const href = writeupHref(e, lens);
@@ -43,15 +43,12 @@ function row(e: WorkEntry, told: boolean) {
       : e.kind === 'role' ? `work-experience-line-${linkLens}-${e.slug}` : `work-post-title-${linkLens}-${e.slug}`,
     marks: (mine ? [lens!] : (Object.keys(e.lenses) as LensId[])).map((id) => ({ id, ...GUIDES[id], label: lenses.find((l) => l.id === id)!.label })),
     line: e.kind === 'role' ? [e.company, e.dates].filter(Boolean).join(' · ') : blurbs.get(e.slug) ?? 'Project',
-    // a lens page unfolds its guide's first pick where there is room for it
-    // (the inline script under the list), so the tailored wording shows
-    open: told && mine && w?.rank === 0,
   };
 }
 ---
 
 <section class="work-guides" id="experience" data-work-lens={lens ?? ''}>
-  <div class="guide-bar">
+  <header class="guide-bar">
     <nav class="guide-caps" aria-label="Tell the work by">
       {lenses.map((l) => (
         <a
@@ -65,30 +62,26 @@ function row(e: WorkEntry, told: boolean) {
           <span>{l.label}</span>
         </a>
       ))}
-      <a href="/experience" class:list={['guide-cap', 'guide-cap--all', !lens && 'is-active']} aria-current={!lens ? 'page' : undefined}>
+      <a href="/experience" class:list={['guide-cap', 'guide-cap--all', !lens && 'is-active']} aria-current={!lens ? 'page' : undefined} data-guide-cap="all">
         <span>All</span>
       </a>
     </nav>
+    <h1 class="section-heading section-heading--accent work-guides-title">
+      Work{active && <span class="work-guides-lens"> / {active.label}</span>}
+    </h1>
     {active ? (
-      <p class="guide-says">
-        <span class="guide-says-who">the {active.animal} on {active.label}</span>
-        {active.tagline}
-      </p>
+      <p class="guide-says">{active.tagline}</p>
     ) : (
       <p class="guide-says guide-says--hint">Pick a guide. Each tells the work its own way.</p>
     )}
-  </div>
-
-  <h1 class="section-heading section-heading--accent work-guides-title">
-    Work{active && <span class="work-guides-lens"> / {active.label}</span>}
-  </h1>
+  </header>
   <LeafRule />
 
   {sections.filter((s) => s.entries.length > 0).map((s) => (
     <section class:list={['work-section', !s.told && 'work-section--rest']}>
       <h2 class="work-section-label">{s.label}</h2>
       <ul class="entries">
-        {s.entries.map((e) => row(e, s.told)).map(({ e, w, href, mine, titleName, marks, line, open }) => (
+        {s.entries.map(row).map(({ e, w, href, mine, titleName, marks, line }) => (
           <li class:list={['entry', mine && 'entry--mine', e.current && 'entry--current']} style={`view-transition-name:work-entry-${e.slug}`}>
             <span class="entry-marks">
               {marks.map((m) => (
@@ -114,7 +107,7 @@ function row(e: WorkEntry, told: boolean) {
               <p class="entry-meta">{line}</p>
             </div>
             {w && (w.bullets || w.description) && (
-              <details class="entry-more" data-first-pick={open ? '' : undefined}>
+              <details class="entry-more">
                 <summary>
                   <span class="sr-only">Details: {e.title}{e.company ? `, ${e.company}` : ''}</span>
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 4.4 Q4.8 6.2 6.1 7.9 Q7.3 6.1 8.9 4.3" /></svg>
@@ -131,26 +124,17 @@ function row(e: WorkEntry, told: boolean) {
       </ul>
     </section>
   ))}
-  {/* Runs as the list is parsed and on each client-side swap, before the
-      page is shown: no fold opening under the reader. Phones keep the list
-      folded, where one open entry would fill the screen. */}
-  <script is:inline data-astro-rerun>
-    if (window.matchMedia('(min-width: 768px)').matches) {
-      const first = document.querySelector('details[data-first-pick]');
-      if (first) first.open = true;
-    }
-  </script>
 </section>
 
 <script>
   // The guides answer from the forest. Choosing one calls its resident with
-  // the scene's existing hooks: the fox trots through, the deer steps in, the
-  // woodpecker taps (the owl needs no call: it hops to the perch the page
-  // gives it). Each hook ignores a call while its creature is already out,
-  // and a pending call is dropped when the visitor moves on, so clicking
-  // through the guides never queues anything up.
+  // the scene's hooks: the fox trots through, the deer steps in, the
+  // woodpecker taps, the owl on the fingerpost hoots. Each hook ignores a
+  // call while its creature is already out, and a pending call is dropped
+  // when the visitor moves on, so clicking through the guides never queues
+  // anything up.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  type Forest = { fox?: () => void; deer?: () => void; peck?: () => void };
+  type Forest = { fox?: () => void; deer?: () => void; peck?: () => void; hoot?: () => void };
   const forest = () => (window as unknown as { forest?: Forest }).forest;
 
   let timers: number[] = [];
@@ -160,6 +144,7 @@ function row(e: WorkEntry, told: boolean) {
   function summon(lens: string) {
     if (lens === 'agents') forest()?.fox?.();
     else if (lens === 'data') forest()?.deer?.();
+    else if (lens === 'ml') forest()?.hoot?.();
     else if (lens === 'swe') {
       forest()?.peck?.();
       timers.push(window.setTimeout(() => forest()?.peck?.(), 900));
@@ -201,16 +186,22 @@ function row(e: WorkEntry, told: boolean) {
   }
   document.addEventListener('astro:page-load', initGuides);
 
-  // Only the two guides that trade places get a view-transition name, and
-  // only for that one change: a named element is lifted out of the page for
-  // the length of the transition, which would bring every portrait out from
-  // behind the paper's edge.
+  // Only the guides that change seats get a view-transition name (with their
+  // captions), and only for that one change: a named element is lifted out
+  // of the page for the length of the transition, which would bring every
+  // portrait out from behind the paper's edge. The chosen guide goes to the
+  // corner and the rest close up the line, so a seat is a guide's place
+  // among the ones not chosen.
   let moving: string[] = [];
   const lensOf = (path: string) => /^\/experience\/([a-z]+)\/?$/.exec(path)?.[1] ?? '';
+  const seat = (ids: string[], id: string, lens: string) =>
+    id === lens ? -1 : ids.filter((x) => x !== lens).indexOf(id);
   const nameGuides = (doc: Document, on: boolean) => {
     for (const id of moving) {
       const el = doc.querySelector<HTMLElement>(`[data-guide="${id}"]`);
       if (el) el.style.viewTransitionName = on ? `guide-${id}` : '';
+      const cap = doc.querySelector<HTMLElement>(`[data-guide-cap="${id}"]`);
+      if (cap) cap.style.viewTransitionName = on ? `guide-cap-${id}` : '';
     }
   };
   document.addEventListener('astro:before-preparation', (ev) => {
@@ -218,7 +209,10 @@ function row(e: WorkEntry, told: boolean) {
     nameGuides(document, false);
     moving = [];
     if (!document.querySelector('[data-guides]') || !/^\/experience(\/[a-z]+)?\/?$/.test(e.to.pathname)) return;
-    moving = [lensOf(e.from.pathname), lensOf(e.to.pathname)].filter(Boolean);
+    const ids = [...document.querySelectorAll<HTMLElement>('[data-guide]')].map((g) => g.dataset.guide!);
+    const from = lensOf(e.from.pathname), to = lensOf(e.to.pathname);
+    moving = ids.filter((id) => seat(ids, id, from) !== seat(ids, id, to));
+    if (!from !== !to) moving.push('all'); // "All" closes up with the line
     nameGuides(document, true);
   });
   // Between two tellings the sheet stays hung where it is: only its rows and
@@ -249,30 +243,37 @@ function row(e: WorkEntry, told: boolean) {
 
   /* ── The guides' captions, under their portraits on the sheet's edge ── */
 
+  /* Seat widths and the corner point come from Guides.astro (.sheet--perched)
+     so each caption sits under its portrait. The captions run along the
+     top; below them the heading, with what the guide says lettered in the
+     corner beside it (under it, on a phone). */
   .guide-bar {
-    --gcol: 3.25rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0.5rem 0.75rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     margin-top: -0.55rem;
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.2rem;
   }
 
   @media (min-width: 768px) {
-    .guide-bar { --gcol: 3.5rem; }
+    .guide-bar {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 1.5rem;
+    }
+    .guide-caps { grid-column: 1 / -1; }
   }
 
   .guide-caps {
     display: flex;
-    flex: none;
+    margin-bottom: 0.7rem;
   }
 
   .guide-cap {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.28em;
+    gap: 0.3em;
     width: var(--gcol);
     padding: 0.2rem 0;
     border-radius: 6px;
@@ -286,6 +287,15 @@ function row(e: WorkEntry, told: boolean) {
   }
 
   .guide-cap--all { width: auto; padding-inline: 0.55rem; }
+
+  /* The chosen guide's caption goes with it to the corner, under it. */
+  .guide-cap.is-active:not(.guide-cap--all) {
+    position: absolute;
+    top: 0;
+    right: var(--corner);
+    width: auto;
+    translate: 50% 0;
+  }
 
   .guide-cap:hover,
   .guide-cap:global(.is-hot) {
@@ -309,52 +319,31 @@ function row(e: WorkEntry, told: boolean) {
     outline-offset: 1px;
   }
 
-  /* What the guide says: its lens's tagline, lettered under the portrait. */
+  /* What the guide says: its lens's tagline, lettered under its caption in
+     the corner. On "everything", the same corner says how the guides work. */
   .guide-says {
-    flex: 1 1 9.5rem;
-    min-width: 0;
-    margin: 0;
-    padding-top: 0.15rem;
+    justify-self: end;
+    max-width: 100%;
+    margin: -0.15rem 0 0.9rem;
     color: var(--color-text-secondary);
     font-size: 0.74rem;
-    font-style: italic;
-    line-height: 1.45;
+    line-height: 1.5;
     text-align: right;
     text-wrap: balance;
-    rotate: -1.2deg;
-    transform-origin: 100% 0;
-  }
-
-  /* With room beside it, the caption hangs from the corner and the heading
-     moves up alongside. Its first line is short enough to clear the "All". */
-  @media (min-width: 768px) {
-    .guide-bar { position: relative; margin-bottom: 0.7rem; }
-    .guide-says {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 19rem;
-      max-width: 72%;
-      text-wrap: wrap;
-      /* its box reaches over the last captions; only its ink should */
-      pointer-events: none;
-    }
-    .guide-says--hint { width: 11rem; }
-  }
-
-  .guide-says-who {
-    display: block;
-    color: var(--color-text-muted);
-    font-style: normal;
-    font-size: 0.66rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .guide-says--hint { color: var(--color-text-muted); }
 
-  .work-guides-title { margin-bottom: 0.5rem; }
+  @media (min-width: 768px) {
+    .guide-says { grid-row: 2; grid-column: 2; max-width: 16.75rem; margin: 0.05rem 0 0.4rem; }
+    .guide-says--hint { max-width: 13rem; }
+  }
+
+  .work-guides-title { grid-row: 3; margin-bottom: 0.5rem; }
+
+  @media (min-width: 768px) {
+    .work-guides-title { grid-row: 2; grid-column: 1; }
+  }
   .work-guides-lens { color: var(--color-text-muted); font-weight: 500; }
 
   /* ── The list ── */

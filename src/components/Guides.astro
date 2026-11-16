@@ -2,7 +2,8 @@
 // The guides: four residents of the clearing, each vouching for one kind of
 // work. They sit along the top edge of the work sheet, behind the paper, so
 // its torn edge crosses their feet. The one you chose moves to the far corner
-// and grows; its caption (the lens's tagline) is lettered on the paper below.
+// and grows, and the others close up the line behind it; its caption and the
+// lens's tagline are lettered on the paper below it (Work.astro).
 //
 // Each portrait is built from the same SVG rig the canvas draws its creature
 // from (public/worlds/forest/*.svg), posed by the same pivots as
@@ -90,13 +91,16 @@ const portraits: Record<string, Portrait> = {
   },
 };
 
-const guides = lenses.map((l, i) => {
+// Seats along the edge: the chosen guide has left the line for the corner,
+// so the rest sit up in order with no gap (their captions do the same).
+const seated = lenses.filter((l) => l.id !== lens);
+const guides = lenses.map((l) => {
   const p = portraits[l.animal];
   const h = p.ground - p.y + SINK / p.k;
   return {
-    ...l, i, p,
+    ...l, p,
     viewBox: `${p.x} ${p.y} ${p.w} ${Math.round(h * 100) / 100}`,
-    style: `--i:${i};--w:${(p.w * p.k).toFixed(3)}rem;--h:${(h * p.k).toFixed(3)}rem`,
+    style: `--i:${Math.max(0, seated.indexOf(l))};--w:${(p.w * p.k).toFixed(3)}rem;--h:${(h * p.k).toFixed(3)}rem`,
     active: l.id === lens,
   };
 });
@@ -123,24 +127,41 @@ const guides = lenses.map((l, i) => {
       </svg>
     </a>
   ))}
-  {/* With the owl's portrait gone to the corner, the owl itself comes over
-      from the fingerpost and takes the empty place (forest/page.ts). */}
-  {lens === 'ml' && <span class="guide-perch" style="--i:0" data-guide-perch></span>}
 </div>
+
+<style is:global>
+  /* The line-up's measures, shared with the captions lettered under it
+     (Work.astro): a seat's width, and the point in the far corner the chosen
+     guide and its caption are centred on, from the text's right edge. */
+  .sheet--perched {
+    --gx: 1rem;
+    --gcol: 3.7rem;
+    --corner: 1.9rem;
+  }
+
+  @media (min-width: 768px) {
+    .sheet--perched { --gx: 2rem; --gcol: 4.1rem; --corner: 2.2rem; }
+  }
+
+  /* A guide that changes seats is lifted out of the page for the move
+     (Work.astro names it), out from behind the paper. Cut its snapshot at
+     the ground, so what the paper hides stays hidden on the way: the part
+     below the edge is the same share of every portrait's box (SINK). */
+  ::view-transition-old(guide-ml), ::view-transition-new(guide-ml),
+  ::view-transition-old(guide-swe), ::view-transition-new(guide-swe),
+  ::view-transition-old(guide-agents), ::view-transition-new(guide-agents),
+  ::view-transition-old(guide-data), ::view-transition-new(guide-data) {
+    clip-path: inset(-60% -60% 19.5% -60%);
+  }
+</style>
 
 <style>
   .guides {
-    --gx: 1rem;
-    --gcol: 3.25rem;
     /* where the paper's torn top edge runs, below the sheet's top */
     --edge: 0.85rem;
     position: absolute;
     inset: 0 0 auto 0;
     height: 0;
-  }
-
-  @media (min-width: 768px) {
-    .guides { --gx: 2rem; --gcol: 3.5rem; }
   }
 
   .guide {
@@ -160,8 +181,8 @@ const guides = lenses.map((l, i) => {
   .guide.is-active {
     --s: 1.7;
     left: auto;
-    right: calc(var(--gx) + 0.9rem);
-    translate: none;
+    right: calc(var(--gx) + var(--corner));
+    translate: 50% 0;
   }
 
   .guide svg {
@@ -197,14 +218,6 @@ const guides = lenses.map((l, i) => {
   .guide:nth-child(even):hover,
   .guide:nth-child(even).is-hot {
     transform: translateY(-0.16rem) rotate(2deg);
-  }
-
-  .guide-perch {
-    position: absolute;
-    left: calc(var(--gx) + (var(--i) + 0.5) * var(--gcol));
-    top: calc(var(--edge) + 0.05rem);
-    width: 0;
-    height: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

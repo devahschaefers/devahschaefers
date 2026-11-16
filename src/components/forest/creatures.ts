@@ -191,6 +191,9 @@ export class Creatures {
     this.bfty[i] = L.H * (0.35 + Math.random() * 0.55);
   }
 
+  /** The owl hoots on its own (the work sheet's owl guide calls it). */
+  hoot(t: number) { this.owlHoot = t; }
+
   /** The owl hoots when clicked; returns true if (x,y) hit it. */
   click(x: number, y: number, t: number): boolean {
     const s = 11 * this.flora.L.u;
