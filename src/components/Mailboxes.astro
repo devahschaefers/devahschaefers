@@ -119,6 +119,44 @@ const boxes = links.map((l) => ({ ...l, ...box(l.label), active: current === l.k
     }
   }
   document.addEventListener('astro:page-load', initTrail);
+
+  // The courier: when the page changes, a small envelope leaves the box of
+  // the page you asked for and lands in the clearing, on an arc (x runs
+  // evenly on the outer element, y rises and falls on the inner one). Only
+  // where the boxes are on the trunk, and never under reduced motion.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let from: string | null = null;
+  document.addEventListener('astro:before-preparation', () => { from = location.pathname; });
+  document.addEventListener('astro:page-load', () => {
+    if (from === null || from === location.pathname || still.matches) return;
+    from = null;
+    const nav = document.querySelector<HTMLElement>('[data-trail]');
+    const box = document.querySelector<HTMLElement>('[data-board][aria-current="page"]');
+    const main = document.querySelector<HTMLElement>('main > :first-child');
+    if (!nav || !box || !main || getComputedStyle(nav).position !== 'fixed') return;
+    const b = box.getBoundingClientRect(), m = main.getBoundingClientRect();
+    const zoom = box.offsetWidth ? b.width / box.offsetWidth : 1;
+    const x0 = (b.left + b.width * 0.55) / zoom, y0 = (b.top + b.height * 0.3) / zoom;
+    const x1 = (m.left + Math.min(m.width * 0.4, 260 * zoom)) / zoom, y1 = Math.max(m.top, 40 * zoom) / zoom + 30;
+    const el = document.createElement('div');
+    el.className = 'courier';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div><svg viewBox="0 0 46 28"><path d="M1 1.4 Q23 0.6 45 1.2 L45.2 26.6 Q23 27.4 0.8 26.8Z M1 1.4 L23 14 L45 1.2" /></svg></div>';
+    document.body.append(el);
+    const opts = { duration: 620, fill: 'both' as const };
+    el.animate([{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${x1}px, ${y1}px)` }], { ...opts, easing: 'cubic-bezier(0.3, 0, 0.5, 1)' });
+    const lift = Math.min(90, Math.abs(x1 - x0) * 0.35 + 30);
+    const fly = (el.firstElementChild as HTMLElement).animate(
+      [
+        { transform: 'translateY(0) rotate(-14deg) scale(0.5)', opacity: 0, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' },
+        { transform: `translateY(${-lift}px) rotate(4deg) scale(1)`, opacity: 1, offset: 0.5, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)' },
+        { transform: 'translateY(0) rotate(12deg) scale(1.15)', opacity: 0 },
+      ],
+      opts,
+    );
+    fly.onfinish = () => el.remove();
+    window.setTimeout(() => el.remove(), 1500);
+  });
 </script>
 
 <style>

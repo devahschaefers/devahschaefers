@@ -79,7 +79,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
   <div class="pocket" aria-hidden="true">
     <svg viewBox="0 0 100 100" preserveAspectRatio="none">
       <path class="pocket-paper" d="M0.3 1 L50 41 L99.7 0.6 L99.5 99.4 Q50 100 0.5 99.5Z" />
-      <path class="pocket-fold" d="M0.5 99.5 L50 41 L99.5 99.4" />
+      <path class="pocket-fold" d="M3 6.5 L50 45.5 L97 6" />
     </svg>
   </div>
   </div>
@@ -197,8 +197,8 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
   .pocket {
     position: relative;
     z-index: 2;
-    height: 9rem;
-    margin: -5.4rem -1.1rem 0;
+    height: 7.6rem;
+    margin: -5rem -0.5rem 0;
     transform: rotate(0.6deg);
     pointer-events: none;
   }
@@ -220,7 +220,11 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
   }
 
   .pocket .pocket-paper { fill: var(--paper-envelope); }
-  .pocket .pocket-fold { opacity: 0.55; }
+  .pocket .pocket-fold { opacity: 0.4; }
+
+  @media (min-width: 768px) {
+    .pocket { margin-inline: -1.1rem; }
+  }
 
   .timeline {
     position: relative;

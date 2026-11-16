@@ -48,6 +48,10 @@ import Signature from '../components/Signature.astro';
     }
   }
 
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .desk :global(.write-back) { bottom: -2.9rem; right: -5.6rem; }
+  }
+
   @media (min-width: 1800px) {
     .desk { max-width: 38rem; }
     .desk :global(#hero .leading-relaxed),

@@ -71,22 +71,26 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
   .fan {
     position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(2, 13.5em);
-    justify-content: center;
-    gap: 0.6em 0.5em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    font-size: 1.12rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* A phone: the four in a loose pile, one above the next. */
   .fan li {
-    --turn: calc((var(--i) - 1.5) * 1.6deg);
+    --turn: calc((var(--i) - 1.5) * -1.5deg);
     transform: rotate(var(--turn));
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    translate: -1.1em 0;
   }
 
-  .fan li:nth-child(even) { translate: 0 0.9em; }
+  .fan li + li { margin-top: -0.7em; }
+  .fan li:nth-child(even) { translate: 1.1em 0; }
 
   .fan :global(.fan-envelope) { transition: color 0.15s ease; }
   .fan :global(.fan-envelope:focus) { outline: none; }
@@ -113,7 +117,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
 
   .fan-about {
     max-width: 24em;
-    font-size: 0.64em;
+    font-size: 0.66em;
     line-height: 1.5;
     color: var(--color-text-secondary);
   }
@@ -127,17 +131,21 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
   }
 
   .sorting :global(.sorting-stump) {
-    width: min(100%, 30em);
-    margin-top: -3.4em;
+    width: min(100%, 24rem);
+    margin-top: -2.6rem;
   }
 
   /* One row, fanned: alternate letters ride a little higher so they overlap
      at the corners and every address and stamp stays clear. */
   @media (min-width: 1024px) {
     .fan {
-      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
       justify-content: center;
+      font-size: 0.8rem;
     }
+
+    .fan li + li { margin-top: 0; }
 
     .fan li {
       --turn: calc((var(--i) - 1.5) * 4.2deg);
@@ -154,7 +162,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
   }
 
   @media (min-width: 1800px) {
-    .sorting { font-size: 1.06rem; }
+    .sorting, .fan { font-size: 1.06rem; }
     .sorting :global(.sorting-note) { font-size: 0.92rem; margin-left: 2.4rem; }
     .fan li { margin-left: -1.2em; }
   }

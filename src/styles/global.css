@@ -162,6 +162,10 @@ textarea {
    one-letter column. */
 body { --clear-w: 36rem; }
 
+@media (min-width: 1024px) {
+  body.is-wide { --clear-w: 42rem; }
+}
+
 @media (min-width: 1800px) {
   body.is-wide { --clear-w: 56rem; }
 }
@@ -349,6 +353,23 @@ body { --clear-w: 36rem; }
   .work-post a:hover { animation: none; }
 }
 
+/* ── Changing page ─────────────────────────────────────
+   The page you leave fades with the router's default cross-fade; the next
+   letter is brought out from the mailboxes: the clearing's pieces slide in
+   from the trunk's side (Mailboxes.astro flies a small envelope from the
+   box to the clearing at the same moment). The pieces move, not `main`:
+   the scene measures main's box for its clearing, and a named
+   view-transition group on a clearing many screens tall blanked the frame. */
+@media (prefers-reduced-motion: no-preference) {
+  main.clearing > * {
+    animation: letter-arrive 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+  }
+}
+
+@keyframes letter-arrive {
+  from { opacity: 0; transform: translateX(-3.5rem); }
+}
+
 /* Firefox's View Transition support is newer and currently rough for text morphs. */
 @-moz-document url-prefix() {
   ::view-transition-group(*),
@@ -424,4 +445,27 @@ html.is-away *,
 html.is-away *::before,
 html.is-away *::after {
   animation-play-state: paused !important;
+}
+
+/* ── The courier ───────────────────────────────────────
+   A small envelope thrown from the mailbox of the page you asked for to the
+   clearing, built and removed by Mailboxes.astro on each page change. */
+.courier {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: 2.3rem;
+  height: 1.4rem;
+  pointer-events: none;
+}
+
+.courier svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.courier path {
+  fill: var(--paper-envelope);
+  stroke: var(--color-text-secondary);
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
