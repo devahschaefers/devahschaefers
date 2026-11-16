@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Station from '../../components/Station.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -38,7 +39,7 @@ const { Content } = await render(post);
     </Station>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
 
     <Station side="l" small seed={`end-${slug}`} class="work-end">
