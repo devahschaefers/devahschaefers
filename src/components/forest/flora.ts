@@ -111,6 +111,8 @@ export class Flora {
   perchSide = 1;
   /** trunk the woodpecker clings to, where it started, and where it is now */
   peckTrunk = 0;
+  /** the trunk it chose when the forest grew; it returns there when it can */
+  peckHome = 0;
   peckY = 0;
   peckBase = 0;
 
@@ -241,6 +243,7 @@ export class Flora {
     for (let i = 0; i < trunks.length; i++) if (trunks[i].side === peckSide) pt = i;
     if (pt < 0) pt = 0;
     this.peckTrunk = pt;
+    this.peckHome = pt;
     this.peckY = H * (0.56 + rng() * 0.1);
     this.peckBase = this.peckY;
 
@@ -313,6 +316,30 @@ export class Flora {
   }
 
   private tmp = new Float32Array(2);
+
+  /**
+   * Keep the woodpecker where it can be seen. A page may hang a sheet wider
+   * than the column the trees were planted around (the Work register); if
+   * that sheet covers the home trunk, it moves to the innermost trunk on the
+   * same side that the sheet leaves clear, and goes home on other pages.
+   */
+  seatPecker(sheetL: number, sheetR: number) {
+    const home = this.trunks[this.peckHome];
+    if (!home) return;
+    const side = home.side;
+    // its body reaches about 18u px in from the trunk's bark
+    const clear = (t: Trunk) => {
+      const inner = this.trunkXAt(t, this.peckY) - side * (this.trunkWAt(t, this.peckY) * 0.5 + 18 * this.L.u);
+      return side > 0 ? inner > sheetR + 4 : inner < sheetL - 4;
+    };
+    if (clear(home)) { this.peckTrunk = this.peckHome; return; }
+    let pick = this.peckHome;
+    for (let i = 0; i < this.trunks.length; i++) {
+      const t = this.trunks[i];
+      if (t.side === side && i !== this.peckHome && clear(t)) pick = i;
+    }
+    this.peckTrunk = pick;
+  }
 
   trunkXAt(t: Trunk, y: number): number {
     const f = clamp((t.y0 - y) / (t.y0 - t.y1), 0, 1);

@@ -184,9 +184,14 @@ export class Scene {
     this.flora.drawStatic(sctx, this.pal);
   }
 
-  /** The column may move between pages (note vs. sheet); creatures home by it. */
+  /** The column may move between pages (note vs. sheet); creatures home by
+      it, and by a sheet hung wider than it. The trees were placed by the
+      column at build; the woodpecker moves out a trunk if a sheet hides its own. */
   private recolumn() {
-    this.L.colL = this.page.colL; this.L.colR = this.page.colR;
+    const { colL, colR, sheetL = colL, sheetR = colR } = this.page;
+    this.L.colL = Math.min(colL, sheetL);
+    this.L.colR = Math.max(colR, sheetR);
+    this.flora.seatPecker(sheetL, sheetR);
   }
 
   /**

@@ -15,6 +15,10 @@ export interface PageInfo {
   /** the text column, so the scenery keeps clear of it */
   colL: number;
   colR: number;
+  /** the hung sheet's edges (the Work register hangs one wider than the
+      column); the trees keep to the column, creatures to both */
+  sheetL: number;
+  sheetR: number;
   /** the nav: fingerpost in the gutter (post), plank at the top (plank), or none */
   trail: 'post' | 'plank' | 'none';
   postX: number;
@@ -45,6 +49,10 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = r.right - pad * 0.45;
   }
 
+  let sheetL = colL, sheetR = colR;
+  const sheet = document.querySelector('main [data-sheet]')?.getBoundingClientRect();
+  if (sheet && sheet.width) { sheetL = sheet.left; sheetR = sheet.right; }
+
   let trail: PageInfo['trail'] = 'none', postX = -1;
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) {
@@ -61,7 +69,7 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
 
   return {
     W, H, u, dpr: window.devicePixelRatio || 1,
-    colL, colR, trail, postX,
+    colL, colR, sheetL, sheetR, trail, postX,
     perch: p ? [p.left, p.top] : null,
     hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
     scrollY: window.scrollY,
