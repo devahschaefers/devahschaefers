@@ -179,8 +179,17 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
     }, 20000);
   }
 
+  // The hung card is fixed, so whatever does not fit the window is out of
+  // reach: drop the hints when the whole card would run off the bottom.
+  function fit() {
+    const card = document.querySelector<HTMLElement>('[data-fieldcard]');
+    if (!card || getComputedStyle(card).display === 'none') return;
+    card.classList.remove('is-compact');
+    if (card.getBoundingClientRect().bottom > window.innerHeight - 6) card.classList.add('is-compact');
+  }
+
   function onPage() {
-    apply();
+    apply(); // and fit(), through spotter:change
     arrived = performance.now();
     checkDark();
 
@@ -233,6 +242,9 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
   // (the active board, or a branch on a page without one, like the 404).
   document.addEventListener('forest:owl', () => found('owl'));
   document.addEventListener('forest:light', checkDark);
+  document.addEventListener('spotter:change', fit);
+  let fitFrame = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit); });
   document.addEventListener('spotter:lens', () => { if (found('fox')) say('forest:fox'); });
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'] as const) {
     window.addEventListener(type, restartStill, { passive: true });
@@ -432,7 +444,16 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
     text-decoration-thickness: 1px;
   }
 
-  /* A short window: the card keeps its six names and drops the hints. */
+  /* A short window: the card keeps its six names and drops the hints. The
+     script sets is-compact whenever the whole card would not fit (the zoom
+     is fluid, so no one height works); the media query is the no-script
+     fallback. */
+  .fieldcard.is-compact { top: 5.2rem; }
+  .fieldcard.is-compact .fc-hint { display: none; }
+  .fieldcard.is-compact .fc-list { gap: 0.3rem; }
+  .fieldcard.is-compact .fc-row { padding-top: 0.3rem; }
+  .fieldcard.is-compact .fc-row > .fc-art { min-height: 2rem; }
+
   @media (min-width: 1360px) and (max-height: 760px) {
     .fieldcard { top: 5.2rem; }
     .fieldcard .fc-hint { display: none; }

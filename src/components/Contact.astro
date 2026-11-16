@@ -136,6 +136,14 @@ const guests = gather
 
   .perch-log { position: relative; }
 
+  /* Home keeps headroom over the log for the gathering, so on a window too
+     short for the free space to hold it the doe and the bear stand below
+     the sheet rather than over its words. (On a tall window the auto margin
+     above already gives far more.) */
+  @media (min-width: 768px) {
+    .perch-log.perch-log--gather { padding-top: 3.4rem; }
+  }
+
   /* ── The gathering (Home) ── */
   .gathering {
     display: flex;

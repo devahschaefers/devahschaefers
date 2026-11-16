@@ -32,6 +32,7 @@ export function apply() {
   const root = document.documentElement;
   root.dataset.spotted = SPOTS.filter((s) => seen.has(s)).join(' ');
   root.toggleAttribute('data-spotted-all', seen.size === SPOTS.length);
+  document.dispatchEvent(new CustomEvent('spotter:change'));
   for (const el of document.querySelectorAll<HTMLElement>('[data-spot-count]')) {
     el.textContent = seen.size === SPOTS.length ? 'All six spotted' : `${WORDS[seen.size]} of six spotted`;
   }
