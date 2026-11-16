@@ -236,10 +236,6 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
         {it.unrolls && (
           <div class="unroll" id={`unroll-${it.entry.slug}`}>
             <LanternPaper p={it.rollPaper} class="roll-paper" />
-            <svg class="tie tie--down" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              <path class="tie-back" d={TIE_DOWN.back} /><path d={TIE_DOWN.thread} /><path class="tie-knot" d={TIE_DOWN.knot} /><path d={TIE_DOWN.front} />
-            </svg>
-            <span class="tag-hole" aria-hidden="true"></span>
             <a class="unroll-hit" href={it.href} tabindex="-1" aria-hidden="true" data-lantern-link></a>
             <span class="unroll-head" aria-hidden="true">
               <span class="tag-kicker">{it.kicker}</span>
@@ -254,6 +250,15 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
             {it.description && <p class="unroll-text">{it.description}</p>}
             <span class="unroll-more" aria-hidden="true">read the write-up <svg class="tag-arrow" viewBox="0 0 16 10" focusable="false"><path d="M1.2 5.8 C4.6 4.7 8.6 5.6 13.6 4.8 M10.2 1.6 L14.2 4.8 L10.6 8.4" /></svg></span>
           </div>
+        )}
+        {/* the open roll's tie and hole, under the lantern wherever the roll sits */}
+        {it.unrolls && (
+          <span class="roll-knot" aria-hidden="true">
+            <svg class="tie tie--down" viewBox="0 0 12 20" preserveAspectRatio="none" focusable="false">
+              <path class="tie-back" d={TIE_DOWN.back} /><path d={TIE_DOWN.thread} /><path class="tie-knot" d={TIE_DOWN.knot} /><path d={TIE_DOWN.front} />
+            </svg>
+            <span class="tag-hole"></span>
+          </span>
         )}
       </li>
     ))}
@@ -300,6 +305,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     --art-w: 2.5rem;
     --art-h: calc(var(--art-w) * 1.3125);
     --gap: 0.55rem;
+    --hole-r: calc(var(--s) * 0.15);
     position: relative;
     width: auto;
     margin-top: 0.5rem;
@@ -513,7 +519,6 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     --paper-ink: var(--ink);
     --paper-top: calc(var(--s) * 0.75);
     --paper-bot: calc(var(--s) * 0.8);
-    --hole-r: calc(var(--s) * 0.15);
     --hole-x: 0.62rem;
     --hole-y: 1.15rem;
     position: relative;
@@ -587,7 +592,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     line-height: 1.45;
     color: var(--color-text-secondary);
   }
-  .unroll .tie, .unroll .tag-hole { display: none; }
+  .roll-knot { display: none; }
   .has-lens .unroll { display: block; }
   .unroll-head, .unroll-more { display: none; }
   .unroll-hit { position: absolute !important; inset: 0; z-index: 1; border-radius: 3px; }
@@ -711,9 +716,7 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     }
 
     .unroll, .has-lens .unroll {
-      --hole-x: 50%;
       z-index: 3;
-      --hole-y: calc(var(--s) * 0.5);
       --paper-top: calc(var(--s) * 0.75);
       --paper-bot: calc(var(--s) * 0.85);
       display: block;
@@ -725,20 +728,36 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
       padding: calc(var(--s) * 0.82) calc(var(--s) * 0.85) calc(var(--s) * 1.1);
       opacity: 0;
       visibility: hidden;
-      transform-origin: var(--hole-x) var(--hole-y);
+      transform-origin: 50% 0;
       transform: translateY(-0.2rem) scaleY(0.82);
       transition: opacity 0.14s ease, transform 0.14s ease, visibility 0s 0.14s;
     }
-    .unroll .tie--down, .unroll .tag-hole { display: block; }
+    .roll-knot {
+      --hole-x: 0px;
+      --hole-y: calc(var(--s) * 0.5);
+      --paper-ink: var(--lit-ink);
+      display: block;
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: calc(var(--art-h) + var(--tie-extra));
+      width: 0;
+      height: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.14s ease, visibility 0s 0.14s;
+    }
+    .can-unroll:hover .roll-knot, .can-unroll:focus-within .roll-knot { opacity: 1; visibility: visible; transition: opacity 0.18s ease 0.09s, visibility 0s 0.09s; }
     .unroll-head { display: flex; flex-direction: column; text-align: center; line-height: 1.32; margin-bottom: 0.25rem; }
     .unroll-meta { text-align: center; margin-bottom: 0.35rem; }
     .unroll-more { display: block; margin-top: 0.4rem; color: var(--color-pop); text-align: right; }
 
-    .m-l .unroll { left: 0; margin-left: -0.2rem; --hole-x: calc(var(--tag-w) / 2 + 0.2rem); }
-    .m-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; --hole-x: calc(100% - var(--tag-w) / 2 - 0.2rem); }
+    .m-l .unroll { left: 0; margin-left: -0.2rem; }
+    .m-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
     /* a roll with no room below opens upward over its lantern: no tie */
     .m-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
-    .m-up .unroll .tie, .m-up .unroll .tag-hole { display: none; }
+    .m-up .roll-knot { display: none; }
 
     .can-unroll:hover .unroll,
     .can-unroll:focus-within .unroll {
@@ -749,6 +768,8 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     }
     .m-up.can-unroll:hover .unroll, .m-up.can-unroll:focus-within .unroll { transform: none; }
     .can-unroll:focus-within .unroll { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
+    /* the open roll carries the focus ring; the tag's own would peek over it */
+    .can-unroll .lantern-link:focus-visible .tag { outline: none; }
     .can-unroll:hover:not(:focus-within) .unroll { outline: none; }
   }
 
@@ -882,13 +903,13 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
     .lantern--now .tie--side { display: block; }
     .lantern--now .tag-title { white-space: nowrap; }
 
-    .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 calc(var(--roll-w) / -2); --hole-x: 50%; }
-    .m-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: translateY(-0.2rem) scaleY(0.82); }
-    .m-up .unroll .tie--down, .m-up .unroll .tag-hole { display: block; }
-    .w-l .unroll { left: 0; margin-left: -0.2rem; --hole-x: calc(var(--tag-w) / 2 + 0.2rem); }
-    .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; --hole-x: calc(100% - var(--tag-w) / 2 - 0.2rem); }
+    .m-l .unroll, .m-r .unroll { left: 50%; right: auto; margin: 0 0 0 calc(var(--roll-w) / -2); }
+    .m-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: 50% 0; transform: translateY(-0.2rem) scaleY(0.82); }
+    .m-up .roll-knot { display: block; }
+    .w-l .unroll { left: 0; margin-left: -0.2rem; }
+    .w-r .unroll { left: auto; right: 0; margin: 0 -0.2rem 0 0; }
     .w-up .unroll { top: auto; bottom: -0.2rem; transform-origin: 50% 100%; transform: translateY(0.2rem) scaleY(0.82); }
-    .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: none; }
+    .w-up .roll-knot { display: none; }
     .can-unroll:hover .unroll, .can-unroll:focus-within .unroll { transform: none; }
     .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
   }
@@ -897,15 +918,15 @@ const TIE_SIDE = { thread: 'M0 0.6 C10 6.5 22 11.6 36.6 13.2', knot: 'M36.6 12.8
      all short project notes (no lens lights more than six), and they fit
      below their tags, so they open downward like the rest. */
   @media (min-width: 1360px) and (min-height: 1400px) {
-    .w-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: var(--hole-x) var(--hole-y); transform: translateY(-0.2rem) scaleY(0.82); }
-    .w-up .unroll .tie--down, .w-up .unroll .tag-hole { display: block; }
+    .w-up .unroll { top: calc(var(--art-h) + var(--tie-extra)); bottom: auto; transform-origin: 50% 0; transform: translateY(-0.2rem) scaleY(0.82); }
+    .w-up .roll-knot { display: block; }
     .w-up.can-unroll:hover .unroll, .w-up.can-unroll:focus-within .unroll { transform: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .lantern-body, .glow, .lantern-art .light, .moth-arm, .moth { animation: none !important; }
     .moth-orbit { display: none; }
-    .unroll { transition: none !important; }
+    .unroll, .roll-knot { transition: none !important; }
     .w-up .unroll, .m-up .unroll { transform: none !important; }
   }
 </style>
