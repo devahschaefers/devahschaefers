@@ -22,9 +22,12 @@ const blurbs = new Map(posts.map((p) => [getWorkPostSlug(p), p.data.blurb as str
 
 const { picks, rest } = tell(lens);
 const caps = [...lenses.filter((l) => l.id !== lens), 'all' as const, ...(active ? [active] : [])];
+// On a lens page the current role stands apart: it is not one of the
+// guide's picks, just where Devah is now.
 const sections = lens
   ? [
-      { label: `The ${active!.animal}'s picks`, entries: picks, told: true },
+      { label: 'Currently', entries: picks.filter((e) => e.current), told: true },
+      { label: `The ${active!.animal}'s picks`, entries: picks.filter((e) => !e.current), told: true },
       { label: 'The rest of the clearing', entries: rest, told: false },
     ]
   : [
@@ -51,7 +54,7 @@ function row(e: WorkEntry) {
 ---
 
 <section class="work-guides" id="experience" data-work-lens={lens ?? ''}>
-  <header class="guide-bar">
+  <header class:list={['guide-bar', !active && 'guide-bar--all']}>
     {/* In reading order: the line along the edge, then "All", then the
         chosen guide's caption in the corner. */}
     <nav class="guide-caps" aria-label="Tell the work by">
@@ -108,7 +111,7 @@ function row(e: WorkEntry) {
                 >{e.title}</a>
                 {w?.summary && <span class="entry-summary">{w.summary}</span>}
                 {w?.stat && <span class="entry-summary">{w.stat}</span>}
-                {e.current && <span class="entry-now">current</span>}
+                {e.current && !lens && <span class="entry-now">current</span>}
               </p>
               <p class="entry-meta">{line}{dates && <> <span class="entry-dates">{dates}</span></>}</p>
             </div>
@@ -117,6 +120,7 @@ function row(e: WorkEntry) {
                 <summary>
                   <span class="sr-only">Details: {e.title}{e.company ? `, ${e.company}` : ''}</span>
                   <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 4.4 Q4.8 6.2 6.1 7.9 Q7.3 6.1 8.9 4.3" /></svg>
+                  <span class="entry-more-label" aria-hidden="true">details</span>
                 </summary>
                 <div class="entry-body">
                   {w.bullets && <ul>{w.bullets.map((b) => <li>{b}</li>)}</ul>}
@@ -170,6 +174,13 @@ function row(e: WorkEntry) {
     }
     shown = lens;
     firstLoad = false;
+
+    // On a phone the owl leaves the plank for the ML sheet's corner (Guides,
+    // forest/page.ts). The sheet rises in as the page arrives, so measure
+    // the seat again once it has settled.
+    if (document.querySelector('[data-guide-perch]') && window.matchMedia('(max-width: 1023px)').matches) {
+      timers.push(window.setTimeout(() => window.dispatchEvent(new Event('resize')), 900));
+    }
 
     // A caption and its portrait are one control drawn in two places (the
     // paper passes between them), so they light up together.
@@ -276,6 +287,7 @@ function row(e: WorkEntry) {
   }
 
   .guide-cap {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -284,7 +296,7 @@ function row(e: WorkEntry) {
     padding: 0.2rem 0;
     border-radius: 6px;
     color: var(--color-text-muted);
-    font-size: 0.74rem;
+    font-size: 0.82rem;
     font-weight: 500;
     line-height: 1.3;
     text-decoration: none;
@@ -292,7 +304,21 @@ function row(e: WorkEntry) {
     transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  @media (min-width: 768px) {
+    .guide-cap { font-size: 0.74rem; }
+  }
+
   .guide-cap--all { width: auto; padding-inline: 0.55rem; }
+
+  /* A portrait and its caption are one control: the caption's hit area runs
+     up over the guide standing above it (the portrait itself sits behind
+     the paper), so the whole creature is something to tap. */
+  .guide-cap:not(.is-active)::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100% 0;
+    height: var(--reach);
+  }
 
   /* The chosen guide's caption goes with it to the corner, under it. Same
      box as in the line, so it does not stretch on the way over. */
@@ -338,17 +364,28 @@ function row(e: WorkEntry) {
     text-wrap: balance;
   }
 
-  .guide-says--hint { color: var(--color-text-muted); }
+  /* On "everything" the instruction sits right under the line-up it is
+     about, before the heading. */
+  .guide-says--hint {
+    justify-self: start;
+    color: var(--color-text-muted);
+    text-align: left;
+  }
+
+  @media (max-width: 767px) {
+    .guide-says { font-size: 0.82rem; }
+  }
 
   @media (min-width: 768px) {
     .guide-says { grid-row: 2; grid-column: 2; max-width: 16.75rem; margin: 0.05rem 0 0.4rem; }
-    .guide-says--hint { max-width: 13rem; }
+    .guide-says--hint { grid-column: 1 / -1; max-width: none; margin: -0.3rem 0 0.55rem; }
   }
 
   .work-guides-title { grid-row: 3; margin-bottom: 0.5rem; }
 
   @media (min-width: 768px) {
     .work-guides-title { grid-row: 2; grid-column: 1; }
+    .guide-bar--all .work-guides-title { grid-row: 3; }
   }
   .work-guides-lens { color: var(--color-text-muted); font-weight: 500; }
 
@@ -368,7 +405,7 @@ function row(e: WorkEntry) {
     display: grid;
     grid-template-columns: 1.55rem minmax(0, 1fr);
     column-gap: 0.3rem;
-    padding: 0.5rem 1.7rem 0.5rem 0;
+    padding: 0.5rem 2.8rem 0.5rem 0;
   }
 
   .entry-marks {
@@ -390,21 +427,23 @@ function row(e: WorkEntry) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.7rem;
+    gap: 0 0.6rem;
   }
 
+  /* A title is the way to its write-up: a fine pen underline at rest, inked
+     in full on hover. */
   .entry-title {
+    --ul: color-mix(in oklch, var(--color-pop) 42%, transparent);
     color: var(--color-text);
     font-size: 0.9rem;
     font-weight: 600;
     line-height: 1.45;
     text-decoration: none;
-    background: linear-gradient(var(--color-pop), var(--color-pop)) 0 100% / 0 1px no-repeat;
-    transition: background-size 0.25s ease;
+    background: linear-gradient(var(--ul), var(--ul)) 0 100% / 100% 1px no-repeat;
   }
 
   .entry-title:hover,
-  .entry-title:focus-visible { background-size: 100% 1px; }
+  .entry-title:focus-visible { --ul: var(--color-pop); }
 
   .entry-title:focus { outline: none; }
   .entry-title:focus-visible {
@@ -445,31 +484,53 @@ function row(e: WorkEntry) {
 
   .entry-more { grid-column: 2; }
 
+  /* The fold: a chevron on the title's line with "details" lettered under
+     it, in a target at least 44px square that reaches a little into the
+     paper's margin. */
   .entry-more > summary {
     position: absolute;
-    top: 0.42rem;
-    right: 0;
-    display: grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    top: -0.05rem;
+    right: -0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.12rem;
+    width: 3.3rem;
+    min-height: 2.75rem;
+    padding: 0.8rem 0 0.3rem;
     border-radius: 6px;
     color: var(--color-text-muted);
     cursor: pointer;
     list-style: none;
-    transition: color 0.15s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: color 0.15s ease;
+  }
+
+  .entry-more-label {
+    font-size: 0.7rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  /* With the page zoomed (and a wider paper margin) the target is big
+     enough narrower, and leaves the title's line its full width. */
+  @media (min-width: 768px) {
+    .entry { padding-right: 2.4rem; }
+    .entry-more > summary { right: -0.75rem; width: 3.05rem; }
+    .entry-more-label { font-size: 0.66rem; letter-spacing: 0; }
   }
 
   .entry-more > summary::-webkit-details-marker { display: none; }
-  .entry-more > summary:hover { color: var(--color-text); transform: scale(1.15); }
+  .entry-more > summary:hover { color: var(--color-text); }
+  .entry-more > summary:hover svg { scale: 1.15; }
   .entry-more > summary:focus { outline: none; }
   .entry-more > summary:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 0; }
 
   .entry-more > summary svg {
+    flex: none;
     width: 0.8rem;
     height: 0.8rem;
     overflow: visible;
-    transition: rotate 0.2s ease;
+    transition: rotate 0.2s ease, scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .entry-more[open] > summary svg { rotate: 180deg; }
@@ -527,9 +588,29 @@ function row(e: WorkEntry) {
     to { opacity: 1; transform: none; }
   }
 
+  /* Phones: supporting text at reading size, a narrower gutter for the
+     marks (stacked when an entry has two). */
+  @media (max-width: 767px) {
+    .entry {
+      grid-template-columns: 1.05rem minmax(0, 1fr);
+      column-gap: 0.4rem;
+    }
+    .entry-marks {
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 0.22rem;
+      padding-right: 0;
+    }
+    .entry-title { font-size: 0.95rem; }
+    .entry-summary, .entry-meta, .entry-body { font-size: 0.875rem; }
+    .entry-read { font-size: 0.84rem; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .guide-cap, .entry-title, .entry-more > summary, .entry-more > summary svg { transition: none; }
-    .guide-cap:hover, .guide-cap:global(.is-hot), .entry-more > summary:hover { transform: none; }
+    .guide-cap:hover, .guide-cap:global(.is-hot) { transform: none; }
+    .entry-more > summary:hover svg { scale: none; }
     .entry-body { animation: none; }
   }
 </style>

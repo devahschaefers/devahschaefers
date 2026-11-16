@@ -127,6 +127,10 @@ const guides = lenses.map((l) => {
       </svg>
     </a>
   ))}
+  {/* On a phone the live owl sits just above, on the plank, so on its own
+      sheet it comes down and takes the corner itself instead of standing
+      beside its portrait (forest/page.ts reads this seat in plank mode). */}
+  {lens === 'ml' && <span class="guide-perch" data-guide-perch aria-hidden="true"></span>}
 </div>
 
 <style is:global>
@@ -135,12 +139,19 @@ const guides = lenses.map((l) => {
      guide and its caption are centred on, from the text's right edge. */
   .sheet--perched {
     --gx: 1rem;
-    --gcol: 3.7rem;
+    /* four seats and "All" across a phone's text width */
+    --gcol: min(4rem, (100vw - 7.6rem) / 4);
     --corner: 1.9rem;
+    /* how far a caption's hit area reaches up over its guide (Work.astro) */
+    --reach: 3.9rem;
   }
 
   @media (min-width: 768px) {
-    .sheet--perched { --gx: 2rem; --gcol: 4.1rem; --corner: 2.2rem; }
+    .sheet--perched { --gx: 2rem; --gcol: 4.1rem; --corner: 2.2rem; --reach: 4rem; }
+  }
+
+  @media (min-width: 1800px) and (min-height: 1100px) {
+    .sheet--perched { --reach: 4.6rem; }
   }
 
   /* A guide that changes seats is lifted out of the page for the move
@@ -225,6 +236,20 @@ const guides = lenses.map((l) => {
   .guide:nth-child(even):hover,
   .guide:nth-child(even).is-hot {
     transform: translateY(-0.16rem) rotate(2deg);
+  }
+
+  .guide-perch {
+    position: absolute;
+    right: calc(var(--gx) + var(--corner));
+    top: calc(var(--edge) + 0.2rem);
+    width: 0;
+    height: 0;
+  }
+
+  /* Where the owl takes its own corner (plank mode, below lg), its portrait
+     steps aside. */
+  @media (max-width: 1023px) {
+    .guides:has(.guide-perch) .guide--owl.is-active { visibility: hidden; }
   }
 
   @media (prefers-reduced-motion: reduce) {

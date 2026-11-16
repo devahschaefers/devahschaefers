@@ -56,7 +56,11 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     }
   }
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  // A page can offer the owl a seat of its own on the phone plank layout
+  // (the work sheet's ML corner, Guides.astro); the plank perch scrolls with
+  // the page, so any seat in the page's flow works there.
+  const seat = trail === 'plank' ? document.querySelector<HTMLElement>('[data-guide-perch]') : null;
+  const p = (seat ?? document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]'))?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {
