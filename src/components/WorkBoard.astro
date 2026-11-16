@@ -207,7 +207,8 @@ const entries = all.filter((e) => !e.current);
   .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current)),
   .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current)),
   .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current)) {
-    rotate: 2.2deg;
+    --swing: 2.2deg;
+    rotate: var(--swing);
     --paper: oklch(22.2% 0.0085 285.6);
     --pin: oklch(40% 0.012 285);
     --color-text: var(--color-text-muted);

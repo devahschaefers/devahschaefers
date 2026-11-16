@@ -340,12 +340,14 @@ const faviconVersion = Math.trunc(
   .kiosk.is-rattled .pinned { animation: rattle 0.9s ease-out; }
   .kiosk.is-rattled .pinned:nth-child(even) { animation-delay: 0.06s; animation-direction: reverse; }
 
+  /* --swing: a card already hanging off one pin (WorkBoard) shivers from
+     where it hangs, not from straight. */
   @keyframes rattle {
-    0%, 100% { rotate: 0deg; }
-    15% { rotate: 1.3deg; }
-    35% { rotate: -1deg; }
-    55% { rotate: 0.7deg; }
-    75% { rotate: -0.35deg; }
+    0%, 100% { rotate: var(--swing, 0deg); }
+    15% { rotate: calc(var(--swing, 0deg) + 1.3deg); }
+    35% { rotate: calc(var(--swing, 0deg) - 1deg); }
+    55% { rotate: calc(var(--swing, 0deg) + 0.7deg); }
+    75% { rotate: calc(var(--swing, 0deg) - 0.35deg); }
   }
 
   @media (prefers-reduced-motion: reduce) {
