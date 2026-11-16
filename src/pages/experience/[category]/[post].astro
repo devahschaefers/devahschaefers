@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import BackToTop from '../../../components/BackToTop.astro';
+import ProseTable from '../../../components/ProseTable.astro';
 import ReadSheet from '../../../components/herbarium/ReadSheet.astro';
 import Label from '../../../components/herbarium/Label.astro';
 import Plant from '../../../components/herbarium/Plant.astro';
@@ -68,7 +69,7 @@ const others = post.data.categories
           hidden={initialWorkMode !== 'full'}
           aria-hidden={String(initialWorkMode !== 'full')}
         >
-          <Content />
+          <Content components={{ table: ProseTable }} />
         </div>
       )}
 
@@ -79,7 +80,7 @@ const others = post.data.categories
           hidden={initialWorkMode !== 'tldr'}
           aria-hidden={String(initialWorkMode !== 'tldr')}
         >
-          <TldrContent />
+          <TldrContent components={{ table: ProseTable }} />
         </div>
       )}
 
