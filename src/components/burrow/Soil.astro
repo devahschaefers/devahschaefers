@@ -23,6 +23,22 @@ const rootSets = [11, 23, 37, 41, 59, 67].map((s, i) => roots(s, 230 + (i % 3) *
   {Array.from({ length: 9 }, (_, i) => <i style={`--i:${i}`}></i>)}
 </div>
 
+<script>
+  // One glow-worm brightens, then fades; a pause; then another.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let k = 0;
+  if (!still) {
+    window.setInterval(() => {
+      if (document.documentElement.classList.contains('is-away')) return;
+      const worms = document.querySelectorAll<HTMLElement>('.glow-worms i');
+      if (!worms.length) return;
+      const w = worms[(k = (k + 4) % worms.length)];
+      w.classList.add('is-lit');
+      window.setTimeout(() => w.classList.remove('is-lit'), 1500);
+    }, 3800);
+  }
+</script>
+
 <style>
   .soil {
     position: absolute;
@@ -67,14 +83,18 @@ const rootSets = [11, 23, 37, 41, 59, 67].map((s, i) => roots(s, 230 + (i % 3) *
   .root .fine { stroke-width: calc(0.9px / var(--zoom)); opacity: 0.8; }
 
   /* Glow-worms: nine points of the forest's violet, fixed to the window so
-     there is always something alive in view, drifting a little and pulsing. */
+     there is always something alive in view. One brightens at a time (the
+     script below), so the page is at rest most of the while: where a
+     browser composites on the CPU, anything that animates without pause
+     over this much drawing costs frames. */
   .glow-worms {
     position: fixed;
     left: 0;
     right: 0;
     top: var(--ground);
     bottom: 0;
-    z-index: 0;
+    /* above everything, so nothing has to be composited over a moving dot */
+    z-index: 21;
     pointer-events: none;
     overflow: hidden;
   }
@@ -87,25 +107,15 @@ const rootSets = [11, 23, 37, 41, 59, 67].map((s, i) => roots(s, 230 + (i % 3) *
     height: 0.2rem;
     border-radius: 50%;
     background: var(--color-pop);
-    box-shadow: 0 0 0.5rem 0.12rem color-mix(in oklch, var(--color-pop) 55%, transparent);
-    opacity: 0.15;
-    animation: worm-pulse calc(4.5s + var(--i) * 0.7s) ease-in-out calc(var(--i) * -1.3s) infinite,
-               worm-drift calc(19s + var(--i) * 2.3s) ease-in-out calc(var(--i) * -3.1s) infinite;
+    box-shadow: 0 0 0.5rem 0.12rem oklch(68% 0.11 270 / 0.5);
+    opacity: 0.3;
+    transition: opacity 0.9s ease-in-out;
   }
 
-  @keyframes worm-pulse {
-    0%, 100% { opacity: 0.1; }
-    50% { opacity: 0.85; }
-  }
-
-  @keyframes worm-drift {
-    0%, 100% { translate: 0 0; }
-    33% { translate: 0.9rem -0.6rem; }
-    66% { translate: -0.5rem 0.7rem; }
-  }
+  .glow-worms i:global(.is-lit) { opacity: 0.95; }
 
   @media (prefers-reduced-motion: reduce) {
-    .glow-worms i { animation: none; opacity: 0.55; }
+    .glow-worms i { transition: none; opacity: 0.55; }
     .root { transition: none; }
   }
 </style>

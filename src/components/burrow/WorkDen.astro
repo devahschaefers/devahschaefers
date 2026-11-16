@@ -34,7 +34,7 @@ const INTRO = 'Everything on one set of shelves. Pick a tunnel for the kind of w
 const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
 ---
 
-<Chamber w={1060} h={980} seed={14} lamp={50} roots={[7, 22, 81, 93]} wob={11} class="den" label="Work">
+<Chamber w={1060} h={980} seed={14} lamp={50} roots={[5, 21, 80, 95]} wob={11} class="den" label="Work">
   <div class="den-inner" data-den data-lens={lens ?? ''}>
     <header class="den-head">
       <h1 class="section-heading section-heading--accent den-title">Work</h1>
@@ -180,8 +180,10 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
       // Name each board for the length of the shuffle so it glides to its new
       // place; the names come off again so page changes are not affected.
       entries.forEach((el, i) => { el.style.viewTransitionName = `den-entry-${i}`; });
+      const clear = () => entries.forEach((el) => { el.style.viewTransitionName = ''; });
       const t = vt.call(document, () => apply(lens));
-      t.finished.finally(() => entries.forEach((el) => { el.style.viewTransitionName = ''; }));
+      t.finished.then(clear, clear);
+      window.setTimeout(clear, 1500);
     };
 
     for (const a of links) {
@@ -204,7 +206,7 @@ const ledge = 'M1 2 Q100 0.6 199 2.2 M4 2.4 L6 7 M196 2.4 L194 7';
     margin-top: 3.4rem;
   }
 
-  :global(.den > .chamber-body) { padding: 3rem 1.4rem 2.6rem; }
+  :global(.den > .chamber-body) { padding: 3.3rem 1.5rem 2.8rem; }
 
   @media (min-width: 768px) {
     :global(.den > .chamber-body) { padding: 3.4rem 3rem 3rem; }

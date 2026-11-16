@@ -78,7 +78,8 @@ for (const [n, y, r] of rows) {
 
   .cave-in-copy { color: var(--color-text-secondary); font-size: 0.94rem; line-height: 1.7; margin-bottom: 1rem; }
 
-  .rubble { width: 12rem; max-width: 100%; margin: 0 -1.6rem -0.6rem auto; overflow: visible; }
+  .rubble { width: 9rem; max-width: 100%; margin: 0 0 -0.4rem auto; overflow: visible; }
+  @media (min-width: 768px) { .rubble { width: 12rem; margin: 0 -1.6rem -0.6rem auto; } }
 
   .rubble--far { display: none; position: absolute; z-index: 1; left: calc(100% + 1.2rem); top: 30%; width: 6.5rem; margin: 0; transform: scaleX(-1) rotate(8deg); }
   @media (min-width: 1024px) { .rubble--far { display: block; } }

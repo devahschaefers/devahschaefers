@@ -56,7 +56,7 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     </div>
   )}
   {hung.map((r) => (
-    <svg class="ceiling-root" style={`left:${r.x}%`} viewBox="-60 0 120 160" aria-hidden="true">
+    <svg class:list={['ceiling-root', r.x > 12 && r.x < 88 && 'ceiling-root--inner']} style={`left:${r.x}%`} viewBox="-60 0 120 160" aria-hidden="true">
       <path class="thick" d={r.thick} />
       <path d={r.mid} />
       <path class="fine" d={r.fine} />
@@ -101,7 +101,7 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
   .chamber-body {
     position: relative;
     z-index: 2;
-    padding: 2.6rem 1.5rem 2.4rem;
+    padding: 3.2rem 1.7rem 2.6rem;
   }
 
   @media (min-width: 768px) {
@@ -121,6 +121,16 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     opacity: 0.85;
   }
 
+  /* Only a wide chamber has room for roots over its middle, and a phone's
+     has room for none. */
+  @media (max-width: 1899px) {
+    .ceiling-root { width: 4.9rem; height: 6.5rem; margin-left: -2.45rem; }
+    .ceiling-root--inner { display: none; }
+  }
+  @media (max-width: 767px) {
+    .ceiling-root { display: none; }
+  }
+
   .ceiling-root path {
     fill: none;
     stroke: var(--forest-ink, var(--color-text-muted));
@@ -137,7 +147,9 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     position: absolute;
     top: 0.7rem;
     width: 0;
-    z-index: 1;
+    /* the lantern sways: keep it above the chamber's contents so they are
+       never composited over a moving layer */
+    z-index: 4;
     pointer-events: none;
   }
 
@@ -149,7 +161,6 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     height: 2.3rem;
     overflow: visible;
     transform-origin: 50% 0;
-    animation: lamp-sway 7s ease-in-out infinite;
   }
 
   .lamp-ink path {
@@ -165,8 +176,8 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
   .lamp-ink .lamp-flame { fill: var(--lamp); stroke: var(--lamp); }
 
   @keyframes lamp-sway {
-    0%, 100% { transform: rotate(-2.2deg); }
-    50% { transform: rotate(2.2deg); }
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
   }
 
   /* ── Dust shaken from the ceiling when the bear walks overhead ── */
@@ -200,8 +211,9 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
     animation: dust-fall 1.5s ease-in 4;
   }
 
+  /* The lantern hangs still, and swings while the bear is overhead. */
   :global(html.is-rumbling) .lamp-ink {
-    animation-duration: 1.1s;
+    animation: lamp-sway 1.2s ease-in-out infinite;
   }
 
   @keyframes dust-fall {
@@ -211,7 +223,7 @@ const hung = roots.map((x, i) => ({ x, ...rootSet(seed * 13 + i * 7, 95 + (i % 3
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lamp-ink { animation: none; }
+    :global(html.is-rumbling) .lamp-ink { animation: none; }
     :global(html.is-rumbling) .dust i { animation: none; }
   }
 </style>

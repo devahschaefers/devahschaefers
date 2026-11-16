@@ -129,7 +129,7 @@ textarea {
 
 @media (min-width: 1024px) {
   :root {
-    --sky: max(calc(45dvh / var(--zoom)), 18.5rem);
+    --sky: max(calc(45dvh / var(--zoom)), 19rem);
     --strip: 7.5rem;
   }
 }
