@@ -186,7 +186,8 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
   /* A 13-inch laptop leaves about 790px under the browser's own chrome, and
      at this zoom the home note plus the log is just taller than that. Hang
      the sheet on shorter strings there so the sign-off stays in view. */
-  @media (min-width: 1024px) and (max-height: 860px) {
+  @media (min-width: 1024px) and (max-height: 1000px) {
     .sheet { margin-top: 2rem; }
+    .sheet--note .sheet-body { padding-block: 1.7rem 1.7rem; }
   }
 </style>
