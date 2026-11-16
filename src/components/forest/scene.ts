@@ -430,7 +430,7 @@ export class Scene {
     world.update(dt, t);
     if (world.wind.count !== this.gusts) {
       this.gusts = world.wind.count;
-      if (world.wind.gustAmp > 0.85) this.out.gust(world.wind.gustAmp, world.wind.gustDur, world.wind.speed);
+      if (world.wind.gustAmp > 1.1) this.out.gust(world.wind.gustAmp, world.wind.gustDur, world.wind.speed);
     }
     this.flora.simulate(t, dt, world.wind, this.px, this.py);
     let shake = 0;

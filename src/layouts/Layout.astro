@@ -166,22 +166,36 @@ const faviconVersion = Math.trunc(
     k.classList.add('is-rattled');
   });
 
-  // A gust crosses the clearing from the left: each note on screen lifts on
-  // its pin as the front reaches it, a little more the stronger the gust.
-  let gustTimer = 0;
+  // A gust crosses the clearing from the left: notes on screen lift on
+  // their pins as the front reaches them, a little more the stronger the
+  // gust. One pin, it swings; two pins, the free edge blows aside. Only the
+  // stronger gusts, flat transforms with plain numbers (no var(), no 3D)
+  // and no more than eight notes a gust, taking turns: a CPU-drawn browser
+  // (Firefox) pays for every moving note while the gust lasts.
+  let gustTimer = 0, gustN = 0;
   document.addEventListener('forest:gust', (e) => {
     const { amp, dur, speed } = (e as CustomEvent<{ amp: number; dur: number; speed: number }>).detail;
     const k = document.querySelector<HTMLElement>('[data-kiosk]');
-    if (!k || still() || k.classList.contains('is-gusting')) return;
-    let last = 0;
-    for (const el of k.querySelectorAll<HTMLElement>('.pinned')) {
+    if (!k || still() || amp < 1.1 || k.classList.contains('is-gusting')) return;
+    const g = Math.min(1.6, 0.6 + amp * 0.5);
+    const seen = [...k.querySelectorAll<HTMLElement>('.pinned')].filter((el) => {
       const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight || r.width === 0) { el.style.removeProperty('--gust-delay'); continue; }
-      const delay = r.left / speed + dur * 0.25;
+      return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    });
+    const step = Math.ceil(seen.length / 8), turn = gustN++ % step;
+    let last = 0;
+    seen.forEach((el, i) => {
+      if (i % step !== turn) return;
+      const delay = el.getBoundingClientRect().left / speed + dur * 0.25;
       last = Math.max(last, delay);
-      el.style.setProperty('--gust-delay', `${delay.toFixed(2)}s`);
-      el.style.setProperty('--gust', `${Math.min(1.6, 0.6 + amp * 0.5).toFixed(2)}deg`);
-    }
+      const rot = parseFloat(el.style.getPropertyValue('--rot')) || 0;
+      const two = el.dataset.pins === 'two';
+      const frames = [0, g, -0.55 * g, 0.25 * g, 0].map((x, j) => ({
+        transform: two ? `rotate(${rot}deg) skewX(${(x * 0.8).toFixed(2)}deg)` : `rotate(${(rot + x).toFixed(2)}deg)`,
+        offset: [0, 0.18, 0.42, 0.66, 1][j],
+      }));
+      el.animate(frames, { duration: 1400, delay: delay * 1000, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' });
+    });
     k.classList.add('is-gusting');
     window.clearTimeout(gustTimer);
     gustTimer = window.setTimeout(() => k.classList.remove('is-gusting'), (last + 1.6) * 1000);
@@ -202,7 +216,7 @@ const faviconVersion = Math.trunc(
     --ktop-h: 10.5rem;
     /* the run of bare post between the boards and the grass */
     --legs: 6rem;
-    --fern-h: 7.2rem;
+    --fern-over: 1.2rem;
     position: relative;
     max-width: 34rem;
     margin-inline: auto;
@@ -272,18 +286,19 @@ const faviconVersion = Math.trunc(
       pointer-events: none;
     }
 
-    /* Ferns at the outer posts' feet, in front of the timber and the foot
-       of the planks. */
+    /* Ferns at the outer posts' feet, in front of the timber, reaching a
+       little way over the foot of the planks (never further than a bay's
+       bottom margin, however short the run of post below it is). */
     .kfern {
       display: block;
       z-index: 3;
       grid-row: 3 / 4;
+      top: calc(-1 * var(--fern-over));
       bottom: -0.15rem;
       width: 8.5rem;
-      height: var(--fern-h);
     }
     .kfern--l { grid-column: 1 / 2; left: -3.4rem; }
-    .kfern--r { grid-column: 7 / 8; right: -3.9rem; width: 7rem; height: calc(var(--fern-h) * 0.8); transform: scaleX(-1); }
+    .kfern--r { grid-column: 7 / 8; right: -3.9rem; width: 7rem; top: calc(var(--fern-over) * -0.3); transform: scaleX(-1); }
 
     .klog svg { display: block; width: 100%; height: auto; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
     .klog path { stroke-width: calc(1px / var(--zoom)); }
@@ -309,30 +324,8 @@ const faviconVersion = Math.trunc(
      board still fits without a scroll. The same query is in Kiosk.astro,
      Bay.astro and index.astro. */
   @media (min-width: 1280px) and (max-height: 1055px), (min-width: 1280px) and (min-aspect-ratio: 1506/880) {
-    .kiosk { --ktop-h: 9rem; --legs: 2.4rem; --fern-h: 3.2rem; }
+    .kiosk { --ktop-h: 9rem; --legs: 2.4rem; --fern-over: 0.8rem; }
     .klog { width: 13rem; bottom: 0.3rem; }
-  }
-
-  /* A gust: each note lifts on its pin and settles. One pin, it swings; two
-     pins, the free edge lifts off the board. Off-screen notes are left be. */
-  .kiosk.is-gusting .pinned[style*="--gust-delay"] {
-    animation: flutter 1.5s cubic-bezier(0.3, 0.6, 0.4, 1) var(--gust-delay, 0s) backwards;
-  }
-
-  .kiosk.is-gusting .pinned[data-pins="two"][style*="--gust-delay"] { animation-name: lift; }
-
-  @keyframes flutter {
-    0%, 100% { transform: rotate(var(--rot, 0deg)); }
-    18% { transform: rotate(calc(var(--rot, 0deg) + var(--gust))); }
-    42% { transform: rotate(calc(var(--rot, 0deg) - var(--gust) * 0.55)); }
-    66% { transform: rotate(calc(var(--rot, 0deg) + var(--gust) * 0.25)); }
-  }
-
-  @keyframes lift {
-    0%, 100% { transform: rotate(var(--rot, 0deg)); }
-    22% { transform: rotate(var(--rot, 0deg)) perspective(40rem) rotateX(calc(var(--gust) * -9)) skewX(calc(var(--gust) * 0.4)); }
-    50% { transform: rotate(var(--rot, 0deg)) perspective(40rem) rotateX(calc(var(--gust) * 3)); }
-    74% { transform: rotate(var(--rot, 0deg)) perspective(40rem) rotateX(calc(var(--gust) * -2)); }
   }
 
   /* The bear's rub: a short shiver through everything pinned up. */
@@ -348,6 +341,6 @@ const faviconVersion = Math.trunc(
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .kiosk.is-rattled .pinned, .kiosk.is-gusting .pinned { animation: none; }
+    .kiosk.is-rattled .pinned { animation: none; }
   }
 </style>

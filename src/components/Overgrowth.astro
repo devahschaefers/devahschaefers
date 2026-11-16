@@ -78,13 +78,14 @@ const fronds = kind === 'fern'
 
 {kind === 'bough' && branch && leaf && oak && (
   <div class:list={['overgrowth', 'bough', cls]} aria-hidden="true">
+    <div class="sway"><div class="bend">
     <svg viewBox="0 0 340 120" preserveAspectRatio="xMinYMin slice">
       <defs>
         <g id={ref('limb')} set:html={branch.inner} />
         <g id={ref('leaf')} set:html={leaf.inner} />
         <g id={ref('oak')} set:html={oak.inner} />
       </defs>
-      <g class="sway">
+      <g>
         {limbs.map((l) => (
           <use href={`#${ref('limb')}`} transform={`translate(${f(l.x)} ${f(l.y)}) rotate(${f(l.a)}) scale(${f(l.len / 100)} ${l.w})`} />
         ))}
@@ -97,19 +98,22 @@ const fronds = kind === 'fern'
         ))}
       </g>
     </svg>
+    </div></div>
   </div>
 )}
 
 {kind === 'fern' && fern && (
   <div class:list={['overgrowth', 'fern', cls]} aria-hidden="true">
+    <div class="sway"><div class="bend">
     <svg viewBox="0 0 140 110" preserveAspectRatio="xMidYMax meet">
       <defs><g id={ref('fern')} set:html={fern.inner} /></defs>
-      <g class="sway">
+      <g>
         {fronds.map((d) => (
           <use href={`#${ref('fern')}`} transform={`translate(${d.x} 110) rotate(${d.a}) scale(${d.flip ? -d.s : d.s} ${d.s})`} />
         ))}
       </g>
     </svg>
+    </div></div>
   </div>
 )}
 
@@ -136,13 +140,17 @@ const fronds = kind === 'fern'
 
   .overgrowth :global(.violet) { color: var(--color-pop); }
 
-  .sway {
-    transform-box: view-box;
-    animation: sway 7s ease-in-out infinite alternate;
-  }
+  /* Two HTML boxes round the drawing, one for the breeze and one for a
+     gust, so both are plain transforms the browser can composite without
+     repainting the SVG (an animated <g> inside it would be redrawn every
+     frame, which costs Firefox its frame rate). */
+  .sway, .bend { width: 100%; height: 100%; }
 
-  .bough .sway { transform-origin: 100% 25%; }
-  .fern .sway { transform-origin: 50% 100%; animation-duration: 5.5s; animation-delay: -2s; }
+  .sway { animation: sway 7s ease-in-out infinite alternate; }
+
+  .bough .sway, .bough .bend { transform-origin: 100% 25%; }
+  .fern .sway, .fern .bend { transform-origin: 50% 100%; }
+  .fern .sway { animation-duration: 5.5s; animation-delay: -2s; }
 
   @keyframes sway {
     from { transform: rotate(-0.6deg); }
@@ -150,7 +158,7 @@ const fronds = kind === 'fern'
   }
 
   /* A gust (Layout.astro) bends them further for a moment. */
-  :global(.kiosk.is-gusting) .sway { animation: sway-gust 1.6s ease-in-out 1 backwards; animation-delay: 0.9s; }
+  :global(.kiosk.is-gusting) .bend { animation: sway-gust 1.6s ease-in-out 0.9s 1 backwards; }
 
   @keyframes sway-gust {
     0%, 100% { transform: rotate(0deg); }
@@ -159,6 +167,6 @@ const fronds = kind === 'fern'
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sway, :global(.kiosk.is-gusting) .sway { animation: none; }
+    .sway, :global(.kiosk.is-gusting) .bend { animation: none; }
   }
 </style>
