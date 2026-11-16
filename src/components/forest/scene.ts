@@ -154,7 +154,7 @@ export class Scene {
 
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1 };
+    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
     this.flora = new Flora(this.L, 7331);
     this.light = new Light(this.L, this.pal, ctx);
     this.particles = new Particles(this.flora);
@@ -474,8 +474,19 @@ export class Scene {
     return c;
   }
 
+  /**
+   * Where the words are on the canvas. The canvases scroll with the page
+   * here, so the box measured with the page holds until the next layout.
+   */
+  private reread() {
+    const L = this.L, r = this.page.read;
+    if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
+    L.readL = r[0]; L.readT = r[1]; L.readR = r[2]; L.readB = r[3];
+  }
+
   private draw() {
     const { ctx, fctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
+    this.reread();
     ctx.clearRect(0, 0, W, H);
     fctx.clearRect(0, 0, W, H);
     const nightIdx = Math.round((1 - world.daylight) * 8);
