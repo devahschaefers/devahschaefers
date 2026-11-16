@@ -191,6 +191,13 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     .sorting :global(.write-back .write-back-envelope) { transform: rotate(7deg); }
   }
 
+  /* A laptop's height: a little less air above the fan, so the stump's
+     foot still meets the floor without the page scrolling. */
+  @media (min-width: 1024px) and (max-height: 1150px) {
+    .sorting { padding-top: 1rem; }
+    .sorting :global(.sorting-note) { margin-bottom: 1.1rem; }
+  }
+
   /* A narrow clearing (a small laptop): two rows of two. */
   @container sorting (min-width: 1px) and (max-width: 34rem) {
     @media (min-width: 1024px) {
