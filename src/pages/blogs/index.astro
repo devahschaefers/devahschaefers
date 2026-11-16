@@ -37,8 +37,8 @@ const roman = (n: number) => ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 
                   <span class="contents-dots" aria-hidden="true"></span>
                   {post.data.context && (
                     <span class="contents-end">
-                      {post.data.context.split(' · ').map((part, k) => (
-                        <span class="contents-part">{k > 0 && '· '}{part}</span>
+                      {post.data.context.split(' · ').map((part, k, all) => (
+                        <>{k > 0 && ' '}<span class="contents-part">{part}{k < all.length - 1 && ' ·'}</span></>
                       ))}
                     </span>
                   )}
@@ -74,10 +74,11 @@ const roman = (n: number) => ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 
   .contents-entry .contents-row { padding-bottom: 0; }
   /* The title keeps its line; a long context gives way first, breaking
      between its parts ("NeuroTech @ Berkeley" / "· Jan 2026 – Present"). */
-  .contents-entry .contents-title { flex-shrink: 0; max-width: 62%; }
-  .contents-entry .contents-end { flex: 0 1 auto; min-width: 0; }
+  @media (min-width: 640px) {
+    .contents-entry .contents-title { flex-shrink: 0; max-width: 62%; }
+    .contents-entry .contents-end { flex: 0 1 auto; min-width: 0; }
+  }
   .contents-part { white-space: nowrap; }
-  .contents-part + .contents-part { margin-left: 0.5ch; }
   .contents-entry .contents-blurb { padding: 0 0.4rem 0 2.9rem; max-width: 34rem; }
   li + li > .contents-entry { border-top: calc(1px / var(--zoom)) solid color-mix(in oklch, var(--forest-ink, var(--color-text-muted)) 55%, transparent); }
 
