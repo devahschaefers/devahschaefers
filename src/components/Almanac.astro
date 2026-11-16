@@ -106,6 +106,8 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
   <svg class="leaf-cord" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <svg class="leaf-bridle" viewBox="0 0 160 46" aria-hidden="true">
     <path d="M80 6 L16 39 M80 6 L144 39" />
+    {/* through the holes and knotted behind: the tails that show */}
+    <path class="knot" d="M16 40 Q12.5 42.5 13.2 46.2 M144 40 Q147.5 42.5 146.8 46.2" />
     <circle class="ring" cx="80" cy="5" r="3.2" />
     <circle class="eyelet" cx="16" cy="40" r="2.6" />
     <circle class="eyelet" cx="144" cy="40" r="2.6" />
@@ -209,17 +211,19 @@ const sprig = inkPart('botanical.svg', 'leaf', '-1 -10 27 16');
   .leaf-cord {
     position: absolute;
     left: calc(50% - 2px);
-    bottom: calc(100% + 1.55rem);
+    bottom: calc(100% + 0.8rem);
     width: 4px;
     height: 200rem;
     overflow: visible;
     pointer-events: none;
   }
 
+  /* The eyelets are punched through the paper half a rem under its cut
+     edge (the paper starts 0.85rem down the top piece). */
   .leaf-bridle {
     position: absolute;
     left: calc(50% - 5rem);
-    top: -1.9rem;
+    top: -1.15rem;
     width: 10rem;
     height: 2.875rem;
     overflow: visible;

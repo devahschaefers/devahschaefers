@@ -88,7 +88,20 @@
 }
 
 .reg-entry strong { color: var(--color-text); font-weight: 600; }
-.reg-entry strong { display: block; }
+.reg-title { display: block; }
+.reg-go {
+  margin-left: 0.55rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--color-pop) 70%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+.reg-go:hover { color: var(--color-text); text-decoration-color: var(--color-pop); }
+.reg-go:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
 .reg-at { display: block; color: var(--color-text-secondary); font-size: 0.78rem; }
 
 .reg-subject { font-style: italic; color: var(--color-text-secondary); }
@@ -268,6 +281,18 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
 .margin-note a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
 .margin-note a[aria-current] { color: oklch(76% 0.1 270); }
 
+.margin-note--sections > summary { display: flex; align-items: baseline; gap: 0.5rem; list-style: none; cursor: pointer; border-radius: 2px; }
+.margin-note--sections > summary::-webkit-details-marker { display: none; }
+.margin-note--sections > summary h2 { margin-bottom: 0.3rem; }
+.margin-note--sections > summary:hover h2 { color: var(--color-text-secondary); }
+.margin-note--sections > summary:focus { outline: none; }
+.margin-note--sections > summary:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+/* the same plus-to-minus as a Work row */
+.fold-mark { position: relative; width: 0.5rem; height: 0.5rem; color: var(--color-text-muted); align-self: center; margin-top: -0.3rem; }
+.fold-mark::before, .fold-mark::after { content: ""; position: absolute; left: 0; top: calc(50% - 0.5px); width: 100%; border-top: calc(1.2px / var(--zoom)) solid currentColor; transition: transform 0.25s ease; }
+.fold-mark::after { transform: rotate(90deg); }
+details[open] > summary .fold-mark::after { transform: rotate(0deg); }
+
 .margin-sections { counter-reset: sec; }
 .margin-sections li { counter-increment: sec; display: flex; gap: 0.45rem; }
 /* Numerals set flush right, so "viii." has room and the titles align. */
@@ -283,7 +308,9 @@ a.contents-row:hover .contents-title { color: var(--color-text); }
   .essay-margin { order: -1; }
   .essay-margin-inner { display: flex; flex-wrap: wrap; gap: 0 2rem; border-top: calc(1px / var(--zoom)) solid var(--ink); }
   .margin-note { border-top: 0; padding-bottom: 0.2rem; }
-  .margin-note--sections { display: none; }
+  /* read by Essay.astro's script: start folded */
+  .margin-note--sections { --fold: 1; flex-basis: 100%; border-top: calc(1px / var(--zoom)) solid var(--ink); padding-bottom: 0.5rem; }
+  .margin-note--sections:not([open]) > summary h2 { margin-bottom: 0; }
 }
 
 @container leaf (min-width: 40rem) {

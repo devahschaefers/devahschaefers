@@ -50,6 +50,7 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
       </svg>
       <figcaption>
         <span data-today="fromLabel">sunrise</span>
+        <span class="sky-span" data-today="span">today</span>
         <span data-today="toLabel">sunset</span>
       </figcaption>
     </figure>
@@ -212,6 +213,9 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
   .today-sky figcaption span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   .today-sky figcaption span:first-child { left: 18%; }
   .today-sky figcaption span:last-child { left: 82%; }
+  /* Whose path the arc is: the sun's today, or the moon's tonight, run
+     left to right from one end to the other. */
+  .today-sky figcaption .sky-span { left: 50%; top: -0.05rem; font-style: normal; font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; }
   .sky-arm {
     transform-box: view-box;
     transform-origin: 100px 78px;
@@ -239,8 +243,18 @@ const RAYS = Array.from({ length: 8 }, (_, i) => {
     .today-facts dd { white-space: nowrap; }
   }
 
+  /* A phone: the day and its sky side by side, the facts under them, so the
+     greeting is on the first screen. */
   @media (max-width: 899px) {
-    .today-facts { justify-self: center; }
+    .today--band {
+      grid-template-columns: minmax(0, auto) minmax(0, 9.5rem);
+      justify-content: center;
+      gap: 0.7rem 1.4rem;
+    }
+    .today-date { text-align: left; }
+    .today-sky { width: 100%; }
+    .today svg text { font-size: 13px; }
+    .today-facts { grid-column: 1 / -1; justify-self: center; }
   }
 
   @media (min-width: 900px) {

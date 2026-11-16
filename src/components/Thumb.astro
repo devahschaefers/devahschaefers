@@ -80,6 +80,19 @@ const TAB = 'M0 1.5 L84 2.4 Q97 3 98 13 L98.4 27 Q98 37 85 37.8 L0 38.6';
     transition: color 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  /* Below 1180px the row stays at the top of the screen while you read the
+     table or the write-up it belongs to, on a strip of the leaf's paper. */
+  @media (max-width: 1179.98px) {
+    .thumb {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      padding-top: 0.55rem;
+      margin-top: -0.55rem;
+      background: var(--paper);
+    }
+  }
+
   .thumb-tab svg { display: none; }
   .thumb-tab span { position: relative; }
 

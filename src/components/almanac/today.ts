@@ -113,6 +113,7 @@ export function printToday() {
     // the sky figure runs sunrise to sunset by day, sunset to sunrise by night
     from: clock(t.night ? t.set : t.rise),
     to: clock(t.night ? t.rise : t.set),
+    span: t.night ? 'tonight' : 'today',
     fromLabel: t.night ? 'sunset' : 'sunrise',
     toLabel: t.night ? 'sunrise' : 'sunset',
   };

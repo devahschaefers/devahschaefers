@@ -257,12 +257,14 @@ const arcDividers = [-13, 0, 13].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
   .perch { position: absolute; width: 0; height: 0; }
 
   /* ── Half-dial (below lg) ── */
+  /* Sunk 14 units into the floor (the paper under the words is all it
+     loses) so it covers as little of the reading as it can. */
   .dial {
     --w: min(100vw, 27rem);
     --s: calc(var(--w) / 400);
     position: fixed;
     left: 50%;
-    bottom: 0;
+    bottom: calc(var(--s) * -14);
     z-index: 21;
     width: var(--w);
     height: calc(var(--s) * 92);
@@ -290,9 +292,9 @@ const arcDividers = [-13, 0, 13].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
   .sector {
     position: absolute;
     left: 50%;
-    top: calc(var(--s) * 25);
+    top: calc(var(--s) * 19);
     padding: 0.5rem 0.55rem;
-    transform-origin: 50% calc(var(--s) * 305);
+    transform-origin: 50% calc(var(--s) * 311);
     transform: translateX(-50%) rotate(var(--arc));
     border-radius: 6px;
   }
@@ -304,7 +306,7 @@ const arcDividers = [-13, 0, 13].map((d) => `M${arcAt(d, 306)} L${arcAt(d, 262)}
     text-underline-offset: 4px;
   }
 
-  .sector .perch { left: 50%; top: calc(var(--s) * -15); }
+  .sector .perch { left: 50%; top: calc(var(--s) * -9); }
 
   /* ── The disc on its stake (lg and up) ── */
   @media (min-width: 1180px) {

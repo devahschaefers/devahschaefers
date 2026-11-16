@@ -68,7 +68,14 @@ const tabs = [
               <summary class="reg-line">
                 <span class="reg-no"></span>
                 <span class="reg-entry">
-                  <strong>{e.title}</strong>
+                  {/* The way straight to the write-up, beside the title; the
+                      row itself (and its plus) opens the notes in place. */}
+                  <span class="reg-title">
+                    <strong>{e.title}</strong>
+                    {filed.map((id) => (
+                      <a class="reg-go" data-for={id} hidden={id !== shown} href={`/experience/${id}/${e.slug}`} aria-label={`${e.title}: read the write-up`}>write-up<span aria-hidden="true">&nbsp;&rarr;</span></a>
+                    ))}
+                  </span>
                   {e.company && <span class="reg-at">{e.company}</span>}
                 </span>
                 <span class="reg-subject">

@@ -3,7 +3,8 @@
 // column (drop cap, section heads under a leaf ornament) and, where the leaf
 // is wide enough, side-notes in the fore-edge margin that stay with the
 // reader: what the entry is, where else it is filed, and its sections.
-// On a narrow leaf the notes sit above the text instead.
+// On a narrow leaf the notes sit above the text instead, and the section
+// list folds shut under its heading until it is opened.
 interface Props {
   /** label / value pairs for the "Entry" note */
   facts?: { label: string; value: string }[];
@@ -29,12 +30,12 @@ const { facts = [], sections = [] } = Astro.props;
       )}
       <slot name="notes" />
       {sections.length > 1 && (
-        <section class="margin-note margin-note--sections">
-          <h2>In this entry</h2>
+        <details class="margin-note margin-note--sections" open data-sections-note>
+          <summary><h2>In this entry</h2><span class="fold-mark" aria-hidden="true"></span></summary>
           <ol class="margin-sections" data-sections>
             {sections.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}
           </ol>
-        </section>
+        </details>
       )}
     </div>
   </aside>
@@ -46,6 +47,9 @@ const { facts = [], sections = [] } = Astro.props;
 
   function initSections() {
     spy?.disconnect();
+    // A narrow leaf (no margin) starts with the section list folded.
+    const note = document.querySelector<HTMLDetailsElement>('[data-sections-note]');
+    if (note && getComputedStyle(note).getPropertyValue('--fold').trim() === '1') note.open = false;
     const list = document.querySelector<HTMLElement>('[data-sections]');
     if (!list || !('IntersectionObserver' in window)) return;
     const links = new Map<string, HTMLAnchorElement>();
