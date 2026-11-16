@@ -1,0 +1,33 @@
+---
+// A rope ladder hung down the face of the trunk: two ropes and a rung every
+// 46px, repeated as a pattern for the height of the zone. With `broken`, one
+// rung has snapped (the 404).
+interface Props { broken?: boolean }
+const { broken = false } = Astro.props;
+---
+
+<div class="ladder" aria-hidden="true">
+  <svg class="ladder-run" width="74" height="100%">
+    <defs>
+      <pattern id="ladder-rungs" patternUnits="userSpaceOnUse" width="74" height="46">
+        <path class="ink" d="M9 -1L9 47M12.4 -1L12.4 47M61.6 -1L61.6 47M65 -1L65 47" />
+        <path class="fine" d="M9.2 6L12.2 3.4M9.2 12L12.2 9.4M9.2 36L12.2 33.4M9.2 42L12.2 39.4M61.8 7L64.8 4.4M61.8 13L64.8 10.4M61.8 37L64.8 34.4M61.8 43L64.8 40.4" />
+        <path class="wood" d="M3 20.4Q37 19 71 20.6L71.4 26.2Q37 27.6 2.8 26Z" />
+        <path class="ink" d="M3 20.4Q37 19 71 20.6L71.4 26.2Q37 27.6 2.8 26Z" />
+        <path class="fine" d="M8 18.6L13.6 28M13.6 18.6L8 28M60.6 18.6L66.2 28M66.2 18.6L60.6 28M20 23.4Q36 22.4 52 23.6" />
+      </pattern>
+    </defs>
+    <rect width="74" height="100%" fill="url(#ladder-rungs)" />
+  </svg>
+  {broken && (
+    <svg class="ladder-break" viewBox="0 0 86 60" style="top: calc(46px * 6 - 8px)">
+      <path class="wood" d="M0 12L86 12L86 44L0 44Z" style="fill: var(--tree-fill)" />
+      <path class="ink" d="M15 0L15 60M18.4 0L18.4 60M67.6 0L67.6 60M71 0L71 60" />
+      <path class="wood" d="M9 26.4L34 30.5L38 33L33 36.4L9.4 32Z" />
+      <path class="ink" d="M9 26.4L34 30.5L38 33L33 36.4L9.4 32Z" />
+      <path class="wood" d="M77 27L58 42L53 48L60 47.6L78.6 32.4Z" />
+      <path class="ink" d="M77 27L58 42L53 48L60 47.6L78.6 32.4Z" />
+      <path class="fine" d="M14 24L19.6 34M19.6 24L14 34M66.6 24.6L72.2 34M72.2 24.6L66.6 34M41 38L44 44M46 35L50 39M39 46L41 52" />
+    </svg>
+  )}
+</div>

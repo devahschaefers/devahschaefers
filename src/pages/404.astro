@@ -2,27 +2,36 @@
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
 import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Trunk from '../components/tree/Trunk.astro';
+import Roots from '../components/tree/Roots.astro';
+import Ladder from '../components/tree/Ladder.astro';
+import Plank from '../components/tree/Plank.astro';
 ---
 
 <Layout
-  title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  title="Devah Schaefers — A broken rung"
+  description="That page isn't here. The rope at the left goes everywhere that is."
   current="none"
-  centered
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
-        </p>
-        <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
-    <Contact />
+  <div class="tree tree--read">
+    <div class="zone zone--read zone--lost" style="--tw:168px;--tw-slim:71px">
+      <Trunk w={168} seed={11} foot />
+      <Roots w={168} seed={5} />
+      <Ladder broken />
+      <div class="lost">
+        <Plank bare seed="lost" tilt={-1.4}>
+          <section>
+            <h1 class="section-heading section-heading--accent">A broken rung</h1>
+            <LeafRule />
+            <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
+              There's nothing at this address. It may have moved, or the link that
+              brought you here was mistyped.
+            </p>
+            <a href="/" class="link-internal">← Climb down to the roots</a>
+          </section>
+        </Plank>
+        <Contact />
+      </div>
+    </div>
   </div>
 </Layout>

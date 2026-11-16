@@ -1,0 +1,40 @@
+---
+// A board hung in the tree. Two strings run up from it to the bough it hangs
+// from (they are cut off at the top of the tier, behind the bough); with
+// `tied` two more run down to the bough below, which is how a piece of work
+// that belongs to two branches is strung between them. The board itself is
+// tilted a touch; the strings stay plumb.
+import { board, hash } from './draw';
+
+interface Props {
+  seed?: number | string;
+  /** degrees */
+  tilt?: number;
+  /** how far below the bough it hangs, rem */
+  drop?: number;
+  tied?: boolean;
+  /** nailed or leaning rather than hung: no strings */
+  bare?: boolean;
+  tag?: string;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { seed = 1, tilt = 0, drop = 2, tied = false, bare = false, tag: Tag = 'div', class: cls, ...rest } = Astro.props;
+const b = board(typeof seed === 'string' ? hash(seed) : seed);
+---
+
+<Tag class:list={['plank', tied && 'plank--tied', bare && 'plank--bare', cls]} style={`--tilt:${tilt}deg;--drop:${drop}rem`} {...rest}>
+  {!bare && <span class="plank-strings plank-strings--up" aria-hidden="true"></span>}
+  {tied && <span class="plank-strings plank-strings--down" aria-hidden="true"></span>}
+  <div class="plank-face">
+    <svg class="plank-wood" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wood" d={b.d} />
+      <path class="fine" d={b.grain} />
+    </svg>
+    {!bare && <span class="plank-knots" aria-hidden="true"></span>}
+    <div class="plank-body">
+      <slot />
+    </div>
+  </div>
+</Tag>

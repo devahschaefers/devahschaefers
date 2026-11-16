@@ -1,9 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
-import Sheet from '../../components/Sheet.astro';
+import Reader from '../../components/tree/Reader.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -20,14 +19,18 @@ export async function getStaticPaths() {
 
 const { post, slug } = Astro.props;
 const { Content } = await render(post);
+
+const others = groupWorkPosts(await getCollection('work')).posts
+  .filter((p) => p.data.published)
+  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
+  <Reader>
   <article class="reveal">
     <div class="mb-8">
       <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
+        ← Climb down to blogs
       </a>
 
       <div class="flex flex-col items-start gap-1 mt-4 mb-3">
@@ -55,7 +58,17 @@ const { Content } = await render(post);
 
     <BackToTop />
   </article>
-  </Sheet>
 
-  <Contact />
+  <Fragment slot="side">
+    <p class="side-title">Pegged up in Blogs</p>
+    <ul class="side-list">
+      {others.map((p) => (
+        <li>
+          <a href={`/blogs/${getWorkPostSlug(p)}`} aria-current={getWorkPostSlug(p) === slug ? 'page' : undefined}>{p.data.title}</a>
+        </li>
+      ))}
+    </ul>
+    <a href="/blogs" class="tree-link side-down">climb down to the papers</a>
+  </Fragment>
+  </Reader>
 </Layout>

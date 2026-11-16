@@ -83,6 +83,10 @@ export class Scene {
   private bear!: Bear;
   private page!: PageInfo;
   private scrollY = 0;
+  // page beyond the viewport: the canopy fringe belongs to the top of the
+  // page and the ground to its foot, so both leave as the visitor climbs
+  private above = 0;
+  private below = 0;
   private deviceDpr = 1;
   private readied = false;
   private lastScrollY = 0;
@@ -137,6 +141,7 @@ export class Scene {
   private measure(p: PageInfo): boolean {
     this.page = p;
     this.scrollY = p.scrollY;
+    this.above = p.above; this.below = p.below;
     const dprChanged = p.dpr !== this.deviceDpr;
     this.deviceDpr = p.dpr;
     if (p.W === 0 || p.H === 0) return false;
@@ -215,7 +220,9 @@ export class Scene {
   /** 0..1 through a page that is long enough to be read, else 0. */
   private scrollProgress(): number {
     const max = this.page.scrollMax;
-    return max > 0 ? clamp(this.scrollY / max, 0, 1) : 0;
+    const p = max > 0 ? clamp(this.scrollY / max, 0, 1) : 0;
+    // On the tall tree the page is climbed from the foot: height is progress.
+    return this.page.tall && max > 0 ? 1 - p : p;
   }
 
   /**
@@ -230,9 +237,10 @@ export class Scene {
     if (this.reduce) this.still();
   }
 
-  scroll(y: number, max: number) {
+  scroll(y: number, max: number, above = 0, below = 0) {
     this.scrollY = y;
     this.page.scrollMax = max;
+    this.above = above; this.below = below;
     if (this.reduce) this.scrolled();
   }
 
@@ -244,7 +252,15 @@ export class Scene {
    * the plank scrolls, so repaint (no simulation step) as the page moves.
    */
   private scrolled() {
-    if (!this.reduce || this.trailMode !== 'plank') return;
+    if (!this.reduce) return;
+    if (this.trailMode !== 'plank') {
+      // the ground and the fringe still belong to the page: one repaint
+      this.flora.simulate(this.t, 0, this.world.wind, this.px, this.py, this.above);
+      this.creatures.climb(this.scrollProgress());
+      this.creatures.update(0, this.t, this.world, this.px, this.py);
+      this.draw();
+      return;
+    }
     this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY, false);
     this.creatures.update(0, this.t, this.world, this.px, this.py);
     this.draw();
@@ -420,7 +436,7 @@ export class Scene {
     this.scrollV += (v - this.scrollV) * Math.min(1, dt * 6);
     if (this.scrollV > 700) world.wind.stir(t, clamp(this.scrollV / 2200, 0.5, 1.5));
     world.update(dt, t);
-    this.flora.simulate(t, dt, world.wind, this.px, this.py);
+    this.flora.simulate(t, dt, world.wind, this.px, this.py, this.above);
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
     this.particles.update(dt, t, world, shake);
@@ -487,18 +503,32 @@ export class Scene {
       this.canopyDue = !this.canopyDue;
       ctx.drawImage(this.canopyLayer, 0, 0, W, H);
     } else this.drawCanopy(ctx, ink, lm);
-    light.drawDapples(ctx, world, t);
-    flora.drawPuddles(ctx, ink, world.wet * lm);
-    particles.drawDripsAndRipples(ctx, pal, this.u);
+    // The ground lies at the foot of the page. Up the tree it is below the
+    // viewport: shifted down while it is near, not drawn at all once gone.
+    const drop = Math.round(this.below);
+    const ground = drop < H * 0.75;
+    if (ground) {
+      ctx.save(); ctx.translate(0, drop);
+      light.drawDapples(ctx, world, t);
+      flora.drawPuddles(ctx, ink, world.wet * lm);
+      particles.drawDripsAndRipples(ctx, pal, this.u);
+      ctx.restore();
+    }
     creatures.drawMid(ctx, ink, lm, world, t, px, py);
-    light.drawMist(ctx, world, t);
-    flora.drawGround(ctx, ink, lm);
-    creatures.drawActors(ctx, ink, lm, px, py, t);
+    if (ground) {
+      ctx.save(); ctx.translate(0, drop);
+      light.drawMist(ctx, world, t);
+      flora.drawGround(ctx, ink, lm);
+      creatures.drawActors(ctx, ink, lm, px, py, t);
+      ctx.restore();
 
-    // In front of the page: the grass under the sheet, the bear, what falls
-    // and what flies.
-    flora.drawGround(fctx, ink, lm, true);
-    bear.draw(fctx, pal.ink, px, py, t, this.lastDt);
+      // In front of the page: the grass under the sheet, the bear.
+      fctx.save(); fctx.translate(0, drop);
+      flora.drawGround(fctx, ink, lm, true);
+      bear.draw(fctx, pal.ink, px, py, t, this.lastDt);
+      fctx.restore();
+    }
+    // What falls and what flies passes at every height.
     particles.drawFalling(fctx, pal, ink, lm);
     particles.drawRain(fctx, pal, world, t);
     creatures.drawAir(fctx, ink, lm, world, t);

@@ -1,0 +1,27 @@
+---
+// The foot of the tree: the trunk flares into roots on the forest floor.
+// Sits at the bottom of a zone, centred on the trunk column, under a
+// Trunk with `foot`.
+import { roots } from './draw';
+
+interface Props { w?: number; seed?: number }
+const { w = 168, seed = 5 } = Astro.props;
+const SPREAD = 96, H = 104;
+const rt = roots(w, SPREAD, H, seed);
+const slim = roots(Math.round(w * 0.42), 40, 60, seed + 1);
+---
+
+<div class="roots" aria-hidden="true">
+  <svg class="roots-svg roots-svg--wide" width={rt.W} height={H} viewBox={`0 0 ${rt.W} ${H}`}>
+    <path class="wood" d={rt.fill} />
+    <path class="hatch" d={rt.hatch} />
+    <path class="grain" d={rt.ridges} />
+    <path class="ink" d={rt.edges} />
+  </svg>
+  <svg class="roots-svg roots-svg--slim" width={slim.W} height={60} viewBox={`0 0 ${slim.W} 60`}>
+    <path class="wood" d={slim.fill} />
+    <path class="hatch" d={slim.hatch} />
+    <path class="grain" d={slim.ridges} />
+    <path class="ink" d={slim.edges} />
+  </svg>
+</div>

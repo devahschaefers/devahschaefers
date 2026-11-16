@@ -23,7 +23,7 @@
 </div>
 
 <script>
-  import { measurePage, saveTier, savedTier, scrollMax } from './forest/page';
+  import { beyond, measurePage, saveTier, savedTier, scrollMax } from './forest/page';
   import { readPalette } from './forest/palette';
   import type { CallName, FromScene, ToScene } from './forest/protocol';
   import type { Overrides, Season, WeatherKind } from './forest/world';
@@ -170,7 +170,10 @@
 
   // Scrolling is walking through the clearing (wind, the woodpecker's climb,
   // the owl on the phone plank). Scroll events come at most once a frame.
-  function onScroll() { send({ type: 'scroll', y: window.scrollY, max: scrollMax() }); }
+  function onScroll() {
+    const [above, below] = beyond();
+    send({ type: 'scroll', y: window.scrollY, max: scrollMax(), above, below });
+  }
 
   function bindOnce() {
     document.addEventListener('pointermove', onMove, { passive: true });
@@ -182,6 +185,8 @@
     window.addEventListener('focus', onAway);
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
+    // The rope's active tag changed as the visitor climbed: the owl hops to it.
+    document.addEventListener('forest:relayout', () => relayout(true));
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
   }

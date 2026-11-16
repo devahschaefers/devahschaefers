@@ -15,7 +15,7 @@ export type ToScene =
   | { type: 'init'; canvas: Surface; front: Surface; reduce: boolean; offThread: boolean; pal: Palette;
       page: PageInfo; saved: [number, boolean]; overrides: Overrides; run: boolean }
   | { type: 'layout'; page: PageInfo; hop: boolean }
-  | { type: 'scroll'; y: number; max: number }
+  | { type: 'scroll'; y: number; max: number; above: number; below: number }
   | { type: 'pointer'; x: number; y: number }
   | { type: 'gone' }
   | { type: 'click'; x: number; y: number }
@@ -54,7 +54,7 @@ export function sceneHandler(post: (m: FromScene) => void) {
     if (!scene) return;
     switch (m.type) {
       case 'layout': scene.layout(m.page, m.hop); break;
-      case 'scroll': scene.scroll(m.y, m.max); break;
+      case 'scroll': scene.scroll(m.y, m.max, m.above, m.below); break;
       case 'pointer': scene.pointer(m.x, m.y); break;
       case 'gone': scene.pointerGone(); break;
       case 'click': scene.click(m.x, m.y); break;

@@ -1,15 +1,9 @@
 ---
+// The tree, opened at the first branches.
 import Layout from '../../layouts/Layout.astro';
-import Experience from '../../components/Experience.astro';
-import Contact from '../../components/Contact.astro';
-import Sheet from '../../components/Sheet.astro';
+import TallTree from '../../components/tree/TallTree.astro';
 ---
 
-<Layout title="Devah Schaefers — Work" current="experience" centered>
-  <div class="reveal contents">
-    <Sheet note>
-      <Experience />
-    </Sheet>
-    <Contact />
-  </div>
+<Layout title="Devah Schaefers — Work" current="experience">
+  <TallTree start="work" />
 </Layout>

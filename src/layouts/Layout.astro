@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import Rope from '../components/tree/Rope.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -11,21 +11,19 @@ interface Props {
   title?: string;
   description?: string;
   current?: string;
-  centered?: boolean;
 }
 
 const {
   title = 'Devah Schaefers',
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
-  centered = false,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// Every page is a height on one tall tree. `main` is the stage the tree
+// stands on (styles/tree.css sets its columns: the rope's lane, the left
+// boughs, the trunk, the right boughs); the forest keeps its own trees
+// outside it (`data-clear`, read in forest/page.ts). The rope (Rope.astro)
+// hangs fixed in the lane and is the way between heights.
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -57,12 +55,12 @@ const faviconVersion = Math.trunc(
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col">
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Rope current={current} />
+    <main id="main" tabindex="-1" class="stage" data-clear>
       <slot />
     </main>
   </body>

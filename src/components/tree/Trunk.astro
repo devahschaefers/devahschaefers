@@ -1,0 +1,89 @@
+---
+// A stretch of the tall tree's trunk. It fills the height of the zone it is
+// placed in (a grid with the stage's columns; the trunk centres itself in
+// the trunk column) by repeating one generated tile of bark, so a page of
+// any length gets a trunk drawn at pen scale, never stretched. On phones a
+// slimmer tile takes its place and only its right half shows at the edge.
+//
+// `above` is the width of the trunk in the zone above: the top then draws
+// the shoulder where this one steps in to meet it. `foot` leaves room at the
+// bottom for the roots (Roots.astro).
+import { bark, collar, crownTip, sprig, LEAF, LEAF_VEIN } from './draw';
+
+interface Props {
+  w?: number;
+  above?: number;
+  seed?: number;
+  foot?: boolean;
+  /** the top of the tree: the trunk thins out and forks above this stretch */
+  tip?: boolean;
+}
+
+const { w = 168, above, seed = 11, foot = false, tip = false } = Astro.props;
+const SLIM = 0.42;
+const tiles = [
+  { cls: 'trunk-svg--wide', b: bark(w, seed), up: above },
+  { cls: 'trunk-svg--slim', b: bark(Math.round(w * SLIM), seed + 5, 520), up: above ? Math.round(above * SLIM) : undefined },
+];
+const CH = 26;
+const TH = 200;
+// sprigs at the ends of the crown's forks: [x from centre, y as a share of TH, mirrored]
+const TIP_SPRIGS: [number, number, boolean][] = [[-58, 0.2, true], [66, 0.16, false], [-26, 0.04, true], [0, 0.03, false], [30, 0.3, false], [-34, 0.36, true]];
+---
+
+<div class:list={['trunk', foot && 'trunk--foot']} style={`--tw:${w}px;--tw-slim:${Math.round(w * SLIM)}px`} aria-hidden="true">
+  {tiles.map(({ cls, b, up }) => {
+    const id = `bark-${seed}-${b.w}`;
+    const sh = up && up < b.w ? collar(b.w, up, CH, seed + 3) : null;
+    const th = tip ? Math.round(TH * (b.w / w) ** 0.6) : 0;
+    const ct = tip ? crownTip(b.w, th, seed + 9) : null;
+    const k = b.w / w;
+    return (
+      <div class:list={['trunk-piece', cls]} style={`width:${b.w}px`}>
+        {ct && (
+          <svg class="trunk-tip" width={b.w} height={th} viewBox={`0 0 ${b.w} ${th}`}>
+            <path class="grain" d={ct.forks} transform={`translate(${b.w / 2} 0) scale(${k} 1) translate(${-b.w / 2} 0)`} />
+            {TIP_SPRIGS.map(([dx, fy, flip], i) => {
+              const sp = sprig(seed * 7 + i, 4 + (i % 2));
+              const x = i === 3 ? ct.tip[0] : b.w / 2 + dx * k, y = fy * th;
+              return (
+                <g class="tip-sprig" transform={`translate(${x} ${y}) scale(${(flip ? -1 : 1) * (0.8 + 0.2 * k)} ${0.8 + 0.2 * k}) translate(-8 -56)`}>
+                  <path class="ink" d={sp.twig} />
+                  {sp.leaves.map((l) => (
+                    <g transform={`translate(${l.x} ${l.y}) rotate(${l.a}) scale(${l.s})`} class:list={[l.violet && 'violet']}>
+                      <path class="wood" d={LEAF} />
+                      <path class="fine" d={LEAF_VEIN} />
+                    </g>
+                  ))}
+                </g>
+              );
+            })}
+            <path class="wood" d={ct.fill} />
+            <path class="hatch" d={ct.hatch} />
+            <path class="fine" d={ct.grain} />
+            <path class="ink" d={ct.edges} />
+          </svg>
+        )}
+        {sh && (
+          <svg class="trunk-collar" width={b.w} height={CH} viewBox={`0 0 ${b.w} ${CH}`}>
+            <path class="wood" d={sh.fill} />
+            <path class="ink" d={sh.edges} />
+          </svg>
+        )}
+        <svg class="trunk-svg" width={b.w} style={sh ? `top:${CH}px;height:calc(100% - ${CH}px)` : ct ? `top:${th}px;height:calc(100% - ${th}px)` : undefined}>
+          <defs>
+            <pattern id={id} patternUnits="userSpaceOnUse" width={b.w} height={b.T}>
+              <path class="wood" d={b.fill} />
+              <path class="hatch" d={b.hatch} />
+              <path class="fine" d={b.fine} />
+              <path class="grain" d={b.grain} />
+              <path class="knot" d={b.knots} />
+              <path class="ink" d={b.edges} />
+            </pattern>
+          </defs>
+          <rect width={b.w} height="100%" fill={`url(#${id})`} />
+        </svg>
+      </div>
+    );
+  })}
+</div>

@@ -1,9 +1,9 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import Contact from '../../../components/Contact.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
-import Sheet from '../../../components/Sheet.astro';
+import Reader from '../../../components/tree/Reader.astro';
+import { register } from '../../../data/work';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
@@ -33,10 +33,15 @@ const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
+
+// The rest of this branch, for the board that hangs beside the sheet.
+const titles = new Map((await getCollection('work')).map((p) => [getWorkPostSlug(p), p.data.title]));
+const siblings = register(cat.id).top;
+const down = `/experience/${cat.id}#${postSlug}`;
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
+  <Reader>
   <article
     class="work-page reveal"
     data-work-reader
@@ -45,8 +50,8 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
   >
     <header class="work-page-header">
       <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
-          ← Back to {cat.label}
+        <a href={down} class="link-internal">
+          ← Climb down to {cat.label}
         </a>
 
         {TldrContent && (
@@ -145,9 +150,21 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         ))}
     </div>
   </article>
-  </Sheet>
 
-  <Contact />
+  <Fragment slot="side">
+    <p class="side-title">On the {cat.label} branch</p>
+    <ul class="side-list">
+      {siblings.map((row) => (
+        <li>
+          <a href={`/experience/${cat.id}/${row.entry.slug}`} aria-current={row.entry.slug === postSlug ? 'page' : undefined}>
+            {titles.get(row.entry.slug) ?? row.entry.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a href={down} class="tree-link side-down">climb down to the branch</a>
+  </Fragment>
+  </Reader>
 
   <script>
     const setupWorkModeToggles = () => {

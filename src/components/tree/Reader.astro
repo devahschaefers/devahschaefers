@@ -1,0 +1,50 @@
+---
+// A long read, part-way up the tree: the trunk runs the height of the page
+// with a rope ladder down its face, and the write-up is on a long sheet
+// lashed to it. On a wide window a board hangs on the other side of the
+// trunk with the rest of that branch (slot "side"); narrower, the same board
+// sits under the sheet.
+import Contact from '../Contact.astro';
+import Sheet from '../Sheet.astro';
+import Trunk from './Trunk.astro';
+import Roots from './Roots.astro';
+import Ladder from './Ladder.astro';
+import Plank from './Plank.astro';
+
+const LASH = 'M1 5Q60 9.5 120 7T199 4.5M1 11Q60 15.5 120 13T199 10.5M1 17Q60 21.5 120 19T199 16.5';
+const LASH_FINE = 'M186 4.6Q192 10 188 17M193 4.4Q199 10 195 16.6M8 6.4L14 10M30 8.4L36 12M52 9.6L58 13.2M74 9.6L80 13M96 8.8L102 12.2M118 7.6L124 11M140 6.6L146 10M162 5.6L168 9';
+---
+
+<div class="tree tree--read">
+  <div class="zone zone--read" style="--tw:168px;--tw-slim:71px">
+    <Trunk w={168} seed={11} foot />
+    <Roots w={168} seed={5} />
+    <Ladder />
+    <aside class="read-l" aria-label="On this branch">
+      <Plank seed="side" tilt={-1.1}>
+        <slot name="side" />
+      </Plank>
+    </aside>
+    <div class="read-r">
+      <div class="lashed">
+        {['a', 'b', 'c'].map((k) => (
+          <span class:list={['lash', `lash--${k}`]} aria-hidden="true">
+            <svg viewBox="0 0 200 22" preserveAspectRatio="none">
+              <path class="ink" d={LASH} />
+              <path class="fine" d={LASH_FINE} />
+            </svg>
+          </span>
+        ))}
+        <Sheet long>
+          <slot />
+        </Sheet>
+      </div>
+      <aside class="read-below" aria-label="On this branch">
+        <Plank bare seed="side-below" tilt={0.8}>
+          <slot name="side" />
+        </Plank>
+      </aside>
+      <Contact />
+    </div>
+  </div>
+</div>

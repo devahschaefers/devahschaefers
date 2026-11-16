@@ -1,0 +1,993 @@
+/* ── The Tall Tree ─────────────────────────────────────
+   The whole site is one tree. `main.stage` is the ground it stands on, laid
+   out in four columns that every zone and tier of the tree shares:
+
+     1 lane    where the climbing rope (the nav) hangs
+     2 left    the short boughs
+     3 trunk
+     4 right   the long boughs
+
+   Below 1800px of window the left boughs go and everything hangs to the
+   right of the trunk; below 768px the trunk stands half off the left edge
+   and the boards take the full width.
+
+   All drawing is inline SVG in the forest's ink (it follows --forest-ink at
+   night). Nothing here animates anything but transform and opacity.       */
+
+:root {
+  --stage-half: min(38rem, 50% - 1rem);
+  --lane: 6.5rem;
+  --tcol: 11.5rem;
+  --cols: var(--lane) minmax(0, 0.5fr) var(--tcol) minmax(0, 1fr);
+  --tw: 168px;
+  --ink: var(--forest-ink, var(--color-text-muted));
+  --ink-w: calc(1px / var(--zoom));
+  --tree-fill: var(--color-bg);
+  --wood: oklch(26.4% 0.011 285.6);
+  --paper: oklch(27.4% 0.0105 285.6);
+  --vh: calc(100dvh / var(--zoom));
+}
+
+@media (max-width: 1799px) {
+  :root {
+    --stage-half: calc(50% - 0.75rem);
+    --lane: 5.75rem;
+    --tcol: 10.5rem;
+    --cols: var(--lane) 0px var(--tcol) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --stage-half: 50%;
+    --lane: 0px;
+    --tcol: 2.4rem;
+    --cols: 0px 0px var(--tcol) minmax(0, 1fr);
+  }
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--stage-half) * 2);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.tree {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* muted ink lifted so it clears 4.5:1 on the boards and papers */
+  --color-text-muted: oklch(67.5% 0.0105 78.2);
+}
+
+/* ── Pen strokes ── */
+
+.tree svg,
+.rope svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tree svg path,
+.rope svg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--ink-w);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* stretched pieces keep a pen-width line however far they are pulled */
+.limb-svg path,
+.plank-wood path,
+.note-paper path,
+.name-leaf-svg path,
+.rope-plank path,
+.lash path {
+  vector-effect: non-scaling-stroke;
+}
+
+.tree svg path.wood,
+.rope svg path.wood { fill: var(--tree-fill); stroke: none; }
+.tree svg path.fine,
+.rope svg path.fine { stroke-width: calc(var(--ink-w) * 0.6); opacity: 0.7; }
+.tree svg path.hatch { stroke-width: calc(var(--ink-w) * 0.55); opacity: 0.7; }
+.tree svg path.grain { stroke-width: calc(var(--ink-w) * 0.85); opacity: 0.85; }
+.tree svg path.knot { stroke-width: calc(var(--ink-w) * 0.8); }
+.tree svg path.nail,
+.rope svg path.nail { fill: var(--ink); stroke-width: calc(var(--ink-w) * 0.75); }
+.tree svg .violet path { stroke: var(--color-pop); }
+
+/* ── Zones and the trunk ── */
+
+.zone {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-content: start;
+}
+
+.zone > * { grid-column: 1 / -1; }
+
+.zone > .trunk {
+  grid-column: 3 / 4;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  pointer-events: none;
+}
+
+.zone > .trunk--foot { bottom: 102px; }
+
+.trunk-piece {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.trunk-piece.trunk-svg--slim { display: none; }
+.trunk-svg { position: absolute; left: 0; top: 0; height: 100%; }
+.trunk-collar, .trunk-tip { position: absolute; left: 0; top: 0; }
+
+.zone > .roots {
+  grid-column: 3 / 4;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  pointer-events: none;
+}
+
+.roots-svg { position: absolute; bottom: 0; transform: translateX(-50%); }
+.roots-svg--slim { display: none; }
+
+/* ── Tiers: a bough and what hangs from it ── */
+
+.tier {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+}
+
+.tier > * { grid-row: 1; }
+
+.bough {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--cols);
+  height: 0;
+  pointer-events: none;
+}
+
+.limb {
+  position: absolute;
+  top: -1.25rem;
+  height: 2.5rem;
+  --root: calc((var(--tcol) - var(--tw)) / -2 - 0.9rem);
+}
+
+.limb--r { grid-column: 4; left: var(--root); right: -0.5rem; transform-origin: 0 50%; }
+.limb--l { grid-column: 2 / 3; right: var(--root); left: 14%; transform: scaleX(-1); }
+
+.limb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.sprig {
+  position: absolute;
+  bottom: 42%;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-left: -0.45rem;
+  transform-origin: 13% 93%;
+  animation: sprig-sway 6.5s ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.sprig--flip { margin-left: -2.95rem; transform-origin: 87% 93%; scale: -1 1; }
+
+@keyframes sprig-sway {
+  from { rotate: -2.6deg; }
+  to { rotate: 3.2deg; }
+}
+
+.hang {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--cols);
+  /* strings run up and down out of the boards and are cut at the boughs */
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-bottom: 2.6rem;
+}
+
+.hang-l {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0 1.6rem 0 0.5rem;
+  min-width: 0;
+}
+
+.hang-r {
+  grid-column: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1.5rem;
+  padding-left: 1.9rem;
+  min-width: 0;
+}
+
+/* Names nailed to the trunk where a bough leaves it */
+.tier-tag {
+  grid-column: 3;
+  position: relative;
+  z-index: 3;
+  justify-self: center;
+  align-self: start;
+  margin-top: -0.875em;
+}
+
+.trunk-tag {
+  display: block;
+  width: var(--w);
+  height: 1.75em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.75em;
+  letter-spacing: 0.01em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.trunk-tag-wood { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tree .trunk-tag-wood path.wood { fill: var(--wood); stroke: var(--ink); stroke-width: var(--ink-w); }
+.trunk-tag-label { position: relative; display: block; padding-left: 1.05em; }
+
+button.trunk-tag {
+  cursor: pointer;
+  border-radius: 3px;
+  transform-origin: 0.4em 50%;
+  transition: color 0.15s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button.trunk-tag:hover { color: var(--color-text); transform: rotate(-1.6deg); }
+button.trunk-tag[aria-pressed='true'] { color: var(--color-pop); }
+.tree button.trunk-tag[aria-pressed='true'] path.wood { stroke: var(--color-text-secondary); }
+
+/* Things nailed to the face of the trunk */
+.nailed {
+  grid-column: 3;
+  position: relative;
+  z-index: 3;
+  justify-self: center;
+  align-self: start;
+  width: calc(var(--tw) - 1.4rem);
+  margin-top: 3.4rem;
+}
+
+/* ── Boards ── */
+
+.plank {
+  position: relative;
+  width: min(17rem, 100%);
+  margin-top: var(--drop, 2rem);
+}
+
+.plank--bare { margin-top: 0; }
+
+.plank-strings {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  height: 90rem;
+  border-inline: var(--ink-w) solid var(--ink);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.plank-strings--up { bottom: calc(100% - 0.9rem); }
+.plank-strings--down { top: calc(100% - 0.9rem); }
+
+.plank-face {
+  position: relative;
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.plank-wood { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.tree .plank-wood path.wood {
+  fill: var(--wood);
+  stroke: var(--ink);
+  stroke-width: var(--ink-w);
+  transition: stroke 0.25s ease;
+}
+
+/* the holes the strings are knotted through */
+.plank-knots::before,
+.plank-knots::after {
+  content: '';
+  position: absolute;
+  top: 0.42rem;
+  width: 0.3rem;
+  height: 0.3rem;
+  border: var(--ink-w) solid var(--ink);
+  border-radius: 50%;
+  background: var(--tree-fill);
+}
+
+.plank-knots::before { left: calc(11% - 0.15rem); }
+.plank-knots::after { right: calc(11% - 0.15rem); }
+
+.plank-body {
+  position: relative;
+  padding: 1.15rem 1.15rem 1rem;
+}
+
+/* A link whose hit area is the whole board or paper it titles */
+.cover-link { text-decoration: none; color: inherit; }
+.cover-link::after { content: ''; position: absolute; inset: 0; }
+.cover-link:focus { outline: none; }
+.cover-link:focus-visible::after { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 3px; }
+
+.go-arrow { display: inline-block; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+.tree-link {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-decoration-color: var(--color-pop);
+  text-underline-offset: 3px;
+}
+
+.tree-link:hover { color: var(--color-text); }
+
+/* ── Work boards ── */
+
+.plank--work { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+.wb-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text);
+  padding-top: 0.2rem;
+}
+
+.wb-meta {
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.wb-copy {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.wb-copy:not([data-copy='']) { display: none; }
+
+.wb-kicker {
+  color: var(--color-pop);
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.wb-bullets { display: grid; gap: 0.35rem; }
+.wb-bullets li { position: relative; padding-left: 0.95rem; }
+.wb-bullets li::before { content: '–'; position: absolute; left: 0; color: var(--color-text-muted); }
+
+.wb-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.7rem;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.wb-go { transition: color 0.15s ease; }
+
+@media (hover: hover) {
+  .plank--work:hover { transform: translateY(-2px); }
+  .plank--work:hover .plank-wood path.wood,
+  .note--post:hover .note-paper path.wood { stroke: var(--color-text-secondary); }
+  .plank--work:hover .wb-go,
+  .note--post:hover .note-go { color: var(--color-pop); }
+  .plank--work:hover .go-arrow,
+  .note--post:hover .go-arrow { transform: translateX(4px); }
+}
+
+/* A lens is chosen: its boards carry that lens's wording in full, the rest
+   fold down to their names. One block per lens keeps this CSS-only, so a
+   `/experience/<lens>` page arrives already worded. */
+[data-tree][data-lens='ml'] .plank--work[data-lenses~='ml'] .wb-copy[data-copy='ml'],
+[data-tree][data-lens='swe'] .plank--work[data-lenses~='swe'] .wb-copy[data-copy='swe'],
+[data-tree][data-lens='agents'] .plank--work[data-lenses~='agents'] .wb-copy[data-copy='agents'],
+[data-tree][data-lens='data'] .plank--work[data-lenses~='data'] .wb-copy[data-copy='data'] { display: block; }
+
+[data-tree][data-lens='ml'] .plank--work[data-lenses~='ml'] .wb-copy[data-copy=''],
+[data-tree][data-lens='swe'] .plank--work[data-lenses~='swe'] .wb-copy[data-copy=''],
+[data-tree][data-lens='agents'] .plank--work[data-lenses~='agents'] .wb-copy[data-copy=''],
+[data-tree][data-lens='data'] .plank--work[data-lenses~='data'] .wb-copy[data-copy=''] { display: none; }
+
+[data-tree][data-lens='ml'] .plank--work[data-lenses~='ml'] .plank-wood path.wood,
+[data-tree][data-lens='swe'] .plank--work[data-lenses~='swe'] .plank-wood path.wood,
+[data-tree][data-lens='agents'] .plank--work[data-lenses~='agents'] .plank-wood path.wood,
+[data-tree][data-lens='data'] .plank--work[data-lenses~='data'] .plank-wood path.wood { stroke: var(--color-text-secondary); }
+
+[data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) :is(.wb-copy, .wb-go),
+[data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) :is(.wb-copy, .wb-go),
+[data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) :is(.wb-copy, .wb-go),
+[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) :is(.wb-copy, .wb-go) { display: none; }
+
+[data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) .wb-title,
+[data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) .wb-title,
+[data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) .wb-title,
+[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .wb-title { color: var(--color-text-muted); font-weight: 500; }
+
+[data-tree][data-lens='ml'] .plank--work:not([data-lenses~='ml']) .plank-wood,
+[data-tree][data-lens='swe'] .plank--work:not([data-lenses~='swe']) .plank-wood,
+[data-tree][data-lens='agents'] .plank--work:not([data-lenses~='agents']) .plank-wood,
+[data-tree][data-lens='data'] .plank--work:not([data-lenses~='data']) .plank-wood { opacity: 0.62; }
+
+/* the chosen bough: brighter line, and it swings once when picked */
+[data-tree][data-lens='ml'] [data-tier='ml'] .limb-svg path.ink,
+[data-tree][data-lens='swe'] [data-tier='swe'] .limb-svg path.ink,
+[data-tree][data-lens='agents'] [data-tier='agents'] .limb-svg path.ink,
+[data-tree][data-lens='data'] [data-tier='data'] .limb-svg path.ink { stroke: var(--color-text-secondary); stroke-width: calc(var(--ink-w) * 1.3); }
+
+.tier.is-swung .limb--r { animation: limb-swing 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.tier.is-swung .limb--l { animation: limb-swing-l 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+
+@keyframes limb-swing {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(1.5deg); }
+  55% { transform: rotate(-0.8deg); }
+  80% { transform: rotate(0.3deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes limb-swing-l {
+  0% { transform: scaleX(-1) rotate(0); }
+  25% { transform: scaleX(-1) rotate(1.5deg); }
+  55% { transform: scaleX(-1) rotate(-0.8deg); }
+  80% { transform: scaleX(-1) rotate(0.3deg); }
+  100% { transform: scaleX(-1) rotate(0); }
+}
+
+/* The lens picker, hung from the lowest bough */
+.picker-ask { font-size: 0.82rem; line-height: 1.5; color: var(--color-text); padding-top: 0.25rem; }
+
+.picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.15rem;
+  margin: 0.55rem -0.4rem 0;
+}
+
+.picker-btn {
+  padding: 0.12rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.picker-btn:hover { color: var(--color-text); }
+.picker-btn[aria-pressed='true'] { color: var(--color-pop); text-decoration-color: var(--color-pop); }
+.picker-btn--all { color: var(--color-text-muted); }
+
+.picker-says {
+  margin-top: 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.picker-says [data-says]:not([data-says='']) { display: none; }
+[data-tree][data-lens='ml'] [data-says='ml'],
+[data-tree][data-lens='swe'] [data-says='swe'],
+[data-tree][data-lens='agents'] [data-says='agents'],
+[data-tree][data-lens='data'] [data-says='data'] { display: inline; }
+[data-tree]:not([data-lens='']) [data-says=''] { display: none; }
+
+/* The current role, nailed to the trunk */
+.nailed .plank { width: 100%; }
+.nailed .plank-body { padding: 0.6rem 0.7rem 0.65rem; font-size: 0.72rem; line-height: 1.5; color: var(--color-text-secondary); }
+.now-kicker { color: var(--color-pop); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.64rem; }
+.now-role { color: var(--color-text); }
+
+/* ── Zone signs: the name of each height, nailed to the trunk ── */
+
+.zone > .zone-sign {
+  grid-column: 3 / 4;
+  grid-row: auto;
+  position: absolute;
+  z-index: 3;
+  bottom: 1.5rem;
+  left: 50%;
+  width: calc(var(--tw) - 1.6rem);
+  transform: translateX(-50%);
+  font: inherit;
+}
+
+.zone-sign .plank { display: block; width: 100%; }
+.zone-sign .plank-face, .zone-sign .plank-body { display: block; }
+.zone-sign .plank-body { padding: 0.5rem 0.6rem 0.55rem; text-align: center; }
+.zone-sign-name { display: block; color: var(--color-pop); font-size: 0.95rem; font-weight: 600; line-height: 1.4; }
+.zone-sign-note { display: block; color: var(--color-text-muted); font-size: 0.64rem; line-height: 1.4; }
+
+/* ── Writing: papers pegged to a bough ── */
+
+.zone--writing { padding-top: 5.5rem; }
+.tier--papers .hang { padding-bottom: 7.5rem; }
+
+.note {
+  position: relative;
+  width: min(17rem, 100%);
+  margin-top: var(--drop, 1.5rem);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hang-l .note { width: min(13rem, 100%); }
+
+.note-face {
+  position: relative;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+}
+
+.note-paper { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tree .note-paper path.wood { fill: var(--paper); stroke: var(--ink); stroke-width: var(--ink-w); transition: stroke 0.25s ease; }
+
+/* a clothes peg over the top edge, clipped on to the bough above */
+.peg {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(var(--drop, 1.5rem) * -1 + 0.7rem);
+  bottom: calc(100% - 0.75rem);
+  width: 0.5rem;
+  margin-left: -0.25rem;
+  border: var(--ink-w) solid var(--ink);
+  border-radius: 1.5px 1.5px 3px 3px;
+  background: var(--tree-fill);
+}
+
+.peg::after {
+  content: '';
+  position: absolute;
+  left: -0.14rem;
+  right: -0.14rem;
+  top: 40%;
+  height: 0.18rem;
+  border-block: var(--ink-w) solid var(--ink);
+  background: var(--tree-fill);
+}
+
+.note-copy { position: relative; padding: 1.25rem 1.15rem 1.2rem; }
+.note-copy--aside { font-size: 0.78rem; line-height: 1.6; color: var(--color-text-secondary); }
+.note-context { font-size: 0.68rem; line-height: 1.5; color: var(--color-text-muted); }
+.note-title { margin-top: 0.3rem; font-size: 0.92rem; font-weight: 600; line-height: 1.4; color: var(--color-text); }
+.note-blurb { margin-top: 0.5rem; font-size: 0.78rem; line-height: 1.6; color: var(--color-text-secondary); }
+.note-go { display: block; margin-top: 0.65rem; font-size: 0.7rem; color: var(--color-text-muted); transition: color 0.15s ease; }
+
+@media (hover: hover) {
+  .note--post:hover { transform: translateY(-2px); }
+}
+
+/* ── Crown: a leaf per course ── */
+
+.zone--crown { padding-top: 13.5rem; }
+.tier--leaves .hang { padding-bottom: 1.6rem; }
+
+.leaves { list-style: none; margin: 0; }
+.hang-r.leaves { gap: 0 0.55rem; padding-left: 1.5rem; }
+
+.name-leaf {
+  position: relative;
+  width: min(11.7rem, 100%);
+  margin-top: var(--drop, 2rem);
+}
+
+.name-leaf-stalk {
+  position: absolute;
+  left: 7.4%;
+  bottom: calc(100% - 2.75rem);
+  height: 60rem;
+  border-left: var(--ink-w) solid var(--ink);
+  opacity: 0.9;
+}
+
+.name-leaf-face {
+  position: relative;
+  display: block;
+  height: 5.5rem;
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 7.4% 50%;
+}
+
+.name-leaf-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tree .name-leaf-svg path.wood { fill: var(--wood); stroke: var(--ink); stroke-width: var(--ink-w); }
+.tree .name-leaf-svg path.fine { opacity: 0.45; }
+
+.name-leaf-copy {
+  position: absolute;
+  inset: 0 12% 0 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.name-leaf-code { font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: var(--color-text); }
+.name-leaf-title { font-size: 0.62rem; line-height: 1.38; color: var(--color-text-muted); text-wrap: balance; }
+.name-leaf-at { position: relative; font-size: 0.62rem; line-height: 1.38; color: var(--color-text-secondary); }
+
+.summit {
+  grid-column: 4;
+  position: absolute;
+  top: 5.2rem;
+  left: 3.2rem;
+  width: 15.5rem;
+}
+
+.summit .plank { width: 100%; }
+.summit .plank-body { padding: 0.8rem 1rem 0.85rem; }
+.summit-line { font-size: 0.82rem; color: var(--color-text); }
+
+/* ── The forest floor ── */
+
+.zone--floor {
+  min-height: calc(var(--vh) * 0.5);
+  padding-top: 4.5rem;
+  padding-bottom: 0.4rem;
+  align-content: end;
+  align-items: end;
+}
+
+.zone--floor > .floor-l {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  padding: 0 1.5rem 0.2rem 0;
+}
+
+.zone--floor > .floor-r {
+  grid-column: 4;
+  grid-row: 1;
+  position: relative;
+  z-index: 1;
+  padding: 0 0 0.9rem 0.4rem;
+}
+
+.floor-l .perch-log { padding-top: 0; margin-top: 0; }
+.floor-l .copy-whisper { min-height: 1.1em; margin-top: 0.1rem; }
+
+.hero-board { width: min(31rem, 100%); }
+.hero-board .plank-face { transform-origin: 0 100%; }
+.hero-board .plank-body { padding: 1.5rem 1.7rem 1.55rem; }
+.hero-board #hero .leading-relaxed { max-width: none; }
+
+/* the nails that hold it to its stakes */
+.hero-board .plank-body::before,
+.hero-board .plank-body::after {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  width: 0.22rem;
+  height: 0.22rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.hero-board .plank-body::before { left: 0.6rem; }
+.hero-board .plank-body::after { right: 0.6rem; }
+
+.zone > .climb {
+  grid-column: 3 / 4;
+  position: absolute;
+  z-index: 3;
+  top: 1.2rem;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.7rem 0.3rem;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: var(--tree-fill);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.climb svg { width: 0.8rem; height: 1.7rem; animation: climb-nudge 2.4s ease-in-out infinite; }
+.tree .climb svg path { stroke: currentColor; stroke-width: calc(var(--ink-w) * 1.2); }
+.climb:hover { color: var(--color-pop); }
+
+@keyframes climb-nudge {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-5px); }
+}
+
+/* ── The rope (nav) ── */
+
+.rope {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - var(--stage-half) + 1.9rem);
+  width: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.rope-line {
+  position: absolute;
+  left: -4.5px;
+  top: 0;
+  bottom: 15%;
+  width: 9px;
+}
+
+.rope-cord { height: 100%; }
+.rope-end { position: absolute; top: calc(100% - 2px); left: 50%; width: 1.25rem; transform: translateX(-50%); }
+.rope-plank, .rope-sling { display: none; }
+
+.rope-tag {
+  position: absolute;
+  left: 0.75em;
+  top: calc(30% + var(--i) * 3.9em);
+  display: block;
+  width: var(--w);
+  height: 1.75em;
+  color: var(--color-text-secondary);
+  line-height: 1.75em;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 3px;
+  transform-origin: -0.75em 50%;
+  transition: color 0.15s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rope-tag:hover { color: var(--color-text); transform: rotate(2.4deg); }
+.rope-tag:nth-of-type(even):hover { transform: rotate(-2.4deg); }
+.rope-tag.is-active { color: var(--color-pop); }
+.rope .rope-tag.is-active .rope-tag-wood path.wood { stroke: var(--color-text-secondary); }
+.rope-tag:focus { outline: none; }
+.rope-tag:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+.rope-tag-wood { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rope .rope-tag-wood path.wood { fill: var(--wood); stroke: var(--ink); stroke-width: var(--ink-w); transition: stroke 0.25s ease; }
+.rope-knot { position: absolute; left: -1.45em; top: 50%; width: 1.4em; height: 1.05em; margin-top: -0.52em; }
+.rope-label { position: relative; display: block; padding-left: 1.5em; }
+.rope .perch { position: absolute; top: 0; left: 62%; width: 0; height: 0; }
+
+/* ── Reading: a sheet lashed to the trunk, a ladder up it ── */
+
+.zone--read {
+  flex: 1;
+  min-height: var(--vh);
+  padding-bottom: 0.4rem;
+  grid-template-rows: 1fr;
+}
+
+.zone > .ladder {
+  grid-column: 3 / 4;
+  position: absolute;
+  top: 0;
+  bottom: 96px;
+  left: 50%;
+  width: 74px;
+  margin-left: -37px;
+  pointer-events: none;
+}
+
+.ladder svg.ladder-run { height: 100%; }
+.tree .ladder path.wood { fill: var(--wood); }
+.ladder-break { position: absolute; left: -6px; width: 86px; }
+
+.zone--read > .read-l {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 1.6rem 0 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.read-l .plank { position: sticky; top: 7.5rem; margin-top: 7.5rem; width: min(15.5rem, 100%); }
+
+.zone--read > .read-r {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 0 0 0.35rem;
+}
+
+.lashed { position: relative; width: min(36rem, 100%); }
+.lashed .sheet { margin-top: 3rem; }
+.lashed .sheet-string { display: none; }
+
+.lash {
+  position: absolute;
+  z-index: 1;
+  left: calc((var(--tcol) - var(--tw)) / -2 - var(--tw) - 0.4rem);
+  width: calc(var(--tw) + (var(--tcol) - var(--tw)) / 2 + 1.9rem);
+  height: 1.5rem;
+  pointer-events: none;
+}
+
+.lash svg { width: 100%; height: 100%; }
+.lash--a { top: 6.2rem; }
+.lash--b { top: 52%; }
+.lash--c { bottom: 3.6rem; }
+
+.read-r .perch-log { margin-top: auto; padding-top: 2.5rem; width: min(36rem, 100%); }
+
+.side-title { font-size: 0.72rem; color: var(--color-text-muted); letter-spacing: 0.04em; padding-top: 0.2rem; }
+.side-list { margin-top: 0.4rem; display: grid; gap: 0.3rem; font-size: 0.78rem; line-height: 1.45; }
+.side-list a { color: var(--color-text-secondary); text-decoration: none; }
+.side-list a:hover { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-pop); text-underline-offset: 3px; }
+.side-list [aria-current] { color: var(--color-pop); }
+.side-down { display: inline-block; margin-top: 0.7rem; }
+
+.read-below { display: none; margin-top: 2rem; }
+
+/* 404: the same ladder with a rung gone */
+.zone--lost { align-content: center; }
+.zone--lost > .lost { grid-column: 4; grid-row: 1; align-self: center; padding: 3rem 0 3rem 1.6rem; }
+.lost .plank { width: min(24rem, 100%); }
+.lost .plank-body { padding: 1.4rem 1.5rem 1.4rem; }
+
+/* ── Tablet and laptop: everything hangs to the right ── */
+
+@media (max-width: 1799px) {
+  .limb--l { display: none; }
+
+  .hang { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1.25rem; padding-left: calc(var(--lane) + var(--tcol) + 1.2rem); }
+  .hang-l, .hang-r { display: contents; }
+  .plank { width: min(16.4rem, 100%); }
+  .name-leaf { width: min(12.6rem, 100%); }
+
+  .zone--floor > .floor-l { grid-column: 4; grid-row: 2; padding: 0 0 0 1rem; width: min(19rem, 100%); }
+  .zone--floor > .floor-r { grid-row: 1; }
+  .hero-board { width: min(30rem, 100%); }
+
+  .zone--read > .read-l { display: none; }
+  .read-below { display: block; }
+  .read-below .plank { width: min(22rem, 100%); }
+}
+
+/* a short laptop window: keep the first bough in the opening view */
+@media (min-width: 768px) and (max-height: 960px) {
+  .zone--floor { min-height: calc(var(--vh) * 0.86); padding-top: 3.5rem; }
+}
+
+/* ── Phones: the trunk at the left edge, boards the full width ── */
+
+@media (max-width: 767px) {
+  .stage { overflow-x: clip; }
+  .tree { padding-top: 3.4rem; }
+
+  .trunk-piece.trunk-svg--wide, .roots-svg--wide { display: none; }
+  .trunk-piece.trunk-svg--slim, .roots-svg--slim { display: block; }
+  .zone > .trunk { left: 22%; }
+  .zone > .roots { left: 22%; }
+  .zone > .trunk--foot { bottom: 58px; }
+
+  .limb { --root: -1.6rem; top: -1rem; height: 2rem; }
+  .limb--r { right: -0.25rem; }
+
+  .hang { gap: 0; padding-left: calc(var(--tcol) + 0.85rem); padding-right: 0.9rem; padding-bottom: 2.2rem; }
+  .plank, .note, .hang-l .note { width: 100%; }
+  .plank:not(.plank--bare) { margin-top: max(var(--drop), 2.7rem); }
+
+  .tier-tag { grid-column: 4; justify-self: start; margin-left: 1.1rem; }
+
+  .nailed {
+    grid-column: 4;
+    grid-row: 2;
+    justify-self: start;
+    width: min(15rem, 100% - 2rem);
+    margin: 0 0 2.2rem 1.4rem;
+  }
+
+  .zone > .zone-sign {
+    grid-column: 4;
+    position: relative;
+    order: 99;
+    bottom: auto;
+    left: auto;
+    width: 9.5rem;
+    margin: 0.4rem 0 1.6rem 1.2rem;
+    transform: none;
+  }
+
+  .zone--crown { padding-top: 9rem; }
+  .summit { top: 2.4rem; left: 1.2rem; width: min(15.5rem, 100% - 2rem); }
+  .name-leaf { width: min(13.5rem, 100%); }
+  .name-leaf:nth-child(even) { margin-left: auto; }
+  .hang-l.leaves .name-leaf:nth-child(n) { margin-left: 0; }
+  .leaves { display: contents; }
+
+  .zone--floor { min-height: calc(var(--vh) * 0.74); padding-top: 4rem; }
+  .zone--floor > .floor-r { padding: 0 0.9rem 0.6rem calc(0.5rem); }
+  .zone--floor > .floor-l { padding: 0 0.9rem 0 0.5rem; width: 100%; }
+  .hero-board { width: 100%; }
+  .hero-board .plank-body { padding: 1.2rem 1.1rem 1.25rem; }
+  .zone > .climb { grid-column: 4 / 5; left: 1.4rem; top: 0.4rem; transform: none; }
+
+  /* the rope becomes a plank slung across the top */
+  .rope {
+    top: 0.85rem;
+    bottom: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    height: 1.75em;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: stretch;
+    font-size: 0.84rem;
+  }
+
+  .rope-line, .rope-knot, .rope-tag-wood { display: none; }
+  .rope-plank { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rope .rope-plank path.wood { stroke: var(--ink); stroke-width: var(--ink-w); }
+  .rope-sling { display: block; position: absolute; bottom: calc(100% - 0.3em); width: 0; height: 2rem; border-left: var(--ink-w) solid var(--ink); }
+  .rope-sling--l { left: 1.75%; }
+  .rope-sling--r { right: 1.75%; }
+  .rope-tag { position: relative; left: auto; top: auto; width: auto; padding: 0 0.4em; transform: none; }
+  .rope-tag:hover, .rope-tag:nth-of-type(even):hover { transform: none; }
+  .rope-label { padding: 0; }
+  .rope .perch { left: 50%; }
+
+  .zone > .ladder { display: none; }
+  .zone--read > .read-r { padding: 0 0.7rem 0 0.4rem; }
+  .lash { --tw: 71px; left: -3rem; width: 4.4rem; }
+  .zone--lost > .lost { padding: 3rem 0.9rem 3rem 0.8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprig, .climb svg, .tier.is-swung .limb { animation: none; }
+  .plank--work, .note, .go-arrow, .rope-tag, button.trunk-tag { transition: none; }
+  .plank--work:hover, .note--post:hover, .rope-tag:hover, button.trunk-tag:hover { transform: none; }
+}

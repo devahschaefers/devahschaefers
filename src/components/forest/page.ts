@@ -24,6 +24,19 @@ export interface PageInfo {
   scrollY: number;
   /** scrollable distance, or 0 when the page is too short to read through */
   scrollMax: number;
+  /** how much page lies above and below the viewport, screen px: the canopy
+      fringe hangs at the top of the page and the ground lies at its foot */
+  above: number;
+  below: number;
+  /** the page is the tall tree, climbed from the bottom: height is progress */
+  tall: boolean;
+}
+
+/** Screen px of page beyond the top and bottom edges of the viewport. */
+export function beyond(): [number, number] {
+  const r = document.documentElement.getBoundingClientRect();
+  const vh = window.innerHeight;
+  return [Math.max(0, -r.top), Math.max(0, r.bottom - vh)];
 }
 
 export function scrollMax(): number {
@@ -37,12 +50,13 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
 
   let colL = W * 0.1, colR = W * 0.9;
-  const main = document.querySelector('main');
-  if (main) {
-    const r = main.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
-    colL = r.left + pad * 0.45;
-    colR = r.right - pad * 0.45;
+  // The stage (Layout.astro) marks the ground the page stands on; the
+  // scenery keeps its trees outside it.
+  const clear = document.querySelector('[data-clear]');
+  if (clear) {
+    const r = clear.getBoundingClientRect();
+    colL = Math.max(0, r.left);
+    colR = Math.min(W, r.right);
   }
 
   let trail: PageInfo['trail'] = 'none', postX = -1;
@@ -66,6 +80,9 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
+    above: beyond()[0],
+    below: beyond()[1],
+    tall: !!document.querySelector('[data-tree]'),
   };
 }
 

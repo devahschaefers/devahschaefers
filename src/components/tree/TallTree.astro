@@ -1,0 +1,450 @@
+---
+// The whole site as one tree, climbed from the roots to the crown.
+//
+//   crown    Classes: a bough per semester, a leaf per course
+//   writing  Blogs: papers pegged to a bough
+//   work     four boughs, one per lens; each piece of work hangs on a board
+//            from its bough, or is strung between the two it belongs to
+//   floor    the greeting on a board leaning on the roots, the contact log
+//
+// `/`, `/experience`, `/experience/<lens>`, `/blogs` and `/classes` all
+// render this component; `start` is the height the page opens at and `lens`
+// the branch that is already chosen. The page opens at the foot of the tree
+// (scrolled to the bottom) and reads upward.
+import { getCollection } from 'astro:content';
+import Hero from '../Hero.astro';
+import Contact from '../Contact.astro';
+import Trunk from './Trunk.astro';
+import Roots from './Roots.astro';
+import Bough from './Bough.astro';
+import Plank from './Plank.astro';
+import TrunkTag from './TrunkTag.astro';
+import { hash, nameLeaf, paper } from './draw';
+import { lenses, work, type LensId, type WorkEntry } from '../../data/work';
+import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { semesters } from '../../data/classes';
+
+interface Props {
+  start?: 'floor' | 'work' | 'writing' | 'crown';
+  lens?: LensId;
+}
+
+const { start = 'floor', lens } = Astro.props;
+
+const { posts } = groupWorkPosts(await getCollection('work'));
+const post = new Map(posts.map((p) => [getWorkPostSlug(p), p.data]));
+
+// ── Work: which bough each board hangs from ──
+// The boughs go up the trunk in an order where every pair of lenses that
+// share work are neighbours, so a shared board can be strung between the
+// two: tied to the bough above it and the one below.
+const CHAIN: LensId[] = ['ml', 'data', 'swe', 'agents'];
+const lensOf = (id: LensId) => lenses.find((l) => l.id === id)!;
+
+interface Hung { entry: WorkEntry; filed: LensId[]; tied: boolean }
+const tiers = CHAIN.map((id) => ({ lens: lensOf(id), boards: [] as Hung[] }));
+for (const entry of work) {
+  if (entry.current) continue;
+  const filed = CHAIN.filter((id) => entry.lenses[id]);
+  if (!filed.length) continue;
+  const top = CHAIN.indexOf(filed[filed.length - 1]);
+  const tied = filed.length === 2 && CHAIN.indexOf(filed[0]) === top - 1;
+  tiers[top].boards.push({ entry, filed, tied });
+}
+for (const t of tiers) t.boards.sort((a, b) => Number(a.tied) - Number(b.tied));
+const current = work.find((e) => e.current);
+
+const TILT = [-1.3, 0.9, -0.6, 1.4, -1, 0.7];
+const DROP = [2.6, 3.7, 2.1, 3.2, 4.3, 2.4];
+const pick = <T,>(a: T[], slug: string, k = 0) => a[Math.abs(hash(slug) + k) % a.length];
+
+// ── Writing ──
+const written = posts
+  .filter((p) => p.data.published)
+  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title))
+  .map((p) => ({ slug: getWorkPostSlug(p), ...p.data }));
+
+// ── Classes: newest on top ──
+const boughs = semesters.map((sem, i) => {
+  const n = sem.courses.length;
+  const nLeft = n >= 5 ? 2 : 1;
+  return { sem, left: sem.courses.slice(0, nLeft), right: sem.courses.slice(nLeft), i };
+});
+const LEAF_TILT = [3.5, -2, 5, 1.5, -3, 4];
+---
+
+<div class="tree" data-tree data-start={start} data-lens={lens ?? ''}>
+  {/* ───────────────────────── crown: classes ───────────────────────── */}
+  <section class="zone zone--crown" data-zone="crown" data-key="classes" data-path="/classes" aria-labelledby="zone-crown" style="--tw:104px;--tw-slim:44px">
+    <Trunk w={104} seed={31} tip />
+    <h2 class="zone-sign" id="zone-crown">
+      <Plank bare seed="sign-classes" tilt={1.2} tag="span">
+        <span class="zone-sign-name">Classes</span>
+        <span class="zone-sign-note">newest on top</span>
+      </Plank>
+    </h2>
+
+    <div class="summit">
+      <Plank bare seed="summit" tilt={-1.4}>
+        <p class="summit-line">That's the top of the tree.</p>
+        <a href="/" class="tree-link" data-zone-link="floor">climb back down to the roots</a>
+      </Plank>
+    </div>
+
+    {boughs.map(({ sem, left, right, i }) => (
+      <div class="tier tier--leaves">
+        <Bough seed={40 + i * 3} leaves={3} thick={i < 2 ? 15 : 20} />
+        <TrunkTag label={sem.label} tag="h3" class="tier-tag" />
+        <div class="hang">
+          {[['hang-l', left, 0], ['hang-r', right, left.length]].map(([cls, list, off]) => (
+            <ul class:list={[cls, 'leaves']}>
+              {(list as typeof left).map((c, k) => {
+                const lf = nameLeaf(hash(c.code));
+                return (
+                  <li class="name-leaf" style={`--tilt:${pick(LEAF_TILT, c.code)}deg;--drop:${pick([1.5, 2.6, 2, 3.2], c.code, (off as number) + k)}rem`}>
+                    <span class="name-leaf-stalk" aria-hidden="true"></span>
+                    <span class="name-leaf-face">
+                      <svg class="name-leaf-svg" viewBox="0 0 132 50" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="wood" d={lf.d} />
+                        <path class="fine" d={lf.veins} />
+                      </svg>
+                      <span class="name-leaf-copy">
+                        <span class="name-leaf-code">{c.code}</span>
+                        <span class="name-leaf-title">{c.title}</span>
+                        {c.taughtAt && (
+                          <a class="name-leaf-at" href={c.taughtAt.url} target="_blank" rel="noopener noreferrer">@ {c.taughtAt.name}</a>
+                        )}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  {/* ───────────────────────── mid-canopy: writing ───────────────────────── */}
+  <section class="zone zone--writing" data-zone="writing" data-key="blogs" data-path="/blogs" aria-labelledby="zone-writing" style="--tw:136px;--tw-slim:57px">
+    <Trunk w={136} above={104} seed={23} />
+    <h2 class="zone-sign" id="zone-writing">
+      <Plank bare seed="sign-writing" tilt={-1.6} tag="span">
+        <span class="zone-sign-name">Blogs</span>
+        <span class="zone-sign-note">pegged up to dry</span>
+      </Plank>
+    </h2>
+
+    <div class="tier tier--papers">
+      <Bough seed={29} leaves={4} thick={22} />
+      <div class="hang">
+        <div class="hang-l">
+          <div class="note" style="--tilt:2.2deg;--drop:1.7rem">
+            <span class="peg" aria-hidden="true"></span>
+            <div class="note-face">
+              <svg class="note-paper" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path class="wood" d={paper(71).d} /></svg>
+              <p class="note-copy note-copy--aside">[WIP] The full write-ups behind my work, and other thoughts.</p>
+            </div>
+          </div>
+        </div>
+        <div class="hang-r">
+          {written.map((p, k) => (
+            <article class="note note--post" style={`--tilt:${[-1.8, 1.4, -0.8][k % 3]}deg;--drop:${[1.3, 2.4, 1.8][k % 3]}rem`}>
+              <span class="peg" aria-hidden="true"></span>
+              <div class="note-face">
+                <svg class="note-paper" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path class="wood" d={paper(hash(p.slug)).d} /></svg>
+                <div class="note-copy">
+                  {p.context && <p class="note-context">{p.context}</p>}
+                  <h3 class="note-title"><a class="cover-link" href={`/blogs/${p.slug}`}>{p.title}</a></h3>
+                  <p class="note-blurb">{p.blurb}</p>
+                  <span class="note-go" aria-hidden="true">read it <span class="go-arrow">→</span></span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ───────────────────────── first branches: work ───────────────────────── */}
+  {/* The work and the floor share one stretch of trunk, so the bark runs
+      unbroken from the first branches down into the roots. */}
+  <div class="zone zone--lower" style="--tw:168px;--tw-slim:71px">
+  <Trunk w={168} above={136} seed={11} foot />
+  <Roots w={168} seed={5} />
+  <section class="zone zone--work" data-zone="work" data-key="experience" data-path="/experience" aria-labelledby="zone-work">
+    <h2 class="zone-sign" id="zone-work">
+      <Plank bare seed="sign-work" tilt={1.4} tag="span">
+        <span class="zone-sign-name">Work</span>
+        <span class="zone-sign-note">four branches</span>
+      </Plank>
+    </h2>
+
+    {[...tiers].reverse().map((tier, ti) => {
+      const lowest = tier.lens.id === CHAIN[0];
+      const [first, ...rest] = tier.boards;
+      const cells: [string, Hung[]][] = lowest ? [['hang-l', []], ['hang-r', tier.boards]] : [['hang-l', first ? [first] : []], ['hang-r', rest]];
+      return (
+        <div class="tier tier--work" data-tier={tier.lens.id}>
+          <Bough seed={3 + ti * 5} leaves={ti === 0 ? 3 : 2} id={`branch-${tier.lens.id}`} />
+          <TrunkTag
+            label={tier.lens.label}
+            tag="button"
+            class="tier-tag lens-tag"
+            type="button"
+            data-lens-pick={tier.lens.id}
+            aria-pressed={String(lens === tier.lens.id)}
+            title={tier.lens.tagline}
+          />
+          {tier.lens.id === 'data' && current && (
+            <div class="nailed">
+              <Plank bare seed="now" tilt={-1.2}>
+                <p class="now-kicker">now</p>
+                <p class="now-role">{current.title}</p>
+                <a class="link-external" href={current.link} target="_blank" rel="noopener noreferrer">{current.company}</a>
+              </Plank>
+            </div>
+          )}
+          <div class="hang">
+            {cells.map(([cls, list]) => (
+              <div class={cls}>
+                {lowest && cls === 'hang-l' && (
+                  <Plank seed="picker" tilt={0.8} drop={2.4} class="picker">
+                    <p class="picker-ask">Climbing for something in particular?</p>
+                    <div class="picker-row" role="group" aria-label="Show the work as">
+                      {CHAIN.map((id) => (
+                        <button type="button" class="picker-btn" data-lens-pick={id} aria-pressed={String(lens === id)}>{lensOf(id).label}</button>
+                      ))}
+                      <button type="button" class="picker-btn picker-btn--all" data-lens-pick="" aria-pressed={String(!lens)}>all</button>
+                    </div>
+                    <p class="picker-says" aria-live="polite">
+                      <span data-says="">Pick a branch and its boards re-word themselves for it. A board strung between two branches belongs to both.</span>
+                      {CHAIN.map((id) => <span data-says={id}>{lensOf(id).tagline}. The address above now opens on this branch.</span>)}
+                    </p>
+                  </Plank>
+                )}
+                {list.map(({ entry, filed, tied }) => {
+                  const p = post.get(entry.slug);
+                  const home = filed[0];
+                  return (
+                    <Plank
+                      tag="article"
+                      seed={entry.slug}
+                      tilt={pick(TILT, entry.slug)}
+                      drop={pick(DROP, entry.slug, 3)}
+                      tied={tied}
+                      class="plank--work"
+                      id={entry.slug}
+                      data-lenses={filed.join(' ')}
+                      data-home={home}
+                    >
+                      <h3 class="wb-title">
+                        <a class="cover-link" href={`/experience/${lens && filed.includes(lens) ? lens : home}/${entry.slug}`} data-work-link={entry.slug}>
+                          {p?.title ?? entry.title}
+                        </a>
+                      </h3>
+                      <p class="wb-meta">
+                        {entry.kind === 'role' ? <>{entry.title} · {entry.company}<br />{entry.dates}</> : 'Project'}
+                      </p>
+                      <div class="wb-copy" data-copy="">
+                        <p>{p?.blurb}</p>
+                      </div>
+                      {filed.map((id) => {
+                        const w = entry.lenses[id]!;
+                        return (
+                          <div class="wb-copy" data-copy={id}>
+                            {w.summary && <p class="wb-kicker">{w.summary}</p>}
+                            {w.bullets && <ul class="wb-bullets">{w.bullets.map((b) => <li>{b}</li>)}</ul>}
+                            {w.description && <p>{w.description}</p>}
+                          </div>
+                        );
+                      })}
+                      <p class="wb-foot">
+                        <span class="wb-on">{filed.map((id) => lensOf(id).label).join(' + ')}</span>
+                        <span class="wb-go" aria-hidden="true">write-up <span class="go-arrow">→</span></span>
+                      </p>
+                    </Plank>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </section>
+
+  {/* ───────────────────────── the forest floor ───────────────────────── */}
+  <section class="zone zone--floor" data-zone="floor" data-key="home" data-path="/" aria-label="Home">
+    <a class="climb" href="/experience" data-zone-link="work">
+      <svg viewBox="0 0 14 30" aria-hidden="true"><path d="M7 29L7 2M2 7.5L7 1.5L12 7.5" /></svg>
+      <span>climb</span>
+    </a>
+    <div class="floor-l">
+      <Contact />
+    </div>
+    <div class="floor-r">
+      <Plank bare seed="hero" tilt={-0.9} class="hero-board">
+        <Hero />
+      </Plank>
+    </div>
+  </section>
+  </div>
+</div>
+
+{/* Opening height. Inline so it runs before the first paint: the page is
+    climbed from the foot, so `/` opens scrolled to the bottom and the other
+    routes at their own height. Bound once; client-side navigations call it
+    again after each swap (history traversals keep the scroll the router
+    restores). */}
+<script is:inline>
+  (() => {
+    const place = (smooth) => {
+      const tree = document.querySelector('[data-tree]');
+      if (!tree) return;
+      const behavior = smooth ? 'smooth' : 'instant';
+      const hash = location.hash.slice(1);
+      const lens = tree.dataset.lens;
+      const target = (hash && document.getElementById(hash))
+        || (tree.dataset.start === 'work' && lens && document.getElementById('branch-' + lens));
+      if (target) { target.scrollIntoView({ block: 'center', behavior }); return; }
+      const zone = tree.querySelector('[data-zone="' + tree.dataset.start + '"]');
+      if (!zone || tree.dataset.start === 'floor') {
+        window.scrollTo({ top: document.documentElement.scrollHeight * 3, behavior });
+        return;
+      }
+      const short = zone.getBoundingClientRect().height < window.innerHeight * 0.9;
+      zone.scrollIntoView({ block: short ? 'center' : 'end', behavior });
+    };
+    window.__treePlace = place;
+    place(false);
+    if (window.__treeBound) return;
+    window.__treeBound = true;
+    let nav = 'push';
+    document.addEventListener('astro:before-preparation', (e) => { nav = e.navigationType; });
+    document.addEventListener('astro:after-swap', () => { if (nav !== 'traverse') window.__treePlace(false); });
+  })();
+</script>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KEYS = ['home', 'experience', 'blogs', 'classes'];
+  let off: (() => void) | null = null;
+
+  function initTree() {
+    off?.();
+    off = null;
+    const tree = document.querySelector<HTMLElement>('[data-tree]');
+    if (!tree) return;
+    const zones = [...tree.querySelectorAll<HTMLElement>('[data-zone]')];
+    const tags = [...document.querySelectorAll<HTMLAnchorElement>('[data-board]')];
+    const ctl = new AbortController();
+    const { signal } = ctl;
+
+    // Until the visitor moves, late layout (the webfont, images) must not
+    // leave the page somewhere other than where it opened.
+    let touched = false;
+    const touch = () => { touched = true; };
+    for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(ev, touch, { signal, passive: true });
+    const settle = () => { if (!touched && !history.state?.scrollY) (window as any).__treePlace?.(false); };
+    document.fonts?.ready.then(settle);
+    window.addEventListener('load', settle, { signal });
+
+    // ── Where you are: the rope's tag, the address bar, the owl ──
+    const pathFor = (zone: HTMLElement) =>
+      zone.dataset.zone === 'work' && tree.dataset.lens ? `/experience/${tree.dataset.lens}` : zone.dataset.path!;
+    let here = '';
+    const setUrl = (path: string) => {
+      if (location.pathname.replace(/\/$/, '') === path.replace(/\/$/, '')) return;
+      history.replaceState(history.state, '', path + location.search);
+    };
+    const spy = () => {
+      const mid = window.innerHeight * 0.55;
+      let zone = zones[zones.length - 1];
+      for (const z of zones) {
+        const r = z.getBoundingClientRect();
+        if (r.top <= mid && r.bottom > mid) { zone = z; break; }
+      }
+      // at the very top or bottom the end zones win even when they are short
+      const doc = document.documentElement.getBoundingClientRect();
+      if (doc.bottom - window.innerHeight < 4) zone = zones[zones.length - 1];
+      const key = zone.dataset.key!;
+      setUrl(pathFor(zone));
+      if (key === here) return;
+      const first = here === '';
+      here = key;
+      for (const a of tags) {
+        const on = a.dataset.key === key;
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      }
+      if (!first) document.dispatchEvent(new CustomEvent('forest:relayout'));
+    };
+    let queued = false;
+    window.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; spy(); });
+    }, { signal, passive: true });
+    spy();
+
+    // ── The rope and the other in-tree links scroll instead of navigating ──
+    const goZone = (name: string) => {
+      const zone = tree.querySelector<HTMLElement>(`[data-zone="${name}"]`);
+      if (!zone) return;
+      touched = true;
+      const behavior = reduce ? 'instant' : 'smooth';
+      if (name === 'floor') { window.scrollTo({ top: document.documentElement.scrollHeight * 3, behavior: behavior as ScrollBehavior }); return; }
+      const short = zone.getBoundingClientRect().height < window.innerHeight * 0.9;
+      zone.scrollIntoView({ block: short ? 'center' : 'end', behavior: behavior as ScrollBehavior });
+    };
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-zone-link]');
+      if (!a) return;
+      e.preventDefault();
+      goZone(a.dataset.zoneLink!);
+    }, { signal });
+
+    // ── Lenses: a branch swings forward and its boards re-word themselves ──
+    const setLens = (id: string, from: HTMLElement | null) => {
+      const was = tree.dataset.lens ?? '';
+      tree.dataset.lens = id;
+      for (const b of tree.querySelectorAll<HTMLElement>('[data-lens-pick]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.lensPick === id));
+      }
+      for (const a of tree.querySelectorAll<HTMLAnchorElement>('[data-work-link]')) {
+        const board = a.closest<HTMLElement>('[data-lenses]')!;
+        const filed = board.dataset.lenses!.split(' ');
+        a.href = `/experience/${id && filed.includes(id) ? id : board.dataset.home}/${a.dataset.workLink}`;
+      }
+      setUrl(id ? `/experience/${id}` : '/experience');
+      touched = true;
+      if (!id || id === was) return;
+      const tier = tree.querySelector<HTMLElement>(`[data-tier="${id}"]`);
+      const branch = document.getElementById(`branch-${id}`);
+      if (!reduce && tier) {
+        tier.classList.remove('is-swung');
+        void tier.offsetWidth;
+        tier.classList.add('is-swung');
+      }
+      // from the picker the branch may be a screen away; from its own tag it
+      // is already under the pointer and only needs centring
+      branch?.scrollIntoView({ block: 'center', behavior: reduce || !from ? 'instant' : 'smooth' });
+    };
+    tree.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-lens-pick]');
+      if (!b) return;
+      const id = b.dataset.lensPick ?? '';
+      // pressing the chosen branch's own tag again lets go of it
+      setLens(id && id === tree.dataset.lens && b.classList.contains('lens-tag') ? '' : id, b);
+    }, { signal });
+
+    off = () => ctl.abort();
+  }
+
+  document.addEventListener('astro:page-load', initTree);
+  document.addEventListener('astro:before-swap', () => { off?.(); off = null; });
+</script>

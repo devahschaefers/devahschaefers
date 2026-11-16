@@ -1,0 +1,23 @@
+---
+// A small arrow board nailed to the trunk where a bough leaves it: the name
+// of the branch (a lens of work, a semester of classes).
+import { arrow } from './draw';
+
+interface Props {
+  label: string;
+  tag?: string;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { label, tag: Tag = 'span', class: cls, ...rest } = Astro.props;
+const a = arrow(label);
+---
+
+<Tag class:list={['trunk-tag', cls]} style={`--w:${a.em}em`} {...rest}>
+  <svg class="trunk-tag-wood" viewBox={`0 0 ${a.W} ${a.H}`} aria-hidden="true">
+    <path class="wood" d={a.d} />
+    <path class="nail" d={a.nail} />
+  </svg>
+  <span class="trunk-tag-label">{label}</span>
+</Tag>

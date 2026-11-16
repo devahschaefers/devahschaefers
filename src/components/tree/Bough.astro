@@ -1,0 +1,54 @@
+---
+// A bough across the top edge of a tier: one limb to the right of the trunk
+// and a shorter one to the left, each with a few sprigs of leaves. Whatever
+// hangs in the tier is tied to it. The limbs are stretched to the columns
+// they span; the sprigs are not.
+import { bough, sprig, LEAF, LEAF_VEIN } from './draw';
+
+interface Props {
+  seed?: number;
+  /** how leafy: sprigs per limb */
+  leaves?: number;
+  thick?: number;
+  id?: string;
+}
+
+const { seed = 1, leaves = 3, thick = 26, id } = Astro.props;
+const limbs = [
+  { side: 'r', b: bough(seed, thick), n: leaves },
+  { side: 'l', b: bough(seed + 17, thick * 0.82), n: Math.max(1, leaves - 1) },
+] as const;
+
+function sprigs(side: string, n: number) {
+  return Array.from({ length: n }, (_, i) => {
+    const s = seed * 31 + i * 7 + (side === 'l' ? 100 : 0);
+    const at = n === 1 ? 62 : 26 + (i / (n - 1)) * 62 + ((s * 13) % 9) - 4;
+    return { ...sprig(s, 4 + (s % 3)), at, flip: (s % 2) === 0, i };
+  });
+}
+---
+
+<div class="bough" id={id} aria-hidden="true">
+  {limbs.map(({ side, b, n }) => (
+    <div class:list={['limb', `limb--${side}`]}>
+      {sprigs(side, n).map((sp) => (
+        <svg class:list={['sprig', sp.flip && 'sprig--flip']} viewBox="0 0 60 60" style={`left:${sp.at}%;--d:${sp.i * -1.7}s`}>
+          <path class="ink" d={sp.twig} />
+          {sp.leaves.map((l) => (
+            <g transform={`translate(${l.x} ${l.y}) rotate(${l.a}) scale(${l.s})`} class:list={[l.violet && 'violet']}>
+              <path class="wood" d={LEAF} />
+              <path class="fine" d={LEAF_VEIN} />
+            </g>
+          ))}
+        </svg>
+      ))}
+      <svg class="limb-svg" viewBox="0 0 400 40" preserveAspectRatio="none">
+        <path class="wood" d={b.fill} />
+        <path class="hatch" d={b.hatch} />
+        <path class="fine" d={b.grain} />
+        <path class="ink" d={b.edges} />
+        <path class="ink" d={b.join} />
+      </svg>
+    </div>
+  ))}
+</div>

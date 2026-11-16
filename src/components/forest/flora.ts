@@ -341,7 +341,7 @@ export class Flora {
     return best;
   }
 
-  simulate(t: number, dt: number, wind: Wind, px: number, py: number) {
+  simulate(t: number, dt: number, wind: Wind, px: number, py: number, above = 0) {
     const { n, parent, at, len, local, phase, amp, curve, tree, rootX, rootY } = this;
     const { bx, by, cx, cy, ex, ey, ang, push, shake, tmp } = this;
     const decay = Math.max(0, 1 - dt * 2.6);
@@ -351,7 +351,8 @@ export class Flora {
       const p = parent[i];
       let baseAng = 0;
       if (p < 0) {
-        bx[i] = rootX[i]; by[i] = rootY[i];
+        // the fringe along the top (tree -1) hangs from the top of the page
+        bx[i] = rootX[i]; by[i] = tree[i] < 0 ? rootY[i] - above : rootY[i];
       } else {
         this.pointOn(p, at[i], tmp, 0);
         bx[i] = tmp[0]; by[i] = tmp[1];
