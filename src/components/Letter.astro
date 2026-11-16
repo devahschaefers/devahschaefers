@@ -58,19 +58,24 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     return y;
   }
 
-  function blocks(root: HTMLElement, out: HTMLElement[] = []): HTMLElement[] {
+  // The blocks a page may break before. A list stays whole unless it is
+  // longer than half a page, in which case it may break between items.
+  function blocks(root: HTMLElement, maxList: number, out: HTMLElement[] = []): HTMLElement[] {
     for (const el of Array.from(root.children) as HTMLElement[]) {
       if (el.hidden || el.offsetParent === null || el.hasAttribute('data-page-skip')) continue;
       const pos = getComputedStyle(el).position;
       if (pos === 'absolute' || pos === 'fixed') continue;
-      const list = (el.tagName === 'UL' || el.tagName === 'OL') && el.children.length > 3;
-      if (el.hasAttribute('data-flow') || list) blocks(el, out);
+      const list = (el.tagName === 'UL' || el.tagName === 'OL') && el.children.length > 3 && el.offsetHeight > maxList;
+      if (el.hasAttribute('data-flow') || list) blocks(el, maxList, out);
       else out.push(el);
     }
     return out;
   }
 
-  function sheet(seed: number, n: number, total: number, tall: number): HTMLElement {
+  // One cut sheet. Its edges waver about three px off true whatever its size
+  // (the outline's box is stretched to the sheet), and `ear` folds its lower
+  // right corner over by that many px.
+  function sheet(seed: number, n: number, total: number, w: number, tall: number, ear: number): HTMLElement {
     const page = document.createElement('div');
     page.className = 'letter-page';
     const svg = document.createElementNS(NS, 'svg');
@@ -79,7 +84,12 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     svg.setAttribute('preserveAspectRatio', 'none');
     const fill = document.createElementNS(NS, 'path');
     fill.setAttribute('class', 'paper-fill');
-    fill.setAttribute('d', paperPath(seed, { ny: Math.max(5, Math.round(tall / 70)) }));
+    fill.setAttribute('d', paperPath(seed, {
+      ny: Math.max(5, Math.round(tall / 70)),
+      jx: (3 / w) * 100,
+      jy: (3 / tall) * 100,
+      cut: ear ? [(ear / w) * 100, (ear / tall) * 100] : undefined,
+    }));
     const crease = document.createElementNS(NS, 'path');
     crease.setAttribute('class', 'paper-crease');
     crease.setAttribute('d', creasePath(seed + 5, 50));
@@ -87,6 +97,16 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     const laid = document.createElement('span');
     laid.className = 'letter-laid';
     page.append(svg, laid);
+    if (ear) {
+      const flap = document.createElementNS(NS, 'svg');
+      flap.setAttribute('class', 'letter-ear');
+      flap.setAttribute('viewBox', '0 0 10 10');
+      flap.style.width = flap.style.height = `${ear}px`;
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', 'M10 0 L0 10 L0.6 0.6Z');
+      flap.append(path);
+      page.append(flap);
+    }
     if (total > 1) {
       const num = document.createElement('span');
       num.className = 'letter-folio';
@@ -94,6 +114,36 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
       page.append(num);
     }
     return page;
+  }
+
+  // The thread a page hangs from the one above by: two short ties across
+  // the gap, each through a punched hole at either end. `shift` is how far
+  // the page above sits to the right of this one, in px.
+  function ties(w: number, gap: number, shift: number): SVGSVGElement {
+    const over = 12;
+    const h = gap + over * 2;
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'letter-tie');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.style.top = `${-gap - over}px`;
+    svg.style.height = `${h}px`;
+    const f = (v: number) => Math.round(v * 10) / 10;
+    let d = '', holes = '';
+    for (const [x, bow] of [[w * 0.17, -3], [w * 0.83, 3]] as const) {
+      const xa = x + shift, ya = over * 0.5, yb = h - over * 0.5;
+      d += `M${f(xa)} ${f(ya)} C${f(xa + bow)} ${f(ya + h * 0.35)} ${f(x - bow)} ${f(yb - h * 0.35)} ${f(x)} ${f(yb)} `;
+      d += `M${f(x)} ${f(yb)} q${bow > 0 ? 3.4 : -3.4} 2.4 ${bow > 0 ? 5.6 : -5.6} 0.6 `;
+      holes += `M${f(xa + 1.7)} ${f(ya)} a1.7 1.7 0 1 0 -3.4 0 a1.7 1.7 0 1 0 3.4 0Z M${f(x + 1.7)} ${f(yb)} a1.7 1.7 0 1 0 -3.4 0 a1.7 1.7 0 1 0 3.4 0Z `;
+    }
+    const hole = document.createElementNS(NS, 'path');
+    hole.setAttribute('class', 'tie-hole');
+    hole.setAttribute('d', holes);
+    const thread = document.createElementNS(NS, 'path');
+    thread.setAttribute('class', 'tie-thread');
+    thread.setAttribute('d', d);
+    svg.append(hole, thread);
+    return svg;
   }
 
   function paginate(letter: HTMLElement) {
@@ -117,7 +167,8 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     const GAP = num('--page-gap', 2.5);
     const padT = parseFloat(getComputedStyle(body).paddingTop), padB = parseFloat(getComputedStyle(body).paddingBottom);
 
-    const list = blocks(body);
+    const list = blocks(body, LEN * 0.5);
+    const heading = (el: HTMLElement) => /^H[1-6]$/.test(el.tagName);
     const spans: [number, number][] = [];
     let pageTop = 0, first = 0;
     for (let i = 1; i < list.length; i++) {
@@ -125,12 +176,18 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
       const bottom = topIn(el, letter) + el.offsetHeight;
       if (bottom - pageTop <= LEN - padB || i - first < 2) continue;
       if (list.length - i < 2) break; // no two-line last page
+      let k = i;
+      // Break where a section starts, if one starts in the last third of
+      // the page: a page ends with its section, not part way into the next.
+      for (let j = i; j > first + 1; j--) {
+        if (topIn(list[j], letter) - pageTop < LEN * 0.66) break;
+        if (heading(list[j])) { k = j; break; }
+      }
       // never leave a heading, or a line that leads into what follows
       // ("...the pipeline:"), alone at the foot of a page
-      let k = i;
       for (let n = 0; n < 2 && k - 1 > first; n++) {
         const p = list[k - 1];
-        if (/^H[1-6]$/.test(p.tagName) || /:\s*$/.test(p.textContent ?? '')) k -= 1;
+        if (heading(p) || /:\s*$/.test(p.textContent ?? '')) k -= 1;
         else break;
       }
       const brk = list[k], prev = list[k - 1];
@@ -147,11 +204,18 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     spans.push([pageTop, letter.offsetHeight]);
 
     const seed = 40 + spans.length;
+    const w = letter.offsetWidth;
+    const DX = [0, 0.42, -0.3, 0.2, -0.45, 0.32];
+    const ear = Math.round(1.35 * rem);
     host.replaceChildren(...spans.map(([a, b], i) => {
-      const page = sheet(seed + i * 13, i + 1, spans.length, b - a);
+      // every other page has its corner turned down; never the last, whose
+      // foot carries the sign-off
+      const dog = spans.length > 1 && i % 2 === 1 && i < spans.length - 1 ? ear : 0;
+      const page = sheet(seed + i * 13, i + 1, spans.length, w, b - a, dog);
       page.style.top = `${a}px`;
       page.style.height = `${b - a}px`;
-      page.style.setProperty('--dx', `${[0, 0.42, -0.3, 0.2, -0.45, 0.32][i % 6]}rem`);
+      page.style.setProperty('--dx', `${DX[i % 6]}rem`);
+      if (i > 0) page.append(ties(w, a - spans[i - 1][1], (DX[(i - 1) % 6] - DX[i % 6]) * rem));
       return page;
     }));
     letter.dataset.pages = String(spans.length);
@@ -241,6 +305,47 @@ const { class: cls, note = false, paged = false, loose = false, seed = 11 } = As
     letter-spacing: 0.06em;
     line-height: 1;
     color: var(--color-text-muted);
+  }
+
+  /* A turned-down corner: the back of the sheet, folded over its face. */
+  .letter-pages :global(.letter-ear) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    overflow: visible;
+  }
+
+  .letter-pages :global(.letter-ear path) {
+    fill: var(--paper-slip);
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The ties between pages, and the holes they are threaded through. */
+  .letter-pages :global(.letter-tie) {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .letter-pages :global(.letter-tie path) {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .letter-pages :global(.tie-thread) {
+    stroke: var(--color-text-secondary);
+    stroke-width: calc(1.2px / var(--zoom));
+  }
+
+  .letter-pages :global(.tie-hole) {
+    fill: var(--color-bg);
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
   }
 
   .letter-pin {

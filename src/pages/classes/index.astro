@@ -119,6 +119,7 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     }
 
     // ── Staggered entrance (once per page visit) ──
+    document.querySelector('.timeline')?.setAttribute('data-reveal', '');
     entranceObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
@@ -353,7 +354,9 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     gap: 0.3rem;
   }
 
-  /* Staggered entrance */
+  /* Staggered entrance: each row slides into place. The words are never
+     faded, so a row is readable at every moment of the reveal, and without
+     script (no [data-reveal]) nothing moves at all. */
   .tl-course {
     display: flex;
     flex-wrap: wrap;
@@ -361,15 +364,11 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     gap: 0 0.5rem;
     padding: 0.15rem 0;
     line-height: 1.5;
-    opacity: 0;
-    translate: -12px 0;
-    transition: opacity 0.4s ease,
-                translate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: translate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .tl-course.visible {
-    opacity: 1;
-    translate: 0 0;
+  .timeline[data-reveal] .tl-course:not(.visible) {
+    translate: -12px 0;
   }
 
   .tl-code {

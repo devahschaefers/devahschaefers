@@ -51,7 +51,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
         </p>
         <p class="encl">
           <span class="hand">Encl.</span>
-          {[roles.length && count(roles.length, 'role'), projects.length && count(projects.length, 'project')].filter(Boolean).join(', ')}
+          <a href="#enclosed" class="encl-link">{[roles.length && count(roles.length, 'role'), projects.length && count(projects.length, 'project')].filter(Boolean).join(', ')}<span class="encl-arrow" aria-hidden="true"> ↓</span></a>
         </p>
         <Signature />
         <p class="ps">
@@ -63,7 +63,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
       </section>
     </Letter>
 
-    <section class="enclosures" aria-label="Enclosed" data-read>
+    <section class="enclosures" id="enclosed" aria-label="Enclosed" data-read>
       {roles.length > 0 && <h2 class="work-section-label encl-tag"><Paper seed={61} ny={2} />Roles</h2>}
       {roles.map((row, i) => <Enclosure row={row} index={i} open={i === 0} />)}
       {projects.length > 0 && <h2 class="work-section-label encl-tag"><Paper seed={67} ny={2} />Projects</h2>}
@@ -81,7 +81,7 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    margin-top: 5.2rem;
+    margin-top: 4rem;
   }
 
   .cover :global(.cover-letter) { margin-top: 0; }
@@ -91,10 +91,14 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     position: absolute;
     z-index: -1;
     right: 0.4rem;
-    top: -3.5rem;
+    top: -3rem;
     font-size: 0.86rem;
     transform: rotate(4deg);
   }
+
+  /* Below a big window the letter is set a little closer, so the
+     enclosures are not far below it. */
+  .cover :global(.cover-letter .letter-body) { padding-top: 1.7rem; padding-bottom: 1.8rem; }
 
   .cover-to {
     position: absolute;
@@ -111,16 +115,24 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     color: var(--color-text-secondary);
   }
 
-  .cover-copy > p + p { margin-top: 0.9rem; }
+  .cover-copy > p + p { margin-top: 0.75rem; }
 
   .salutation {
-    margin: 1.1rem 0 0.9rem -0.1rem;
+    margin: 0.8rem 0 0.6rem -0.1rem;
     font-size: 2rem;
     line-height: 1.2;
     color: var(--color-text);
   }
 
   .encl { color: var(--color-text-muted); font-size: 0.86rem; }
+
+  /* What is enclosed, as the way down to it: below a big window the slips
+     start under the letter, a scroll away. */
+  .encl-link {
+    color: var(--color-text-secondary);
+    text-decoration-color: color-mix(in oklch, var(--color-pop) 70%, transparent);
+  }
+  .encl-link:hover { color: var(--color-text); }
   .encl .hand, .ps .hand {
     margin-right: 0.35rem;
     font-size: 1.25rem;
@@ -128,10 +140,10 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
     color: var(--color-text);
   }
 
-  .cover-copy :global(.signature-wrap) { margin-top: 0.6rem; }
+  .cover-copy :global(.signature-wrap) { margin-top: 0; }
 
   .ps {
-    margin-top: 1.4rem !important;
+    margin-top: 0.8rem !important;
     font-size: 0.86rem;
   }
 
@@ -160,7 +172,8 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
   .encl-tag :global(.paper-bg) { z-index: -1; }
   .encl-tag :global(.paper-fill) { fill: var(--paper-slip); }
 
-  .encl-tag:first-child { margin-top: 2rem; }
+  .encl-tag:first-child { margin-top: 1.5rem; }
+  .enclosures { scroll-margin-top: 1rem; }
 
   /* A big window: the letter on the left, its enclosures fanned out beside
      it, their clips reaching back over the letter's edge. */
@@ -170,6 +183,12 @@ const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as c
       align-items: start;
       margin-top: 5.5rem;
     }
+
+    .cover :global(.cover-letter .letter-body) { padding-top: 2.4rem; padding-bottom: 2.6rem; }
+    .salutation { margin: 1.1rem 0 0.9rem -0.1rem; }
+    .cover-copy > p + p { margin-top: 0.9rem; }
+    .ps { margin-top: 1.4rem !important; }
+    .encl-arrow { display: none; }
 
     .cover :global(.cover-letter) { transform: rotate(-0.5deg); }
 

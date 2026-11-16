@@ -127,7 +127,7 @@ const posts = workPosts
   }
 
   /* the note lies over the top row's upper edge: keep its title clear */
-  .bundle-stack li:first-child .bundle-row { padding-top: 1.35em; }
+  .bundle-stack li:first-child .bundle-row { padding-top: 1.7em; }
 
   .bundle-row :global(.paper-bg) { z-index: -1; }
   .bundle-row :global(.paper-fill) { fill: var(--paper-envelope); }
@@ -210,10 +210,18 @@ const posts = workPosts
      larger, so two letters still hold the clearing. */
   .bundle-page { max-width: 40rem; margin-inline: auto; }
 
+  /* From lg the clearing centres the bundle between the canopy and the
+     write-back envelope on the floor; a deeper foot margin lifts it to sit
+     a little above the middle, where a held bundle would be. */
+  @media (min-width: 1024px) {
+    .bundle-page { margin-bottom: 4rem; }
+  }
+
   @media (min-width: 1800px) {
     .bundle-page {
-      max-width: 48rem;
-      font-size: 1.18rem;
+      max-width: 52rem;
+      margin-bottom: 7rem;
+      font-size: 1.28rem;
     }
     .bundle-page :global(.bundle-note) { font-size: 0.94rem; max-width: 24rem; margin-left: 3rem; }
   }

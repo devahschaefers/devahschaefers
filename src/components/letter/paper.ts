@@ -25,16 +25,23 @@ export interface PaperOpts {
   /** waver, in box units (the box is 100 wide and 100 tall) */
   jx?: number;
   jy?: number;
+  /** cut the lower right corner off along a diagonal, this far along each
+      edge (box units), for a corner that is folded over */
+  cut?: [number, number];
 }
 
 /** A closed outline, clockwise from the top-left corner. */
-export function paperPath(seed: number, { nx = 5, ny = 7, jx = 0.22, jy = 0.22 }: PaperOpts = {}): string {
+export function paperPath(seed: number, { nx = 5, ny = 7, jx = 0.22, jy = 0.22, cut }: PaperOpts = {}): string {
   const r = mulberry(seed);
   const w = (a: number) => r() * a;
   const pts: [number, number][] = [];
   for (let i = 0; i < nx; i++) pts.push([(i / nx) * 100 + (i ? (r() - 0.5) * 6 : 0), w(jy)]);
   for (let i = 0; i < ny; i++) pts.push([100 - w(jx), (i / ny) * 100 + (i ? (r() - 0.5) * 5 : 0)]);
-  for (let i = 0; i < nx; i++) pts.push([100 - (i / nx) * 100 - (i ? (r() - 0.5) * 6 : 0), 100 - w(jy)]);
+  for (let i = 0; i < nx; i++) {
+    const p: [number, number] = [100 - (i / nx) * 100 - (i ? (r() - 0.5) * 6 : 0), 100 - w(jy)];
+    if (i === 0 && cut) pts.push([100, 100 - cut[1]], [100 - cut[0], 100]);
+    else pts.push(p);
+  }
   for (let i = 0; i < ny; i++) pts.push([w(jx), 100 - (i / ny) * 100 - (i ? (r() - 0.5) * 5 : 0)]);
   return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join(' ') + 'Z';
 }
