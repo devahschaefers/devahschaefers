@@ -8,7 +8,7 @@ const log = inkPart('log.svg', 'log');
 ---
 
 <footer class="perch-log">
-  <div class="flex items-center justify-center gap-0.5 mt-2 relative z-[1]">
+  <div class="flex items-center justify-center gap-[0.85rem] mt-2 relative z-[1]">
     <a
       href="mailto:devah.schaefers@gmail.com"
       class="social-link"
@@ -111,10 +111,12 @@ const log = inkPart('log.svg', 'log');
     .perch-log { padding-top: 1.25rem; }
   }
 
+  /* The icons rest on the log's top edge, spaced so the broken stub of a
+     branch stands between the first two instead of under the envelope. */
   .log {
     display: flex;
     justify-content: center;
-    margin: -0.55rem auto 0;
+    margin: -0.9rem auto 0;
     width: min(100%, 17rem);
     color: var(--forest-ink, var(--color-text-muted));
     opacity: var(--forest-lm, 1);
