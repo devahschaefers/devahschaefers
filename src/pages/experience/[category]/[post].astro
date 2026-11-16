@@ -109,6 +109,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         </h1>
       )}
       <LeafRule />
+      {hasContents && <Contents fold headings={headings} />}
     </header>
 
     {Content && (

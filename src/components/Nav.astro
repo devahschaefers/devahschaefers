@@ -426,6 +426,9 @@ const pl = plank();
 
   .bough, .board-string, .board-wood { display: none !important; }
   .board { padding: 0 0.4em; }
+  /* the plank stays slim; the words take a finger-sized target above and
+     below it */
+  .board::before { content: ""; position: absolute; inset: -0.75rem -0.2rem; }
 
   /* ── The bough (1100px and up) ── */
   @media (min-width: 1100px) {
@@ -500,6 +503,7 @@ const pl = plank();
 
     .trail .plank { display: none; }
     .board-string, .board-wood { display: block !important; }
+    .board::before { content: none; }
 
     /* A tag: its box runs from the underside of the limb to the bottom of
        the wood, and it swings about the middle of the limb above it. */

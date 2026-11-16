@@ -101,6 +101,7 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
       <slot name="side" />
     </div>
   )}
+  <div class:list={['hang-col', Astro.slots.has('below') && 'hang-col--below']}>
   <div class:list={['sheet', note && 'sheet--note', wide && 'sheet--wide', full && 'sheet--full', snapped && 'sheet--snapped', cls]} data-sheet>
     <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
     {snapped ? (
@@ -129,6 +130,12 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
         <slot />
       </div>
     </div>
+  </div>
+  {Astro.slots.has('below') && (
+    <div class="hang-below">
+      <slot name="below" />
+    </div>
+  )}
   </div>
   {!sideFirst && Astro.slots.has('side') && (
     <div class="hang-side">
@@ -162,6 +169,19 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
   .sheet-swing { position: relative; }
 
   .hang-side--first { order: 2; }
+
+  /* The sheet and whatever hangs from its foot (the `below` slot) make one
+     column under the bough; elsewhere the column is not a box at all. */
+  .hang-col { display: contents; }
+
+  .hang-below {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1.5rem;
+    --string-h: 2.2rem;
+  }
 
   /* Under the plank the side pieces hang below the sheet, from the sheet. */
   .hang-side {
@@ -270,12 +290,14 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
     }
 
     .sheet { margin-top: 0; flex: none; width: 590px; max-width: 100%; }
+    .hang-col--below { display: flex; flex: none; flex-direction: column; }
+    .hang-below { padding: 1.15rem 0 0 150px; --string-h: 2rem; }
     /* only as far as the limb; the rest would be hidden behind it anyway */
     .sheet-string { height: 13rem; }
     .sheet--note { width: 470px; margin: 26px 0 0 30px; }
-    /* about 66 characters to the line, leaving room for the contents strip
+    /* about 64 characters to the line, leaving room for the contents strip
        and a margin of forest at the window's edge */
-    .sheet--wide { width: 672px; }
+    .sheet--wide { width: 656px; }
     .sheet--full { width: 690px; }
 
     .sheet-body { padding: 2.4rem 2.5rem 2.7rem; }
@@ -284,8 +306,12 @@ const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 
       position: sticky;
       flex: none;
       align-items: flex-start;
-      /* fixed from the first pixel of scroll, so its string always ends in the limb */
-      top: 208px;
+      /* stuck from the first pixel of scroll at the height it hangs at rest
+         (the column's top is the clearing's, 150; the first tag 58 below,
+         at bough.ts's SIDE_TOP), so its string always ends in the limb. It
+         was stuck 58px lower whenever the sheet was the taller of the two
+         (Work, write-ups), leaving the string short of the wood. */
+      top: 150px;
       padding-top: 58px;
     }
   }

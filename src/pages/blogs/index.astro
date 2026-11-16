@@ -48,6 +48,7 @@ const posts = workPosts
                   </span>
                 </span>
               )}
+              {post.data.blurb && <span class="blog-blurb">{post.data.blurb}</span>}
             </span>
           </a>
         );
@@ -58,3 +59,17 @@ const posts = workPosts
 
 
 </Layout>
+
+<style>
+  /* what each write-up is about, from its own blurb */
+  .blog-blurb {
+    display: block;
+    max-width: 34rem;
+    margin-top: 0.2rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.55;
+  }
+  .work-row + .work-row { margin-top: 0.35rem; }
+</style>

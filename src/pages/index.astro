@@ -23,8 +23,9 @@ const nowX = SHEET_X + 20 + 500 + SIDE_GAP + NOW_W / 2;
         <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
       </span>
     </HangTag>
-    {/* One step to the reading of Work a visitor came for. */}
-    <HangTag slot="side" class="for" chain width={NOW_W} tilt={-1.1}>
+    {/* One step to the reading of Work a visitor came for, hung from the
+        foot of the note so it is read straight after it. */}
+    <HangTag slot="below" class="for" width={NOW_W} tilt={-1.1}>
       <span class="now-label">Work</span>
       <span class="for-lead">Read it for</span>
       <span class="for-links">

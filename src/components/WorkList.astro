@@ -295,6 +295,10 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
 
   .lens:hover { color: var(--color-pop); }
 
+  /* a finger-sized target round each word without spacing the row out */
+  .lens { position: relative; }
+  .lens::before { content: ""; position: absolute; inset: -0.6rem -0.35rem; }
+
   .lens[aria-current] {
     color: var(--color-pop);
     font-weight: 600;
@@ -428,15 +432,17 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
     font-weight: 600;
     line-height: 1.4;
     text-decoration: none;
-    background-image: linear-gradient(var(--color-pop), var(--color-pop));
+    /* the title is the link to the write-up: always ruled under, so it
+       reads apart from the rest of the row, which unfolds the entry */
+    background-image: linear-gradient(var(--rule), var(--rule));
     background-repeat: no-repeat;
-    background-size: 0 1px;
+    background-size: 100% 1px;
     background-position: 0 100%;
-    transition: color 0.15s ease, background-size 0.25s ease;
+    transition: color 0.15s ease;
   }
 
   .row-title:hover,
-  .row-title:focus-visible { color: var(--color-pop); background-size: 100% 1px; }
+  .row-title:focus-visible { color: var(--color-pop); background-image: linear-gradient(var(--color-pop), var(--color-pop)); }
 
   .row-out { color: var(--color-text-muted); font-weight: 400; }
 
@@ -457,13 +463,15 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
   .rows--also .row-title:focus-visible { color: var(--color-pop); }
   .rows--also .row-sum { color: var(--color-text-muted); }
 
-  /* The fern: a fiddlehead that unrolls into a frond when the row opens */
+  /* The fern is the row's disclosure: a fiddlehead, in the accent, that
+     unrolls into a frond while the row is open. Rows with nothing to unfold
+     carry a plain bud in ink instead. */
   .fern {
     align-self: center;
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 0.9rem;
+    height: 0.9rem;
     overflow: visible;
-    color: var(--forest-ink, var(--color-text-muted));
+    color: color-mix(in oklch, var(--color-pop) 75%, var(--forest-ink, var(--color-text-muted)));
     transition: color 0.15s ease;
   }
 
@@ -480,7 +488,7 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
 
   .fern-curl { transform-origin: 50% 100%; }
   .fern-frond { transform-origin: 0 100%; opacity: 0; transform: scale(0.35) rotate(-30deg); }
-  .row--plain .fern { color: var(--color-pop); }
+  .row--plain .fern { color: var(--forest-ink, var(--color-text-muted)); opacity: 0.8; }
 
   summary:hover .fern,
   summary:focus-visible .fern { color: var(--color-pop); }
@@ -578,11 +586,12 @@ const tagX = SHEET_X + SHEET_W + SIDE_GAP + TAG_W / 2;
       padding: 0.3rem 0 0.32rem;
     }
 
-    .fern { flex: none; width: 0.8rem; height: 0.8rem; align-self: center; }
+    .fern { flex: none; width: 0.9rem; height: 0.9rem; align-self: center; }
     .row-title { flex: none; font-size: 0.8125rem; line-height: 1.5; }
 
     .row-sub {
       flex: 1;
+      margin-left: 0.3rem;
       display: flex;
       align-items: baseline;
       justify-content: space-between;

@@ -3,6 +3,8 @@
 // and up; it stays put while the sheet scrolls). A small woodpecker clings
 // to the strip beside the heading being read, and hops as you go. The big
 // woodpecker in the trees still climbs its trunk with the scroll.
+// With `fold` it is the narrow-screen version instead: a small tag hung from
+// the title's rule that unfolds to the list (below 1100px only).
 import HangTag from './HangTag.astro';
 import { inkPart } from './forestInk';
 import { SHEET_X, SIDE_GAP } from './bough';
@@ -11,17 +13,39 @@ interface Props {
   headings: { depth: number; slug: string; text: string }[];
   /** the reading sheet's width, to place the strip's string on the bough */
   sheetWidth?: number;
+  /** the narrow-screen tag that unfolds, placed in the article's header */
+  fold?: boolean;
 }
 
-const { headings, sheetWidth = 672 } = Astro.props;
+const { headings, sheetWidth = 656, fold = false } = Astro.props;
 const items = headings.filter((h) => h.depth === 2);
-const W = 126;
+const W = 140;
 const x = SHEET_X + sheetWidth + SIDE_GAP + W / 2;
 const body = inkPart('woodpecker.svg', 'body');
 const head = inkPart('woodpecker.svg', 'head');
 ---
 
-{items.length > 1 && (
+{fold && items.length > 1 && (
+  <HangTag class="contents-fold" tilt={0.6}>
+    <details class="fold">
+      <summary class="fold-sum">
+        <svg class="fold-fern" viewBox="0 0 12 12" aria-hidden="true">
+          <path class="fold-curl" d="M6 11.5 C6 8.4 3 6.8 3 4.4 C3 2.6 4.6 1.3 6.3 1.3 C8 1.3 9.3 2.6 9.3 4.2 C9.3 5.6 8.2 6.7 6.8 6.7 C5.7 6.7 4.9 5.9 4.9 4.9 C4.9 4.1 5.5 3.5 6.3 3.5 C6.9 3.5 7.3 3.9 7.3 4.4" />
+          <path class="fold-frond" d="M2 11.2 Q5 8 10.6 1.4 M4 8.8 L3.5 6 M4 8.8 L6.8 9.1 M6 6.5 L5.6 4.1 M6 6.5 L8.4 6.8 M8 4.2 L7.8 2.5 M8 4.2 L9.7 4.4" />
+        </svg>
+        Contents
+        <span class="fold-n">{items.length} parts</span>
+      </summary>
+      <ol class="contents-list fold-list">
+        {items.map((h) => (
+          <li><a href={`#${h.slug}`}>{h.text}</a></li>
+        ))}
+      </ol>
+    </details>
+  </HangTag>
+)}
+
+{!fold && items.length > 1 && (
   <HangTag class="contents" x={x} width={W} tilt={-0.8}>
     <nav aria-label="Contents" data-contents>
       <span class="contents-label">Contents</span>
@@ -97,7 +121,79 @@ const head = inkPart('woodpecker.svg', 'head');
     :global(.hang:has([data-work-mode='tldr']) .contents) { visibility: hidden; }
   }
 
-  :global(.contents .htag-in) { padding: 1.5rem 0.6rem 0.9rem 1.15rem; }
+  :global(.contents .htag-in) { padding: 1.5rem 0.6rem 0.9rem 0.95rem; }
+
+  /* ── The narrow-screen tag: hung from the title's rule, right of the
+        column under Full / TLDR, unfolding to the list ── */
+  :global(.htag.contents-fold) {
+    --string-h: calc(1.45rem + 9px);
+    width: 13rem;
+    max-width: 100%;
+    margin: 0.55rem 0 0.4rem auto;
+  }
+  :global(.contents-fold .htag-in) { padding: 1.05rem 0.85rem 0.6rem; }
+  :global(.hang:has([data-work-mode='tldr']) .contents-fold) { display: none; }
+
+  @media (min-width: 1100px) {
+    :global(.htag.contents-fold) { display: none; }
+  }
+
+  .fold-sum {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    margin: -0.35rem 0;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .fold-sum::-webkit-details-marker { display: none; }
+  .fold-sum:focus { outline: none; }
+  .fold-sum:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  .fold-n {
+    margin-left: auto;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .fold-fern {
+    flex: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    overflow: visible;
+    color: color-mix(in oklch, var(--color-pop) 75%, var(--forest-ink, var(--color-text-muted)));
+  }
+  .fold-fern path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.22s ease;
+  }
+  .fold-curl { transform-origin: 50% 100%; }
+  .fold-frond { transform-origin: 0 100%; opacity: 0; transform: scale(0.35) rotate(-30deg); }
+  .fold[open] .fold-curl { opacity: 0; transform: rotate(50deg) scale(0.5); }
+  .fold[open] .fold-frond { opacity: 1; transform: none; }
+
+  .fold-list { margin: 0.45rem 0 0.35rem; }
+  .fold-list li + li { margin-top: 0; }
+  .fold-list a {
+    padding: 0.55rem 0;
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+  }
 
   nav { position: relative; display: block; }
 
@@ -117,7 +213,7 @@ const head = inkPart('woodpecker.svg', 'head');
   .contents-list a {
     display: block;
     color: var(--color-text-muted);
-    font-size: 0.71875rem;
+    font-size: 0.75rem;
     line-height: 1.42;
     text-decoration: none;
     border-radius: 3px;
@@ -156,6 +252,7 @@ const head = inkPart('woodpecker.svg', 'head');
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .fold-fern path { transition: none; }
     .pecker { transition: none; }
     .pecker:global(.is-hopping) .pecker-head { animation: none; }
   }
