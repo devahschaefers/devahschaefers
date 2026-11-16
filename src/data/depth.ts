@@ -46,6 +46,20 @@ export function lensItem(cat: Category): FarItem {
 export const lensItems = (except?: string): FarItem[] =>
   categories.filter((c) => c.id !== except).map(lensItem);
 
+/**
+ * The short name a write-up goes by on the lenses (a role's one-line
+ * summary, or a project's title), for boards too small for a post title.
+ */
+export function shortName(slug: string): string | undefined {
+  for (const c of categories) {
+    const e = c.experiences.find((x) => x.postSlug === slug);
+    if (e) return e.summary;
+    const p = c.projects.find((x) => x.postSlug === slug);
+    if (p) return p.title;
+  }
+  return undefined;
+}
+
 /** The write-ups either side of this one in its lens: the next first. */
 export function neighbours(cat: Category, slug: string) {
   const all = lensEntries(cat);

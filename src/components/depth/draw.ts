@@ -51,8 +51,10 @@ export function plank(key: string) {
   const r = mulberry(hash('plank' + key));
   const j = (a = 1) => (r() - 0.5) * a;
   const d = `M1 ${f(1.6 + j())} Q50 ${f(0.6 + j(0.8))} 99 ${f(1.4 + j())} L${f(99.4 + j(0.5))} ${f(18.4 + j())} Q50 ${f(19.5 + j(0.8))} ${f(0.8 + j(0.5))} ${f(18.6 + j())}Z`;
+  // Grain only toward the ends, where the lettering never reaches: a stroke
+  // running behind the words makes them hard to read at a distance.
   const g1 = 6.2 + j(1.5), g2 = 13.6 + j(1.5);
-  const grain = `M9 ${f(g1)} Q30 ${f(g1 + j(1.6))} 46 ${f(g1 + 0.4)} M54 ${f(g1 + 0.3)} L90 ${f(g1 - 0.3)} M14 ${f(g2)} L38 ${f(g2 + 0.4)} M45 ${f(g2 + 0.2)} Q70 ${f(g2 + j(1.6))} 88 ${f(g2 - 0.2)}`;
+  const grain = `M3 ${f(g1)} Q5.5 ${f(g1 + j(1.2))} 8 ${f(g1 + 0.3)} M92 ${f(g1 + 0.2)} L97 ${f(g1 - 0.3)} M4 ${f(g2)} L7.5 ${f(g2 + 0.3)} M91.5 ${f(g2 + 0.2)} Q94 ${f(g2 + j(1.2))} 96.5 ${f(g2 - 0.2)}`;
   return { d, grain };
 }
 
@@ -137,4 +139,58 @@ export function tuft(key: string) {
     d += ` M${f(x)} 13.6 Q${f(x + lean * 0.3)} ${f(13.6 - h * 0.6)} ${f(x + lean)} ${f(13.6 - h)}`;
   }
   return d;
+}
+
+/**
+ * Give a trunk drawing a little life: stretched to the height of the
+ * viewport the masters' gentle bends flatten into ruler-straight sides, so
+ * every absolute point is pulled in toward the top (a taper) and pushed
+ * along a slow bow. Relative strokes (the hatching, knots) ride on their
+ * absolute start points. `t` runs 0 at the root (y = 0) to 1 at y = -720.
+ */
+export interface Bend { taper: number; bow: number; wave: number; phase: number }
+
+export const bendAt = (b: Bend, t: number) => ({
+  k: 1 - b.taper * t,
+  dx: b.bow * Math.sin(Math.PI * t) + b.wave * Math.sin(2 * Math.PI * t + b.phase) - b.wave * Math.sin(b.phase),
+});
+
+const PAIRS: Record<string, number> = { M: 1, L: 1, T: 1, Q: 2, S: 2, C: 3 };
+
+export function bendPath(d: string, b: Bend): string | null {
+  const tokens = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g);
+  if (!tokens) return null;
+  let out = '', cmd = '', nums: number[] = [];
+  const flush = () => {
+    if (!cmd) return;
+    if (PAIRS[cmd]) {
+      if (nums.length % 2) throw new Error('odd');
+      for (let i = 0; i < nums.length; i += 2) {
+        const [x, y] = [nums[i], nums[i + 1]];
+        const t = Math.min(1, Math.max(0, -y / 720));
+        const { k, dx } = bendAt(b, t);
+        nums[i] = x * k + dx;
+      }
+    } else if (/[HVAhva]/.test(cmd)) throw new Error('unsupported');
+    out += cmd + nums.map((n) => f(n)).join(' ') + ' ';
+  };
+  try {
+    for (const tok of tokens) {
+      if (/[A-Za-z]/.test(tok)) { flush(); cmd = tok; nums = []; }
+      else nums.push(parseFloat(tok));
+    }
+    flush();
+  } catch { return null; }
+  return out.trim();
+}
+
+/** bendPath over every d="" in a run of <path> markup; untouched if any fails. */
+export function bendInner(inner: string, b: Bend): string {
+  let ok = true;
+  const res = inner.replace(/ d="([^"]*)"/g, (m, d) => {
+    const nd = bendPath(d, b);
+    if (nd === null) { ok = false; return m; }
+    return ` d="${nd}"`;
+  });
+  return ok ? res : inner;
 }

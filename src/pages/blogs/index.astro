@@ -5,7 +5,7 @@ import LeafRule from '../../components/LeafRule.astro';
 import Sheet from '../../components/Sheet.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
-import type { FarItem } from '../../data/depth';
+import { shortName, type FarItem } from '../../data/depth';
 
 const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 
@@ -13,12 +13,13 @@ const posts = workPosts
   .filter((post) => post.data.published)
   .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 
-// Each post hangs one step deeper than the list.
+// Each post hangs one step deeper than the list: its short name on the
+// board, the full title on the slip.
 const deeper: FarItem[] = posts.map((post) => ({
   key: `post-${getWorkPostSlug(post)}`,
   href: `/blogs/${getWorkPostSlug(post)}`,
-  label: post.data.title,
-  title: post.data.context,
+  label: shortName(getWorkPostSlug(post)) ?? post.data.title,
+  title: post.data.title,
   lines: [post.data.blurb],
 }));
 ---

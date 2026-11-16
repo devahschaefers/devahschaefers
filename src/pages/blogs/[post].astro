@@ -7,7 +7,7 @@ import Sheet from '../../components/Sheet.astro';
 import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
-import type { FarItem } from '../../data/depth';
+import { shortName, type FarItem } from '../../data/depth';
 
 export async function getStaticPaths() {
   const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
@@ -28,8 +28,8 @@ const { post, slug, others } = Astro.props;
 const deeper: FarItem[] = others.slice(0, 3).map((other) => ({
   key: `post-${getWorkPostSlug(other)}`,
   href: `/blogs/${getWorkPostSlug(other)}`,
-  label: other.data.title,
-  title: other.data.context,
+  label: shortName(getWorkPostSlug(other)) ?? other.data.title,
+  title: other.data.title,
   lines: [other.data.blurb],
 }));
 const { Content } = await render(post);
@@ -38,28 +38,28 @@ const { Content } = await render(post);
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs"
   deeper={deeper}
   behind={[{ href: '/blogs', label: 'Blogs' }]}
-  here={{ href: `/blogs/${slug}`, label: post.data.title }}
+  here={{ href: `/blogs/${slug}`, label: shortName(slug) ?? post.data.title }}
 >
   <Sheet long name={`post-${slug}`}>
   <article class="reveal">
-    <div class="mb-8">
+    <div class="mb-5">
       <a href="/blogs" class="link-internal mb-2">
         ← Back to blogs
       </a>
 
+      {/* title first, then where and when in one small line (as on the
+          write-ups) */}
       <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
         <h1
           class="section-heading inline-block max-w-full mb-0!"
         >
           {post.data.title}
         </h1>
+        {post.data.context && (
+          <div class="text-text-muted text-[0.8rem] leading-snug">
+            {post.data.context}
+          </div>
+        )}
       </div>
       <LeafRule />
     </div>

@@ -20,7 +20,7 @@
 import { getCollection } from 'astro:content';
 import FarSheet from './FarSheet.astro';
 import { inkPart, inkWhole } from './forestInk';
-import { shoot, slip, sprig, tuft } from './depth/draw';
+import { bendAt, bendInner, mulberry, shoot, slip, sprig, tuft, type Bend } from './depth/draw';
 import { categories } from '../data/experience';
 import { semesters } from '../data/classes';
 import { getWorkPostSlug, groupWorkPosts } from '../data/workContent';
@@ -135,6 +135,28 @@ const trees: Tree[] = mids.length
       { art: 1, x: 96.5, plane: 'far', lean: 0.4, sprigs: [[36, -1, 3], [55, -1, 3.4]] },
     ];
 
+// Each trunk tapers and bows a little its own way (bendInner); its twigs
+// ride the same curve. Units: the drawing's 104-wide box is the trunk's
+// width (--tw), so a point's x offset over 104 is a fraction of --tw.
+const bendOf = (plane: Tree['plane'], seed: string): Bend => {
+  const r = mulberry([...seed].reduce((h, c) => h * 31 + c.charCodeAt(0), 11));
+  const side = r() < 0.5 ? -1 : 1;
+  const [taper, bow, wave] = plane === 'far' ? [0.3, 26 + r() * 16, 6 + r() * 5] : plane === 'mid' ? [0.26, 18 + r() * 8, 4 + r() * 3] : [0.22, 11 + r() * 6, 3 + r() * 2];
+  return { taper, bow: bow * side, wave, phase: r() * 6.28 };
+};
+const twigAt = (b: Bend, y: number, flip?: boolean) => {
+  const { k, dx } = bendAt(b, Math.max(0, 1 - y / 100));
+  return `--tk:${k.toFixed(3)};--bx:${((flip ? -dx : dx) / 104).toFixed(3)}`;
+};
+const drawn = trees.map((t, i) => {
+  const art = trunkArt[t.art];
+  if (!art) return null;
+  const bend = bendOf(t.plane, `${i}-${mids.length}-${t.art}`);
+  return { bend, inner: bendInner(t.plane === 'far' ? outline(art.inner) : art.inner, bend) };
+});
+const edgeBend: Bend = { taper: 0.2, bow: 14, wave: 3, phase: 1.2 };
+const edgeInner = trunkArt[1] ? bendInner(trunkArt[1].inner, edgeBend) : '';
+
 const deer = inkWhole('deer.svg');
 
 const tagPaper = places.map((p) => slip('tag' + p.key, { runs: 9, tear: 5 }));
@@ -163,24 +185,16 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
 </nav>
 
 {/* From 1200px: the fixed layer. */}
-<div class:list={['depth', mids.length ? 'depth--deep' : 'depth--open', lost && 'depth--lost']} data-depth>
-  <svg class="depth-defs" aria-hidden="true" width="0" height="0">
-    <defs>
-      {trunkArt.map((t, i) => t && <g id={`depth-trunk-${i}`} set:html={t.inner} />)}
-      {trunkArt.map((t, i) => t && <g id={`depth-trunk-${i}-line`} set:html={outline(t.inner)} />)}
-    </defs>
-  </svg>
+<div class:list={['depth', mids.length ? 'depth--deep' : 'depth--open', mids.length === 2 && 'depth--pair', lost && 'depth--lost']} data-depth>
 
   <div class="field" data-clear>
     <div class="mist mist--a" aria-hidden="true"></div>
     <div class="mist mist--b" aria-hidden="true"></div>
     {lost && <div class="mist mist--fog" aria-hidden="true"></div>}
 
-    {trees.map((t, i) => trunkArt[t.art] && (
+    {trees.map((t, i) => drawn[i] && (
       <div class:list={['tree', `tree--${t.plane}`]} style={`left:${t.x}%;--lean:${t.lean ?? 0}deg`} aria-hidden="true">
-        <svg class="tree-trunk" style={t.flip ? 'scale:-1 1' : undefined} viewBox={trunkArt[t.art]!.viewBox} preserveAspectRatio="none">
-          <use href={`#depth-trunk-${t.art}${t.plane === 'far' ? '-line' : ''}`} />
-        </svg>
+        <svg class="tree-trunk" style={t.flip ? 'scale:-1 1' : undefined} viewBox={trunkArt[t.art]!.viewBox} preserveAspectRatio="none" set:html={drawn[i]!.inner} />
         {t.plane !== 'near' && (
           <svg class="tree-tuft" viewBox="0 0 60 14" preserveAspectRatio="none"><path d={tuft(`${i}`)} /></svg>
         )}
@@ -189,7 +203,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
           return (
             <svg
               class:list={['sprig', side < 0 && 'sprig--l']}
-              style={`top:${y}%;--len:${len}rem`}
+              style={`top:${y}%;--len:${len}rem;${twigAt(drawn[i]!.bend, y, t.flip)}`}
               viewBox="0 -60 120 90"
             >
               <path class="stem" d={s.stems} />
@@ -211,7 +225,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
 
     <nav class="deeper" aria-label="Deeper in the forest">
       {mids.map((item, i) => (
-        <FarSheet item={item} tier="tm" x={midSlots[i][0]} y={midSlots[i][1]} n={i} note={notes[item.key]} owl={item.key === owlKey} />
+        <FarSheet item={item} tier="tm" x={midSlots[i][0]} y={midSlots[i][1]} n={i} note={notes[item.key]} owl={item.key === owlKey} solo={mids.length === 1} />
       ))}
       {far.map((item, i) => farSlots[i] && (
         <FarSheet item={item} tier={farSlots[i][0]} x={farSlots[i][1]} y={farSlots[i][2]} n={i} owl={item.key === owlKey} blank={lost} />
@@ -246,13 +260,13 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
 {trunkArt[1] && (
   <div class="depth-front" aria-hidden="true">
     <div class="tree tree--near tree--edge" style="--lean:0.35deg">
-      <svg class="tree-trunk" viewBox={trunkArt[1].viewBox} preserveAspectRatio="none"><use href="#depth-trunk-1" /></svg>
+      <svg class="tree-trunk" viewBox={trunkArt[1].viewBox} preserveAspectRatio="none" set:html={edgeInner} />
       {([[27, -1, 2.1], [63, -1, 2.0], [41, 1, 4.6], [70, 1, 4]] as [number, number, number][]).map(([y, side, len], j) => {
         // over the paper's margin a twig is a short shoot of three broad
         // leaves; into the field it is a full leafy sprig
         const s = side < 0 ? shoot(`edge-${j}`) : sprig(`edge-${j}`);
         return (
-          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem${side < 0 ? ';--up:28deg' : ''}`} viewBox="0 -60 120 90">
+          <svg class:list={['sprig', side < 0 && 'sprig--l']} style={`top:${y}%;--len:${len}rem;${twigAt(edgeBend, y)}${side < 0 ? ';--up:28deg' : ''}`} viewBox="0 -60 120 90">
             <path class="stem" d={s.stems} />
             {s.leaves.map((l) => (
               <g transform={l.t} class:list={[l.violet && 'violet']}>
@@ -390,8 +404,6 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       overflow: hidden;
     }
 
-    .depth-defs { position: absolute; }
-
     .field {
       position: absolute;
       top: 0;
@@ -439,7 +451,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       overflow: visible;
     }
 
-    .depth-defs :global(path), .tree-tuft path, .sprig path {
+    .tree-trunk :global(path), .tree-tuft path, .sprig path {
       stroke-width: calc(1px / var(--zoom));
     }
     .tree-tuft path, .sprig path {
@@ -450,9 +462,12 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       vector-effect: non-scaling-stroke;
     }
 
+    /* a twig grows from the bark where the trunk is at its height: --tk is
+       the taper there and --bx the bow, both from the trunk's own bend */
     .sprig {
+      --at: 0.3;
       position: absolute;
-      left: calc(var(--tw) * 0.3);
+      left: calc(var(--tw) * (var(--at) * var(--tk, 1) + var(--bx, 0)));
       width: var(--len);
       height: calc(var(--len) * 0.75);
       margin-top: calc(var(--len) * -0.5);
@@ -462,9 +477,9 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     /* A left-hand twig is the same drawing mirrored about its base, so it
        still grows out of the trunk (mirroring about the box's far edge
        would hang it, base outward, on the wrong side). */
-    .sprig--l { left: calc(var(--tw) * -0.3); scale: -1 1; rotate: var(--up, 0deg); transform-origin: 0 66.7%; }
-    .tree--far .sprig, .tree--mid .sprig { left: calc(var(--tw) * 0.2); }
-    .tree--far .sprig--l, .tree--mid .sprig--l { left: calc(var(--tw) * -0.2); }
+    .sprig--l { --at: -0.3; scale: -1 1; rotate: var(--up, 0deg); transform-origin: 0 66.7%; }
+    .tree--far .sprig, .tree--mid .sprig { --at: 0.2; }
+    .tree--far .sprig--l, .tree--mid .sprig--l { --at: -0.2; }
     .sprig .leaf { fill: var(--color-bg); }
     .sprig .rib { opacity: 0.6; }
     .sprig .violet { color: color-mix(in oklch, var(--color-pop) calc(var(--tint) * 0.8), var(--color-bg)); }
@@ -531,6 +546,8 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
         left: calc(24% + var(--c) * 52%);
         top: calc(31% + var(--r) * 26% + var(--c) * 4%);
       }
+      /* a pair (the blog posts, a write-up's neighbours) steps down */
+      .depth--pair :global(.far--tm) { top: calc(27% + var(--c) * 17%); }
       .depth--deep :global(.far--t2) { left: 29%; top: 3.5%; }
       .depth--deep :global(.far--t3) { left: 77%; top: 2%; }
       .depth--lost :global(.far--t2) { left: 40%; top: 30%; }
@@ -626,7 +643,7 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
     }
     .tree--edge { left: calc(var(--near-l) + var(--near-w) - 1.3rem); z-index: auto; }
     /* its shoots start at the bark, so they stay in the paper's margin */
-    .tree--edge .sprig--l { left: calc(var(--tw) * -0.12); }
+    .tree--edge .sprig--l { --at: -0.12; }
   }
 
   /* Enough left gutter for the stack to stand in it, under the near trees. */

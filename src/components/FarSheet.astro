@@ -24,9 +24,14 @@ interface Props {
   owl?: boolean;
   /** too far to read (404): pen scratches instead of words */
   blank?: boolean;
+  /** the only sheet one step in (a first or last write-up): hung a size up */
+  solo?: boolean;
 }
 
-const { item, tier, x, y, n = 0, note, owl = false, blank = false } = Astro.props;
+const { item, tier, x, y, n = 0, note, owl = false, blank = false, solo = false } = Astro.props;
+// The farther the plane, the fewer lines are worth drawing: the far two keep
+// a readable heading and a couple of strokes of writing under it.
+const lineCount = { t1: 7, tm: 7, t2: 3, t3: 2 }[tier];
 const paper = slip(item.key, { runs: tier === 't1' ? 20 : tier === 't3' ? 10 : 14, tear: tier === 't3' ? 4.2 : 3.2 });
 const wood = plank(item.key);
 const tilt = ((hash(item.key) % 9) - 4) * 0.42;
@@ -35,13 +40,13 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
 
 {/* The strings hang behind every sheet in the field, so a lower sheet's
     strings never cross the words on one hung above it. */}
-<span class:list={['far-strings', `far--${tier}`]} style={place} aria-hidden="true">
+<span class:list={['far-strings', `far--${tier}`, solo && 'far--solo']} style={place} aria-hidden="true">
   <span class="far-string far-string--l"></span>
   <span class="far-string far-string--r"></span>
 </span>
 <a
   href={item.href}
-  class:list={['far', `far--${tier}`, owl && 'has-owl', blank && 'far--blank']}
+  class:list={['far', `far--${tier}`, owl && 'has-owl', blank && 'far--blank', solo && 'far--solo']}
   style={`${place};--tilt:${tilt.toFixed(2)}deg;view-transition-name:sheet-${item.key}`}
   aria-label={blank ? item.label : undefined}
   data-far
@@ -66,9 +71,9 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
     </svg>
     <span class="far-body">
       {note && !blank && <span class="far-note">{note}</span>}
-      {item.title && !blank && tier !== 't3' && <span class="far-title">{item.title}</span>}
+      {item.title && !blank && <span class="far-title">{item.title}</span>}
       <span class="far-lines" aria-hidden="true">
-        {item.lines.slice(0, 7).map((line) => <span class="far-line">{line}</span>)}
+        {item.lines.slice(0, lineCount).map((line) => <span class="far-line">{line}</span>)}
       </span>
     </span>
   </span>
@@ -108,6 +113,8 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
   .far--tm { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --fade: 0.14; --pad: 0.55rem; --z: 7; }
   .far--t2 { --w: clamp(4.7rem, 17.5cqw, 7.6rem); --s: 0.33; --fade: 0.38; --pad: 0.45rem; --z: 4; }
   .far--t3 { --w: clamp(3.6rem, 12.5cqw, 5.4rem); --s: 0.25; --fade: 0.58; --pad: 0.35rem; --z: 2; }
+  /* alone one step in: the size of the nearest plane */
+  .far--tm.far--solo { --w: clamp(7.2rem, 29cqw, 12.6rem); --s: 0.5; --fade: 0; --pad: 0.7rem; }
 
   /* Board and slip hang a little off level, each sheet its own way; the
      strings stay plumb. */
@@ -166,8 +173,9 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
   }
   .far--t1 .far-board { font-size: 1.42rem; }
   .far--tm .far-board { font-size: 1.14rem; }
-  .far--t2 .far-board { font-size: 1.04rem; }
-  .far--t3 .far-board { font-size: 0.92rem; padding: 0 0.5em; min-width: 70%; }
+  .far--solo .far-board { font-size: 1.32rem; }
+  .far--t2 .far-board { font-size: 1.08rem; }
+  .far--t3 .far-board { font-size: 1rem; padding: 0 0.5em; min-width: 70%; }
 
   .far-wood, .far-slip {
     position: absolute;
@@ -212,7 +220,8 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
     display: block;
     aspect-ratio: 1.24;
   }
-  .far--t3 .far-paper { aspect-ratio: 1.12; }
+  .far--t2 .far-paper { aspect-ratio: 1.4; }
+  .far--t3 .far-paper { aspect-ratio: 1.45; }
 
   .far-body {
     position: absolute;
@@ -253,8 +262,9 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
     color: var(--color-text-secondary);
     transition: color 0.2s ease;
   }
-  .far--t1 .far-title { font-size: 0.6rem; }
+  .far--t1 .far-title, .far--solo .far-title { font-size: 0.6rem; }
   .far--t2 .far-title { font-size: 0.5rem; margin-bottom: 0.2rem; }
+  .far--t3 .far-title { font-size: 0.46rem; line-height: 1.3; margin-bottom: 0.15rem; }
   .far:hover .far-title { color: var(--color-text); }
 
   /* Real lines at the scale of the plane: laid out at reading size in a box
@@ -288,6 +298,8 @@ const place = `--x:${x};--y:${y};--n:${n};--c:${n % 2};--r:${Math.floor(n / 2)}`
     .far--tm .far-title, .far--t2 .far-title { font-size: 0.46rem; line-height: 1.34; margin: 0; }
     .far--tm .far-lines, .far--t2 .far-lines { display: none; }
     .far--tm .far-board { font-size: 0.98rem; max-width: 126%; padding-inline: 0.4em; }
+    .far--tm .far-wood .grain { display: none; }
+    .far--tm.far--solo { --w: clamp(5.3rem, 21cqw, 9.2rem); --s: 0.4; --pad: 0.55rem; }
     /* the slip is cut to the line it carries, so no empty paper crowds the
        few inches of ground */
     .far--tm .far-paper, .far--t2 .far-paper { aspect-ratio: auto; min-height: 2.4rem; }

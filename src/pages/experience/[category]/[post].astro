@@ -105,35 +105,15 @@ const shortName = experience?.summary ?? project?.title ?? post.data.title;
         )}
       </div>
 
-      <div class="flex flex-col items-start gap-1">
-        <div class="work-page-kicker">
-          <span
-            class="work-row-title--transition"
-          >
-            {cat.label}
-          </span>
-          <span>/</span>
-        </div>
-
-        {experience ? (
-          <div
-            class="work-row-title--transition work-page-meta"
-          >
-            {experience.role} @ {experience.company} · {experience.dates}
-          </div>
-        ) : (
-          <h1
-            class="section-heading inline-block max-w-full mb-0!"
-          >
-            {post.data.title}
-          </h1>
-        )}
-      </div>
-
+      {/* The title leads; the role, employer and dates sit under it in one
+          small line. "Back to <lens>" above already says which lens. */}
+      <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
+        {post.data.title}
+      </h1>
       {experience && (
-        <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
-          {post.data.title}
-        </h1>
+        <div class="work-page-meta work-page-meta--under">
+          {experience.role} @ {experience.company} · {experience.dates}
+        </div>
       )}
       <LeafRule />
     </header>

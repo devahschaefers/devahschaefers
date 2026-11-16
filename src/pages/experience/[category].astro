@@ -23,7 +23,6 @@ const next = categories[(categories.findIndex((c) => c.id === cat.id) + 1) % cat
   title={`Devah Schaefers — ${cat.label} Experience`}
   description={cat.tagline}
   current="experience"
-  centered
   deeper={lensItems(cat.id)}
   owl={`lens-${next.id}`}
   behind={[{ href: '/experience', label: 'Work' }]}
@@ -35,6 +34,16 @@ const next = categories[(categories.findIndex((c) => c.id === cat.id) + 1) % cat
     <a href="/experience" class="link-internal">
       ← Back to work
     </a>
+
+    {/* Below 1200px the other lenses are not hanging in view: switch here. */}
+    <nav class="lens-switch" aria-label="Lenses">
+      {categories.map((c, i) => (
+        <>
+          {i > 0 && <span class="lens-switch__sep" aria-hidden="true">·</span>}
+          <a href={`/experience/${c.id}`} class:list={['lens-switch__item', c.id === cat.id && 'is-active']} aria-current={c.id === cat.id ? 'page' : undefined}>{c.label}</a>
+        </>
+      ))}
+    </nav>
 
     <header class="work-page-header work-page-title-group">
       <h1 class="section-heading text-lg inline-block mb-0!">
@@ -123,6 +132,38 @@ const next = categories[(categories.findIndex((c) => c.id === cat.id) + 1) % cat
 </Layout>
 
 <style>
+  /* the same two-way-switch hand as Full / TLDR: dotted while you can go
+     there, the violet pen line under the one you are on */
+  .lens-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.45rem;
+    margin: 0.85rem 0 -0.35rem;
+    font-size: 0.86rem;
+  }
+  .lens-switch__sep { color: var(--color-text-muted); opacity: 0.6; }
+  .lens-switch__item {
+    color: var(--color-text-secondary);
+    text-decoration: underline dotted color-mix(in oklch, var(--color-text-muted) 75%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.15s ease;
+  }
+  .lens-switch__item:hover { color: var(--color-text); }
+  .lens-switch__item.is-active {
+    color: var(--color-text);
+    text-decoration-style: solid;
+    text-decoration-color: var(--color-pop);
+    text-decoration-thickness: 1.5px;
+  }
+  .lens-switch__item:focus { outline: none; }
+  .lens-switch__item:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; border-radius: 2px; }
+  @media (min-width: 1200px) { .lens-switch { display: none; } }
+
+  /* the tagline's rule sits close over the roles */
+  .work-page :global(.work-page-header) { margin-bottom: 0.6rem; }
+
   .unfold { border-radius: 8px; }
 
   .unfold-row {

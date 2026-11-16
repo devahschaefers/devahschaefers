@@ -64,6 +64,27 @@
   margin-top: 0.55rem;
 }
 
+/* A write-up's header: title, then role · employer · dates in one small
+   line, then the rule close above the copy. */
+.work-page-header:has(.work-page-meta--under) .work-page-title,
+.work-page-topline + .work-page-title {
+  margin-top: 0;
+}
+
+.work-page-meta--under {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.work-page-header:has(.work-page-topline) {
+  margin-bottom: 0.5rem;
+}
+
+.work-page-header:has(.work-page-topline) .leaf-rule {
+  margin-top: 0.5rem;
+}
+
 .work-section + .work-section {
   margin-top: 1.875rem;
 }
