@@ -434,3 +434,7 @@
     transition: none;
   }
 }
+
+/* Next and previous write-up in the lens, at the foot of the sheet. */
+.work-page-steps { justify-content: space-between; }
+.work-page-steps__next { margin-left: auto; text-align: right; }

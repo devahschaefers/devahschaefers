@@ -45,18 +45,24 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = r.right - pad * 0.45;
   }
 
-  let trail: PageInfo['trail'] = 'none', postX = -1;
-  const nav = document.querySelector<HTMLElement>('[data-trail]');
-  if (nav) {
-    if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
-    else {
-      trail = 'post';
-      const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
-      if (r) postX = r.left + r.width / 2;
-    }
-  }
+  // Depth.astro: from 1200px the far sheets hang in a fixed field right of
+  // the near sheet, and the scene keeps its own trees out of it; below that
+  // the four places are tags on a line at the top, which scroll with the page
+  // (the scene's 'plank' mode). The owl waits on whichever sheet or tag
+  // carries [data-owl].
+  const shown = (el: Element | null) => !!el && el.getClientRects().length > 0;
+  let trail: PageInfo['trail'] = 'none';
+  const postX = -1;
+  const field = document.querySelector<HTMLElement>('[data-clear]');
+  if (shown(field)) {
+    trail = 'post';
+    colR = Math.max(colR, field!.getBoundingClientRect().right);
+  } else if (shown(document.querySelector('[data-trail]'))) trail = 'plank';
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  let p: DOMRect | undefined;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-owl] [data-perch]')) {
+    if (shown(el.closest('[data-owl]'))) { p = el.getBoundingClientRect(); break; }
+  }
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {

@@ -4,75 +4,77 @@ import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import Sheet from '../../components/Sheet.astro';
 import { categories } from '../../data/experience';
-import { groupWorkPosts } from '../../data/workContent';
-import { getCollection } from 'astro:content';
+import { lensItems } from '../../data/depth';
 
 export async function getStaticPaths() {
-  const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
-
   return categories.map((cat) => ({
     params: { category: cat.id },
     props: {
       cat,
-      posts: workPosts
-        .filter((post) => post.data.categories.includes(cat.id))
-        .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title)),
     },
   }));
 }
 
-const { cat, posts } = Astro.props;
+const { cat } = Astro.props;
+const next = categories[(categories.findIndex((c) => c.id === cat.id) + 1) % categories.length];
 ---
 
-<Layout title={`Devah Schaefers — ${cat.label} Experience`} description={cat.tagline} current="experience" centered>
+<Layout
+  title={`Devah Schaefers — ${cat.label} Experience`}
+  description={cat.tagline}
+  current="experience"
+  centered
+  deeper={lensItems(cat.id)}
+  owl={`lens-${next.id}`}
+  behind={[{ href: '/experience', label: 'Work' }]}
+  here={{ href: `/experience/${cat.id}`, label: cat.label }}
+>
 
-  <Sheet>
+  <Sheet name={`lens-${cat.id}`}>
   <section class="work-page reveal">
     <a href="/experience" class="link-internal">
       ← Back to work
     </a>
 
     <header class="work-page-header work-page-title-group">
-      <h1
-        transition:name={`work-category-label-${cat.id}`}
-        class="section-heading text-lg inline-block mb-0!"
-      >
+      <h1 class="section-heading text-lg inline-block mb-0!">
         {cat.label}
       </h1>
-      <p
-        transition:name={`work-category-tagline-${cat.id}`}
-        class="text-text-secondary text-sm leading-snug inline-block"
-      >
+      <p class="text-text-secondary text-sm leading-snug inline-block">
         {cat.tagline}
       </p>
       <LeafRule class="work-page-rule" />
     </header>
 
+    {/* Each row unfolds in place to what the old page hid behind a click:
+        the bullets (roles) or the description (projects), and the way one
+        step further in, to the write-up. One row is open at a time. */}
     <div class="work-page-center">
     {cat.experiences.length > 0 && (
       <section class="work-section">
         <h2 class="work-section-label">Roles</h2>
         <div>
-          {cat.experiences.map((exp) => (
-            <a
-              href={exp.postSlug ? `/experience/${cat.id}/${exp.postSlug}` : undefined}
-              class:list={['work-row', 'group', 'relative', exp.postSlug && 'work-row--linked']}
-            >
-              <span class="work-row-title">
-                <span
-                  transition:name={exp.postSlug ? `work-experience-line-${cat.id}-${exp.postSlug}` : undefined}
-                  class="work-row-title--transition"
-                >
+          {cat.experiences.map((exp, i) => (
+            <details class="unfold" name={`lens-${cat.id}`} open={i === 0}>
+              <summary class="unfold-row">
+                <span class="work-row-title">
                   {exp.role}
                   <span class="work-row-description">{exp.company} · {exp.dates}</span>
                 </span>
-              </span>
-              {exp.summary && (
-                <span class="work-row-summary" aria-hidden="true">
-                  <span class="work-row-summary-inner">{exp.summary}</span>
-                </span>
-              )}
-            </a>
+                <span class="unfold-what">{exp.summary}</span>
+                <span class="unfold-mark" aria-hidden="true"></span>
+              </summary>
+              <div class="unfold-body">
+                <ul>
+                  {exp.bullets.map((b) => <li>{b}</li>)}
+                </ul>
+                {exp.postSlug && (
+                  <a href={`/experience/${cat.id}/${exp.postSlug}`} class="unfold-in">
+                    Read the write-up <span aria-hidden="true">→</span>
+                  </a>
+                )}
+              </div>
+            </details>
           ))}
         </div>
       </section>
@@ -83,17 +85,21 @@ const { cat, posts } = Astro.props;
         <h2 class="work-section-label">Projects</h2>
         <div>
           {cat.projects.map((project) => (
-            <a
-              href={project.postSlug ? `/experience/${cat.id}/${project.postSlug}` : undefined}
-              class:list={['work-row', project.postSlug && 'work-row--linked']}
-            >
-              <span
-                transition:name={project.postSlug ? `work-post-title-${cat.id}-${project.postSlug}` : undefined}
-                class="work-row-title work-row-title--transition"
-              >
-                {project.title}
-              </span>
-            </a>
+            <details class="unfold" name={`lens-${cat.id}`}>
+              <summary class="unfold-row">
+                <span class="work-row-title">{project.title}</span>
+                <span class="unfold-mark" aria-hidden="true"></span>
+              </summary>
+              <div class="unfold-body">
+                <p>{project.description}</p>
+                {project.stat && <p class="unfold-stat">{project.stat}</p>}
+                {project.postSlug && (
+                  <a href={`/experience/${cat.id}/${project.postSlug}`} class="unfold-in">
+                    Read the write-up <span aria-hidden="true">→</span>
+                  </a>
+                )}
+              </div>
+            </details>
           ))}
         </div>
       </section>
@@ -101,6 +107,8 @@ const { cat, posts } = Astro.props;
 
     </div>
 
+    {/* The other lenses hang to the right from 1200px; these are the same
+        links for phones and for reading order. */}
     <div class="work-page-related">
       {categories.filter((c) => c.id !== cat.id).map((c) => (
         <a href={`/experience/${c.id}`} class="link-internal">
@@ -113,3 +121,101 @@ const { cat, posts } = Astro.props;
 
   <Contact />
 </Layout>
+
+<style>
+  .unfold { border-radius: 8px; }
+
+  .unfold-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    padding: 0.55rem 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.15s ease;
+  }
+  .unfold-row::-webkit-details-marker { display: none; }
+  .unfold-row:hover { background-color: color-mix(in oklch, var(--color-pop) 7%, transparent); }
+  .unfold-row:focus { outline: none; }
+  .unfold-row:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 1px; }
+  .unfold-row .work-row-title { flex: 1; min-width: 0; }
+
+  .unfold-what {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    text-align: right;
+  }
+
+  /* a small pen cross that turns to a dash when the row is open */
+  .unfold-mark {
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 0.62rem;
+    height: 0.62rem;
+    color: var(--color-text-muted);
+    transition: color 0.15s ease, rotate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .unfold-mark::before, .unfold-mark::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .unfold-mark::after { rotate: 90deg; transition: rotate 0.25s ease, opacity 0.2s ease; }
+  .unfold-row:hover .unfold-mark { color: var(--color-pop); }
+  .unfold[open] .unfold-mark { color: var(--color-pop); }
+  .unfold[open] .unfold-mark::after { rotate: 0deg; opacity: 0; }
+
+  .unfold-body {
+    padding: 0.15rem 0 0.9rem 0.9rem;
+    margin-left: 0.1rem;
+    border-left: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.65;
+  }
+  .unfold-body ul { list-style: none; margin: 0; padding: 0; }
+  .unfold-body li { position: relative; padding-left: 1rem; margin-bottom: 0.4rem; }
+  .unfold-body li::before { content: "–"; position: absolute; left: 0; color: var(--color-text-muted); }
+  .unfold-stat { margin-top: 0.4rem; color: var(--color-text-muted); }
+
+  .unfold-in {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--color-text);
+    font-size: 0.86rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+  }
+  .unfold-in span { display: inline-block; transition: translate 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .unfold-in:hover span { translate: 4px 0; color: var(--color-pop); }
+
+  /* Where the browser can animate to an intrinsic height, the row opens
+     like a fold of paper; elsewhere it just opens. */
+  @supports (interpolate-size: allow-keywords) {
+    .unfold { interpolate-size: allow-keywords; }
+    .unfold::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.32s allow-discrete;
+    }
+    .unfold[open]::details-content { block-size: auto; }
+  }
+
+  @media (max-width: 520px) {
+    .unfold-what { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unfold::details-content, .unfold-mark, .unfold-mark::after, .unfold-in span { transition: none; }
+  }
+</style>

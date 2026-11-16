@@ -1,0 +1,482 @@
+---
+// Depth is the navigation. The page you are reading is the near sheet
+// (Sheet.astro, in <main>); every other place on the site is already in
+// view further into the forest as a small hung sheet between distant trunks
+// (FarSheet.astro), smaller and fainter the further it is. Walking to one
+// is the page change: the miniature grows into the reading sheet while the
+// one you leave passes the camera (view transitions, global.css).
+//
+// From 1200px this component is one fixed layer over the back canvas:
+//   • the field: the open ground right of the near sheet, where the far
+//     sheets hang on three planes among DOM trunks and bands of mist. The
+//     scene keeps its own trees out of it ([data-clear], forest/page.ts);
+//   • behind you: the sheets you passed to get here, a small stack at the
+//     lower left (bottom of the field when the left gutter is too thin).
+// Below that there is no ground to hang anything in, so the four places are
+// tags on a line across the top of the page, in flow.
+//
+// The owl waits on the sheet you are most likely to walk to next
+// ([data-owl] [data-perch]); the scene reads the point and seats it there.
+import { getCollection } from 'astro:content';
+import FarSheet from './FarSheet.astro';
+import { inkPart } from './forestInk';
+import { slip } from './depth/draw';
+import { categories } from '../data/experience';
+import { semesters } from '../data/classes';
+import { getWorkPostSlug, groupWorkPosts } from '../data/workContent';
+import { CLEARING, type Crumb, type FarItem } from '../data/depth';
+
+interface Props {
+  /** which of the four places this page belongs to (or 'none' on the 404) */
+  current?: string;
+  /** the sheets one step deeper than this page: its children, or its neighbours */
+  deeper?: FarItem[];
+  /** chalk notes for `deeper`, by key ("next", "before") */
+  notes?: Record<string, string>;
+  /** the sheets behind this page, nearest last; the clearing is added here */
+  behind?: Crumb[];
+  /** this page's own name on the stack */
+  here?: Crumb;
+  /** key of the far sheet the owl waits on; defaults to the first one */
+  owl?: string;
+  /** the 404: nothing readable out there */
+  lost?: boolean;
+}
+
+const { current = 'home', deeper = [], notes = {}, behind = [], here, owl, lost = false } = Astro.props;
+
+// ── the four places, as miniatures ──
+const { posts } = groupWorkPosts(await getCollection('work'));
+const blogPosts = posts
+  .filter((p) => p.data.published)
+  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+const term = semesters[0];
+
+const places: (FarItem & { place: string; short: string })[] = [
+  { place: 'home', short: 'Home', key: 'home', href: '/', label: 'Home', lines: [] },
+  {
+    place: 'experience', short: 'Work', key: 'experience', href: '/experience', label: 'Work',
+    title: categories.map((c) => c.label).join(' · '),
+    lines: categories.map((c) => `${c.label}: ${c.tagline}`),
+  },
+  {
+    place: 'blogs', short: 'Blogs', key: 'blogs', href: '/blogs', label: 'Blogs',
+    title: blogPosts[0]?.data.title,
+    lines: blogPosts.flatMap((p) => [p.data.title, p.data.blurb].filter(Boolean) as string[]),
+  },
+  {
+    place: 'classes', short: 'Classes', key: 'classes', href: '/classes', label: 'Classes',
+    title: term?.label,
+    lines: (term?.courses ?? []).map((c) => `${c.code} ${c.title}`),
+  },
+];
+
+// On the 404 nothing is current and nothing is deeper: the three places hang
+// far off and unreadable.
+const far = places.filter((p) => p.place !== 'home' && p.place !== current);
+
+// ── where everything hangs: x is the centre in % of the field, y the top in
+//    % of the viewport. Children take the middle plane, staggered; the other
+//    places hang behind them, or take all three planes when there are none.
+type Tier = 't1' | 'tm' | 't2' | 't3';
+const MID: Record<number, [number, number][]> = {
+  1: [[21, 33]],
+  2: [[15, 27], [45, 47]],
+  3: [[14, 23], [44, 37], [17, 59]],
+  4: [[13, 21], [44, 29], [16, 54], [47, 62]],
+};
+const mids = deeper.slice(0, 4);
+const midSlots = MID[mids.length] ?? [];
+const farSlots: [Tier, number, number][] = lost
+  ? [['t2', 30, 34], ['t3', 62, 20], ['t3', 86, 30]]
+  : mids.length
+    ? [['t2', 73, 13], ['t3', 91, 8]]
+    : [['t1', 23, 29], ['t2', 61, 17], ['t3', 87, 9]];
+
+const owlKey = owl ?? mids[0]?.key ?? far[0]?.key;
+
+// ── behind you ──
+const trail: Crumb[] = current === 'home' ? [] : [CLEARING, ...behind];
+const hereCrumb: Crumb = here ?? (current === 'home' ? CLEARING : { href: Astro.url.pathname, label: places.find((p) => p.place === current)?.short ?? 'here' });
+
+// ── the trunks: the forest's own drawings, standing in the field at three
+//    distances. Some pass in front of a far sheet's edge, which is most of
+//    what makes the sheets read as hung among the trees and not on top.
+const trunkArt = [0, 1, 2].map((i) => inkPart(`trunk-${i}.svg`, 'trunk'));
+// [art, x% of field, width rem, plane, flip]
+const trunks: [number, number, number, 'near' | 'mid' | 'far', boolean][] = mids.length
+  ? [[0, 30.5, 1.5, 'near', false], [1, 60.5, 1.05, 'mid', true], [2, 82, 0.7, 'far', false], [1, 98, 0.5, 'far', false], [2, 2, 0.6, 'far', true]]
+  : [[0, 39.5, 1.5, 'near', false], [1, 71.5, 1.05, 'mid', true], [2, 50, 0.6, 'far', false], [1, 96.5, 0.5, 'far', false], [2, 5, 0.6, 'far', true]];
+
+const tagPaper = places.map((p) => slip('tag' + p.key, { runs: 9, tear: 5 }));
+const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
+---
+
+{/* Below 1200px: four tags on a line across the top, in flow. */}
+<nav class="tags" aria-label="Trail" data-trail>
+  <span class="tags-line" aria-hidden="true"></span>
+  {places.map((p, i) => (
+    <a
+      href={p.href}
+      class:list={['tag', current === p.place && 'is-active']}
+      style={`--tilt:${[-2.2, 1.6, -1.2, 2.4][i]}deg;--drop:${[0.5, 0.95, 0.6, 1.05][i]}rem`}
+      aria-current={current === p.place ? 'page' : undefined}
+      data-board
+      data-owl={current === p.place ? '' : undefined}
+    >
+      <svg class="tag-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path class="paper" d={tagPaper[i].d} />
+      </svg>
+      <span class="tag-label">{p.short}</span>
+      <span class="tag-perch" data-perch aria-hidden="true"></span>
+    </a>
+  ))}
+</nav>
+
+{/* From 1200px: the fixed layer. */}
+<div class:list={['depth', mids.length ? 'depth--deep' : 'depth--open', lost && 'depth--lost']} data-depth>
+  <svg class="depth-defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      {trunkArt.map((t, i) => t && <symbol id={`depth-trunk-${i}`} viewBox={t.viewBox} preserveAspectRatio="none" set:html={t.inner} />)}
+    </defs>
+  </svg>
+
+  <div class="field" data-clear>
+    <div class="mist mist--a" aria-hidden="true"></div>
+    <div class="mist mist--b" aria-hidden="true"></div>
+    {lost && <div class="mist mist--fog" aria-hidden="true"></div>}
+
+    {trunks.map(([art, x, w, plane, flip]) => trunkArt[art] && (
+      <svg
+        class:list={['dtrunk', `dtrunk--${plane}`]}
+        style={`left:${x}%;--tw:${w}rem;${flip ? 'scale:-1 1;' : ''}`}
+        viewBox={trunkArt[art]!.viewBox}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <use href={`#depth-trunk-${art}`} />
+      </svg>
+    ))}
+
+    <nav class="deeper" aria-label="Deeper in the forest">
+      {mids.map((item, i) => (
+        <FarSheet item={item} tier="tm" x={midSlots[i][0]} y={midSlots[i][1]} n={i} note={notes[item.key]} owl={item.key === owlKey} />
+      ))}
+      {far.map((item, i) => farSlots[i] && (
+        <FarSheet item={item} tier={farSlots[i][0]} x={farSlots[i][1]} y={farSlots[i][2]} n={i} owl={item.key === owlKey} blank={lost} />
+      ))}
+    </nav>
+  </div>
+
+  <nav class="behind" aria-label="Behind you">
+    {trail.length > 0 && <span class="behind-cap" aria-hidden="true">behind you</span>}
+    <ol>
+      {trail.map((c, i) => (
+        <li style={`--d:${trail.length - i};--odd:${(trail.length - i) % 2}`}>
+          <a href={c.href} class="card" data-owl={lost && i === 0 ? '' : undefined}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d={cardPaper(c.label).d} /></svg>
+            <span class="card-label"><span class="card-arrow" aria-hidden="true">←</span> {c.label}</span>
+            {lost && i === 0 && <span class="card-perch" data-perch aria-hidden="true"></span>}
+          </a>
+        </li>
+      ))}
+      <li style="--d:0;--odd:0">
+        <a href={hereCrumb.href} class="card is-here" aria-current="page">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d={cardPaper(hereCrumb.label + 'here').d} /></svg>
+          <span class="card-label">{hereCrumb.label}</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
+</div>
+
+<script>
+  // Hovering a far sheet makes the woodpecker tap, as the fingerpost's boards
+  // did. Scrolling a long sheet slides the planes a few pixels against each
+  // other, nearest most: one custom property, set at most once a frame.
+  function bindFar() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+    parallax();
+  }
+  let queued = false;
+  function parallax() {
+    queued = false;
+    const depth = document.querySelector<HTMLElement>('[data-depth]');
+    if (depth) depth.style.setProperty('--sy', String(Math.min(window.scrollY, 4000)));
+  }
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still) {
+    window.addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(parallax);
+    }, { passive: true });
+  }
+  document.addEventListener('astro:page-load', bindFar);
+
+  // Which way the walk goes, for the view-transition keyframes in global.css:
+  // deeper in, back out, or across to a sheet at the same depth. The swap
+  // replaces <html>'s attributes, so it is set again once the new page is in.
+  const depthOf = (path: string) => path.split('/').filter(Boolean).length;
+  let walk = 'across';
+  document.addEventListener('astro:before-preparation', (e) => {
+    const d = depthOf(e.to.pathname) - depthOf(e.from.pathname);
+    walk = d > 0 ? 'in' : d < 0 ? 'out' : 'across';
+    document.documentElement.dataset.walk = walk;
+  });
+  document.addEventListener('astro:after-swap', () => {
+    document.documentElement.dataset.walk = walk;
+    if (walk !== 'across') document.dispatchEvent(new CustomEvent('forest:gust'));
+  });
+</script>
+
+<style>
+  /* ── Tags (below 1200px) ── */
+  .tags {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --line: calc(1px / var(--zoom));
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: flex-start;
+    height: 3.6rem;
+    margin: 1.1rem 0 0;
+    font-family: var(--font-hand);
+    font-weight: 700;
+    font-size: 1.22rem;
+  }
+
+  /* the line they hang from, sagging a little between the edge trunks */
+  .tags-line {
+    position: absolute;
+    left: -1.5rem;
+    right: -1.5rem;
+    top: -0.55rem;
+    height: 0.9rem;
+    border-bottom: var(--line) solid var(--ink);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  .tag {
+    position: relative;
+    display: block;
+    margin-top: var(--drop);
+    padding: 0.1rem 0.75rem 0.2rem;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    line-height: 1.5;
+    rotate: var(--tilt);
+    transform-origin: 50% -0.6rem;
+    border-radius: 3px;
+    transition: color 0.15s ease, rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* its string, up to the line */
+  .tag::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 0.2rem);
+    width: var(--line);
+    height: calc(var(--drop) + 0.3rem);
+    background: var(--ink);
+  }
+
+  .tag-paper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .tag-label { position: relative; }
+  .tag-perch { position: absolute; left: 50%; top: 0.2rem; width: 0; height: 0; }
+
+  .tag:hover { color: var(--color-text); }
+  .tag.is-active { color: var(--color-pop); }
+  .tag:focus { outline: none; }
+  .tag:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  .tags path, .depth path.paper {
+    fill: oklch(26.6% 0.0105 285.6);
+    stroke: var(--ink);
+    stroke-width: var(--line);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .depth { display: none; }
+
+  /* ── The fixed layer (1200px and up) ── */
+  @media (min-width: 1200px) {
+    .tags { display: none; }
+
+    .depth {
+      --ink: var(--forest-ink, var(--color-text-muted));
+      --line: calc(1px / var(--zoom));
+      --sy: 0;
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .depth-defs { position: absolute; }
+
+    .field {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--near-l) + var(--near-w) + 1rem);
+      right: var(--field-r);
+      container: field / size;
+    }
+
+    .deeper { display: contents; }
+
+    /* ── trunks ── */
+    .dtrunk {
+      position: absolute;
+      top: -3%;
+      height: 104%;
+      width: var(--tw);
+      margin-left: calc(var(--tw) / -2);
+      overflow: visible;
+      opacity: var(--forest-lm, 1);
+    }
+    .dtrunk--far { z-index: 1; color: color-mix(in oklch, var(--ink) 42%, var(--color-bg)); translate: 0 calc(var(--sy) * -0.004px); }
+    .dtrunk--mid { z-index: 5; color: color-mix(in oklch, var(--ink) 68%, var(--color-bg)); translate: 0 calc(var(--sy) * -0.009px); }
+    .dtrunk--near { z-index: 8; color: var(--ink); translate: 0 calc(var(--sy) * -0.016px); }
+
+    .depth-defs :global(path) {
+      stroke-width: calc(1px / var(--zoom));
+    }
+
+    /* ── mist between the planes: soft bands, drifting ── */
+    .mist {
+      position: absolute;
+      left: -20%;
+      width: 140%;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 50% at 30% 50%, oklch(80% 0.03 285 / 0.075), transparent 70%),
+        radial-gradient(50% 45% at 72% 55%, oklch(80% 0.03 285 / 0.06), transparent 72%);
+      animation: mist-drift 46s ease-in-out infinite alternate;
+    }
+    .mist--a { z-index: 3; top: 18%; height: 30%; }
+    .mist--b { z-index: 6; top: 56%; height: 36%; animation-duration: 64s; animation-direction: alternate-reverse; }
+    .mist--fog {
+      z-index: 6;
+      top: 0;
+      height: 100%;
+      background:
+        radial-gradient(70% 40% at 40% 30%, oklch(80% 0.03 285 / 0.1), transparent 70%),
+        radial-gradient(60% 40% at 70% 62%, oklch(80% 0.03 285 / 0.09), transparent 72%);
+    }
+
+    @keyframes mist-drift {
+      from { transform: translateX(-4%); }
+      to { transform: translateX(4%); }
+    }
+
+    /* planes slide against each other as a long sheet scrolls */
+    .field :global(.far--t1), .field :global(.far--tm) { translate: 0 calc(var(--sy) * -0.012px); }
+    .field :global(.far--t2) { translate: 0 calc(var(--sy) * -0.006px); }
+    .field :global(.far--t3) { translate: 0 calc(var(--sy) * -0.003px); }
+
+    /* ── narrow field (a laptop): one or two columns up the right gutter ── */
+    @container field (max-width: 17rem) {
+      .dtrunk--near, .dtrunk--mid { display: none; }
+      .depth--open :global(.far--t1) { left: 50%; top: 31%; }
+      .depth--open :global(.far--t2) { left: 34%; top: 13%; }
+      .depth--open :global(.far--t3) { left: 78%; top: 5%; }
+      .depth--deep :global(.far--tm) {
+        left: calc(27% + var(--c) * 47%);
+        top: calc(27% + var(--r) * 27% + var(--c) * 5%);
+      }
+      .depth--deep :global(.far--t2) { left: 30%; top: 8%; }
+      .depth--deep :global(.far--t3) { left: 76%; top: 4%; }
+      .depth--lost :global(.far--t2) { left: 40%; top: 30%; }
+      .depth--lost :global(.far--t3) { left: calc(30% + var(--n) * 22%); top: calc(2% + var(--n) * 5%); }
+    }
+
+    /* ── behind you ── */
+    .behind {
+      position: absolute;
+      right: calc(var(--field-r) + 0.6rem);
+      bottom: 2.3rem;
+      z-index: 9;
+      width: 8.2rem;
+      pointer-events: auto;
+      font-family: var(--font-hand);
+      font-weight: 700;
+    }
+
+    .behind ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; }
+
+    .behind-cap {
+      display: block;
+      margin: 0 0 0.1rem 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--color-text-muted);
+      rotate: -2deg;
+    }
+
+    /* The further behind, the smaller and fainter: the same rule as ahead. */
+    .behind li {
+      --sc: calc(1 - var(--d) * 0.11);
+      margin-top: -0.12rem;
+      margin-left: calc(var(--d) * 0.55rem);
+      rotate: calc((var(--odd) - 0.5) * 3.4deg);
+    }
+
+    .card {
+      position: relative;
+      display: block;
+      padding: 0.16rem 0.8rem 0.2rem 0.65rem;
+      font-size: calc(1.14rem * var(--sc));
+      line-height: 1.35;
+      white-space: nowrap;
+      color: var(--color-text-secondary);
+      text-decoration: none;
+      border-radius: 3px;
+      transition: color 0.15s ease, translate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .card path.paper { stroke-opacity: calc(1 - var(--d) * 0.16); }
+    .card-label { position: relative; }
+    .card-arrow { font-family: var(--font-primary); font-size: 0.62em; font-weight: 500; }
+    .card-perch { position: absolute; left: 62%; top: 0.1rem; width: 0; height: 0; }
+    .card:hover { color: var(--color-text); translate: -0.2rem 0; }
+    .card.is-here { color: var(--color-pop); }
+    .card.is-here:hover { translate: 0 0; }
+    .card:focus { outline: none; }
+    .card:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+  }
+
+  /* Enough left gutter for the stack to stand in it, under the near trees. */
+  @media (min-width: 2040px) {
+    .behind {
+      right: auto;
+      left: calc(var(--near-l) * 0.5 - 4.1rem);
+      bottom: 3.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mist { animation: none; }
+    .tag, .card { transition: color 0.15s ease; }
+    .card:hover { translate: 0 0; }
+  }
+</style>

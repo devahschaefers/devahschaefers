@@ -7,6 +7,7 @@ import Sheet from '../../../components/Sheet.astro';
 import { categories } from '../../../data/experience';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
+import { neighbours, type FarItem } from '../../../data/depth';
 
 export async function getStaticPaths() {
   const { posts: workPosts, tldrBySlug } = groupWorkPosts(await getCollection('work'));
@@ -33,10 +34,39 @@ const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
+
+// One more step in. The write-ups either side of this one in its lens hang
+// deeper to the right; the lens and the Work sheet are behind.
+const { prev, next } = neighbours(cat, postSlug);
+const project = cat.projects.find((entry) => entry.postSlug === postSlug);
+const wording = (slug: string) => {
+  const role = cat.experiences.find((entry) => entry.postSlug === slug);
+  return role ? role.bullets : [cat.projects.find((entry) => entry.postSlug === slug)?.description ?? ''];
+};
+const asFar = (entry: NonNullable<typeof next>): FarItem => ({
+  key: `entry-${entry.slug}`,
+  href: `/experience/${cat.id}/${entry.slug}`,
+  label: entry.title,
+  title: entry.sub,
+  lines: wording(entry.slug),
+});
+const deeper = [next, prev].filter((entry) => entry !== null).map(asFar);
+const notes: Record<string, string> = {};
+if (next) notes[`entry-${next.slug}`] = 'next';
+if (prev) notes[`entry-${prev.slug}`] = 'before';
+const shortName = experience?.summary ?? project?.title ?? post.data.title;
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
+<Layout
+  title={`Devah Schaefers — ${post.data.title}`}
+  description={post.data.blurb}
+  current="experience"
+  deeper={deeper}
+  notes={notes}
+  behind={[{ href: '/experience', label: 'Work' }, { href: `/experience/${cat.id}`, label: cat.label }]}
+  here={{ href: `/experience/${cat.id}/${postSlug}`, label: shortName }}
+>
+  <Sheet long name={`entry-${postSlug}`}>
   <article
     class="work-page reveal"
     data-work-reader
@@ -76,7 +106,6 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       <div class="flex flex-col items-start gap-1">
         <div class="work-page-kicker">
           <span
-            transition:name={`work-category-label-${cat.id}`}
             class="work-row-title--transition"
           >
             {cat.label}
@@ -86,14 +115,12 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
 
         {experience ? (
           <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
             class="work-row-title--transition work-page-meta"
           >
             {experience.role} @ {experience.company} · {experience.dates}
           </div>
         ) : (
           <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
             class="section-heading inline-block max-w-full mb-0!"
           >
             {post.data.title}
@@ -132,6 +159,13 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
     )}
 
     <BackToTop />
+
+    {(prev || next) && (
+      <nav class="work-page-related work-page-steps" aria-label="More in this lens">
+        {prev && <a href={`/experience/${cat.id}/${prev.slug}`} class="link-internal">← {prev.title}</a>}
+        {next && <a href={`/experience/${cat.id}/${next.slug}`} class="link-internal work-page-steps__next">{next.title} →</a>}
+      </nav>
+    )}
 
     <div class="work-page-related">
       {post.data.categories

@@ -3,7 +3,8 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import Depth from '../components/Depth.astro';
+import type { Crumb, FarItem } from '../data/depth';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -12,6 +13,13 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** what hangs deeper than this page, and what is behind it (Depth.astro) */
+  deeper?: FarItem[];
+  notes?: Record<string, string>;
+  behind?: Crumb[];
+  here?: Crumb;
+  owl?: string;
+  lost?: boolean;
 }
 
 const {
@@ -19,13 +27,13 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  deeper, notes, behind, here, owl, lost,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a clearing. The sheet that holds each page's copy (Sheet.astro)
+// hangs inside main, near the reader. From 1200px it hangs left of centre and
+// the rest of the site is in view further in, to its right (Depth.astro);
+// below that the body is the whole clearing with four tags across the top.
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -61,7 +69,7 @@ const faviconVersion = Math.trunc(
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
+    <Depth current={current} deeper={deeper} notes={notes} behind={behind} here={here} owl={owl} lost={lost} />
     <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>

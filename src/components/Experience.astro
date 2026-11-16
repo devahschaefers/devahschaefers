@@ -15,13 +15,11 @@ import LeafRule from './LeafRule.astro';
       >
         <span class="link-internal--arrow-text">
           <span
-            transition:name={`work-category-label-${cat.id}`}
             class="font-medium link-internal-label work-row-title--transition"
           >
             {cat.label}
           </span>
           <span
-            transition:name={`work-category-tagline-${cat.id}`}
             class="text-text-muted text-sm work-row-title--transition min-w-0"
           >
             — {cat.tagline}

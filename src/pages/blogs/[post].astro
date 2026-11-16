@@ -6,24 +6,40 @@ import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
+import type { FarItem } from '../../data/depth';
 
 export async function getStaticPaths() {
   const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 
-  return workPosts
+  const published = workPosts
     .filter((post) => post.data.published)
-    .map((post) => ({
-      params: { post: getWorkPostSlug(post) },
-      props: { post, slug: getWorkPostSlug(post) },
-    }));
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+
+  return published.map((post) => ({
+    params: { post: getWorkPostSlug(post) },
+    props: { post, slug: getWorkPostSlug(post), others: published.filter((other) => other !== post) },
+  }));
 }
 
-const { post, slug } = Astro.props;
+const { post, slug, others } = Astro.props;
+
+// The other posts hang deeper on either side; the list is behind.
+const deeper: FarItem[] = others.slice(0, 3).map((other) => ({
+  key: `post-${getWorkPostSlug(other)}`,
+  href: `/blogs/${getWorkPostSlug(other)}`,
+  label: other.data.title,
+  title: other.data.context,
+  lines: [other.data.blurb],
+}));
 const { Content } = await render(post);
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs"
+  deeper={deeper}
+  behind={[{ href: '/blogs', label: 'Blogs' }]}
+  here={{ href: `/blogs/${slug}`, label: post.data.title }}
+>
+  <Sheet long name={`post-${slug}`}>
   <article class="reveal">
     <div class="mb-8">
       <a href="/blogs" class="link-internal mb-2">
@@ -33,14 +49,12 @@ const { Content } = await render(post);
       <div class="flex flex-col items-start gap-1 mt-4 mb-3">
         {post.data.context && (
           <div
-            transition:name={`blog-post-context-${slug}`}
             class="text-sm text-text-muted"
           >
             {post.data.context}
           </div>
         )}
         <h1
-          transition:name={`blog-post-title-${slug}`}
           class="section-heading inline-block max-w-full mb-0!"
         >
           {post.data.title}

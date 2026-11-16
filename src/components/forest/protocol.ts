@@ -8,7 +8,7 @@ import { Scene, type SceneOut } from './scene';
 import type { Surface } from './surface';
 import type { Overrides } from './world';
 
-export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect'] as const;
+export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'gust', 'quality', 'profile', 'inspect'] as const;
 export type CallName = (typeof CALLS)[number];
 
 export type ToScene =

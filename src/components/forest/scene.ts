@@ -87,7 +87,7 @@ export class Scene {
   private readied = false;
   private lastScrollY = 0;
   private scrollV = 0;
-  // the trail (Nav.astro): fingerpost in the gutter or plank at the top
+  // the trail (Depth.astro): far sheets in a fixed field ('post') or tags in flow at the top ('plank')
   private trailMode: 'post' | 'plank' | 'none' = 'none';
   private plankPerchX = 0;
   private plankPerchY = 0;
@@ -238,6 +238,9 @@ export class Scene {
 
   /** Board hover: the woodpecker answers with a few taps. */
   peck() { this.creatures.peck(); }
+
+  /** Walking between sheets (Depth.astro) stirs the air. */
+  gust() { if (!this.reduce) this.world.wind.stir(this.t, 0.9); }
 
   /**
    * Reduced motion on a phone: the still frame has the owl on the plank, and
@@ -433,7 +436,7 @@ export class Scene {
     this.bear.update(dt, t);
   }
 
-  /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
+  /** Let the DOM wood (Depth.astro) share the night's ink and dimming. */
   private shareInk(nightIdx: number, lm: number) {
     let changed = false;
     if (nightIdx !== this.lastInkIdx) { this.lastInkIdx = nightIdx; changed = true; }

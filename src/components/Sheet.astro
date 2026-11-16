@@ -12,9 +12,11 @@ interface Props {
   note?: boolean;
   /** a post-length sheet: the side edges get enough runs to stay hand-cut */
   long?: boolean;
+  /** shared view-transition name with this page's far sheet (FarSheet.astro) */
+  name?: string;
 }
 
-const { class: cls, note = false, long = false } = Astro.props;
+const { class: cls, note = false, long = false, name } = Astro.props;
 
 // Geometry in a 600-wide box; sides at x=4 and x=596 at every seam so the
 // three pieces meet. Strokes are non-scaling, so stretching only moves the
@@ -82,7 +84,7 @@ const BOT_FILL = `M4 0 L596 0 ${poly([...botTear].reverse()).replace('M', 'L')}Z
 const BOT_INK = `M596 -0.5 ${poly([...botTear].reverse()).replace('M', 'L')} L4 -0.5`;
 ---
 
-<div class:list={['sheet', note && 'sheet--note', cls]} data-sheet>
+<div class:list={['sheet', note && 'sheet--note', cls]} data-sheet style={name ? `view-transition-name:sheet-${name}` : undefined}>
   <svg class="sheet-string sheet-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <svg class="sheet-string sheet-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
   <div class="sheet-paper" aria-hidden="true">

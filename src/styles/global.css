@@ -23,7 +23,18 @@
 
 }
 
+/* The one display face: Caveat (SIL OFL, public/fonts), for the boards and
+   tags lettered by hand. Body copy stays in the mono. */
+@font-face {
+  font-family: "Caveat";
+  src: url("/fonts/caveat-latin-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", var(--font-primary);
   /* Global magnification. The site is designed at small type sizes and zoomed
      up for large screens; phones get no zoom so the layout keeps its full
      viewport width (zoom shrinks the effective viewport by its factor). */
@@ -103,12 +114,15 @@ textarea {
 }
 
 /* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+   `main` holds the near sheet. Below 1200px it is the whole body width (a
+   centred 36rem column from 1024px). From 1200px it stands left of centre,
+   so the open ground to its right can hold the far sheets (Depth.astro):
+     --near-l   the left gutter, where the scene's near trees stand
+     --near-w   the sheet's column: 36rem, giving way on a laptop so the
+                field keeps at least 17rem
+     --field-r  the right gutter, one trunk wide
+   Percentages resolve against the viewport width in both places they are
+   used (main's margin and the fixed field's offsets). */
 
 .clearing {
   display: flex;
@@ -134,15 +148,29 @@ textarea {
 
 @media (min-width: 1024px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
+    width: min(36rem, 100%);
+    margin-inline: auto;
     padding-inline: 1.25rem;
   }
-
-  .clearing--top { padding-top: 0; }
 }
 
-/* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
+@media (min-width: 1200px) {
+  :root {
+    --near-l: max(1.5rem, 22% - 9rem);
+    --near-w: min(36rem, 100% - var(--near-l) - 17rem);
+    --field-r: max(2.5rem, 5%);
+  }
+
+  .clearing {
+    position: relative;
+    z-index: 2;
+    width: var(--near-w);
+    margin-left: var(--near-l);
+    margin-right: 0;
+  }
+}
+
+/* Skip link: a way for keyboards past the trail. */
 .skip {
   position: absolute;
   left: 1rem;
@@ -286,6 +314,72 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .link-external:hover,
   .work-post a:hover { animation: none; }
+}
+
+/* ── Walking ───────────────────────────────────────────
+   A page change is a walk between sheets. A far sheet and the near sheet of
+   its page share a view-transition name (sheet-<key>, set inline by
+   FarSheet.astro and Sheet.astro), so the browser morphs the miniature into
+   the reading sheet, or back. What has no partner on the other side passes
+   the camera: walking in (html[data-walk="in"], set in Depth.astro from the
+   depth of the two URLs) the sheet you leave grows past you and the forest
+   comes forward a step; walking out it all runs the other way. */
+
+[data-sheet], [data-far] { view-transition-class: sheet; }
+
+::view-transition-group(.sheet) {
+  animation-duration: 0.56s;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.15, 1);
+}
+
+::view-transition-old(.sheet),
+::view-transition-new(.sheet) {
+  animation-duration: 0.4s;
+}
+
+html[data-walk="in"]::view-transition-old(.sheet):only-child {
+  animation: 0.5s cubic-bezier(0.4, 0, 0.9, 0.5) both walk-past;
+}
+html[data-walk="in"]::view-transition-new(.sheet):only-child {
+  animation: 0.56s cubic-bezier(0.2, 0.7, 0.2, 1) both walk-up-to;
+}
+html[data-walk="out"]::view-transition-old(.sheet):only-child {
+  animation: 0.5s cubic-bezier(0.4, 0, 0.8, 0.6) both walk-up-to reverse;
+}
+html[data-walk="out"]::view-transition-new(.sheet):only-child {
+  animation: 0.56s cubic-bezier(0.2, 0.7, 0.2, 1) both walk-past reverse;
+}
+
+@keyframes walk-past {
+  to { transform: scale(1.45) translateY(6%); opacity: 0; }
+}
+
+@keyframes walk-up-to {
+  from { transform: scale(0.55); opacity: 0; }
+}
+
+/* The dolly: the rest of the scene (both canvases are in the root snapshot)
+   comes a step toward the camera, or drops back. */
+html[data-walk="in"]::view-transition-old(root),
+html[data-walk="in"]::view-transition-new(root),
+html[data-walk="out"]::view-transition-old(root),
+html[data-walk="out"]::view-transition-new(root) {
+  transform-origin: 62% 42%;
+  animation-duration: 0.56s;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.15, 1);
+  animation-fill-mode: both;
+}
+html[data-walk="in"]::view-transition-old(root) { animation-name: dolly-leave; }
+html[data-walk="in"]::view-transition-new(root) { animation-name: dolly-arrive; }
+html[data-walk="out"]::view-transition-old(root) { animation-name: dolly-arrive; animation-direction: reverse; }
+html[data-walk="out"]::view-transition-new(root) { animation-name: dolly-leave; animation-direction: reverse; }
+
+@keyframes dolly-leave {
+  to { transform: scale(1.05); opacity: 0; }
+}
+
+@keyframes dolly-arrive {
+  from { transform: scale(0.96); opacity: 0; }
 }
 
 /* Firefox's View Transition support is newer and currently rough for text morphs. */

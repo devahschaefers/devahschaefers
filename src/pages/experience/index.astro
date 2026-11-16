@@ -3,11 +3,12 @@ import Layout from '../../layouts/Layout.astro';
 import Experience from '../../components/Experience.astro';
 import Contact from '../../components/Contact.astro';
 import Sheet from '../../components/Sheet.astro';
+import { lensItems } from '../../data/depth';
 ---
 
-<Layout title="Devah Schaefers — Work" current="experience" centered>
+<Layout title="Devah Schaefers — Work" current="experience" centered deeper={lensItems()}>
   <div class="reveal contents">
-    <Sheet note>
+    <Sheet note name="experience">
       <Experience />
     </Sheet>
     <Contact />
