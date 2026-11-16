@@ -5,6 +5,7 @@ import GuideHead from '../../../components/GuideHead.astro';
 import Marginalia from '../../../components/Marginalia.astro';
 import BackToTop from '../../../components/BackToTop.astro';
 import Sheet from '../../../components/Sheet.astro';
+import ProseTable from '../../../components/ProseTable.astro';
 import { categories } from '../../../data/experience';
 import { work } from '../../../data/work';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
@@ -103,7 +104,7 @@ const ranges = post.data.categories.map((id) => categories.find((c) => c.id === 
         hidden={initialWorkMode !== 'full'}
         aria-hidden={String(initialWorkMode !== 'full')}
       >
-        <Content />
+        <Content components={{ table: ProseTable }} />
       </div>
     )}
 
@@ -114,7 +115,7 @@ const ranges = post.data.categories.map((id) => categories.find((c) => c.id === 
         hidden={initialWorkMode !== 'tldr'}
         aria-hidden={String(initialWorkMode !== 'tldr')}
       >
-        <TldrContent />
+        <TldrContent components={{ table: ProseTable }} />
       </div>
     )}
 

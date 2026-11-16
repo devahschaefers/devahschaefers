@@ -5,6 +5,7 @@ import GuideHead from '../../components/GuideHead.astro';
 import Marginalia from '../../components/Marginalia.astro';
 import BackToTop from '../../components/BackToTop.astro';
 import Sheet from '../../components/Sheet.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -36,7 +37,7 @@ const { Content } = await render(post);
     </GuideHead>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
 
     <div data-entry-end><BackToTop /></div>
