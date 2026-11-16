@@ -3,9 +3,11 @@
 // of the clearing. The log is the forest's drawing (public/worlds/forest/
 // log.svg) inlined so it scrolls with the page and takes the night's ink.
 //
-// On Home, once the visitor's field card is full (FieldCard.astro), the six
-// residents gather here: the bear and the owl on one side of the log, the
-// fox, the doe and the woodpecker on the other, a firefly over the middle.
+// On Home the six residents of the field card (FieldCard.astro) have their
+// places here: the bear and the owl on one side of the log, the fox, the doe
+// and the woodpecker on the other, a firefly over the middle. Each waits as a
+// faint pencilling until the visitor spots it, then is inked in; once the
+// card is full they all come in to the log together.
 import { inkCreature, inkPart } from './forestInk';
 
 interface Props {
@@ -134,23 +136,26 @@ const guests = gather
 
   .perch-log { position: relative; }
 
-  /* ── The gathering (Home, full field card) ── */
+  /* ── The gathering (Home) ── */
   .gathering {
-    display: none;
+    display: flex;
     color: var(--forest-ink, var(--color-text-muted));
     pointer-events: none;
   }
-
-  :global(html[data-spotted-all]) .gathering { display: flex; }
 
   .guest {
     display: block;
     flex: none;
     width: calc(var(--w) * 1em);
+  }
+
+  /* The full card: they come in to the log together. */
+  :global(html[data-spotted-all]) .guest {
     animation: guest-arrive 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     animation-delay: calc(0.3s + var(--i) * 0.22s);
   }
 
+  /* Not yet spotted: pencilled in, waiting for its ink. */
   .guest svg {
     display: block;
     width: 100%;
@@ -158,7 +163,16 @@ const guests = gather
     overflow: visible;
     stroke-linecap: round;
     stroke-linejoin: round;
+    opacity: 0.2;
+    transition: opacity 0.8s ease;
   }
+
+  :global(html[data-spotted~="bear"]) .guest--bear svg,
+  :global(html[data-spotted~="owl"]) .guest--owl svg,
+  :global(html[data-spotted~="firefly"]) .guest--firefly svg,
+  :global(html[data-spotted~="woodpecker"]) .guest--woodpecker svg,
+  :global(html[data-spotted~="fox"]) .guest--fox svg,
+  :global(html[data-spotted~="deer"]) .guest--deer svg { opacity: 1; }
 
   .guest :global(path) { stroke-width: calc(1px / var(--zoom)); }
 
@@ -190,7 +204,9 @@ const guests = gather
     margin-bottom: 0.4rem;
   }
 
-  .guest--firefly { align-self: flex-start; animation: guest-arrive 0.9s 1s backwards, firefly-drift 7s 2s ease-in-out infinite; }
+  .guest--firefly { align-self: flex-start; }
+  :global(html[data-spotted~="firefly"]) .guest--firefly { animation: firefly-drift 7s 2s ease-in-out infinite; }
+  :global(html[data-spotted-all]) .guest--firefly { animation: guest-arrive 0.9s 1s backwards, firefly-drift 7s 2s ease-in-out infinite; }
 
   /* From md: stood around the log itself. */
   @media (min-width: 768px) {
@@ -213,7 +229,11 @@ const guests = gather
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .guest, .guest--firefly { animation: none; }
+    .guest, .guest--firefly,
+    :global(html[data-spotted-all]) .guest,
+    :global(html[data-spotted~="firefly"]) .guest--firefly,
+    :global(html[data-spotted-all]) .guest--firefly { animation: none; }
+    .guest svg { transition: none; }
   }
 
   /* The icons rest on the log's top edge, spaced so the broken stub of a

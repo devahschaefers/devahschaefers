@@ -452,6 +452,12 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
     }
   }
 
+  /* A short laptop hangs the sheet on shorter strings (Sheet.astro); keep a
+     clear finger's width between the slip and the sheet's torn top. */
+  @media (min-width: 1024px) and (max-height: 1000px) {
+    .fieldstrip { margin-bottom: -1.05rem; }
+  }
+
   @media (min-width: 1360px) {
     .fieldstrip { display: none; }
   }
