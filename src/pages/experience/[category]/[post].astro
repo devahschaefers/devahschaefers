@@ -65,6 +65,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
             >
               Full
             </button>
+            <span class="tldr-toggle__sep" aria-hidden="true">/</span>
             <button
               type="button"
               class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'tldr' }]}
