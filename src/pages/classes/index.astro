@@ -58,7 +58,8 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
         <Fragment slot="board">
           <h2 class="tl-label">
             <SeasonMark season={seasonOf(sem.id)} class:list={['tl-mark', { 'tl-mark--active': isActive, 'tl-mark--future': isFuture }]} />
-            {sem.label}
+            <span class="sr-only">{sem.label}</span>
+            <span class="tl-type" aria-hidden="true" data-type>{sem.label}</span>
           </h2>
           {isActive && <span class="board-aside">this term</span>}
         </Fragment>
@@ -78,7 +79,68 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
   })}
 </Layout>
 
+<script>
+  // On arriving, each term's name types itself out on its board, in order
+  // down the hill, and a term's courses come in one after another as its
+  // stop comes into view. Module scripts run once, so this re-runs on every
+  // page-load (view-transition navigations swap in fresh, untyped boards).
+  let entrance: IntersectionObserver | undefined;
+  let typing = 0;
+
+  function initClasses() {
+    teardown();
+    if (!document.querySelector('.tl-courses')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    entrance = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.querySelectorAll('.tl-course').forEach((c, i) => {
+          window.setTimeout(() => c.classList.add('is-in'), i * 90);
+        });
+        entrance?.unobserve(entry.target);
+      }
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.tl-courses').forEach((c) => entrance!.observe(c));
+
+    const steps: { el: Element; ch: string }[] = [];
+    document.querySelectorAll('[data-type]').forEach((el) => {
+      const text = el.textContent ?? '';
+      el.textContent = '';
+      for (const ch of text) steps.push({ el, ch });
+    });
+    let k = 0;
+    const tick = () => {
+      if (k >= steps.length) return;
+      steps[k].el.textContent += steps[k].ch;
+      k++;
+      typing = window.setTimeout(tick, 15);
+    };
+    typing = window.setTimeout(tick, 260);
+  }
+
+  function teardown() {
+    entrance?.disconnect();
+    entrance = undefined;
+    window.clearTimeout(typing);
+  }
+
+  document.addEventListener('astro:page-load', initClasses);
+  document.addEventListener('astro:before-swap', teardown);
+</script>
+
 <style>
+  /* Courses wait to be walked up to (see the script); without scripts, or
+     with reduced motion, they are simply there. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .tl-course {
+      opacity: 0;
+      transform: translateY(0.3rem);
+      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tl-course:global(.is-in) { opacity: 1; transform: none; }
+  }
+
   /* Season mark: each term's leaf, drawn in the forest's ink, beside its name. */
   .tl-label {
     display: inline-flex;

@@ -83,11 +83,11 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         )}
       </div>
 
-      <div class="work-page-meta">
+      <div class="work-page-meta" transition:name={`work-line-${postSlug}`}>
         <span class="work-page-kicker">{cat.label} /</span>
         {experience && <span> {experience.role} @ {experience.company} · {experience.dates}</span>}
       </div>
-      <h1 class="section-heading work-page-title">{post.data.title}</h1>
+      <h1 class="section-heading work-page-title" transition:name={`work-title-${postSlug}`}>{post.data.title}</h1>
       <LeafRule class="work-page-rule" />
     </Station>
 

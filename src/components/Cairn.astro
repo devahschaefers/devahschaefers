@@ -137,6 +137,28 @@ const stones = [
     .cairn[data-side] { margin-inline: auto; }
   }
 
+  /* A laptop's short window: on the home page the cairn stands in the open
+     ground beside "Currently" instead of a lane further down, so the ways
+     to reach me are on the first screen. Its bottom lines up with that
+     stop's: the hill's padding, the onward stake and the gap above it. The
+     path no longer bends round it (absolute stations stand beside it). */
+  @media (min-width: 1024px) and (max-height: 1100px) {
+    :global(.hill[data-page="home"]) .cairn[data-side] {
+      position: absolute;
+      left: calc(var(--lanepad) + 1.6rem);
+      bottom: calc(3.4rem + var(--lane) * 0.62 + 3.04rem + 0.4rem);
+      margin: 0;
+    }
+    :global(.hill[data-page="home"]) .cairn[data-side] .copy-whisper {
+      left: 50%;
+      right: auto;
+      top: calc(100% + 0.3rem);
+      transform: translate(-50%, -3px);
+      transform-origin: 50% 50%;
+    }
+    :global(.hill[data-page="home"]) .cairn[data-side] .copy-whisper:global(.is-visible) { transform: translate(-50%, 0) rotate(-1deg); }
+  }
+
   .cairn-stack {
     position: relative;
     display: flex;

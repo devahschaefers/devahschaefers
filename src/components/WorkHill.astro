@@ -73,16 +73,18 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
       const w = row.wording;
       const side = i % 2 ? 'l' : 'r';
       const full = trail.id !== 'all';
+      // the stop's name and kicker become the write-up's meta line and title
+      const morph = Boolean(row.href && !row.entry.link);
       return (
         <Station side={side} seed={`${trail.id}-${row.entry.slug}`} runs={full ? 16 : 10} class="stop">
           <Fragment slot="board">
-            <h2>
+            <h2 transition:name={morph ? `work-line-${row.entry.slug}` : undefined}>
               {name(row)}
               {row.entry.company && <span class="board-muted"> · {row.entry.company}</span>}
             </h2>
             {row.entry.dates && <span class="board-aside">{row.entry.dates}</span>}
           </Fragment>
-          {w?.summary && <p class="station-kicker">{w.summary}</p>}
+          {w?.summary && <p class="station-kicker" transition:name={morph ? `work-title-${row.entry.slug}` : undefined}>{w.summary}</p>}
           {w?.bullets && (
             <ul class="station-list">
               {(full ? w.bullets : w.bullets.slice(0, 1)).map((b) => <li>{b}</li>)}

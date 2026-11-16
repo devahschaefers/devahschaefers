@@ -33,8 +33,8 @@ const { Content } = await render(post);
   <article class="work-page">
     <Station first side="l" seed={`head-${slug}`} as="header">
       <a href="/blogs" class="link-internal">← Back to blogs</a>
-      {post.data.context && <div class="work-page-meta">{post.data.context}</div>}
-      <h1 class="section-heading work-page-title">{post.data.title}</h1>
+      {post.data.context && <div class="work-page-meta" transition:name={`blog-post-context-${slug}`}>{post.data.context}</div>}
+      <h1 class="section-heading work-page-title" transition:name={`blog-post-title-${slug}`}>{post.data.title}</h1>
       <LeafRule class="work-page-rule" />
     </Station>
 

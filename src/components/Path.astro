@@ -244,6 +244,8 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
   function walkTo(d: number) {
     target = clamp(d, 0, total);
     if (reduce) return;
+    // already there: settle (sit, look) rather than stand mid-stride
+    if (!raf && Math.abs(target - pos) <= 0.5 && !walker?.classList.contains('is-sitting')) { rest(); return; }
     if (!raf && Math.abs(target - pos) > 0.5) {
       last = performance.now();
       window.clearTimeout(lookTimer);
@@ -357,7 +359,17 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
       pos = 0;
       place(1);
       if (scrollable()) follow();
-      else walkTo(Math.min(total, S[indexAt(YM, v[Math.min(1, v.length - 1)][1])] * 0.72));
+      else {
+        // a page too short to scroll: the walker sets off along the first
+        // leg and stops most of the way along it
+        const [vx, vy] = v[Math.min(1, v.length - 1)];
+        let near = 0, nd = Infinity;
+        for (let i = 0; i < X.length; i += 2) {
+          const d = (X[i] - vx) ** 2 + (Y[i] - vy) ** 2;
+          if (d < nd) { nd = d; near = i; }
+        }
+        walkTo(Math.min(total, S[near] * 0.72));
+      }
     } else {
       place(1);
       const on = Math.floor((pos - 22) / PRINT_GAP);

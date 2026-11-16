@@ -30,9 +30,9 @@ const posts = workPosts
     return (
       <Station side={i % 2 ? 'l' : 'r'} seed={`blog-${slug}`} as="article">
         <Fragment slot="board">
-          <h2><a href={`/blogs/${slug}`} class="post-title">{post.data.title}</a></h2>
+          <h2 transition:name={`blog-post-title-${slug}`}><a href={`/blogs/${slug}`} class="post-title">{post.data.title}</a></h2>
         </Fragment>
-        {post.data.context && <p class="station-kicker">{post.data.context}</p>}
+        {post.data.context && <p class="station-kicker" transition:name={`blog-post-context-${slug}`}>{post.data.context}</p>}
         <p class="station-note">{post.data.blurb}</p>
         <a href={`/blogs/${slug}`} class="station-go" aria-label={`Read ${post.data.title}`}>Read it</a>
       </Station>
