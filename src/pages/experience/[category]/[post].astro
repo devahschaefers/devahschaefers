@@ -1,10 +1,14 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Contact from '../../../components/Contact.astro';
+import Contents from '../../../components/Contents.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
-import Sheet from '../../../components/Sheet.astro';
+import Pinned from '../../../components/Pinned.astro';
+import Reading from '../../../components/Reading.astro';
+import WorkCard from '../../../components/WorkCard.astro';
 import { categories } from '../../../data/experience';
+import { boardOrder, type LensId } from '../../../data/work';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -33,24 +37,32 @@ const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
+const headings = canReadFull ? renderedFull?.headings ?? [] : [];
+// What else is pinned up for this lens: the next few cards on its board.
+const board = boardOrder(cat.id as LensId).filter((e) => !e.current && e.lenses[cat.id as LensId]);
+const at = board.findIndex((e) => e.slug === postSlug);
+const others = [...board.slice(at + 1), ...board.slice(0, Math.max(0, at))].slice(0, 3);
+const alsoIn = post.data.categories
+  .filter((category) => category !== cat.id)
+  .map((category) => categories.find((item) => item.id === category))
+  .filter(Boolean);
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
-  <article
-    class="work-page reveal"
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience" variant="read">
+  <Reading
     data-work-reader
     data-work-mode={initialWorkMode}
     data-work-full-available={String(canReadFull)}
   >
-    <header class="work-page-header">
-      <div class="work-page-topline">
-        <a href={`/experience/${cat.id}`} class="link-internal">
-          ← Back to {cat.label}
-        </a>
+    <Fragment slot="left">
+      <a href={`/experience/${cat.id}`} class="board-back">
+        <span aria-hidden="true">←</span> Back to the {cat.label} board
+      </a>
 
-        {TldrContent && (
-          <div class="tldr-toggle" role="group" aria-label="Reading mode">
+      {TldrContent && (
+        <Pinned id="reading-mode" class="mode-note" lean={1.4} pin="mid">
+          <span class="note-label" id="mode-label">Read it</span>
+          <div class="tldr-toggle" role="group" aria-labelledby="mode-label">
             <button
               type="button"
               class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'full', 'is-disabled': !canReadFull }]}
@@ -70,84 +82,81 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
               TLDR
             </button>
           </div>
-        )}
-      </div>
+        </Pinned>
+      )}
 
-      <div class="flex flex-col items-start gap-1">
-        <div class="work-page-kicker">
-          <span
-            transition:name={`work-category-label-${cat.id}`}
-            class="work-row-title--transition"
-          >
-            {cat.label}
-          </span>
-          <span>/</span>
+      <div class="full-only"><Contents headings={headings} /></div>
+    </Fragment>
+
+    <article class="work-page reveal">
+      <header class="work-page-header" transition:name={`work-card-${postSlug}`}>
+        <div class="flex flex-col items-start gap-1">
+          <div class="work-page-kicker">
+            <span>{cat.label}</span>
+            <span>&nbsp;/</span>
+          </div>
+
+          {experience ? (
+            <div class="work-page-meta">
+              {experience.role} @ {experience.company} · {experience.dates}
+            </div>
+          ) : (
+            <h1 class="section-heading inline-block max-w-full mb-0!">
+              {post.data.title}
+            </h1>
+          )}
         </div>
 
-        {experience ? (
-          <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
-            class="work-row-title--transition work-page-meta"
-          >
-            {experience.role} @ {experience.company} · {experience.dates}
-          </div>
-        ) : (
-          <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
-            class="section-heading inline-block max-w-full mb-0!"
-          >
+        {experience && (
+          <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
             {post.data.title}
           </h1>
         )}
-      </div>
+        <LeafRule />
+      </header>
 
-      {experience && (
-        <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
-          {post.data.title}
-        </h1>
+      {Content && (
+        <div
+          class="work-post work-copy"
+          data-work-copy="full"
+          hidden={initialWorkMode !== 'full'}
+          aria-hidden={String(initialWorkMode !== 'full')}
+        >
+          <Content />
+        </div>
       )}
-      <LeafRule />
-    </header>
 
-    {Content && (
-      <div
-        class="work-post work-copy"
-        data-work-copy="full"
-        hidden={initialWorkMode !== 'full'}
-        aria-hidden={String(initialWorkMode !== 'full')}
-      >
-        <Content />
-      </div>
-    )}
+      {TldrContent && (
+        <div
+          class="work-post work-copy work-copy--tldr"
+          data-work-copy="tldr"
+          hidden={initialWorkMode !== 'tldr'}
+          aria-hidden={String(initialWorkMode !== 'tldr')}
+        >
+          <TldrContent />
+        </div>
+      )}
 
-    {TldrContent && (
-      <div
-        class="work-post work-copy work-copy--tldr"
-        data-work-copy="tldr"
-        hidden={initialWorkMode !== 'tldr'}
-        aria-hidden={String(initialWorkMode !== 'tldr')}
-      >
-        <TldrContent />
-      </div>
-    )}
+      <BackToTop />
+    </article>
 
-    <BackToTop />
-
-    <div class="work-page-related">
-      {post.data.categories
-        .filter((category) => category !== cat.id)
-        .map((category) => categories.find((item) => item.id === category))
-        .filter(Boolean)
-        .map((category) => (
-          <a href={`/experience/${category.id}/${postSlug}`} class="link-internal">
-            Also in {category.label} →
-          </a>
-        ))}
-    </div>
-  </article>
-  </Sheet>
-
-  <Contact />
+    <Fragment slot="right">
+      {others.length > 0 && (
+        <div>
+          <h2 class="board-label">Also pinned up</h2>
+          <div class="side-cards">
+            {others.map((entry) => <WorkCard entry={entry} lens={cat.id as LensId} compact />)}
+          </div>
+        </div>
+      )}
+      {alsoIn.map((category) => (
+        <a href={`/experience/${category.id}/${postSlug}`} class="board-more">
+          this one, read for {category.label} <span aria-hidden="true">→</span>
+        </a>
+      ))}
+      <Contact />
+    </Fragment>
+  </Reading>
 
   <script>
     const setupWorkModeToggles = () => {
@@ -215,3 +224,10 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
     }
   </script>
 </Layout>
+
+<style>
+  .side-cards { display: flex; flex-direction: column; gap: 0.95rem; }
+
+  /* The contents ticket belongs to the full write-up only. */
+  :global([data-work-mode="tldr"]) .full-only { display: none; }
+</style>

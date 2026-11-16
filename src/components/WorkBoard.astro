@@ -1,0 +1,230 @@
+---
+// The Work board: every role and project pinned up once. Four ribbons hang
+// from the lintel; pull one and the board is re-read for that visitor: the
+// cards that matter to them come to the front in their own order and wording,
+// and the rest let go of a pin, swing down and fade back. `/experience/<lens>`
+// is the same board with that ribbon already pulled, and pulling one here
+// rewrites the address to match, so the link you copy is the board you see.
+import Ribbons from './Ribbons.astro';
+import WorkCard from './WorkCard.astro';
+import Contact from './Contact.astro';
+import { boardOrder, lenses, type LensId } from '../data/work';
+
+interface Props {
+  lens?: LensId;
+}
+
+const { lens } = Astro.props;
+const all = boardOrder(lens);
+const now = all.find((e) => e.current);
+const entries = all.filter((e) => !e.current);
+---
+
+<section class="workboard" data-workboard data-lens={lens ?? ''}>
+  <header class="workboard-head">
+    <div class="workboard-title">
+      <h1 class="board-title">Work</h1>
+      <p class="workboard-says" data-says="">
+        Everything I have built, pinned up once. Pull a ribbon to read the board as you would look for it.
+      </p>
+      {lenses.map((l) => (
+        <p class="workboard-says" data-says={l.id}>
+          <strong>{l.label}.</strong> {l.tagline}. <span class="workboard-hint">Pull it again for the whole board.</span>
+        </p>
+      ))}
+    </div>
+    {now && (
+      <a class="workboard-now" href={now.link} target="_blank" rel="noopener noreferrer">
+        <span class="note-label">Now</span>
+        <span class="workboard-now-words">{now.title} at <span class="workboard-now-co">{now.company}</span> <span aria-hidden="true">↗</span></span>
+      </a>
+    )}
+    <Ribbons pulled={lens} />
+  </header>
+
+  <div class="workboard-cards" data-cards>
+    {entries.map((entry) => <WorkCard entry={entry} lens={lens} />)}
+  </div>
+  <div class="workboard-foot">
+    <Contact />
+  </div>
+</section>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function pull(board: HTMLElement, lens: string) {
+    const list = board.querySelector<HTMLElement>('[data-cards]');
+    if (!list) return;
+    const cards = [...list.querySelectorAll<HTMLAnchorElement>('[data-card]')];
+    const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+
+    board.dataset.lens = lens;
+    for (const b of board.querySelectorAll<HTMLElement>('[data-ribbon]')) {
+      const on = b.dataset.ribbon === lens;
+      b.classList.toggle('is-pulled', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+
+    // The current role first, the lens's own entries by rank, the rest as filed.
+    const key = (c: HTMLElement) => {
+      const base = Number(c.dataset.base);
+      const rank = lens ? c.getAttribute(`data-rank-${lens}`) : null;
+      return lens ? (rank !== null ? Number(rank) : 100 + base) : base;
+    };
+    cards.sort((a, b) => key(a) - key(b));
+    for (const c of cards) {
+      list.appendChild(c);
+      const href = (lens && c.getAttribute(`data-href-${lens}`)) || c.dataset.hrefBase;
+      if (href) c.href = href;
+    }
+
+    const url = lens ? `/experience/${lens}` : '/experience';
+    if (location.pathname !== url) history.replaceState(history.state, '', url);
+
+    if (reduce) return;
+    for (const c of cards) {
+      const a = before.get(c)!, b = c.getBoundingClientRect();
+      const z = c.offsetWidth ? b.width / c.offsetWidth : 1;
+      const dx = (a.left - b.left) / z, dy = (a.top - b.top) / z;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      c.animate(
+        [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }],
+        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    }
+  }
+
+  function initBoard() {
+    const board = document.querySelector<HTMLElement>('[data-workboard]');
+    if (!board) return;
+    for (const b of board.querySelectorAll<HTMLButtonElement>('button[data-ribbon]')) {
+      b.addEventListener('click', () => {
+        const id = b.dataset.ribbon ?? '';
+        pull(board, board.dataset.lens === id ? '' : id);
+        document.dispatchEvent(new CustomEvent('forest:peck'));
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initBoard);
+</script>
+
+<style>
+  .workboard-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.1rem;
+  }
+
+  .workboard-title { flex: 1 1 18rem; min-width: 0; }
+
+  .workboard-says {
+    display: none;
+    max-width: 44rem;
+    margin-top: 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    min-height: 3.2em;
+  }
+
+  /* The current role: a tag nailed beside the title rather than a card,
+     since it has no write-up to open. */
+  .workboard-now {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0.8rem 0.45rem;
+    border: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--color-text-muted) 70%, transparent);
+    border-radius: 3px;
+    color: var(--color-text);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    text-decoration: none;
+    rotate: -1.2deg;
+    transition: border-color 0.15s ease;
+  }
+
+  .workboard-now :global(.note-label) { margin: 0; color: var(--color-pop); }
+  .workboard-now-co { font-weight: 600; }
+  .workboard-now:hover { border-color: var(--color-pop); text-decoration: none; }
+  .workboard-now:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  .workboard-foot { margin-top: 1.5rem; display: flex; justify-content: flex-end; }
+  .workboard-foot :global(.tearoff) { width: min(100%, 15.3rem); }
+
+  .workboard-says strong { color: var(--color-pop); font-weight: 600; }
+  .workboard-hint { color: var(--color-text-muted); }
+
+  .workboard[data-lens=""] [data-says=""],
+  .workboard[data-lens="ml"] [data-says="ml"],
+  .workboard[data-lens="swe"] [data-says="swe"],
+  .workboard[data-lens="agents"] [data-says="agents"],
+  .workboard[data-lens="data"] [data-says="data"] { display: block; }
+
+  /* The ribbons hang from the lintel: up through the bay's top padding. */
+  .workboard-head :global(.ribbons) { margin-top: -1.1rem; }
+
+  .workboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 1.5rem 1.25rem;
+    align-items: stretch;
+  }
+
+  @media (min-width: 1280px) {
+    .workboard-head :global(.ribbons) { margin-top: -1.6rem; margin-right: 1rem; }
+    .workboard-says { min-height: 0; }
+    .workboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.35rem 1.3rem; }
+    /* Eleven cards and the contact card make three rows of four. */
+    .workboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.3rem; }
+    .workboard-head { grid-column: 1 / -1; }
+    .workboard-cards { grid-column: 1 / -1; grid-row: 2; }
+    .workboard-foot { grid-column: 4; grid-row: 2; align-self: end; margin: 0; }
+    .workboard-foot :global(.tearoff) { width: 100%; }
+  }
+
+  /* Which wording a card shows. */
+  .workboard :global([data-w]) { display: none; }
+  .workboard[data-lens=""] :global([data-w="base"]),
+  .workboard[data-lens="ml"] :global([data-in~="ml"] [data-w="ml"]),
+  .workboard[data-lens="swe"] :global([data-in~="swe"] [data-w="swe"]),
+  .workboard[data-lens="agents"] :global([data-in~="agents"] [data-w="agents"]),
+  .workboard[data-lens="data"] :global([data-in~="data"] [data-w="data"]),
+  .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]) [data-w="base"]),
+  .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]) [data-w="base"]),
+  .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]) [data-w="base"]),
+  .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]) [data-w="base"]) { display: flex; }
+
+  /* Not in this reading: the right-hand pin lets go and the card swings down
+     on the other, its paper going back toward the board. The current role
+     has no lens and always stays up. */
+  .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]):not(.wcard--current)),
+  .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current)),
+  .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current)),
+  .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current)) {
+    rotate: 2.2deg;
+    --paper: oklch(23.2% 0.009 285.6);
+    --color-text: var(--color-text-muted);
+    --color-text-secondary: var(--color-text-muted);
+    transform-origin: 0.9rem 0.2rem;
+    z-index: 0;
+  }
+
+  .workboard[data-lens="ml"] :global([data-card]:not([data-in~="ml"]):not(.wcard--current) .pinned-pin--right),
+  .workboard[data-lens="swe"] :global([data-card]:not([data-in~="swe"]):not(.wcard--current) .pinned-pin--right),
+  .workboard[data-lens="agents"] :global([data-card]:not([data-in~="agents"]):not(.wcard--current) .pinned-pin--right),
+  .workboard[data-lens="data"] :global([data-card]:not([data-in~="data"]):not(.wcard--current) .pinned-pin--right) {
+    opacity: 0;
+  }
+
+  /* The thread a card is tied with shows up when its ribbon is pulled. */
+  .workboard[data-lens="ml"] :global([data-thread="ml"] path),
+  .workboard[data-lens="swe"] :global([data-thread="swe"] path),
+  .workboard[data-lens="agents"] :global([data-thread="agents"] path),
+  .workboard[data-lens="data"] :global([data-thread="data"] path) { stroke: var(--color-pop); }
+</style>

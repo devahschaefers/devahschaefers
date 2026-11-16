@@ -1,0 +1,72 @@
+---
+// One bay of the kiosk: upright planks behind whatever is pinned there. On
+// the home board there are three side by side between the posts; on Work,
+// Writing and Classes one bay is opened out to the full width.
+import { backing } from './kiosk/draw';
+
+interface Props {
+  at: 'l' | 'c' | 'r' | 'wide' | 'side';
+  class?: string;
+  label?: string;
+}
+
+const { at, class: cls, label } = Astro.props;
+const planks = { l: 6, c: 10, r: 7, wide: 22, side: 4 }[at];
+const seed = { l: 311, c: 523, r: 733, wide: 947, side: 131 }[at];
+const b = backing(seed, planks);
+---
+
+<section class:list={['bay', `bay--${at}`, cls]} aria-label={label}>
+  <svg class="bay-back" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="board" d={b.fill} />
+    <path class="seam" d={b.seams} />
+    <path d={b.ink} />
+  </svg>
+  <div class="bay-in">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .bay {
+    position: relative;
+    margin-top: 1.4rem;
+    min-width: 0;
+  }
+
+  .bay-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .bay-back path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .bay-back .board { fill: var(--board); stroke: none; }
+  .bay-back .seam { opacity: 0.34; stroke-width: calc(0.8px / var(--zoom)); }
+
+  .bay-in {
+    position: relative;
+    padding: 1.1rem 0.8rem 2.2rem;
+  }
+
+  @media (min-width: 1280px) {
+    .bay { margin-top: 0; }
+    .bay--l { grid-column: 2; }
+    .bay--c { grid-column: 4; }
+    .bay--r { grid-column: 6; }
+    .bay--wide { grid-column: 2 / 7; }
+    .bay-in { padding: 1.9rem 1.2rem 3rem; height: 100%; }
+    .bay--wide .bay-in { padding: 1.6rem 1.7rem 2.5rem; }
+    .bay--side .bay-in { padding: 1.5rem 0.85rem 2.4rem; height: auto; }
+  }
+</style>

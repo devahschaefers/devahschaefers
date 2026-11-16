@@ -1,0 +1,45 @@
+---
+// The contents of a long sheet, on a ticket pinned to the side board.
+import Pinned from './Pinned.astro';
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const { headings } = Astro.props;
+const top = headings.filter((h) => h.depth === 2);
+---
+
+{top.length > 2 && (
+  <Pinned id="contents" as="nav" class="contents" lean={1.2} pin="mid" aria-label="On this sheet">
+    <h2 class="note-label">On this sheet</h2>
+    <ol>
+      {top.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+    </ol>
+  </Pinned>
+)}
+
+<style>
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  a {
+    display: block;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    border-radius: 3px;
+    transition: color 0.15s ease;
+  }
+
+  a:hover { color: var(--color-pop); }
+  a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  @media (max-width: 1279px) {
+    .contents { display: none; }
+  }
+</style>

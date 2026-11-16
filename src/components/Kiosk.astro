@@ -1,0 +1,222 @@
+---
+// The top of the trailhead kiosk: a shingled roof over a lintel beam with the
+// four headers carved into it. From 1280 it stays put at the top of the
+// window (sticky) while the boards, the posts and any long sheet scroll under
+// it; below that it is the first thing in the page and scrolls away.
+//
+// The scene (Forest.astro) reads `[data-trail]` for the nav mode and the
+// `[data-perch]` of the current header: the owl sits on the roof ridge above
+// whichever bay you are in.
+import { roof, lintel, ROOF } from './kiosk/draw';
+
+interface Props {
+  current?: string;
+}
+
+const { current = 'home' } = Astro.props;
+
+const links = [
+  { href: '/', label: 'About', key: 'home', col: 2 },
+  { href: '/experience', label: 'Work', key: 'experience', col: 4 },
+  { href: '/blogs', label: 'Writing', key: 'blogs', col: 6 },
+  { href: '/classes', label: 'Classes', key: 'classes', col: 6 },
+];
+
+const wide = roof();
+const small = roof(430);
+const beam = lintel();
+const smallBeam = lintel(420);
+---
+
+<header class="ktop" data-trail data-kiosk-top>
+  {[wide, small].map((r, i) => (
+    <svg class:list={['roof', i ? 'roof--small' : 'roof--wide']} viewBox={`0 -5 ${r.W} ${ROOF.H + 5}`} preserveAspectRatio="none" aria-hidden="true" data-roof>
+      <path class="wood" d={r.fill} />
+      <path class="shade" d={r.hatch} />
+      <path class="fine" d={r.ticks} />
+      <path class="fine" d={r.courses} />
+      <path d={r.fascia} />
+      <path d={r.outline} />
+      <path class="wood" d={r.cap} />
+    </svg>
+  ))}
+  <nav class="lintel" aria-label="Trail">
+    {[beam, smallBeam].map((b, i) => (
+      <svg class:list={['lintel-wood', i ? 'lintel-wood--small' : 'lintel-wood--wide']} viewBox={`0 0 ${b.W} ${b.H}`} preserveAspectRatio="none" aria-hidden="true">
+        <path class="wood" d={b.d} />
+        <path class="shade" d={b.shade} />
+        <path class="fine" d={b.grain} />
+      </svg>
+    ))}
+    {links.map((l) => (
+      <a
+        href={l.href}
+        class:list={['carve', `carve--${l.key}`]}
+        style={`--col:${l.col}`}
+        aria-current={current === l.key ? 'page' : undefined}
+        data-board
+      >
+        <span class="carve-label">{l.label}</span>
+        <span class="perch" data-perch aria-hidden="true"></span>
+      </a>
+    ))}
+  </nav>
+</header>
+
+<script>
+  // Touching a header makes the woodpecker tap. Listeners live on the links
+  // so they go with the old DOM on swap; page-load rebinds the fresh ones.
+  function initTrail() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+  }
+  document.addEventListener('astro:page-load', initTrail);
+</script>
+
+<style>
+  .ktop {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --ink-w: calc(1px / var(--zoom));
+    --roof-h: 3.3rem;
+    position: relative;
+    z-index: 10;
+    padding-top: 2.5rem;
+  }
+
+  .ktop svg {
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .ktop path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .ktop path.wood { fill: var(--wood); }
+  .ktop path.fine { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.62; }
+  .ktop path.shade { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.4; }
+
+  .roof {
+    width: calc(100% + 1.4rem);
+    margin-inline: -0.7rem;
+    height: var(--roof-h);
+  }
+  .roof--wide, .lintel-wood--wide { display: none !important; }
+
+  .lintel {
+    position: relative;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: stretch;
+    height: 2.05rem;
+  }
+
+  .lintel-wood {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .carve {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 0.5rem;
+    text-decoration: none;
+    font-family: var(--font-carved);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    border-radius: 3px;
+    transition: color 0.15s ease;
+  }
+
+  .carve-label {
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .carve:hover { color: var(--color-text); text-decoration: none; }
+  .carve[aria-current="page"] { color: var(--color-pop); }
+
+  /* A cut under the current header, as if the chisel went round twice. */
+  .carve[aria-current="page"] .carve-label {
+    background: linear-gradient(currentColor, currentColor) 50% 100% / 100% calc(1.5px / var(--zoom)) no-repeat;
+    padding-bottom: 0.12rem;
+  }
+
+  @media (hover: hover) {
+    .carve:hover .carve-label { transform: translateY(-1px); }
+  }
+
+  .carve:focus { outline: none; }
+  .carve:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: -3px;
+  }
+
+  /* The owl's feet: on the ridge, above the header. */
+  .perch {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--roof-h) * -0.955);
+    width: 0;
+    height: 0;
+  }
+
+  @media (min-width: 1280px) {
+    .ktop {
+      --roof-h: 5.3rem;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      position: sticky;
+      top: 0;
+      padding-top: 2.9rem;
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+
+    .roof--small, .lintel-wood--small { display: none !important; }
+    .roof--wide, .lintel-wood--wide { display: block !important; }
+
+    .roof {
+      grid-column: 1 / -1;
+      width: calc(100% + 2 * var(--over));
+      margin-inline: calc(-1 * var(--over));
+    }
+
+    .lintel {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      height: 2.3rem;
+    }
+
+    .carve {
+      grid-column: var(--col);
+      grid-row: 1;
+      justify-self: center;
+      font-size: 1.04rem;
+      letter-spacing: 0.13em;
+      padding: 0 0.9rem;
+    }
+
+    /* Writing and Classes share the right-hand bay. */
+    .carve--blogs { justify-self: start; margin-left: 12%; }
+    .carve--classes { justify-self: end; margin-right: 12%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carve-label { transition: none; }
+    .carve:hover .carve-label { transform: none; }
+  }
+</style>

@@ -1,0 +1,159 @@
+---
+// Something pinned to the kiosk: a cut scrap of paper at a slight angle with
+// a push pin through it. It can be a note (div), a card you can take down
+// (a link) or a list item. The paper is one stretched drawing, so the same
+// component is a ticket, a card and a notice.
+import { hash, paper, tilt } from './kiosk/draw';
+
+interface Props {
+  /** seeds the cut of the paper and the angle it hangs at */
+  id: string;
+  href?: string;
+  as?: 'div' | 'li' | 'article' | 'section';
+  /** the most it may lean, in degrees (0 hangs it straight) */
+  lean?: number;
+  /** where the pin goes */
+  pin?: 'mid' | 'left' | 'right' | 'two' | 'none';
+  /** a turned-up corner */
+  ear?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { id, href, as = 'div', lean = 1.5, pin = 'mid', ear, class: cls, ...rest } = Astro.props;
+const Tag = href ? 'a' : as;
+const seed = hash(id);
+const p = paper(seed, ear ?? seed % 5 === 0);
+const rot = lean ? tilt(id, lean) : 0;
+const pins = pin === 'two' ? ['left', 'right'] : pin === 'none' ? [] : [pin];
+---
+
+<Tag
+  class:list={['pinned', href && 'pinned--link', cls]}
+  href={href}
+  style={`--rot:${rot}deg`}
+  {...rest}
+>
+  <svg class="pinned-paper" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="cast" d={p.d} />
+    <path class="paper" d={p.d} />
+    {p.fold && <path class="fold" d={p.fold} />}
+  </svg>
+  {pins.map((side) => (
+    <svg class:list={['pinned-pin', `pinned-pin--${side}`]} viewBox="0 0 12 14" aria-hidden="true">
+      <path class="stem" d="M6 6.5 L6.6 12.6" />
+      <circle class="head" cx="6" cy="4.4" r="3.1" />
+      <path class="glint" d="M4.4 3.5 Q5 2.4 6.3 2.3" />
+    </svg>
+  ))}
+  <div class="pinned-body">
+    <slot />
+  </div>
+</Tag>
+
+<style>
+  .pinned {
+    position: relative;
+    display: block;
+    color: var(--color-text);
+    /* muted ink lifted so it clears 4.5:1 on the paper */
+    --color-text-muted: oklch(69% 0.0105 78.2);
+    text-decoration: none;
+    transform: rotate(var(--rot, 0deg));
+    transform-origin: 50% 0.5rem;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pinned-paper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .pinned-paper path {
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+
+  .pinned-paper .cast {
+    fill: oklch(14% 0.006 285);
+    opacity: 0.55;
+    transform: translate(calc(2.5px / var(--zoom) + 1px), calc(3px / var(--zoom) + 1.5px));
+  }
+
+  .pinned-paper .paper {
+    fill: var(--paper);
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    transition: stroke 0.2s ease;
+  }
+
+  .pinned-paper .fold {
+    fill: var(--board);
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(0.9px / var(--zoom));
+  }
+
+  .pinned-pin {
+    position: absolute;
+    top: -0.28rem;
+    left: calc(50% - 0.375rem);
+    width: 0.75rem;
+    height: 0.875rem;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .pinned-pin--left { left: 0.55rem; }
+  .pinned-pin--right { left: auto; right: 0.55rem; }
+
+  .pinned-pin .head {
+    fill: var(--color-pop);
+    stroke: oklch(16% 0.01 285);
+    stroke-width: calc(0.9px / var(--zoom));
+    vector-effect: non-scaling-stroke;
+  }
+
+  .pinned-pin .stem, .pinned-pin .glint {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(0.9px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .pinned-pin .glint { stroke: oklch(90% 0.04 270); opacity: 0.75; }
+
+  .pinned-body {
+    position: relative;
+    padding: 0.85rem 0.9rem 0.8rem;
+  }
+
+  /* Cards you can take down lift off the board a little when touched. */
+  .pinned--link { cursor: pointer; }
+  .pinned--link:hover { text-decoration: none; }
+  .pinned--link:hover .paper,
+  .pinned--link:focus-visible .paper { stroke: var(--color-pop); }
+
+  @media (hover: hover) {
+    .pinned--link:hover {
+      transform: rotate(calc(var(--rot, 0deg) * -0.6)) translateY(-2px);
+    }
+  }
+
+  .pinned--link:active { transform: rotate(0deg) scale(0.99); }
+
+  .pinned--link:focus { outline: none; }
+  .pinned--link:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pinned { transition: none; }
+    .pinned--link:hover, .pinned--link:active { transform: rotate(var(--rot, 0deg)); }
+  }
+</style>

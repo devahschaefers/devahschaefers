@@ -211,6 +211,13 @@
   // sheet's strings standing in an empty void until every font had arrived.
   init();
   document.addEventListener('astro:page-load', () => { init(); firstLoad = false; });
+  // A client-side swap rewrites <html>'s attributes, the night's ink with
+  // them: put it back before the new page paints.
+  document.addEventListener('astro:after-swap', () => {
+    const root = document.documentElement.style;
+    if (lastInk) root.setProperty('--forest-ink', lastInk);
+    if (lastLm) root.setProperty('--forest-lm', lastLm);
+  });
   // The plank's words are laid out by their glyph widths, so the owl's perch
   // moves when the webfont swaps in.
   document.fonts?.ready.then(() => onResize());

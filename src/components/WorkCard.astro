@@ -1,0 +1,151 @@
+---
+// One piece of work, pinned to the board. The card carries every lens's
+// wording for the entry; the board's `data-lens` decides which one shows
+// (CSS in WorkBoard.astro), so a tailored address needs no script to read
+// right, and pulling a ribbon only has to re-sort.
+import Pinned from './Pinned.astro';
+import { cardWording, filedUnder, lenses, work, type LensId, type WorkEntry } from '../data/work';
+
+interface Props {
+  entry: WorkEntry;
+  lens?: LensId;
+  /** the small card on the home board: no body copy, one wording */
+  compact?: boolean;
+}
+
+const { entry, lens, compact = false } = Astro.props;
+const filed = filedUnder(entry);
+const base = cardWording(entry);
+const shown = cardWording(entry, lens);
+const variants = compact
+  ? [{ ...shown, key: 'base' }]
+  : [{ ...base, key: 'base' }, ...filed.map((id) => ({ ...cardWording(entry, id), key: id }))];
+const label = (id: LensId) => lenses.find((l) => l.id === id)?.label ?? id;
+const ranks = Object.fromEntries(filed.map((id) => [`data-rank-${id}`, entry.lenses[id]!.rank]));
+const hrefs = Object.fromEntries(filed.map((id) => [`data-href-${id}`, `/experience/${id}/${entry.slug}`]));
+const external = !!entry.link;
+---
+
+<Pinned
+  id={`work-${entry.slug}`}
+  href={shown.href}
+  pin={compact ? 'mid' : 'two'}
+  lean={compact ? 1.7 : 1.1}
+  class:list={['wcard', compact && 'wcard--compact', entry.current && 'wcard--current']}
+  data-card={entry.slug}
+  data-base={work.indexOf(entry)}
+  data-in={filed.join(' ')}
+  data-href-base={base.href}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+  transition:name={`work-card-${entry.slug}`}
+  {...ranks}
+  {...hrefs}
+>
+  <span class="wcard-meta">
+    <span>{entry.current ? 'Now' : entry.kind === 'role' ? entry.dates : 'Project'}</span>
+    {filed.length > 0 && (
+      <span class="wcard-threads">
+        {filed.map((id) => (
+          <svg class="wcard-thread" viewBox="0 0 9 13" role="img" aria-label={label(id)} data-thread={id}>
+            <title>{label(id)}</title>
+            <path d="M1 0.5 L8 0.5 L8 12.5 L4.5 9.6 L1 12.5Z" fill={`url(#hatch-${id})`} />
+          </svg>
+        ))}
+      </span>
+    )}
+    {external && <span class="wcard-out" aria-hidden="true">↗</span>}
+  </span>
+  {variants.map((v) => (
+    <span class="wcard-words" data-w={v.key}>
+      <span class="wcard-head">{v.head}</span>
+      {v.sub && <span class="wcard-sub">{v.sub}</span>}
+      {!compact && v.body && <span class="wcard-body">{v.body}</span>}
+      {!compact && v.stat && <span class="wcard-stat">{v.stat}</span>}
+    </span>
+  ))}
+</Pinned>
+
+<style>
+  .wcard :global(.pinned-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    height: 100%;
+    padding: 0.95rem 0.9rem 0.85rem;
+  }
+
+  .wcard-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+
+  .wcard-threads { display: inline-flex; gap: 0.16rem; margin-left: auto; }
+
+  .wcard-thread {
+    display: block;
+    width: 0.5625rem;
+    height: 0.8125rem;
+    overflow: visible;
+  }
+
+  .wcard-thread path {
+    stroke: var(--color-text-muted);
+    stroke-width: calc(0.9px / var(--zoom));
+    vector-effect: non-scaling-stroke;
+  }
+
+  .wcard-out { color: var(--color-text-muted); }
+
+  .wcard-words { display: flex; flex-direction: column; gap: 0.2rem; }
+
+  .wcard-head {
+    color: var(--color-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .wcard-sub {
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .wcard-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    margin-top: 0.2rem;
+    color: var(--color-text-secondary);
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+
+  .wcard-stat {
+    align-self: flex-start;
+    margin-top: 0.25rem;
+    padding: 0 0.35rem;
+    border: calc(1px / var(--zoom)) dashed var(--color-text-muted);
+    border-radius: 3px;
+    color: var(--color-text);
+    font-size: 0.7rem;
+  }
+
+  .wcard--compact .wcard-head { font-size: 0.8rem; }
+  .wcard--compact :global(.pinned-body) { padding: 0.8rem 0.75rem 0.65rem; gap: 0.2rem; }
+
+  .wcard--current .wcard-meta > span:first-child { color: var(--color-pop); }
+
+  @media (hover: hover) {
+    .wcard:hover .wcard-head { color: var(--color-text); }
+  }
+</style>

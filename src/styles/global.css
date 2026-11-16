@@ -28,6 +28,11 @@
      up for large screens; phones get no zoom so the layout keeps its full
      viewport width (zoom shrinks the effective viewport by its factor). */
   --zoom: 1;
+  --font-carved: "Kiosk Display", "JetBrains Mono", ui-monospace, monospace;
+  /* the kiosk's materials */
+  --wood: oklch(25.4% 0.0095 285.6);
+  --board: oklch(20.6% 0.0075 285.6);
+  --paper: oklch(27.4% 0.0115 285.6);
   --font-primary: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --font-heading: var(--font-primary);
   --font-body: var(--font-primary);
@@ -38,16 +43,20 @@
   --default-mono-font-family: var(--font-primary);
 }
 
-@media (min-width: 768px) {
-  :root {
-    --zoom: 1.35;
-  }
-}
+/* Tablets get a step. From 1280 the kiosk is laid out for a 1506-wide page
+   and the zoom is fluid: Layout.astro sets --zoom to innerWidth / 1506
+   (clamped 1.2 to 2.6) before first paint, so the kiosk fills a wide monitor
+   the same way it fills a laptop. The steps below are the no-script fallback. */
+@media (min-width: 768px) { :root { --zoom: 1.35; } }
+@media (min-width: 1280px) { :root { --zoom: 1.2; } }
+@media (min-width: 1800px) { :root { --zoom: 1.4; } }
+@media (min-width: 2200px) { :root { --zoom: 1.6; } }
+@media (min-width: 2500px) { :root { --zoom: 1.7; } }
 
-@media (min-width: 1024px) {
-  :root {
-    --zoom: 1.7;
-  }
+@font-face {
+  font-family: "Kiosk Display";
+  src: url("/fonts/kiosk-display.woff2") format("woff2");
+  font-display: swap;
 }
 
 html {
@@ -100,46 +109,6 @@ textarea {
     text-decoration-style: wavy;
     text-decoration-thickness: 1px;
   }
-}
-
-/* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
-
-.clearing {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding-inline: 0.5rem;
-  padding-bottom: 0.75rem;
-}
-
-.clearing--top { padding-top: 0; }
-
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
-
-@media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
-}
-
-@media (min-width: 1024px) {
-  .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
-  }
-
-  .clearing--top { padding-top: 0; }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
@@ -364,3 +333,112 @@ html.is-away *::before,
 html.is-away *::after {
   animation-play-state: paused !important;
 }
+
+/* ── Kiosk lettering ───────────────────────────────────
+   Titles painted on the boards use the carved face; small labels on paper
+   and on wood are spaced capitals in the body mono. */
+
+.board-title {
+  font-family: var(--font-carved);
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.note-label,
+.board-label {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.note-label { margin-bottom: 0.35rem; }
+
+/* A label lettered straight onto the planks, with a pen rule running off it. */
+.board-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0.15rem 0.7rem;
+}
+
+.board-label::after {
+  content: "";
+  flex: 1;
+  height: 0;
+  border-top: calc(1px / var(--zoom)) dashed color-mix(in oklch, var(--color-text-muted) 55%, transparent);
+}
+
+/* A quiet link lettered on the wood ("all of it →"). */
+.board-more {
+  display: inline-block;
+  margin: 0.55rem 0.15rem 0;
+  padding: 0.1rem 0.3rem;
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.board-more:hover { color: var(--color-pop); text-decoration: none; }
+.board-more:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+/* The way back from a sheet to its board: an arrow board nailed to the side
+   panel, pointing left. */
+.board-back {
+  position: relative;
+  align-self: flex-start;
+  display: inline-block;
+  margin-left: 0.55rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+  background: var(--wood);
+  border: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted));
+  border-left: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* the arrow's point */
+.board-back::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: calc(-1px / var(--zoom));
+  bottom: calc(-1px / var(--zoom));
+  width: 0.62rem;
+  background: var(--forest-ink, var(--color-text-muted));
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.board-back::after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  bottom: 0;
+  width: 0.62rem;
+  margin-right: calc(-1.4px / var(--zoom));
+  background: var(--wood);
+  clip-path: polygon(100% 0, calc(1.6px / var(--zoom) * 1.6) 50%, 100% 100%);
+}
+
+.board-back:hover { color: var(--color-text); text-decoration: none; transform: translateX(-2px); }
+.board-back:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .board-back { transition: color 0.15s ease; }
+  .board-back:hover { transform: none; }
+}
+
+/* Headings a contents ticket jumps to must clear the roof. */
+.work-post :is(h2, h3) { scroll-margin-top: calc(var(--ktop-h, 4rem) + 1rem); }

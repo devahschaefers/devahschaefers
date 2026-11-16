@@ -37,8 +37,15 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
 
   let colL = W * 0.1, colR = W * 0.9;
+  // The kiosk marks what the scenery keeps clear of. A little inside its
+  // outer posts, so branches reach across the timber rather than stop at it.
+  const clear = document.querySelector('[data-clear]');
   const main = document.querySelector('main');
-  if (main) {
+  if (clear) {
+    const r = clear.getBoundingClientRect();
+    colL = r.left + 16 * u;
+    colR = r.right - 16 * u;
+  } else if (main) {
     const r = main.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
     colL = r.left + pad * 0.45;
@@ -48,7 +55,8 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   let trail: PageInfo['trail'] = 'none', postX = -1;
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) {
-    if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
+    const pos = getComputedStyle(nav).position;
+    if (pos !== 'fixed' && pos !== 'sticky') trail = 'plank';
     else {
       trail = 'post';
       const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();

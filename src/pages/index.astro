@@ -1,18 +1,169 @@
 ---
+// Home is the kiosk with all three bays open: who I am on the left, the work
+// in the middle, and the latest write-ups, this term's classes and a contact
+// card with tear-off tabs on the right. Everything on the site is one pin away.
 import Layout from '../layouts/Layout.astro';
+import Bay from '../components/Bay.astro';
 import Hero from '../components/Hero.astro';
+import TrailMap from '../components/TrailMap.astro';
+import Pinned from '../components/Pinned.astro';
+import Ribbons from '../components/Ribbons.astro';
+import WorkCard from '../components/WorkCard.astro';
 import Contact from '../components/Contact.astro';
-import Sheet from '../components/Sheet.astro';
+import { work } from '../data/work';
+import { semesters } from '../data/classes';
+import { getWorkPostSlug, groupWorkPosts } from '../data/workContent';
+import { getCollection } from 'astro:content';
+
+const SHOWN = 7;
+const cards = work.slice(0, SHOWN);
+
+const { posts } = groupWorkPosts(await getCollection('work'));
+const writeups = posts
+  .filter((post) => post.data.published)
+  .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title))
+  .slice(0, 3);
+
+const term = semesters.find((s) => s.id !== 'highschool') ?? semesters[0];
 ---
 
-<Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
+<Layout current="home" variant="home">
+  <Bay at="l" label="About">
+    <div class="stack reveal">
       <Hero />
-    </Sheet>
-    <Contact />
-  </div>
+      <TrailMap />
+    </div>
+  </Bay>
+
+  <Bay at="c" label="Work">
+    <div class="work-top">
+      <div>
+        <h2 class="board-title"><a href="/experience">Work</a></h2>
+        <p class="work-says">Pull a ribbon to see it sorted for you.</p>
+      </div>
+      <Ribbons links />
+    </div>
+    <div class="home-cards reveal">
+      {cards.map((entry) => <WorkCard entry={entry} compact />)}
+      <Pinned id="whole-board" href="/experience" class="more-card" lean={2.2} pin="left">
+        <span class="more-count">+{work.length - SHOWN}</span>
+        <span class="more-words">more on the Work board <span aria-hidden="true">→</span></span>
+      </Pinned>
+    </div>
+  </Bay>
+
+  <Bay at="r" label="Writing, classes and contact">
+    <div class="stack reveal">
+      <div>
+        <h2 class="board-label">Latest write-ups</h2>
+        <div class="writeups">
+          {writeups.map((post) => {
+            const slug = getWorkPostSlug(post);
+            return (
+              <Pinned id={`blog-${slug}`} href={`/blogs/${slug}`} class="writeup" lean={1.3} pin="left" transition:name={`blog-card-${slug}`}>
+                <span class="writeup-title">{post.data.title}</span>
+                {post.data.context && <span class="writeup-context">{post.data.context}</span>}
+              </Pinned>
+            );
+          })}
+        </div>
+        <a href="/blogs" class="board-more">all writing <span aria-hidden="true">→</span></a>
+      </div>
+
+      <Pinned id="classes-ticket" href="/classes" class="ticket" lean={1.8} pin="mid">
+        <span class="note-label">Classes · {term.label}</span>
+        <span class="ticket-codes">
+          {term.courses.map((c) => <span>{c.code}</span>)}
+        </span>
+        <span class="ticket-more">every semester <span aria-hidden="true">→</span></span>
+      </Pinned>
+
+      <Contact />
+    </div>
+  </Bay>
 </Layout>
+
+<style>
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    height: 100%;
+  }
+
+  .work-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .work-top :global(.ribbons) { margin-top: -1.1rem; }
+
+  .board-title a { color: inherit; text-decoration: none; }
+  .board-title a:hover { color: var(--color-pop); }
+  .board-title a:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 3px; }
+
+  .work-says {
+    margin-top: 0.3rem;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .home-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.05rem 0.95rem;
+  }
+
+  .more-card :global(.pinned-body) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    height: 100%;
+  }
+
+  .more-count {
+    font-family: var(--font-carved);
+    font-size: 1.35rem;
+    line-height: 1.1;
+    color: var(--color-pop);
+  }
+
+  .more-words { color: var(--color-text-secondary); font-size: 0.74rem; line-height: 1.45; }
+
+  .writeups { display: flex; flex-direction: column; gap: 0.85rem; }
+
+  .writeup :global(.pinned-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.8rem 0.9rem 0.65rem;
+  }
+
+  .writeup-title { color: var(--color-text); font-size: 0.82rem; font-weight: 600; line-height: 1.4; }
+  .writeup-context { color: var(--color-text-muted); font-size: 0.7rem; line-height: 1.45; }
+
+  .ticket { align-self: flex-start; max-width: 100%; }
+  .ticket :global(.pinned-body) { display: flex; flex-direction: column; padding: 0.85rem 0.95rem 0.7rem; }
+
+  .ticket-codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.7rem;
+    color: var(--color-text);
+    font-size: 0.74rem;
+    line-height: 1.6;
+  }
+
+  .ticket-more { margin-top: 0.3rem; color: var(--color-text-muted); font-size: 0.7rem; }
+  .ticket:hover .ticket-more { color: var(--color-pop); }
+
+  @media (min-width: 1280px) {
+    .work-top :global(.ribbons) { margin-top: -1.5rem; }
+    .stack { gap: 1.35rem; }
+  }
+</style>

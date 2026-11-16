@@ -3,59 +3,85 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
-import Sheet from '../../components/Sheet.astro';
+import Contents from '../../components/Contents.astro';
+import Pinned from '../../components/Pinned.astro';
+import Reading from '../../components/Reading.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
   const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
 
-  return workPosts
+  const published = workPosts
     .filter((post) => post.data.published)
-    .map((post) => ({
-      params: { post: getWorkPostSlug(post) },
-      props: { post, slug: getWorkPostSlug(post) },
-    }));
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+
+  return published.map((post) => ({
+    params: { post: getWorkPostSlug(post) },
+    props: { post, slug: getWorkPostSlug(post), others: published.filter((p) => p !== post) },
+  }));
 }
 
-const { post, slug } = Astro.props;
-const { Content } = await render(post);
+const { post, slug, others } = Astro.props;
+const { Content, headings } = await render(post);
 ---
 
-<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
-  <article class="reveal">
-    <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
+<Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs" variant="read">
+  <Reading>
+    <Fragment slot="left">
+      <a href="/blogs" class="board-back">
+        <span aria-hidden="true">←</span> Back to the Writing board
       </a>
+      <Contents headings={headings} />
+    </Fragment>
 
-      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            transition:name={`blog-post-context-${slug}`}
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
-        <h1
-          transition:name={`blog-post-title-${slug}`}
-          class="section-heading inline-block max-w-full mb-0!"
-        >
-          {post.data.title}
-        </h1>
+    <article class="reveal">
+      <div class="mb-8" transition:name={`blog-card-${slug}`}>
+        <div class="flex flex-col items-start gap-1 mb-3">
+          {post.data.context && (
+            <div class="text-sm text-text-muted">
+              {post.data.context}
+            </div>
+          )}
+          <h1 class="section-heading inline-block max-w-full mb-0!">
+            {post.data.title}
+          </h1>
+        </div>
+        <LeafRule />
       </div>
-      <LeafRule />
-    </div>
 
-    <div class="work-post work-copy">
-      <Content />
-    </div>
+      <div class="work-post work-copy">
+        <Content />
+      </div>
 
-    <BackToTop />
-  </article>
-  </Sheet>
+      <BackToTop />
+    </article>
 
-  <Contact />
+    <Fragment slot="right">
+      {others.length > 0 && (
+        <div>
+          <h2 class="board-label">Also pinned up</h2>
+          <div class="side-cards">
+            {others.map((other) => {
+              const s = getWorkPostSlug(other);
+              return (
+                <Pinned id={`blog-${s}`} href={`/blogs/${s}`} class="side-writeup" lean={1.4} pin="left">
+                  <span class="side-writeup-title">{other.data.title}</span>
+                  {other.data.context && <span class="side-writeup-context">{other.data.context}</span>}
+                </Pinned>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <Contact />
+    </Fragment>
+  </Reading>
 </Layout>
+
+<style>
+  .side-cards { display: flex; flex-direction: column; gap: 0.95rem; }
+  .side-writeup :global(.pinned-body) { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 0.8rem 0.65rem; }
+  .side-writeup-title { color: var(--color-text); font-size: 0.8rem; font-weight: 600; line-height: 1.4; }
+  .side-writeup-context { color: var(--color-text-muted); font-size: 0.7rem; line-height: 1.45; }
+</style>

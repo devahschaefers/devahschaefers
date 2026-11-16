@@ -1,0 +1,79 @@
+---
+// Every trailhead has one: the "you are here" map. A dotted trail leaves the
+// kiosk and passes the three other places on the site, each a link.
+import Pinned from './Pinned.astro';
+
+const stops = [
+  { href: '/experience', label: 'Work', x: 92, y: 53, lx: 6, ly: -7 },
+  { href: '/blogs', label: 'Writing', x: 150, y: 86, lx: 8, ly: 12 },
+  { href: '/classes', label: 'Classes', x: 190, y: 26, lx: -42, ly: -7 },
+];
+---
+
+<Pinned id="trail-map" as="nav" class="trailmap" lean={1.8} pin="two" ear aria-label="Trail map">
+  <svg viewBox="0 0 236 118" role="presentation">
+    {/* contour lines */}
+    <path class="contour" d="M6 34 Q40 10 84 22 T150 12 M0 62 Q30 44 58 52 M120 112 Q150 96 190 104 T236 88 M176 60 Q196 48 222 56 M168 70 Q198 58 232 68" />
+    {/* a few conifers */}
+    <path class="tree" d="M40 34 l4 -9 l4 9z M44 34 v3 M54 40 l3.5 -8 l3.5 8z M57.5 40 v3 M206 96 l4 -9 l4 9z M210 96 v3 M124 34 l3.5 -8 l3.5 8z M127.5 34 v3" />
+    {/* the trail */}
+    <path class="trail" d="M26 98 C44 96 52 78 66 68 S84 56 92 53 C112 46 118 74 150 86 C176 94 168 56 176 44 S186 30 190 26" />
+    {/* the kiosk: you are here */}
+    <path class="here" d="M15 98 L26 90 L37 98 M18.5 98 V106 M33.5 98 V106 M18.5 101 H33.5" />
+    <text class="here-label" x="8" y="116">you are here</text>
+    {stops.map((s) => (
+      <a href={s.href} class="stop">
+        <circle cx={s.x} cy={s.y} r="9" class="stop-hit" />
+        <circle cx={s.x} cy={s.y} r="3.2" class="stop-ring" />
+        <circle cx={s.x} cy={s.y} r="1.1" class="stop-dot" />
+        <text x={s.x + s.lx} y={s.y + s.ly}>{s.label}</text>
+      </a>
+    ))}
+    {/* north */}
+    <path class="north" d="M222 22 V8 M218.5 12 L222 7 L225.5 12" />
+    <text class="north-label" x="219" y="31">N</text>
+  </svg>
+</Pinned>
+
+<style>
+  .trailmap :global(.pinned-body) { padding: 0.75rem 0.6rem 0.45rem; }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  path, circle {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .contour { opacity: 0.38; }
+  .tree { opacity: 0.7; }
+  .trail { stroke: var(--color-text-secondary); stroke-dasharray: 0.5 4.2; stroke-width: 1.5; }
+  .here { stroke: var(--color-pop); stroke-width: 1.2; }
+
+  text {
+    fill: var(--color-text-secondary);
+    font-size: 10.5px;
+    font-weight: 500;
+  }
+
+  .here-label { fill: var(--color-pop); font-size: 9.5px; }
+  .north-label { fill: var(--color-text-muted); font-size: 8px; }
+
+  .stop { text-decoration: none; cursor: pointer; }
+  .stop-hit { stroke: none; fill: transparent; }
+  .stop-ring { fill: var(--paper); stroke: var(--color-text-secondary); stroke-width: 1.1; transition: stroke 0.15s ease; }
+  .stop-dot { fill: var(--color-text-secondary); stroke: none; }
+  .stop text { fill: var(--color-text); transition: fill 0.15s ease; }
+  .stop:hover text, .stop:focus-visible text { fill: var(--color-pop); }
+  .stop:hover .stop-ring, .stop:focus-visible .stop-ring { stroke: var(--color-pop); }
+  .stop:focus { outline: none; }
+  .stop:focus-visible .stop-hit { stroke: var(--color-pop); stroke-width: 1.2; }
+</style>

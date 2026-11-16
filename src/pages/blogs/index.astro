@@ -1,8 +1,10 @@
 ---
+// The Writing board: the right-hand bay opened out. Each write-up is a card
+// you take down to read; the card grows into the hung sheet (blogs/[post]).
 import Layout from '../../layouts/Layout.astro';
+import Bay from '../../components/Bay.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Pinned from '../../components/Pinned.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
 
@@ -17,46 +19,105 @@ const posts = workPosts
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  variant="board"
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
-      <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+  <Bay at="wide" label="Writing">
+    <section class="writing">
+      <header class="writing-head">
+        <h1 class="board-title">Writing</h1>
+        <Pinned id="wip-note" class="wip" lean={2} pin="left">
+          [WIP] The full write-ups behind my work, and other thoughts.
+        </Pinned>
+      </header>
 
-    <div>
-      {posts.map((post) => {
-        const slug = getWorkPostSlug(post);
-        return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
-        );
-      })}
-    </div>
-  </section>
-  </Sheet>
-
-  <Contact />
+      <div class="writing-cards reveal">
+        {posts.map((post, i) => {
+          const slug = getWorkPostSlug(post);
+          return (
+            <Pinned id={`blog-${slug}`} href={`/blogs/${slug}`} class="post-card" lean={1.1} pin="two" transition:name={`blog-card-${slug}`}>
+              <span class="post-no">No. {String(i + 1).padStart(2, '0')}</span>
+              <span class="post-title">{post.data.title}</span>
+              {post.data.context && <span class="post-context">{post.data.context}</span>}
+              <span class="post-blurb">{post.data.blurb}</span>
+              <span class="post-go">take it down and read <span aria-hidden="true">→</span></span>
+            </Pinned>
+          );
+        })}
+        <div class="writing-last">
+          {/* A nail with nothing on it yet. */}
+          <div class="bare" aria-hidden="true">
+            <svg viewBox="0 0 220 96" preserveAspectRatio="none">
+              <path class="ghost" d="M6 12 L214 9 L216 96 M4 96 L6 12" />
+            </svg>
+            <svg class="bare-nail" viewBox="0 0 60 36">
+              <path class="scrap" d="M14 7 L46 4.5 L47.5 21 L40 17.5 L34 25 L27 18.5 L20 24 L15.5 19Z" />
+              <circle cx="30.5" cy="10.5" r="3" class="nail" />
+              <path d="M31.8 13.8 L33.2 19" />
+            </svg>
+          </div>
+          <Contact />
+        </div>
+      </div>
+    </section>
+  </Bay>
 </Layout>
+
+<style>
+  .writing-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem 2.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.8rem;
+  }
+
+  .wip {
+    max-width: 24rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .writing-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 1.6rem 1.5rem;
+    align-items: start;
+  }
+
+  .post-card :global(.pinned-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.15rem 1.15rem 1rem;
+  }
+
+  .post-no { color: var(--color-text-muted); font-size: 0.7rem; letter-spacing: 0.08em; }
+  .post-title { color: var(--color-text); font-size: 1rem; font-weight: 600; line-height: 1.35; }
+  .post-context { color: var(--color-text-muted); font-size: 0.74rem; line-height: 1.45; }
+  .post-blurb { margin-top: 0.45rem; color: var(--color-text-secondary); font-size: 0.82rem; line-height: 1.65; }
+  .post-go { margin-top: 0.6rem; color: var(--color-text-muted); font-size: 0.72rem; transition: color 0.15s ease; }
+  .post-card:hover .post-go { color: var(--color-pop); }
+
+  .writing-last { display: flex; flex-direction: column; gap: 1.6rem; }
+  .bare { display: none; }
+
+  @media (min-width: 1280px) {
+    .writing-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .writing-last :global(.tearoff) { width: 15.5rem; align-self: flex-end; }
+    .bare { display: block; position: relative; height: 7rem; }
+    .bare svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .bare .bare-nail { inset: -0.5rem auto auto calc(50% - 2rem); width: 4rem; height: 2.4rem; }
+    .bare path, .bare circle {
+      fill: none;
+      stroke: var(--forest-ink, var(--color-text-muted));
+      stroke-width: calc(1px / var(--zoom));
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .bare .ghost { stroke-dasharray: 2 6; opacity: 0.7; }
+    .bare .scrap { fill: var(--paper); }
+    .bare .nail { fill: var(--wood); }
+  }
+</style>

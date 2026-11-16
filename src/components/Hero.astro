@@ -1,18 +1,21 @@
 ---
+// The two notes at the top of the About bay: the hello (time-of-day greeting,
+// the name that waves, "go bears!") and what I am doing now. Each is its own
+// scrap of paper on the board; the scene aims its sunbeam at the first.
+import Pinned from './Pinned.astro';
+
 const name = 'Devah';
 ---
 
-<section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
-        <span class="greeting" data-greeting>Hi!</span> I'm
-        <span class="hero-name" aria-label={name}>
-          {name.split('').map((ch) => (
-            <span class="wave-letter" aria-hidden="true">{ch}</span>
-          ))}
-        </span>
-      </h1>
+<Pinned id="hello" as="section" class="hello" lean={1.1} pin="two" data-hero>
+  <h1 class="hero-heading">
+    <span class="greeting" data-greeting>Hi!</span> I'm
+    <span class="hero-name" aria-label={name}>
+      {name.split('').map((ch) => (
+        <span class="wave-letter" aria-hidden="true">{ch}</span>
+      ))}
+    </span>
+  </h1>
       {/* Time-aware greeting, set while the document is still parsing so the
           heading never paints as "Hi!" and then changes under the reader.
           Returning visitors (last seen more than half a day ago, per the stamp
@@ -51,32 +54,25 @@ const name = 'Devah';
         })();
       </script>
 
-      <div>
-        I'm an undergraduate @
-        <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
-        <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
-        <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
-        and
-        <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
-        <br>
+  <p>
+    I'm an undergraduate @
+    <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
+    <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
+    <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
+    and
+    <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
+  </p>
+</Pinned>
 
-      </div>
-      <!-- <p>
-        My work spans LLM-powered agents, applied ML research on EEG data for
-        brain-computer interfaces, high-volume data pipelines, and full-stack
-        internal platforms serving hundreds of users. I work across Python,
-        TypeScript, Rust, SQL, React/Next.js, PyTorch, PostgreSQL, and modern AI/LLM tooling.
-      </p> -->
-
-      <p>
-        Currently, I'm a Member of Technical Staff at
-        <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
-        and conducting ML research at
-        <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
-      </p>
-    </div>
-  </div>
-</section>
+<Pinned id="currently-now" as="section" class="hello hello--now" lean={1.6} pin="mid">
+  <h2 class="note-label">Currently</h2>
+  <p>
+    Currently, I'm a Member of Technical Staff at
+    <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
+    and conducting ML research at
+    <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
+  </p>
+</Pinned>
 
 <script>
   // Respect reduced-motion for every decorative JS effect
@@ -119,30 +115,20 @@ const name = 'Devah';
 </script>
 
 <style>
-  #hero .leading-relaxed {
-    max-width: 42rem;
+  .hello {
     color: var(--color-text-secondary);
-    font-size: 1rem;
-    line-height: 1.82;
+    font-size: 0.88rem;
+    line-height: 1.75;
   }
 
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fade-in {
-    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  }
+  .hello :global(.pinned-body) { padding: 1.15rem 1.05rem 1rem; }
 
   .hero-heading {
+    margin-bottom: 0.55rem;
     color: var(--color-text);
-    font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 600;
-    line-height: 1.82;
-    letter-spacing: 0;
-    text-align: left;
+    line-height: 1.6;
   }
 
   .hero-name {
@@ -227,7 +213,12 @@ const name = 'Devah';
     100% { opacity: 0; transform: translate(-50%, -60px) scale(0.9) rotate(-4deg); }
   }
 
-  /* Reduced motion — kill the decorative animations */
+  .go-bears:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .wave-letter { animation: none !important; transform: none !important; }
     .go-bears :global(.bear-pop) { animation: none; display: none; }
