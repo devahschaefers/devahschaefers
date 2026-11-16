@@ -78,7 +78,7 @@ const fronds = kind === 'fern'
 
 {kind === 'bough' && branch && leaf && oak && (
   <div class:list={['overgrowth', 'bough', cls]} aria-hidden="true">
-    <div class="sway"><div class="bend">
+    <div class="sway">
     <svg viewBox="0 0 340 120" preserveAspectRatio="xMinYMin slice">
       <defs>
         <g id={ref('limb')} set:html={branch.inner} />
@@ -98,13 +98,13 @@ const fronds = kind === 'fern'
         ))}
       </g>
     </svg>
-    </div></div>
+    </div>
   </div>
 )}
 
 {kind === 'fern' && fern && (
   <div class:list={['overgrowth', 'fern', cls]} aria-hidden="true">
-    <div class="sway"><div class="bend">
+    <div class="sway">
     <svg viewBox="0 0 140 110" preserveAspectRatio="xMidYMax meet">
       <defs><g id={ref('fern')} set:html={fern.inner} /></defs>
       <g>
@@ -113,7 +113,7 @@ const fronds = kind === 'fern'
         ))}
       </g>
     </svg>
-    </div></div>
+    </div>
   </div>
 )}
 
@@ -140,33 +140,21 @@ const fronds = kind === 'fern'
 
   .overgrowth :global(.violet) { color: var(--color-pop); }
 
-  /* Two HTML boxes round the drawing, one for the breeze and one for a
-     gust, so both are plain transforms the browser can composite without
-     repainting the SVG (an animated <g> inside it would be redrawn every
-     frame, which costs Firefox its frame rate). */
-  .sway, .bend { width: 100%; height: 100%; }
+  /* The breeze moves a plain HTML box round the drawing, which the browser
+     composites without repainting the SVG (an animated <g> inside it, or a
+     second animated box nested in this one, is redrawn every frame on a
+     CPU-drawn browser such as Firefox). */
+  .sway { width: 100%; height: 100%; animation: sway 7s ease-in-out infinite alternate; }
 
-  .sway { animation: sway 7s ease-in-out infinite alternate; }
-
-  .bough .sway, .bough .bend { transform-origin: 100% 25%; }
-  .fern .sway, .fern .bend { transform-origin: 50% 100%; }
-  .fern .sway { animation-duration: 5.5s; animation-delay: -2s; }
+  .bough .sway { transform-origin: 100% 25%; }
+  .fern .sway { transform-origin: 50% 100%; animation-duration: 5.5s; animation-delay: -2s; }
 
   @keyframes sway {
     from { transform: rotate(-0.6deg); }
     to { transform: rotate(0.8deg); }
   }
 
-  /* A gust (Layout.astro) bends them further for a moment. */
-  :global(.kiosk.is-gusting) .bend { animation: sway-gust 1.6s ease-in-out 0.9s 1 backwards; }
-
-  @keyframes sway-gust {
-    0%, 100% { transform: rotate(0deg); }
-    30% { transform: rotate(-2.4deg); }
-    60% { transform: rotate(1deg); }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .sway, :global(.kiosk.is-gusting) .bend { animation: none; }
+    .sway { animation: none; }
   }
 </style>
