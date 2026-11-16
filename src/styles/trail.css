@@ -267,12 +267,25 @@
 /* Off the trail: the path thins out. */
 .hill[data-lost] .trail-edge { stroke-dasharray: 0.7rem 1.1rem; opacity: 0.5; }
 
-.trail-prints use {
+.trail-prints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+}
+
+.trail-prints svg {
+  position: absolute;
+  display: block;
+  overflow: visible;
+}
+
+.trail-prints path {
+  fill: currentColor;
   opacity: 0;
   transition: opacity 0.5s ease;
 }
-.trail-prints use.on { opacity: 0.85; }
-.trail-prints { color: var(--ink); }
+.trail-prints path.on { opacity: calc(0.85 * var(--forest-lm, 1)); }
 
 @media (max-width: 1023px) {
   .trail-edge { stroke-width: 0.7rem; }
@@ -296,6 +309,7 @@
 }
 
 .walker.is-placed { opacity: var(--forest-lm, 1); }
+.walker.is-sitting { transition: opacity 0.5s ease, transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1); }
 
 .walker svg {
   position: absolute;
@@ -322,8 +336,20 @@
 
 .walker [data-rig] { transform-origin: 0px 0px; }
 .walker .rig-front { display: none; }
-.walker.is-looking .rig-front { display: block; }
-.walker.is-looking .rig-head { display: none; }
+/* the fox turns to look at you; the bear has no face-on head to turn */
+.walker.is-looking .walker-fox .rig-front { display: block; }
+.walker.is-looking .walker-fox .rig-head { display: none; }
+
+/* The fox sits where it stops: the body pivots back on the shoulders so the
+   haunches come down, the hind legs fold forward under it, the forelegs
+   stand straight and the head comes level again. */
+.walker-fox [data-rig] { transition: transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.walker-fox .rig-all { transform-origin: 22px 2px; }
+.walker.is-sitting .walker-fox .rig-all { transform: rotate(-20deg); }
+.walker.is-sitting .walker-fox :is(.rig-hind-near, .rig-hind-far) { transform: rotate(-52deg); }
+.walker.is-sitting .walker-fox :is(.rig-fore-near, .rig-fore-far) { transform: rotate(20deg); }
+.walker.is-sitting .walker-fox .rig-tail { transform: rotate(-14deg); }
+.walker.is-sitting .walker-fox :is(.rig-head, .rig-front) { transform: rotate(16deg); }
 
 .walker.is-walking .rig-hind-near,
 .walker.is-walking .rig-fore-far { animation: trot-a 0.46s ease-in-out infinite; }
@@ -333,10 +359,39 @@
 .walker.is-walking .walker-fox .rig-all { animation: bob 0.23s ease-in-out infinite alternate; }
 .walker.is-walking .walker-bear .rig-all { animation: lumber 0.7s ease-in-out infinite; transform-origin: 30px 20px; }
 
+/* The bear paces: same-side legs together, each upper leg swinging from the
+   hip and its shin following from the knee 11 units down (the shins are not
+   nested in the uppers, so each shin carries its upper's swing too). The
+   far pair runs half a stride behind. Same curve as the scene's bear. */
+.walker.is-walking .walker-bear :is(.rig-hind-upper, .rig-fore-upper) { animation: bear-upper 0.7s linear infinite; }
+.walker.is-walking .walker-bear :is(.rig-hind-shin, .rig-fore-shin) { animation: bear-shin 0.7s linear infinite; }
+.walker.is-walking .walker-bear :is(.rig-hind-upper-far, .rig-fore-upper-far) { animation: bear-upper 0.7s linear -0.35s infinite; }
+.walker.is-walking .walker-bear :is(.rig-hind-shin-far, .rig-fore-shin-far) { animation: bear-shin 0.7s linear -0.35s infinite; }
+
 @keyframes trot-a { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
 @keyframes trot-b { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
 @keyframes brush { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
 @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+@keyframes bear-upper {
+  0%, 100% { transform: rotate(0deg); }
+  12.5% { transform: rotate(12.7deg); }
+  25% { transform: rotate(18deg); }
+  37.5% { transform: rotate(12.7deg); }
+  50% { transform: rotate(0deg); }
+  62.5% { transform: rotate(-12.7deg); }
+  75% { transform: rotate(-18deg); }
+  87.5% { transform: rotate(-12.7deg); }
+}
+@keyframes bear-shin {
+  0%, 100% { transform: translate(0, -11px) rotate(0deg) translate(0, 11px) rotate(0deg); }
+  12.5% { transform: translate(0, -11px) rotate(12.7deg) translate(0, 11px) rotate(-8deg); }
+  25% { transform: translate(0, -11px) rotate(18deg) translate(0, 11px) rotate(-35deg); }
+  37.5% { transform: translate(0, -11px) rotate(12.7deg) translate(0, 11px) rotate(-42deg); }
+  50% { transform: translate(0, -11px) rotate(0deg) translate(0, 11px) rotate(-24deg); }
+  62.5% { transform: translate(0, -11px) rotate(-12.7deg) translate(0, 11px) rotate(0deg); }
+  75% { transform: translate(0, -11px) rotate(-18deg) translate(0, 11px) rotate(0deg); }
+  87.5% { transform: translate(0, -11px) rotate(-12.7deg) translate(0, 11px) rotate(0deg); }
+}
 @keyframes lumber {
   0%, 100% { transform: rotate(-1.6deg) translateY(0); }
   25% { transform: rotate(0deg) translateY(-1.4px); }
@@ -345,7 +400,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .walker, .trail-prints use { transition: none; }
+  .walker, .trail-prints path, .walker [data-rig] { transition: none; }
   .walker [data-rig] { animation: none !important; }
 }
 

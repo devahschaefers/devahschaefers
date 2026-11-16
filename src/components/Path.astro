@@ -17,19 +17,15 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
 ---
 
 <svg class="trail-svg" data-trail-svg aria-hidden="true">
-  <defs>
-    <g id="trail-paw">
-      <ellipse cx="0" cy="0.6" rx="1.7" ry="1.35" fill="currentColor" />
-      <circle cx="-1.9" cy="-1.5" r="0.62" fill="currentColor" />
-      <circle cx="0" cy="-2.3" r="0.66" fill="currentColor" />
-      <circle cx="1.9" cy="-1.5" r="0.62" fill="currentColor" />
-    </g>
-  </defs>
   <path class="trail-edge" data-trail-path />
   <path class="trail-bed" data-trail-path />
   <path class="trail-pebbles" data-trail-path />
-  <g class="trail-prints" data-trail-prints></g>
 </svg>
+{/* Paw prints live in small SVGs of a dozen each, apart from the long path:
+    Firefox repaints a whole SVG when anything inside it changes, so a print
+    fading in inside the path's own SVG re-rasterised every visible leg of
+    the dashed path on every frame of a scroll. */}
+<div class="trail-prints" data-trail-prints aria-hidden="true"></div>
 <div class="walker" data-walker aria-hidden="true">
   {fox && <svg class="walker-fox" viewBox={fox.viewBox} set:html={fox.inner} />}
   {bear && <svg class="walker-bear" viewBox={bear.viewBox} set:html={bear.inner} />}
@@ -43,11 +39,25 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
   // ── The state of the current page's path (rebuilt on every layout change)
   let hill: HTMLElement | null = null;
   let walker: HTMLElement | null = null;
-  let prints: SVGUseElement[] = [];
+  let prints: SVGPathElement[] = [];
+  // one paw: a pad and three toes, in a 6-unit box round its centre
+  const PAW = 'M-1.7 0.6a1.7 1.35 0 1 0 3.4 0a1.7 1.35 0 1 0-3.4 0Z' +
+    'M-2.52-1.5a0.62 0.62 0 1 0 1.24 0a0.62 0.62 0 1 0-1.24 0Z' +
+    'M-0.66-2.3a0.66 0.66 0 1 0 1.32 0a0.66 0.66 0 1 0-1.32 0Z' +
+    'M1.28-1.5a0.62 0.62 0 1 0 1.24 0a0.62 0.62 0 1 0-1.24 0Z';
+  const CHUNK = 12;
   let X = new Float32Array(0), Y = new Float32Array(0), S = new Float32Array(0), YM = new Float32Array(0);
   let total = 0;
   let pos = 0, target = 0, facing = 1, raf = 0, last = 0, printsOn = 0;
-  let lookTimer = 0, layoutRaf = 0;
+  let lookTimer = 0, sitTimer = 0, layoutRaf = 0, wx = 0, wy = 0;
+
+  /** Sitting, the walker squares up on its feet: on a steep leg a sitting
+      fox tipped to the slope looked like it was falling off it. */
+  function sit() {
+    if (!walker) return;
+    walker.classList.add('is-sitting');
+    walker.style.transform = `translate(${wx.toFixed(1)}px, ${wy.toFixed(1)}px) scaleX(${facing}) rotate(0rad)`;
+  }
   let observer: ResizeObserver | null = null;
   const PRINT_GAP = 26;
 
@@ -189,6 +199,7 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     hx /= h; hy /= h;
     if (Math.abs(hx) > 0.3) facing = hx > 0 ? 1 : -1;
     const tilt = clamp(Math.atan2(hy, Math.abs(hx)), -0.62, 0.62);
+    wx = x; wy = y;
     walker.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${facing}) rotate(${tilt.toFixed(3)}rad)`;
     // the prints behind it
     const on = Math.floor((pos - 22) / PRINT_GAP);
@@ -203,7 +214,10 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     raf = 0;
     walker?.classList.remove('is-walking');
     window.clearTimeout(lookTimer);
-    lookTimer = window.setTimeout(() => walker?.classList.add('is-looking'), 700);
+    window.clearTimeout(sitTimer);
+    // it sits down where it stopped, then turns to look at you
+    sitTimer = window.setTimeout(sit, 300);
+    lookTimer = window.setTimeout(() => walker?.classList.add('is-looking'), 900);
   }
 
   function tick(now: number) {
@@ -225,8 +239,9 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     if (!raf && Math.abs(target - pos) > 0.5) {
       last = performance.now();
       window.clearTimeout(lookTimer);
+      window.clearTimeout(sitTimer);
       walker?.classList.add('is-walking');
-      walker?.classList.remove('is-looking');
+      walker?.classList.remove('is-looking', 'is-sitting');
       raf = requestAnimationFrame(tick);
     }
   }
@@ -239,12 +254,25 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
   /** Hill-space y under a line across the middle of the window. A client
       rect and innerHeight share units, and the hill's own rect gives the
       scale between them and its offset space. */
-  function onScroll() {
+  function follow() {
+    scrollTimer = 0;
     if (!hill || !scrollable() || X.length < 2) return;
     const r = hill.getBoundingClientRect();
     const scale = r.width / hill.offsetWidth || 1;
     const y = (window.innerHeight * 0.6 - r.top) / scale;
     walkTo(S[indexAt(YM, y)]);
+  }
+
+  /** While the page is moving the walker holds still and watches; once the
+      reader pauses it trots down (or back up) to where they are. A walker
+      moved on every frame of a scroll made Firefox paint the page on every
+      frame of it too, which cost the scroll half its frame rate. */
+  let scrollTimer = 0;
+  function onScroll() {
+    if (!hill || !scrollable() || X.length < 2) return;
+    if (raf) { cancelAnimationFrame(raf); rest(); }
+    window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(follow, 160);
   }
 
   let moveRaf = 0, mx = 0, my = 0;
@@ -280,23 +308,33 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     for (let i = 0; i < X.length; i++) d += `${i ? 'L' : 'M'}${X[i].toFixed(1)} ${Y[i].toFixed(1)}`;
     for (const p of svg.querySelectorAll('[data-trail-path]')) p.setAttribute('d', d);
 
-    // paw prints, left and right of the line in turn
-    const g = svg.querySelector<SVGGElement>('[data-trail-prints]');
-    if (g) {
+    // paw prints, left and right of the line in turn, a dozen to an SVG
+    const box = hill.querySelector<HTMLElement>('[data-trail-prints]');
+    if (box) {
       let html = '';
       if (!reduce) {
         const k = wide ? 1 : 0.8;
+        let chunk: string[] = [], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        const flush = () => {
+          if (!chunk.length) return;
+          const l = Math.floor(x0 - 4), t = Math.floor(y0 - 4), w = Math.ceil(x1 + 4) - l, h = Math.ceil(y1 + 4) - t;
+          html += `<svg viewBox="${l} ${t} ${w} ${h}" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">${chunk.join('')}</svg>`;
+          chunk = []; x0 = y0 = 1e9; x1 = y1 = -1e9;
+        };
         for (let s = 22, n = 0; s < total - 10; s += PRINT_GAP, n++) {
           const i = clamp(indexAt(S, s), 1, X.length - 1);
           const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], h = Math.hypot(dx, dy) || 1;
           const off = (n % 2 ? 2.6 : -2.6) * k;
           const x = X[i] + (-dy / h) * off, y = Y[i] + (dx / h) * off;
           const a = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-          html += `<use href="#trail-paw" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"/>`;
+          chunk.push(`<path d="${PAW}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${k})"/>`);
+          x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+          if (chunk.length === CHUNK) flush();
         }
+        flush();
       }
-      g.innerHTML = html;
-      prints = [...g.querySelectorAll('use')];
+      box.innerHTML = html;
+      prints = [...box.querySelectorAll('path')];
       printsOn = 0;
     }
 
@@ -306,17 +344,18 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
       pos = Math.min(total * 0.5, wide ? 9 * rem : 3 * rem);
       place(1);
       walker?.classList.add('is-looking');
+      sit();
     } else if (first) {
       pos = 0;
       place(1);
-      if (scrollable()) onScroll();
+      if (scrollable()) follow();
       else walkTo(Math.min(total, S[indexAt(YM, v[Math.min(1, v.length - 1)][1])] * 0.72));
     } else {
       place(1);
       const on = Math.floor((pos - 22) / PRINT_GAP);
       for (let k = 0; k < prints.length; k++) prints[k].classList.toggle('on', k < on);
       printsOn = on;
-      if (scrollable()) onScroll();
+      if (scrollable()) follow();
     }
     walker?.classList.add('is-placed');
   }
@@ -334,6 +373,8 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
   function init() {
     cancelAnimationFrame(raf); raf = 0;
     window.clearTimeout(lookTimer);
+    window.clearTimeout(sitTimer);
+    window.clearTimeout(scrollTimer); scrollTimer = 0;
     observer?.disconnect();
     hill = document.querySelector<HTMLElement>('[data-hill]');
     walker = hill?.querySelector<HTMLElement>('[data-walker]') ?? null;
