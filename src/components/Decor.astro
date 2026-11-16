@@ -1,0 +1,37 @@
+---
+// What grows in the open half of a bend: a small still life from the
+// forest's own drawings (a fallen log in ferns, a fern clump, a puddle with
+// a leaf on it), so the ground beside a station is hillside, not blank.
+// Inline SVG, nothing animated. Shown only where the hill is wide enough to
+// have an open half (styles/trail.css).
+import { inkPart } from './forestInk';
+
+interface Props {
+  variant?: number;
+}
+const { variant = 0 } = Astro.props;
+
+const part = (file: string, name: string) => inkPart(file, name)?.inner ?? '';
+const fern = part('botanical.svg', 'fern');
+const grass = part('botanical.svg', 'grass');
+const pebble = part('botanical.svg', 'pebble');
+const puddle = part('botanical.svg', 'puddle');
+const oak = part('botanical.svg', 'oak');
+const log = part('log.svg', 'log');
+const acorn = part('acorn.svg', 'acorn');
+const fiddle = part('fiddlehead.svg', 'fiddlehead');
+
+const at = (inner: string, x: number, y: number, s = 1, flip = false, rot = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -s : s} ${s})">${inner}</g>`;
+
+const scenes = [
+  // a fallen log in the ferns
+  at(fern, 34, 74, 0.95, true) + at(log, 104, 66, 0.62) + at(fern, 172, 75, 0.85) + at(grass, 62, 75, 0.5) + at(grass, 150, 76, 0.45, true) + at(pebble, 20, 76, 0.8) + at(fiddle, 186, 76, 0.7),
+  // a fern clump
+  at(grass, 46, 75, 0.55) + at(fern, 78, 75, 0.9, true) + at(fern, 96, 76, 1.2) + at(fern, 122, 75, 0.95, true, 6) + at(fern, 130, 76, 0.8) + at(grass, 160, 76, 0.5, true) + at(pebble, 58, 77, 0.9) + at(acorn, 148, 76, 1) + at(fiddle, 30, 76, 0.75),
+  // a puddle with a leaf on it
+  at(puddle, 100, 68, 1) + at(oak, 86, 67, 0.6, false, -12) + at(grass, 36, 72, 0.6) + at(grass, 168, 70, 0.55, true) + at(fern, 180, 73, 0.8) + at(pebble, 142, 76, 0.9) + at(pebble, 24, 76, 0.7, true) + at(fiddle, 52, 74, 0.7),
+];
+---
+
+<svg class="station-decor" viewBox="0 0 200 80" aria-hidden="true" set:html={scenes[variant % scenes.length]} />

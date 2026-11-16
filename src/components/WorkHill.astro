@@ -20,7 +20,7 @@ const { lens } = Astro.props;
 const active = lens ?? 'all';
 
 const trails = [
-  { id: 'all' as const, label: 'The whole hill', tagline: 'Everything, newest roles first', href: '/experience' },
+  { id: 'all' as const, label: 'Whole hill', tagline: 'Everything, newest roles first', href: '/experience' },
   ...lenses.map((l) => ({ id: l.id, label: l.label, tagline: l.tagline, href: `/experience/${l.id}` })),
 ];
 
@@ -34,17 +34,12 @@ function stops(id: 'all' | LensId) {
 const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
 ---
 
-<Station first side="l" seed="work-head">
+<Station first side="l" seed="work-head" class="junction">
   <h1 slot="board">Work</h1>
   <p class="station-note">
-    One hill, four ways down. Take the trail closest to what you're looking
-    for and the stops along it are worded for that reader. The address keeps
-    up, so the link you copy is the trail you're on.
+    One hill, four ways down. Take the trail closest to what you're after;
+    the address follows, so the link you copy is the trail you're on.
   </p>
-</Station>
-
-<Station side="r" seed="junction" class="junction">
-  <h2 slot="board">Junction</h2>
   <nav class="forks" aria-label="Work trails">
     {trails.map((t) => (
       <a
@@ -54,8 +49,8 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
         data-astro-reload
         aria-current={t.id === active ? 'true' : undefined}
       >
-        <svg class="fork-line" viewBox="0 0 30 8" aria-hidden="true"><path d="M1 4.2 Q8 2.6 15 4.1 T29 3.8" /></svg>
         <span class="fork-label">{t.label}</span>
+        <svg class="fork-line" viewBox="0 0 30 6" preserveAspectRatio="none" aria-hidden="true"><path d="M1 3.2 Q8 1.6 15 3.1 T29 2.8" /></svg>
         <span class="fork-tagline">{t.tagline}</span>
       </a>
     ))}
@@ -170,22 +165,26 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
 </script>
 
 <style>
+  /* The junction: five short lengths of trail side by side, sketched until
+     one is the trail taken. Under them, one line saying where the taken (or
+     pointed-at) trail goes. */
   .forks {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    margin-inline: -0.5rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.35rem;
+    margin-inline: -0.45rem;
+    padding-bottom: 2.9rem;
   }
 
   .fork {
-    display: grid;
-    grid-template-columns: 1.9rem auto;
-    align-items: baseline;
-    column-gap: 0.7rem;
-    padding: 0.32rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding: 0.3rem 0.45rem 0.4rem;
     border-radius: 6px;
     text-decoration: none;
-    color: var(--color-text-secondary);
+    color: var(--color-text);
     transition: background-color 0.15s ease, color 0.15s ease;
   }
 
@@ -194,43 +193,62 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
     text-decoration: none;
   }
 
-  /* each fork is a short length of trail: sketched until it is the one taken */
   .fork-line {
-    grid-row: 1 / span 2;
-    align-self: center;
-    width: 1.9rem;
-    height: 0.5rem;
+    width: 100%;
+    height: 0.4rem;
     overflow: visible;
   }
 
   .fork-line path {
     fill: none;
     stroke: var(--color-text-muted);
-    stroke-width: 1.6;
+    stroke-width: 1.5px;
     stroke-linecap: round;
-    stroke-dasharray: 3.2 3.4;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
     transition: stroke 0.15s ease;
   }
 
-  .fork[aria-current] .fork-line path { stroke: var(--color-pop); stroke-dasharray: none; stroke-width: 2.2; }
+  .fork[aria-current] .fork-line path { stroke: var(--color-pop); stroke-dasharray: none; stroke-width: 2px; }
 
   .fork-label {
-    color: var(--color-text);
     font-size: 0.9rem;
     font-weight: 600;
     line-height: 1.4;
+    white-space: nowrap;
   }
 
   .fork[aria-current] .fork-label { color: var(--color-pop); }
 
   .fork-tagline {
-    grid-column: 2;
-    color: var(--color-text-muted);
+    position: absolute;
+    left: 0.45rem;
+    right: 0.45rem;
+    bottom: 0;
+    height: 2.5rem;
+    color: var(--color-text-secondary);
     font-size: 0.8rem;
-    line-height: 1.45;
+    line-height: 1.5;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
   }
 
-  .fork:hover .fork-tagline { color: var(--color-text-secondary); }
+  .fork[aria-current] .fork-tagline { opacity: 1; }
+  .forks:has(.fork:hover, .fork:focus-visible) .fork-tagline { opacity: 0; }
+  .forks .fork:is(:hover, :focus-visible) .fork-tagline { opacity: 1; }
+
+  /* On a wide hill the current role stands in the open ground beside the
+     waymark, off the path's first leg, so the first stop is above the fold. */
+  @media (min-width: 1800px) {
+    :global(.station.stop--now) {
+      position: absolute;
+      top: clamp(2.2rem, calc(7dvh / var(--zoom)), 4.5rem);
+      right: var(--lanepad);
+      left: auto;
+      margin: 0;
+    }
+  }
 
   .lens-trail[hidden] { display: none; }
 
@@ -271,3 +289,4 @@ const laid = trails.map((t) => ({ ...t, ...stops(t.id) }));
     .fork { transition: none; }
   }
 </style>
+

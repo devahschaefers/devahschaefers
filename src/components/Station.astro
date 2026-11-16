@@ -5,6 +5,7 @@
 // [data-station] and bends round it; `side` is which side of the hill the
 // station stands on. Styles are global (styles/trail.css) because the long
 // reads get the same markup from a rehype step (lib/rehype-legs.mjs).
+import Decor from './Decor.astro';
 import { paper, plank, hash, TOP_H, BOT_H, STAKE_HEAD, STAKE_FOOT, STAKE_GRASS } from '../lib/paper.mjs';
 
 interface Props {
@@ -17,14 +18,17 @@ interface Props {
   runs?: number;
   /** a narrower stop */
   small?: boolean;
+  /** something growing in the open half of the bend beside it */
+  decor?: boolean;
   class?: string;
   as?: string;
   [key: string]: unknown;
 }
 
-const { side = 'l', first = false, seed = 1, runs = 12, small = false, class: cls, as: Tag = 'section', ...rest } = Astro.props;
+const { side = 'l', first = false, seed = 1, runs = 12, small = false, decor, class: cls, as: Tag = 'section', ...rest } = Astro.props;
 const s = typeof seed === 'number' ? seed : Math.abs(hash(seed)) % 997;
 const p = paper(s, runs);
+const grows = decor ?? (!first && !small);
 const hasBoard = Astro.slots.has('board');
 const pl = hasBoard ? plank(s) : null;
 ---
@@ -35,6 +39,7 @@ const pl = hasBoard ? plank(s) : null;
   data-side={side}
   {...rest}
 >
+  {grows && <Decor variant={s} />}
   <div class="station-stakes" aria-hidden="true">
     <svg class="stake-head stake--a" viewBox="0 0 10 24"><path d={STAKE_HEAD} /></svg>
     <svg class="stake-head stake--b" viewBox="0 0 10 24"><path d={STAKE_HEAD} /></svg>

@@ -64,7 +64,10 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
 
   /** The corners the path turns at, top to bottom. */
   function vertices(root: HTMLElement, rem: number): [number, number][] {
-    const stations = [...root.querySelectorAll<HTMLElement>('[data-station]')].filter((s) => s.offsetParent !== null);
+    // hidden trails are skipped, and so is anything lifted out of the flow
+    // to stand beside the path instead of on it
+    const stations = [...root.querySelectorAll<HTMLElement>('[data-station]')]
+      .filter((s) => s.offsetParent !== null && getComputedStyle(s).position !== 'absolute');
     const end = root.querySelector<HTMLElement>('[data-trail-end]');
     const nav = root.querySelector<HTMLElement>('[data-trail]');
     const pts: [number, number][] = [];
@@ -89,14 +92,14 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     }
 
     const read = root.dataset.walk === 'read';
-    const lane = 2.3 * rem, g = 2.5 * rem;
+    const lane = 2.3 * rem, g = 2.2 * rem;
     stations.forEach((s, i) => {
       const [l, t] = offsetIn(s, root);
       const r = l + s.offsetWidth, b = t + s.offsetHeight;
       if (i === 0 && nav) {
         // The path starts at the foot of the waymark post, which is let
         // down to just below the trailhead station.
-        const footY = b + 1.2 * rem;
+        const footY = b + 1.1 * rem;
         nav.style.setProperty('--post-h', `${footY - nav.offsetTop}px`);
         pts.push([nav.offsetLeft + nav.offsetWidth / 2, footY]);
       }
@@ -106,6 +109,9 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
       const x = pass === 'l' ? l - lane : r + lane;
       push(x, t - g);
       push(x, b + g);
+      // Leaving the trailhead the path doubles back on itself; a short drop
+      // at the turn makes it a hairpin instead of a pinch.
+      if (i === 0 && !read) push(x, b + g + 1.4 * rem);
     });
     if (end) {
       const [ex, ey] = offsetIn(end, root);
@@ -237,7 +243,7 @@ const bear = inkRig('bear.svg', ['squeezed-eye', 'paw']);
     if (!hill || !scrollable() || X.length < 2) return;
     const r = hill.getBoundingClientRect();
     const scale = r.width / hill.offsetWidth || 1;
-    const y = (window.innerHeight * 0.56 - r.top) / scale;
+    const y = (window.innerHeight * 0.6 - r.top) / scale;
     walkTo(S[indexAt(YM, y)]);
   }
 
