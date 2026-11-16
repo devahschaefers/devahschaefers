@@ -68,13 +68,18 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
   const nav = document.querySelector<HTMLElement>('[data-trail]');
   if (nav) trail = getComputedStyle(nav).getPropertyValue('--trail-mode').trim() === 'post' ? 'post' : 'plank';
 
-  // The sheet's padding is its margin; inside it are the words. Without a
-  // sheet, the clearing's content box.
+  // The words: the wood the page marks `[data-read]` (the stump's face, the
+  // plank list, the split log), less its padding. Where the copy sits inset
+  // in a child (the split log's bark strips), that child carries
+  // `[data-read-pad]` and its side padding counts too. Without a mark, the
+  // clearing's content box.
   let read: PageInfo['read'] = null;
-  const body = document.querySelector('[data-sheet] .sheet-body') ?? main;
+  const body = document.querySelector<HTMLElement>('[data-read]') ?? main;
   if (body) {
     const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
-    const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * u;
+    const ics = ((el) => el && getComputedStyle(el))(body.querySelector<HTMLElement>('[data-read-pad]'));
+    const side = (k: string) => (ics && /left|right/.test(k) ? parseFloat(ics.getPropertyValue(k)) || 0 : 0);
+    const pad = (k: string) => ((parseFloat(cs.getPropertyValue(k)) || 0) + side(k)) * u;
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 

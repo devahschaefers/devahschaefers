@@ -13,7 +13,7 @@ const phase = (i * 197 + 61) % 720;
 <section class:list={['bolt', cls]}>
   <svg class="bolt-edge bolt-edge--l" aria-hidden="true" style={`--ph:${phase}px`}><rect width="48" height="100%" fill="url(#bark-l)" /></svg>
   <svg class="bolt-edge bolt-edge--r" aria-hidden="true" style={`--ph:${phase + 233}px`}><rect width="48" height="100%" fill="url(#bark-r)" /></svg>
-  <div class="bolt-body">
+  <div class="bolt-body" data-read-pad>
     <slot />
   </div>
 </section>

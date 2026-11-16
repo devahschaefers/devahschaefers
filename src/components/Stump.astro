@@ -109,7 +109,7 @@ const shapes = ellipseShapes(0.9, 0.95);
     <path class="edge" d={face} />
   </svg>
   {!bare && (
-    <div class="stump-face on-wood" data-hero>
+    <div class="stump-face on-wood" data-hero data-read>
       <PlankWood seed={seed} class="stump-board" />
       <i class="shape shape--l" style={`shape-outside:${shapes.left}`}></i>
       <i class="shape shape--r" style={`shape-outside:${shapes.right}`}></i>

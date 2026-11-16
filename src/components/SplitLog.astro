@@ -68,7 +68,7 @@ function tile(seed: number) {
 const tiles = { l: tile(733), r: tile(1291) };
 ---
 
-<Tag class:list={['splitlog', 'on-wood', cls]} {...rest}>
+<Tag class:list={['splitlog', 'on-wood', cls]} data-read {...rest}>
   <svg class="splitlog-defs" width="0" height="0" aria-hidden="true">
     <defs>
       {(['l', 'r'] as const).map((side) => {
