@@ -1,0 +1,59 @@
+---
+// The axe that did the cutting, and the chips it left. Leant against the
+// home stump; sunk into the bare one on the 404.
+import { mulberry, f } from './wood';
+
+interface Props {
+  class?: string;
+  chips?: boolean;
+}
+
+const { class: cls, chips = false } = Astro.props;
+
+const r = mulberry(318);
+let chipD = '';
+if (chips) {
+  for (let i = 0; i < 9; i++) {
+    const x = -62 + r() * 150, y = 318 + r() * 16, s = 4 + r() * 6, a = r() * Math.PI;
+    const c = Math.cos(a), sn = Math.sin(a) * 0.45;
+    const p = [[-s, -s * 0.35], [s * 0.8, -s * 0.5], [s, s * 0.3], [-s * 0.7, s * 0.45]].map(([px, py]) => [x + px * c - py * sn, y + px * sn + py * 0.6]);
+    chipD += `M${p.map(([px, py]) => `${f(px)} ${f(py)}`).join(' L')}Z `;
+  }
+}
+---
+
+<svg class:list={['axe', cls]} viewBox="-70 -10 170 350" aria-hidden="true">
+  {chips && <path class="chip" d={chipD} />}
+  <g transform="translate(64 322) rotate(-13) translate(0 -310)">
+    {/* haft: a slow double curve to the swell at the foot */}
+    <path class="haft" d="M-4.6 20 Q-6.4 110 -3.2 190 Q-1.6 250 -7.4 292 Q-9 304 -3.4 309.4 Q3.6 312.6 8.8 307 Q10.2 297 6.4 286 Q7.4 240 5.8 190 Q3.4 110 4.8 20Z" />
+    <path class="grain" d="M0.4 46 Q-1 120 1 186 Q2.2 240 -0.6 286 M-2.4 96 L-2 150 M2.6 210 Q3 244 1.8 270" />
+    {/* head: poll to the right, bit to the left */}
+    <path class="head" d="M-6 3.6 Q-30 -1.4 -55 -9 Q-62 16 -57.4 45 Q-30 36.4 -6 34.6 L7 34.2 Q14 33.6 14.6 30 L14.2 8.4 Q13.6 4.2 7 3.8Z" />
+    <path class="bevel" d="M-48.6 -6.2 Q-54.6 17 -50.8 42.4 M-6 4 L-6.4 34.4 M7 4 L6.8 34" />
+    <path class="grain" d="M-40 6 L-18 9 M-42 30 L-20 28.4" />
+  </g>
+</svg>
+
+<style>
+  .axe {
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .axe path {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .axe .haft { fill: var(--wood); }
+  .axe .head { fill: oklch(27% 0.008 285); }
+  .axe .chip { fill: var(--wood); }
+  .axe .grain { opacity: 0.45; stroke-width: calc(0.8px / var(--zoom)); }
+  .axe .bevel { opacity: 0.75; }
+</style>

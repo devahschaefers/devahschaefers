@@ -1,0 +1,189 @@
+---
+// A sawn stump standing in the clearing, its cut face tipped toward you.
+// The copy is painted inside the face: two floats shaped to the ellipse let
+// the lines run long through the middle and short toward the rim. Growth
+// rings are drawn faint under the copy and firmer toward the bark.
+//
+// Everything is sized in em off the stump's own font-size, which follows the
+// window (see the clamp below), so the stump fills a big screen and still
+// fits a laptop. On a phone there is no room for round copy: the same slot
+// sits on a plank instead (Plank.astro).
+import { mulberry, f, wobble, ringPath, ringPoint, ellipseShapes, wander } from './wood';
+import PlankWood from './PlankWood.astro';
+
+interface Props {
+  /** nothing written on it (the 404) */
+  bare?: boolean;
+  seed?: number;
+  class?: string;
+}
+
+const { bare = false, seed = 61, class: cls } = Astro.props;
+
+const W = 600, H = 480;
+const cx = 300, cy = 192, rx = 286, ry = 182;
+const r = mulberry(seed);
+const w = wobble(seed, 0.015);
+
+// the cut face, the bark rim just outside it
+const face = ringPath(cx, cy, rx, ry, w, { n: 56 });
+const rim = ringPath(cx, cy + 2, rx + 7, ry + 6, w, { n: 56, k: 1.25 });
+
+// growth rings, pith a little off centre; widths uneven (good years and lean)
+const pith: [number, number] = [cx - 26, cy + 10];
+const rings: { d: string; o: number; sw: number }[] = [];
+let fr = 0.035;
+while (fr < 0.965) {
+  const k = fr;
+  const c: [number, number] = [pith[0] + (cx - pith[0]) * k, pith[1] + (cy - pith[1]) * k];
+  // faint where the copy sits, firm near the bark
+  const o = bare ? 0.3 + 0.35 * k : 0.13 + 0.5 * Math.pow(k, 5);
+  const broken = !bare && r() < 0.35 && k < 0.8;
+  const from = broken ? r() * Math.PI * 2 : 0;
+  rings.push({
+    d: ringPath(c[0], c[1], rx * k, ry * k, w, { n: 20 + Math.round(36 * k), k: 0.3 + k * 0.7, from, to: from + (broken ? Math.PI * (1.1 + r() * 0.7) : Math.PI * 2) }),
+    o, sw: r() < 0.25 ? 1.25 : 0.8,
+  });
+  fr += 0.03 + r() * 0.045;
+}
+
+// drying checks: a few cracks running out from the pith and in from the rim
+let checks = '';
+for (let i = 0; i < 4; i++) {
+  const th = r() * Math.PI * 2;
+  const a = ringPoint(pith[0], pith[1], rx * 0.02, ry * 0.02, th, w);
+  const b = ringPoint(pith[0], pith[1], rx * (0.12 + r() * 0.1), ry * (0.12 + r() * 0.1), th + (r() - 0.5) * 0.2, w);
+  checks += wander(a[0], a[1], b[0], b[1], r, 1.5, 2) + ' ';
+}
+let rimChecks = '';
+for (let i = 0; i < 5; i++) {
+  const th = r() * Math.PI * 2;
+  const a = ringPoint(cx, cy, rx * 0.995, ry * 0.995, th, w);
+  const b = ringPoint(cx, cy, rx * (0.86 + r() * 0.07), ry * (0.86 + r() * 0.07), th + (r() - 0.5) * 0.05, w);
+  rimChecks += wander(a[0], a[1], b[0], b[1], r, 1.2, 2) + ' ';
+}
+
+// the bole below the face: bark flaring into roots at the ground
+const GY = 456;
+const bole = `M8 ${cy + 6} C6 ${cy + 110} 2 ${GY - 70} -26 ${GY - 6} Q-40 ${GY + 6} -58 ${GY + 8} `
+  + `L92 ${GY + 10} Q120 ${GY - 4} 150 ${GY + 9} L300 ${GY + 13} L436 ${GY + 9} Q470 ${GY - 6} 502 ${GY + 10} L658 ${GY + 8} `
+  + `Q638 ${GY + 4} 626 ${GY - 6} C598 ${GY - 70} 594 ${cy + 110} 592 ${cy + 6}Z`;
+const boleInk = `M8 ${cy + 6} C6 ${cy + 110} 2 ${GY - 70} -26 ${GY - 6} Q-40 ${GY + 6} -58 ${GY + 8} `
+  + `M592 ${cy + 6} C594 ${cy + 110} 598 ${GY - 70} 626 ${GY - 6} Q638 ${GY + 4} 658 ${GY + 8} `
+  + `M92 ${GY + 10} Q120 ${GY - 4} 150 ${GY + 9} M436 ${GY + 9} Q470 ${GY - 6} 502 ${GY + 10}`;
+// bark furrows down the bole, starting under the rim and following the flare
+let furrows = '';
+for (let i = 0; i < 46; i++) {
+  const t = (i + r() * 0.8) / 46;
+  const th = Math.PI * (0.5 + t); // right side round the front to the left side
+  const [x0, y0r] = ringPoint(cx, cy + 2, rx + 7, ry + 6, th, w, 1.25);
+  const y0 = y0r + 5 + r() * 16;
+  if (y0 > GY - 14) continue;
+  const flare = ((x0 - cx) / rx) * 26 * Math.pow(Math.abs(x0 - cx) / rx, 2);
+  const len = (GY - y0) * (0.3 + r() * 0.65);
+  furrows += wander(x0, y0, x0 + flare * (len / (GY - y0)) + (r() - 0.5) * 5, y0 + len, r, 2.2, 3) + ' ';
+}
+// grass at the foot
+let grass = '';
+for (let i = 0; i < 30; i++) {
+  const x = -70 + r() * 740;
+  if (x > 160 && x < 430 && r() < 0.6) continue;
+  const h = 9 + r() * 15, lean = (r() - 0.5) * 12;
+  grass += `M${f(x)} ${GY + 12} Q${f(x + lean * 0.3)} ${f(GY + 12 - h * 0.6)} ${f(x + lean)} ${f(GY + 12 - h)} `;
+}
+
+const shapes = ellipseShapes(0.9, 0.95);
+---
+
+<div class:list={['stump', bare && 'stump--bare', cls]}>
+  <svg class="stump-art" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <path class="bark" d={bole} />
+    <path class="furrow" d={furrows} />
+    <path class="edge" d={boleInk} />
+    <path class="grass" d={grass} />
+    <path class="bark edge" d={rim} />
+    <path class="face" d={face} />
+    {rings.map((g) => <path class="ring" d={g.d} style={`opacity:${f(g.o)};stroke-width:calc(${g.sw}px / var(--zoom))`} />)}
+    <path class="check" d={checks} />
+    <path class="check" d={rimChecks} />
+    <path class="edge" d={face} />
+  </svg>
+  {!bare && (
+    <div class="stump-face on-wood" data-hero>
+      <PlankWood seed={seed} class="stump-board" />
+      <i class="shape shape--l" style={`shape-outside:${shapes.left}`}></i>
+      <i class="shape shape--r" style={`shape-outside:${shapes.right}`}></i>
+      <div class="stump-copy">
+        <slot />
+      </div>
+    </div>
+  )}
+  <slot name="beside" />
+</div>
+
+<style>
+  .stump {
+    position: relative;
+    width: 44em;
+    max-width: 100%;
+    /* 1vw and 1vh are magnified by the page zoom like every other length */
+    font-size: clamp(11px, min(1.1vw, 2.02vh) / var(--zoom), 18px);
+    margin-top: auto;
+  }
+
+  .stump--bare { width: 30em; }
+
+  .stump-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .stump-art path {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .stump-art .bark { fill: oklch(22.5% 0.014 60); }
+  .stump-art .bark:not(.edge) { stroke: none; }
+  .stump-art .face { fill: var(--wood); stroke: none; }
+  .stump-art .furrow { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump-art .check { opacity: 0.4; }
+  .stump-art .grass { opacity: 0.85; }
+
+  /* the box of the face ellipse inside the drawing */
+  .stump-face {
+    position: absolute;
+    left: 2.33%;
+    width: 95.34%;
+    top: 2.1%;
+    height: 75.8%;
+  }
+
+  .shape { height: 100%; width: 50%; }
+  .shape--l { float: left; }
+  .shape--r { float: right; }
+
+  .stump-copy { position: relative; text-align: center; }
+  .stump-copy::after { content: ''; display: block; clear: both; }
+  /* pushes the copy down to sit about the middle of the face */
+  .stump-copy::before { content: ''; display: block; height: 4.6em; }
+
+  .stump :global(.stump-board) { display: none; }
+
+  /* ── Phones: a plank, not a round ── */
+  @media (max-width: 639px) {
+    .stump { font-size: 1rem; width: 100%; margin-top: 2.5rem; }
+    .stump-art { display: none; }
+    .stump :global(.stump-board) { display: block; }
+    .stump-face { position: relative; inset: auto; width: 100%; height: auto; padding: 1.5rem 1.25rem 1.6rem; }
+    .shape { display: none; }
+    .stump-copy::before { display: none; }
+    .stump--bare .stump-art { display: block; width: min(100%, 20rem); margin-inline: auto; }
+  }
+</style>

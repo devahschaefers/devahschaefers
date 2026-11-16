@@ -45,16 +45,22 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
     colR = r.right - pad * 0.45;
   }
 
-  let trail: PageInfo['trail'] = 'none', postX = -1;
-  const nav = document.querySelector<HTMLElement>('[data-trail]');
-  if (nav) {
-    if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
-    else {
-      trail = 'post';
-      const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
-      if (r) postX = r.left + r.width / 2;
-    }
+  // The two near trunks (Blaze.astro) mark the edges of the clearing where
+  // they stand: the scene's own trees keep outside them.
+  let cl = Infinity, cr = -Infinity;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-clear]')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    cl = Math.min(cl, r.left); cr = Math.max(cr, r.right);
   }
+  if (cr > cl) { colL = Math.max(24, cl - 6 * u); colR = Math.min(W - 24, cr + 6 * u); }
+
+  // Blazes on the trunks (the owl sits on a limb stub beside the active
+  // one: 'post'), or the plank in flow at the top on small screens.
+  let trail: PageInfo['trail'] = 'none';
+  const postX = -1;
+  const nav = document.querySelector<HTMLElement>('[data-trail]');
+  if (nav) trail = getComputedStyle(nav).getPropertyValue('--trail-mode').trim() === 'post' ? 'post' : 'plank';
 
   const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();

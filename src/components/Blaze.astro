@@ -1,0 +1,346 @@
+---
+// The trail. From lg up two near trunks stand either side of the page's
+// wood, and the four ways through the site are blazes on them: a patch of
+// bark hewn away at eye height, a dab of trail paint, and the name stencilled
+// on the pale wood. Two a side. A broken limb stub beside each blaze is
+// where the owl sits for the page you are on (the scene reads `[data-perch]`
+// of the active blaze, see forest/page.ts, and keeps its own trees outside
+// the `[data-clear]` trunks).
+//
+// Below lg there are no near trunks to cut into, so the same four links sit
+// on one plank nailed across the top, in flow.
+import { mulberry, hash, f, wander } from './wood';
+
+interface Props {
+  current?: string;
+}
+
+const { current = 'home' } = Astro.props;
+
+const links = [
+  { href: '/', label: 'Home', key: 'home', side: 'l' },
+  { href: '/experience', label: 'Work', key: 'experience', side: 'l' },
+  { href: '/blogs', label: 'Blogs', key: 'blogs', side: 'r' },
+  { href: '/classes', label: 'Classes', key: 'classes', side: 'r' },
+] as const;
+
+// ── A near trunk: 96 wide, drawn 1600 tall and sliced to the window, so the
+// bark never stretches. Long broken furrows, a couple of knots.
+const TW = 96, TH = 1600;
+function trunk(seed: number) {
+  const r = mulberry(seed);
+  const edge = (x: number) => {
+    let d = `M${x} -4`;
+    let px = x;
+    for (let y = 60; y <= TH; y += 60 + r() * 50) {
+      const nx = x + (r() - 0.5) * 5;
+      d += ` Q${f(px + (r() - 0.5) * 4)} ${f(y - 30)} ${f(nx)} ${f(y)}`;
+      px = nx;
+    }
+    return d + ` L${x} ${TH + 4}`;
+  };
+  const l = edge(7), rt = edge(89);
+  const fill = `${l} L89 ${TH + 4} L89 -4Z`;
+  let furrows = '';
+  for (let i = 0; i < 64; i++) {
+    const x = 13 + r() * 70;
+    const y = r() * TH;
+    const len = 50 + r() * 190;
+    furrows += wander(x, y, x + (r() - 0.5) * 9, y + len, r, 2.2, 3) + ' ';
+    if (r() < 0.3) furrows += `M${f(x + 1)} ${f(y + len * 0.4)} q${f(3 + r() * 4)} ${f(8 + r() * 10)} ${f(2 + r() * 3)} ${f(22 + r() * 20)} `;
+  }
+  let knots = '';
+  for (const ky of [700 + r() * 80, 1040 + r() * 200, 60 + r() * 50]) {
+    const kx = 30 + r() * 36;
+    knots += `M${f(kx - 9)} ${f(ky)} q9 -9 18 0 q-9 9 -18 0Z M${f(kx - 4)} ${f(ky)} q4 -4 8 0 q-4 4 -8 0Z `;
+    knots += `M${f(kx - 15)} ${f(ky - 16)} q15 -10 30 2 M${f(kx - 16)} ${f(ky + 15)} q16 11 31 -1 `;
+  }
+  return { fill, ink: `${l} ${rt}`, furrows, knots };
+}
+const trunks = { l: trunk(4101), r: trunk(8231) };
+
+// ── A blaze: bark cut away in a few axe facets, 80 x 58.
+function blaze(label: string) {
+  const r = mulberry(hash(label) + 3);
+  const j = (a = 1.6) => (r() - 0.5) * a;
+  const p: [number, number][] = [
+    [9 + j(), 3 + j()], [40 + j(3), 1.2 + j(1)], [71 + j(), 3.4 + j()], [77.5 + j(1), 14 + j()],
+    [78.6 + j(1), 44 + j()], [70 + j(), 55 + j()], [38 + j(3), 57 + j(1)], [10 + j(), 54.6 + j()],
+    [1.6 + j(1), 43 + j()], [2.4 + j(1), 15 + j()],
+  ];
+  const d = p.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join(' ') + 'Z';
+  // facet lines where one cut met the next, and the curl of bark at the foot
+  const cuts = `M${f(p[0][0] + 2)} ${f(p[0][1] + 6)} L${f(p[2][0] - 3)} ${f(p[2][1] + 5.4)} M${f(p[7][0] + 3)} ${f(p[7][1] - 5)} L${f(p[5][0] - 2)} ${f(p[5][1] - 5.6)}`;
+  // the paint: one loaded brush stroke, a drip off its low corner
+  const paint = `M${f(27 + j(2))} ${f(11 + j(1))} L${f(53 + j(2))} ${f(10 + j(1))} L${f(54 + j(1))} ${f(22.5 + j(1))} L${f(47 + j(1))} ${f(23 + j(0.6))} L${f(46.6)} ${f(26.5 + r() * 2)} L${f(45.4)} ${f(23.1)} L${f(26 + j(1))} ${f(23.4 + j(1))}Z`;
+  return { d, cuts, paint };
+}
+
+// The phone plank: one board the width of the column, nails at both ends.
+function plank() {
+  const r = mulberry(hash('plank'));
+  const j = (a = 0.9) => (r() - 0.5) * a;
+  const W = 400, H = 17.5;
+  const d = `M0 ${f(0.8 + j())} Q${W * 0.5} ${f(0.1 + j(0.6))} ${W} ${f(0.7 + j())} L${W} ${f(H - 0.7 + j())} Q${W * 0.5} ${f(H - 0.1 + j(0.6))} 0 ${f(H - 0.8 + j())}Z`;
+  const grain = `M14 ${f(5 + j())} Q110 ${f(5.6 + j(1.6))} 190 ${f(5.2)} M214 ${f(5.4)} L${W - 16} ${f(4.8 + j())} M24 ${f(12.3 + j())} L150 ${f(12.5)} M172 ${f(12.4)} Q290 ${f(11.9 + j(1.6))} ${W - 22} ${f(12.6 + j())}`;
+  const nail = `M7 ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z M${W - 7} ${f(H / 2 - 1.1)} a1.1 1.1 0 1 0 0.01 0Z`;
+  return { d, grain, nail };
+}
+const pl = plank();
+
+const sides = (['l', 'r'] as const).map((side) => ({
+  side,
+  art: trunks[side],
+  items: links.filter((l) => l.side === side).map((l) => ({ ...l, ...blaze(l.label), active: current === l.key })),
+}));
+---
+
+<nav class="trail" aria-label="Trail" data-trail>
+  <svg class="plank" viewBox="0 0 400 17.5" preserveAspectRatio="none" aria-hidden="true">
+    <path class="wood" d={pl.d} />
+    <path class="grain" d={pl.grain} />
+    <path class="nail" d={pl.nail} />
+  </svg>
+
+  {sides.map(({ side, art, items }) => (
+    <div class:list={['near', `near--${side}`]} data-clear>
+      <svg class="near-bark" viewBox={`0 0 ${TW} ${TH}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <path class="bark" d={art.fill} />
+        <path class="furrow" d={art.furrows} />
+        <path class="knot" d={art.knots} />
+        <path class="edge" d={art.ink} />
+      </svg>
+      <svg class="near-root" viewBox="0 0 160 46" aria-hidden="true">
+        <path class="bark" d="M32 0 Q30 22 6 40 L2 46 L158 46 L153 40 Q130 22 128 0Z" />
+        <path class="edge" d="M32 0 Q30 22 6 40 Q2 43 0 46 M128 0 Q130 22 153 40 Q158 43 160 46" />
+        <path class="furrow" d="M52 2 Q50 26 36 44 M74 0 Q75 24 70 45 M96 3 Q98 26 108 44 M112 6 Q116 26 132 42 M44 20 Q38 32 24 43" />
+        <path class="blade" d="M-6 46 Q-3 37 -8 30 M2 46 Q4 36 9 31 M150 46 Q151 36 147 31 M162 46 Q164 37 169 33 M168 46 Q166 40 172 36" />
+      </svg>
+      {items.map((b, i) => (
+        <a
+          href={b.href}
+          class:list={['blaze', b.active && 'is-active']}
+          style={`--i:${i}`}
+          aria-current={b.active ? 'page' : undefined}
+          data-board
+        >
+          <svg class="blaze-cut" viewBox="0 0 80 58" aria-hidden="true">
+            <path class="face" d={b.d} />
+            <path class="facet" d={b.cuts} />
+            <path class="paint" d={b.paint} />
+          </svg>
+          <span class="label">{b.label}</span>
+          <svg class="stub" viewBox="0 0 34 16" aria-hidden="true">
+            <path class="bark" d="M0 3.4 Q14 2.2 27 4.2 L31.5 3 L30 6.6 L33 8.4 L29.4 10 L30.2 12.6 Q14 13.4 0 14.6Z" />
+            <path class="furrow" d="M5 6.4 Q14 5.6 23 7 M3 10.4 Q13 9.8 25 10.6" />
+          </svg>
+          <span class="perch" data-perch aria-hidden="true"></span>
+        </a>
+      ))}
+    </div>
+  ))}
+</nav>
+
+<script>
+  // Hovering a blaze makes the woodpecker tap. Listeners live on the links so
+  // they go with the old DOM on swap; page-load rebinds the fresh ones.
+  function initTrail() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+  }
+  document.addEventListener('astro:page-load', initTrail);
+</script>
+
+<style>
+  .trail {
+    --trail-mode: plank;
+    --ink: var(--wood-ink);
+    --ink-w: calc(1px / var(--zoom));
+  }
+
+  .trail svg {
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .trail path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .blaze {
+    position: relative;
+    display: block;
+    text-decoration: none;
+    color: var(--color-text);
+    border-radius: 4px;
+  }
+
+  .blaze:focus { outline: none; }
+  .blaze:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 3px;
+  }
+
+  .label {
+    position: relative;
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .perch { position: absolute; width: 0; height: 0; }
+
+  /* ── Plank (below lg) ── */
+  .trail {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: stretch;
+    height: 1.9em;
+    margin: 3.2em 0 0;
+    font-size: 0.9rem;
+  }
+
+  .plank {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .plank .wood { fill: var(--wood); }
+  .plank .grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.5; }
+  .plank .nail { fill: var(--ink); }
+
+  .near { display: contents; }
+  .near-bark, .near-root, .blaze-cut, .stub { display: none !important; }
+
+  .blaze { padding: 0 0.5em; }
+  .blaze .label { line-height: 1.9em; padding-top: 0.08em; }
+  .blaze.is-active { color: oklch(76% 0.105 272); }
+  .perch { left: 50%; top: 0; }
+
+  /* ── Blazes on the near trunks (lg and up) ── */
+  @media (min-width: 1024px) {
+    .trail {
+      --trail-mode: post;
+      position: static;
+      display: block;
+      height: 0;
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .trail .plank { display: none; }
+
+    .near {
+      display: block;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 6rem;
+      z-index: 4;
+    }
+    .near--l { left: calc(50% - min(var(--reach, 30rem), 50% - 3.6rem) - 3rem); }
+    .near--r { left: calc(50% + min(var(--reach, 30rem), 50% - 3.6rem) - 3rem); }
+
+    .near-bark {
+      display: block !important;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .near-root {
+      display: block !important;
+      position: absolute;
+      left: -2rem;
+      bottom: 0;
+      width: 10rem;
+      height: 2.875rem;
+    }
+
+    .trail .bark { fill: var(--bark); stroke: none; }
+    .trail .furrow { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.5; }
+    .trail .knot { stroke-width: calc(var(--ink-w) * 0.8); opacity: 0.75; }
+    .trail .blade { opacity: 0.8; }
+
+    .blaze {
+      position: absolute;
+      left: 0.7rem;
+      top: calc(31% + var(--i) * 5.6rem);
+      width: 4.6rem;
+      height: 3.625rem;
+      padding: 0;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .blaze-cut {
+      display: block !important;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .blaze-cut .face { fill: var(--wood); }
+    .blaze-cut .facet { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.45; }
+    .blaze-cut .paint {
+      fill: oklch(82% 0.012 84);
+      fill-opacity: 0.5;
+      stroke: none;
+      transition: fill 0.2s ease, fill-opacity 0.2s ease;
+    }
+
+    .blaze .label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0.52rem;
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1;
+      padding: 0;
+      color: oklch(88% 0.012 84);
+      transition: color 0.2s ease;
+    }
+
+    .blaze:hover .label { color: var(--color-text); }
+    .blaze:hover .paint { fill-opacity: 0.85; }
+    .blaze.is-active .label { color: oklch(80% 0.095 272); }
+    .blaze.is-active .paint { fill: oklch(72% 0.12 272); fill-opacity: 1; }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .blaze:hover { transform: translateY(-1px) rotate(-1.2deg); }
+      .near--r .blaze:hover { transform: translateY(-1px) rotate(1.2deg); }
+    }
+
+    /* the limb stub on the clearing side of each blaze, and the owl's feet */
+    .stub {
+      display: block !important;
+      position: absolute;
+      top: 0.35rem;
+      width: 2.125rem;
+      height: 1rem;
+    }
+    .near--l .stub { left: calc(100% + 0.1rem); }
+    .near--r .stub { right: calc(100% + 0.1rem); transform: scaleX(-1); }
+    .near--l .perch { left: calc(100% + 1.25rem); top: 0.55rem; }
+    .near--r .perch { right: calc(100% + 1.25rem); top: 0.55rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blaze { transition: none; }
+  }
+</style>

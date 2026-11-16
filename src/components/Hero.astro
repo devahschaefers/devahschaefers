@@ -2,10 +2,8 @@
 const name = 'Devah';
 ---
 
-<section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
+<section class="hero" id="hero">
+      <h1 class="hero-heading stencil">
         <span class="greeting" data-greeting>Hi!</span> I'm
         <span class="hero-name" aria-label={name}>
           {name.split('').map((ch) => (
@@ -51,31 +49,20 @@ const name = 'Devah';
         })();
       </script>
 
-      <div>
+      <p>
         I'm an undergraduate @
         <a href="https://www.berkeley.edu/" target="_blank" rel="noopener noreferrer" class="link-external">UC Berkeley</a>
         <span class="whitespace-nowrap">(<span class="go-bears" data-go-bears role="button" tabindex="0" aria-label="Go bears">go bears!</span>)</span> studying
         <a href="https://cdss.berkeley.edu/" class="link-external">Computer Science</a>
         and
         <a href="https://data.berkeley.edu/" class="link-external">Data Science</a>.
-        <br>
-
-      </div>
-      <!-- <p>
-        My work spans LLM-powered agents, applied ML research on EEG data for
-        brain-computer interfaces, high-volume data pipelines, and full-stack
-        internal platforms serving hundreds of users. I work across Python,
-        TypeScript, Rust, SQL, React/Next.js, PyTorch, PostgreSQL, and modern AI/LLM tooling.
-      </p> -->
-
+      </p>
       <p>
         Currently, I'm a Member of Technical Staff at
         <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
         and conducting ML research at
         <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
       </p>
-    </div>
-  </div>
 </section>
 
 <script>
@@ -119,37 +106,24 @@ const name = 'Devah';
 </script>
 
 <style>
-  #hero .leading-relaxed {
-    max-width: 42rem;
+  /* Painted on the stump face (Stump.astro), which sets the size: all in em. */
+  .hero {
     color: var(--color-text-secondary);
-    font-size: 1rem;
-    line-height: 1.82;
+    font-size: 1.04em;
+    line-height: 1.72;
   }
 
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .fade-in {
-    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  }
+  .hero p { margin-top: 0.75em; }
 
   .hero-heading {
     color: var(--color-text);
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.82;
-    letter-spacing: 0;
-    text-align: left;
+    font-size: 2.05em;
+    line-height: 1.12;
+    margin-bottom: 0.5em;
+    text-wrap: balance;
   }
 
   .hero-name {
-    font-family: var(--font-body);
-    font-style: normal;
-    font-size: 1em;
-    font-weight: 700;
     color: var(--color-pop);
     display: inline-block;
     cursor: default;

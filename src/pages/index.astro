@@ -2,17 +2,32 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import Contact from '../components/Contact.astro';
-import Sheet from '../components/Sheet.astro';
+import Stump from '../components/Stump.astro';
+import Axe from '../components/Axe.astro';
 ---
 
-<Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
-      <Hero />
-    </Sheet>
-    <Contact />
-  </div>
+<Layout current="home" centered reach={31}>
+  <Stump class="home-stump">
+    <Hero />
+    <Fragment slot="beside">
+      <Axe chips class="home-axe" />
+      <Contact beside />
+    </Fragment>
+  </Stump>
 </Layout>
+
+<style>
+  /* leant on the stump's left flank, its foot in the chips */
+  :global(.home-stump .home-axe) {
+    position: absolute;
+    right: 93.5%;
+    bottom: -0.4em;
+    width: 9.6em;
+    height: auto;
+    transform: scaleX(-1);
+  }
+
+  @media (max-width: 639px) {
+    :global(.home-stump .home-axe) { display: none; }
+  }
+</style>

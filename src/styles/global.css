@@ -24,6 +24,17 @@
 }
 
 :root {
+  /* ── Wood ────────────────────────────────────────────
+     Nothing on this site is written on paper. Copy is painted on sawn wood:
+     stump faces, log ends, planks, a split log. One warm umber for the cut
+     face, a darker one for bark, and the forest's pen for the outlines. */
+  --wood: oklch(31.5% 0.026 62);
+  --wood-heart: oklch(28% 0.03 55);
+  --bark: oklch(20.5% 0.012 60);
+  --wood-ink: var(--forest-ink, var(--color-text-muted));
+  --brass: oklch(80% 0.1 88);
+  --font-display: "Stardos Stencil", "JetBrains Mono", ui-monospace, monospace;
+
   /* Global magnification. The site is designed at small type sizes and zoomed
      up for large screens; phones get no zoom so the layout keeps its full
      viewport width (zoom shrinks the effective viewport by its factor). */
@@ -48,6 +59,14 @@
   :root {
     --zoom: 1.7;
   }
+}
+
+@font-face {
+  font-family: "Stardos Stencil";
+  src: url("/fonts/StardosStencil-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
 }
 
 html {
@@ -103,43 +122,81 @@ textarea {
 }
 
 /* ── The Clearing ──────────────────────────────────────
-   `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+   `main` is the clearing: the whole width between the edge trees. Each page
+   sets its own wood down in it (a stump, a log end and planks, a split log)
+   and sizes that itself. From lg two near trunks carry the trail blazes
+   (Blaze.astro); `--reach` is how far from the centre line they stand, set
+   per page in Layout so they flank whatever the page has cut. */
 
 .clearing {
   display: flex;
   flex-direction: column;
+  align-items: center;
   flex: 1;
   min-width: 0;
   width: 100%;
-  padding-inline: 0.5rem;
+  padding-inline: 0.25rem;
   padding-bottom: 0.75rem;
-}
-
-.clearing--top { padding-top: 0; }
-
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
-
-@media (min-width: 768px) {
-  .clearing { padding-inline: 1rem; }
 }
 
 @media (min-width: 1024px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
-    padding-inline: 1.25rem;
+    /* never under the near trunks */
+    padding-inline: max(0.5rem, 50% - min(var(--reach, 30rem), 50% - 3.6rem) + 3.4rem);
+    padding-bottom: 1.25rem;
   }
+}
 
-  .clearing--top { padding-top: 0; }
+/* ── On wood ───────────────────────────────────────────
+   Painted copy on a cut face. The secondary and muted inks are lifted so
+   they clear 4.5:1 on the umber, and the violet is a shade lighter here. */
+
+.on-wood {
+  --color-text-secondary: oklch(82% 0.012 84);
+  --color-text-muted: oklch(75.5% 0.016 80);
+  --color-pop: oklch(76% 0.105 272);
+  --color-border: oklch(42% 0.03 62);
+  --color-surface: oklch(26.5% 0.024 60);
+  color: var(--color-text);
+}
+
+.stencil {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+/* ── Rolling ───────────────────────────────────────────
+   Changing page: the wood in the clearing rolls out to one side and the
+   next piece rolls in from the other. The forest itself persists. */
+
+main { view-transition-name: wood; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(wood) {
+    animation: wood-out 0.28s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+    transform-origin: 50% 110%;
+  }
+  ::view-transition-new(wood) {
+    animation: wood-in 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) 0.14s both;
+    transform-origin: 50% 110%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+@keyframes wood-out {
+  to { opacity: 0; transform: translateX(-5%) rotate(-2.5deg); }
+}
+
+@keyframes wood-in {
+  from { opacity: 0; transform: translateX(5%) rotate(2.5deg); }
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

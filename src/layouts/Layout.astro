@@ -3,7 +3,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Nav from '../components/Nav.astro';
+import Blaze from '../components/Blaze.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
 
@@ -12,6 +12,8 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** how far from the centre line the two near trunks stand, in rem */
+  reach?: number;
 }
 
 const {
@@ -19,13 +21,12 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  reach = 30,
 } = Astro.props;
 
-// The page is a clearing. Below lg the body is the whole clearing with the
-// plank nav in flow at the top; from lg the forest takes the gutters, the
-// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
-// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
-// that holds each page's copy hangs inside main.
+// The page is a clearing, and `main` is all of it. Below lg the plank nav
+// sits in flow at the top; from lg two near trunks stand either side of the
+// page's wood with the trail blazes cut into them (Blaze.astro).
 // Canonical URL and share-card tags. No og:image: the site has no raster
 // art to offer, and a summary card with the title and description reads fine.
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
@@ -53,16 +54,17 @@ const faviconVersion = Math.trunc(
     <link rel="icon" type="image/svg+xml" href={`/favicon.svg?v=${faviconVersion}`} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" href="/fonts/StardosStencil-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-3 sm:mx-6 lg:mx-0 pt-4" style={`--reach:${reach}rem`}>
     <a href="#main" class="skip">Skip to content</a>
     <Forest />
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Blaze current={current} />
+    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--floor" : "clearing--top"]}>
       <slot />
     </main>
   </body>

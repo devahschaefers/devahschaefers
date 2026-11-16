@@ -1,0 +1,52 @@
+---
+// A sawn board with copy painted on it. The wood (PlankWood.astro) is one
+// stretched drawing, so a plank can be a one-line label or a paragraph.
+import PlankWood from './PlankWood.astro';
+
+interface Props {
+  seed?: number;
+  class?: string;
+  /** nail heads at both ends */
+  nails?: boolean;
+  /** the tag to render (li for lists) */
+  as?: string;
+  [key: string]: unknown;
+}
+
+const { seed = 1, class: cls, nails = false, as: Tag = 'div', ...rest } = Astro.props;
+
+---
+
+<Tag class:list={['plank', 'on-wood', cls]} {...rest}>
+  <PlankWood seed={seed} />
+  {nails && <i class="nail nail--l" aria-hidden="true"></i>}
+  {nails && <i class="nail nail--r" aria-hidden="true"></i>}
+  <div class="plank-body">
+    <slot />
+  </div>
+</Tag>
+
+<style>
+  .plank {
+    position: relative;
+    display: block;
+  }
+
+  .nail {
+    position: absolute;
+    top: 50%;
+    width: 0.3rem;
+    height: 0.3rem;
+    margin-top: -0.15rem;
+    border-radius: 50%;
+    background: var(--wood-ink);
+    box-shadow: 0.06rem 0.08rem 0 color-mix(in oklch, var(--bark) 80%, transparent);
+  }
+  .nail--l { left: 0.55rem; }
+  .nail--r { right: 0.55rem; }
+
+  .plank-body {
+    position: relative;
+    padding: 0.8rem 1.5rem;
+  }
+</style>

@@ -1,14 +1,41 @@
 ---
-// The sign-off: four ways to reach me, resting on a fallen log at the edge
-// of the clearing. The log is the forest's drawing (public/worlds/forest/
-// log.svg) inlined so it scrolls with the page and takes the night's ink.
-import { inkPart } from './forestInk';
+// The sign-off: four ways to reach me, branded into a round offcut lying at
+// the edge of the clearing (the slice the saw took off the stump). `beside`
+// sets it down next to the home stump instead of at the foot of the page.
+import { mulberry, wobble, ringPath, f } from './wood';
 
-const log = inkPart('log.svg', 'log');
+interface Props {
+  beside?: boolean;
+}
+
+const { beside = false } = Astro.props;
+
+const w = wobble(977, 0.03);
+const cx = 100, cy = 45, rx = 96, ry = 40;
+const top = ringPath(cx, cy, rx, ry, w, { n: 36 });
+const r = mulberry(977);
+const rings = [0.86, 0.7, 0.5, 0.33, 0.16].map((k) => ringPath(cx - 8 * (1 - k), cy + 2 * (1 - k), rx * k, ry * k, w, { n: 24, k }));
+// the bark edge you can see below the face
+const side = `M${f(cx - rx * 0.995)} ${cy + 2} Q${cx - rx} ${cy + 12} ${cx - rx + 3} ${cy + 17} Q${cx} ${cy + ry + 26} ${cx + rx - 3} ${cy + 17} Q${cx + rx} ${cy + 12} ${f(cx + rx * 0.995)} ${cy + 2}`;
+let ticks = '';
+for (let i = 0; i < 16; i++) {
+  const t = (i + 0.5 + (r() - 0.5) * 0.6) / 16;
+  const x = cx - rx * 0.93 + t * rx * 1.86;
+  const yb = cy + ry * Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / rx, 2)));
+  ticks += `M${f(x)} ${f(yb + 4)} l${f((r() - 0.5) * 1.5)} ${f(7 + r() * 5)} `;
+}
 ---
 
-<footer class="perch-log">
-  <div class="flex items-center justify-center gap-0.5 mt-2 relative z-[1]">
+
+<footer class:list={['offcut', beside && 'offcut--beside']}>
+  <svg class="offcut-art" viewBox="0 0 200 104" aria-hidden="true">
+    <path class="bark" d={`${side}Z`} />
+    <path class="tick" d={ticks} />
+    <path class="edge" d={side} />
+    <path class="face" d={top} />
+    {rings.map((d) => <path class="ring" d={d} />)}
+  </svg>
+  <div class="offcut-icons">
     <a
       href="mailto:devah.schaefers@gmail.com"
       class="social-link"
@@ -54,11 +81,6 @@ const log = inkPart('log.svg', 'log');
       </svg>
     </a>
   </div>
-  {log && (
-    <div class="log" aria-hidden="true">
-      <svg viewBox={log.viewBox} set:html={log.inner} />
-    </div>
-  )}
   <!-- Inline whisper, not a toast: reserved line under the icons so nothing
        shifts when it appears. aria-live so screen readers hear the copy. -->
   <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
@@ -101,82 +123,122 @@ const log = inkPart('log.svg', 'log');
 </script>
 
 <style>
-  .perch-log {
+  .offcut {
+    position: relative;
+    width: 11.5rem;
     margin-top: auto;
-    padding-top: 2.25rem;
+    padding-top: 2.5rem;
+    flex: none;
   }
 
-  /* Short laptop viewports: see the matching rule in Sheet.astro. */
-  @media (min-width: 1024px) and (max-height: 860px) {
-    .perch-log { padding-top: 1.25rem; }
+  /* beside the home stump, sized with it */
+  .offcut--beside {
+    position: absolute;
+    left: 86%;
+    bottom: -1.2em;
+    width: 12.5em;
+    min-width: 10.2rem;
+    margin: 0;
+    padding: 0;
+    z-index: 2;
   }
 
-  .log {
-    display: flex;
-    justify-content: center;
-    margin: -0.55rem auto 0;
-    width: min(100%, 17rem);
-    color: var(--forest-ink, var(--color-text-muted));
-    opacity: var(--forest-lm, 1);
-    pointer-events: none;
-  }
-
-  .log svg {
+  .offcut-art {
     display: block;
     width: 100%;
     height: auto;
     overflow: visible;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
 
-  .log :global(path) {
+  .offcut-art path {
+    fill: none;
+    stroke: var(--wood-ink);
     stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
+  .offcut-art .bark { fill: var(--bark); stroke: none; }
+  .offcut-art .face { fill: var(--wood); }
+  .offcut-art .ring { opacity: 0.2; stroke-width: calc(0.8px / var(--zoom)); }
+  .offcut-art .tick { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+
+  /* the icons lie on the face: the top 86% of the drawing is the ellipse */
+  .offcut-icons {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.4em;
+    aspect-ratio: 200 / 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+  }
+  .offcut:not(.offcut--beside) .offcut-icons { bottom: auto; top: 2.5rem; }
+  .offcut--beside .offcut-icons { bottom: auto; top: 0; }
 
   .social-link {
     --lift: 0px;
-    padding: 0.35rem;
+    padding: 0.3rem;
     border-radius: 8px;
-    color: var(--color-text-secondary);
+    color: oklch(86% 0.012 84);
     text-decoration: none;
     transform: translateY(var(--lift));
     transition: color 0.2s ease,
-                background-color 0.2s ease,
                 transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-    will-change: transform;
   }
 
   .social-link:hover {
-    color: var(--color-pop);
+    color: oklch(78% 0.105 272);
     --lift: -2px;
   }
 
+  .social-link:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 1px;
+  }
+
   .copy-whisper {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: max-content;
+    max-width: 90vw;
     min-height: 1.4em;
-    margin-top: 0.35rem;
+    margin-top: 0.15rem;
     text-align: center;
     font-size: 0.72rem;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translate(-50%, -3px);
     transition: opacity 0.35s ease,
                 transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
     user-select: none;
   }
 
+  .offcut:not(.offcut--beside) { margin-bottom: 1.4rem; }
+
   .copy-whisper.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 639px) {
+    .offcut--beside {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      width: 11.5rem;
+      margin: 2.5rem auto 1.4rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .social-link {
-      transform: none !important;
-    }
+    .social-link { transform: none !important; }
     .copy-whisper {
-      transform: none;
+      transform: translate(-50%, 0);
       transition: opacity 0.2s ease;
     }
   }

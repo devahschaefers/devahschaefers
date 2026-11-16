@@ -1,0 +1,60 @@
+---
+// The drawing of a sawn board, stretched to whatever it is laid behind:
+// edges that wander a hair off true, a few runs of grain, non-scaling pen
+// strokes.
+import { mulberry, f } from './wood';
+
+interface Props {
+  seed?: number;
+  class?: string;
+}
+
+const { seed = 1, class: cls } = Astro.props;
+
+const r = mulberry(seed * 7919 + 13);
+const j = (a: number) => (r() - 0.5) * 2 * a;
+// in a 100 x 100 box stretched to the plank
+const top = [0.9 + j(0.5), 0.5 + j(0.4), 1 + j(0.6)];
+const bot = [99 + j(0.6), 99.5 + j(0.4), 99.1 + j(0.5)];
+const lx = [0.25 + r() * 0.3, 0.1 + r() * 0.25], rxs = [99.75 - r() * 0.3, 99.9 - r() * 0.25];
+// sawn ends: not square, a few short facets where the saw wandered
+const end = (x: number, dir: number) => [22, 47, 71].map((y) => `L${f(x + dir * r() * 0.9)} ${f(y + j(8))}`).join(' ');
+const d = `M${f(lx[0])} ${f(top[0])} Q50 ${f(top[1] - 0.6)} ${f(rxs[0])} ${f(top[2])} ${end(99.7, -1)} L${f(rxs[1])} ${f(bot[2])} Q50 ${f(bot[1] + 0.5)} ${f(lx[1])} ${f(bot[0])} ${[71, 47, 22].map((y) => `L${f(0.3 + r() * 0.9)} ${f(y + j(8))}`).join(' ')}Z`;
+let grain = '';
+const lines = 3 + Math.floor(r() * 2);
+for (let i = 0; i < lines; i++) {
+  const y = 14 + ((i + r() * 0.6) / lines) * 76;
+  const a = 2 + r() * 18, b = a + 16 + r() * 30;
+  const c = b + 6 + r() * 14, e = Math.min(98, c + 14 + r() * 40);
+  grain += `M${f(a)} ${f(y)} Q${f((a + b) / 2)} ${f(y + j(2.2))} ${f(b)} ${f(y + j(0.8))} `;
+  if (c < 94) grain += `M${f(c)} ${f(y + j(0.8))} Q${f((c + e) / 2)} ${f(y + j(2.2))} ${f(e)} ${f(y + j(0.8))} `;
+}
+---
+
+<svg class:list={['plank-wood', cls]} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <path class="face" d={d} />
+  <path class="grain" d={grain} />
+</svg>
+
+<style>
+  .plank-wood {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .plank-wood path {
+    fill: none;
+    stroke: var(--wood-ink);
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .plank-wood .face { fill: var(--wood); }
+  .plank-wood .grain { opacity: 0.28; stroke-width: calc(0.8px / var(--zoom)); }
+</style>
