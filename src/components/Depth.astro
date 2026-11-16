@@ -526,8 +526,9 @@ const cardPaper = (key: string) => slip('card' + key, { runs: 10, tear: 7 });
       .depth--open :global(.far--t1) { left: 50%; top: 36%; }
       .depth--open :global(.far--t2) { left: 30%; top: 8%; }
       .depth--open :global(.far--t3) { left: 78%; top: 3%; }
+      /* two columns, far enough apart that two long boards never touch */
       .depth--deep :global(.far--tm) {
-        left: calc(27% + var(--c) * 47%);
+        left: calc(24% + var(--c) * 52%);
         top: calc(31% + var(--r) * 26% + var(--c) * 4%);
       }
       .depth--deep :global(.far--t2) { left: 29%; top: 3.5%; }
