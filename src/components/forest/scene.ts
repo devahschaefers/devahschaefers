@@ -61,6 +61,8 @@ export interface SceneOut {
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
   ready(): void;
+  /** someone said hello to the owl (pointed at it or clicked it) */
+  owl(): void;
 }
 
 export class Scene {
@@ -252,13 +254,21 @@ export class Scene {
 
   // ── input ────────────────────────────────────────────────────────────────
 
-  pointer(x: number, y: number) { this.px = x; this.py = y; }
-  pointerGone() { this.px = -9999; this.py = -9999; }
+  pointer(x: number, y: number) {
+    this.px = x; this.py = y;
+    // Pointing at the owl wherever it sits (a board, or a branch on a page
+    // with none) says hello: it hoots once, and the page hears of it.
+    const on = this.creatures.overOwl(x, y);
+    if (on && !this.onOwl) { this.creatures.hoot(this.t); this.out.owl(); }
+    this.onOwl = on;
+  }
+  pointerGone() { this.px = -9999; this.py = -9999; this.onOwl = false; }
+  private onOwl = false;
 
   /** Clicks on empty page: shake a trunk, wake the owl, ripple a puddle. */
   click(x: number, y: number) {
     const F = this.flora;
-    if (this.creatures.click(x, y, this.t)) return;
+    if (this.creatures.click(x, y, this.t)) { this.out.owl(); return; }
     for (const tr of F.trunks) {
       const tx = F.trunkXAt(tr, y), w = F.trunkWAt(tr, y);
       if (Math.abs(x - tx) < w * 0.5 + 8) {

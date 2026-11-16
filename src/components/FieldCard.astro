@@ -20,6 +20,26 @@ interface Props {
 
 const { variant } = Astro.props;
 
+// Silhouettes drawn for the card where a flat fill of the rig reads as a
+// blob: one clean outline in the rig's own coordinates (so it inks in to the
+// drawing in place), far limbs behind, and a thin cut of paper (`ko`) where a
+// near limb or the folded wing crosses the body. The others are the rig
+// itself in one flat tone.
+const SILS: Record<string, { vb?: string; sil: string }> = {
+  woodpecker: {
+    sil: `<path d="M-15.5 -9.2 L-3 -13.6 Q-2.6 -18.5 0.2 -20 L3.8 -30.5 L6.6 -26.4 L9.8 -29.6 L12.6 -22.4 C17.4 -20.2 17.6 -14 16.4 -10.6 C21 -8.2 23.6 -3 23.2 3 C22.6 11 16 19 9.6 24.6 L4.6 39.4 L2.4 36.6 L-1.6 37.8 L-0.6 30 L-0.2 22.5 L-5.2 23.6 L-5.6 22.4 L-0.9 19.8 L-0.9 18.4 L-6.2 19.4 L-6.4 18.2 L-1.6 15.4 Q-4.4 6 -1.2 -4.4 L-2.6 -7.8Z"/>`
+      + `<path class="ko" d="M11.5 -6.5 Q23 4 9 23.5"/>`,
+  },
+  bear: {
+    // the rig's box has room for the paw it lifts; the card frames the bear
+    vb: '-29 -64 136 93',
+    sil: `<path d="M0 -6 Q-3 4 2 12 L3 19 Q0 22 3 25 Q12 27 21 23.5 Q23 20.5 17 19.5 L15 13 Q15 4 16 -6Z"/>`
+      + `<path d="M34 -9 Q31 2 35 9 L37 19 Q34 22 37 25 Q46 27 55 23.5 Q57 20.5 51 19.5 L49 12 Q50 3 51 -8Z"/>`
+      + `<path d="M-20 -10 Q-27 -9 -27 -3 Q-26 2 -20 0 Q-20 6 -11 9 L-7 19 Q-10 23 -6 26 Q3 28 12 24.5 Q14 21.5 8 20.5 L6 12 Q9 6 20 6.5 Q32 8 42.5 5 L45 20 Q42 23 45 26 Q54 28 63 24.5 Q65 21.5 59 20.5 L57 13 Q60 4 61 -1 Q66 -8 69 -14 Q80 -11 89 -18 Q99 -19 104 -25 Q106 -31 100 -32 L88 -36 Q86 -43 80 -46 Q76 -50 68 -49 Q69 -60 60 -58.5 Q52 -57 54 -46 C45 -49.5 32 -47 26 -39.5 C16 -37 5 -41 -5 -38.5 C-17 -36 -23 -23 -20 -10Z"/>`
+      + `<path class="ko" d="M5.6 7 L6 12 L8 20.5 Q14 21.5 12 24.5 M42.2 1 L42.5 5 L45 20 Q42 23 45 26"/>`,
+  },
+};
+
 const rows = [
   { id: 'owl', file: 'owl.svg', name: 'Tawny owl', hint: 'Keeps to the signpost. Say hello.', seen: 'On the signpost, watching you back.' },
   { id: 'woodpecker', file: 'woodpecker.svg', name: 'Woodpecker', hint: 'Taps for whoever reads a write-up to its end.', seen: 'Heard at the end of a write-up.' },
@@ -27,7 +47,12 @@ const rows = [
   { id: 'deer', file: 'deer.svg', name: 'Doe', hint: 'Shy. Stand quite still among the Classes.', seen: 'Stepped out among the Classes.' },
   { id: 'bear', file: 'bear.svg', name: 'Bear', hint: 'Answers to its name. Go bears!', seen: 'Came when called.' },
   { id: 'firefly', file: 'firefly.svg', name: 'Firefly', hint: 'Only out after dark.', seen: 'Out after dark.' },
-].map((r) => ({ ...r, art: inkCreature(r.file)! }));
+].map((r) => {
+  const art = inkCreature(r.file)!;
+  const s = SILS[r.id];
+  const sil = s ? `<g class="fc-sil">${s.sil.replace(/<path /g, '<path vector-effect="non-scaling-stroke" ')}</g>` : '';
+  return { ...r, vb: s?.vb ?? art.viewBox, svg: `${sil}<g class="fc-ink">${art.inner}</g>` };
+});
 
 // The spotted / not-spotted looks, one selector per creature, written here so
 // the list above is the only place the six are named. Not yet spotted is a
@@ -38,8 +63,15 @@ const not = (tail: string) => rows.map((r) => `html:not([data-spotted~="${r.id}"
 const got = (tail: string) => rows.map((r) => `html[data-spotted~="${r.id}"] [data-spot="${r.id}"] ${tail}`).join(',');
 const hit = (tail: string) => rows.map((r) => `html[data-stamp="${r.id}"] [data-spot="${r.id}"] ${tail}`).join(',');
 const stateCss = `
-${not('.fc-art path')}{stroke:${SIL};fill:${SIL};stroke-width:calc(1.5px / var(--zoom))}
-${not('.fc-art path[fill="none"]')}{fill:none}
+${not('.fc-ink path')}{stroke:${SIL};fill:${SIL};stroke-width:calc(1.5px / var(--zoom))}
+${not('.fc-ink path[fill="none"]')}{fill:none}
+${not('.fc-sil')}{opacity:1}
+${rows.filter((r) => SILS[r.id]).map((r) => `html:not([data-spotted~="${r.id}"]) [data-spot="${r.id}"] .fc-ink`).join(',')}{opacity:0}
+.fc-sil{opacity:0;transition:opacity .5s ease}
+.fc-ink{transition:opacity .5s ease}
+.fc-sil path{fill:${SIL};stroke:${SIL};stroke-width:calc(1.5px / var(--zoom))}
+.fc-sil path.ko{fill:none;stroke:var(--paper);stroke-width:calc(1.3px / var(--zoom))}
+@media (prefers-reduced-motion: reduce){.fc-sil,.fc-ink{transition:none}}
 ${got('.fc-name')}{color:var(--color-text)}
 ${got('.fc-hint--todo')}{display:none}
 ${got('.fc-hint--seen')}{display:block}
@@ -70,7 +102,7 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
         <ol class="fc-list">
           {rows.map((r) => (
             <li class="fc-row" data-spot={r.id}>
-              <span class="fc-art" aria-hidden="true"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span>
+              <span class="fc-art" aria-hidden="true"><svg viewBox={r.vb} set:html={r.svg} /></span>
               <span class="fc-text">
                 <span class="fc-name">{r.name}<span class="sr-only">, <span data-spot-state={r.id}>not yet spotted</span>.</span></span>
                 <span class="fc-hint fc-hint--todo">{r.hint}</span>
@@ -94,7 +126,7 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
       <span class="sr-only">Field card. </span>
       <span class="fs-row" aria-hidden="true">
         {rows.map((r) => (
-          <span class="fs-spot" data-spot={r.id}><span class="fc-art fs-art"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span></span>
+          <span class="fs-spot" data-spot={r.id}><span class="fc-art fs-art"><svg viewBox={r.vb} set:html={r.svg} /></span></span>
         ))}
       </span>
       <span class="fs-count" data-spot-count>None of six spotted</span>
@@ -103,7 +135,7 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
       <ol class="fc-list">
         {rows.map((r) => (
           <li class="fc-row" data-spot={r.id}>
-            <span class="fc-art" aria-hidden="true"><svg viewBox={r.art.viewBox} set:html={r.art.inner} /></span>
+            <span class="fc-art" aria-hidden="true"><svg viewBox={r.vb} set:html={r.svg} /></span>
             <span class="fc-text">
               <span class="fc-name">{r.name}<span class="sr-only">, <span data-spot-state={r.id}>not yet spotted</span>.</span></span>
               <span class="fc-hint fc-hint--todo">{r.hint}</span>
@@ -197,6 +229,9 @@ ${hit('.fc-art')}{animation:art-pop .6s cubic-bezier(.34,1.56,.64,1)}
   document.addEventListener('astro:after-swap', apply);
   document.addEventListener('astro:before-swap', () => { window.clearTimeout(stillTimer); endObserver?.disconnect(); });
   document.addEventListener('forest:bear', () => found('bear'));
+  // The scene says when the owl was pointed at or clicked, wherever it sits
+  // (the active board, or a branch on a page without one, like the 404).
+  document.addEventListener('forest:owl', () => found('owl'));
   document.addEventListener('forest:light', checkDark);
   document.addEventListener('spotter:lens', () => { if (found('fox')) say('forest:fox'); });
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'] as const) {

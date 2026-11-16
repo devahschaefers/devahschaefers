@@ -191,14 +191,20 @@ export class Creatures {
     this.bfty[i] = L.H * (0.35 + Math.random() * 0.55);
   }
 
+  /** Whether (x, y) is on the owl, wherever it sits. */
+  overOwl(x: number, y: number): boolean {
+    if (!this.perchSet && this.flora.perch < 0) return false;
+    const s = 11 * this.flora.L.u;
+    return Math.abs(x - this.owlX) < s * 1.4 && y > this.owlY - s * 4.8 && y < this.owlY + s * 0.5;
+  }
+
+  hoot(t: number) { this.owlHoot = t; }
+
   /** The owl hoots when clicked; returns true if (x,y) hit it. */
   click(x: number, y: number, t: number): boolean {
-    const s = 11 * this.flora.L.u;
-    if (Math.abs(x - this.owlX) < s * 1.4 && y > this.owlY - s * 4.8 && y < this.owlY + s * 0.5) {
-      this.owlHoot = t;
-      return true;
-    }
-    return false;
+    if (!this.overOwl(x, y)) return false;
+    this.owlHoot = t;
+    return true;
   }
 
   update(dt: number, t: number, w: World, px: number, py: number) {
