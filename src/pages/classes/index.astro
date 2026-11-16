@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import SeasonMark from '../../components/SeasonMark.astro';
-import Sheet from '../../components/Sheet.astro';
+import Letter from '../../components/Letter.astro';
 import { semesters } from '../../data/classes';
 
 function getSemesterOrder(id: string): number {
@@ -33,10 +33,15 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 }
 ---
 
-<Layout title="Devah Schaefers — Classes" current="classes">
-  <Sheet>
+<Layout title="Devah Schaefers — Classes" current="classes" wide>
+  {/* A transcript slip, typed, sliding out of the envelope it was sent in. */}
+  <div class="transcript">
+  <Letter>
   <section>
-    <h1 class="section-heading section-heading--accent">Classes</h1>
+    <header class="transcript-head">
+      <h1 class="section-heading section-heading--accent">Classes</h1>
+      <span class="hand transcript-hand">transcript</span>
+    </header>
     <LeafRule />
 
     <div class="timeline">
@@ -70,7 +75,14 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
       })}
     </div>
   </section>
-  </Sheet>
+  </Letter>
+  <div class="pocket" aria-hidden="true">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path class="pocket-paper" d="M0.3 1 L50 41 L99.7 0.6 L99.5 99.4 Q50 100 0.5 99.5Z" />
+      <path class="pocket-fold" d="M0.5 99.5 L50 41 L99.5 99.4" />
+    </svg>
+  </div>
+  </div>
 
   <Contact />
 </Layout>
@@ -157,6 +169,59 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
 </script>
 
 <style>
+  .transcript {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 36rem;
+    margin-inline: auto;
+  }
+
+  .transcript-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .transcript-hand {
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-text-secondary);
+    transform: rotate(-3deg);
+  }
+
+  .transcript :global(.letter-body) { padding-bottom: 6.6rem; }
+
+  /* The envelope's pocket, in front of the slip's last few rem. */
+  .pocket {
+    position: relative;
+    z-index: 2;
+    height: 9rem;
+    margin: -5.4rem -1.1rem 0;
+    transform: rotate(0.6deg);
+    pointer-events: none;
+  }
+
+  .pocket svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .pocket path {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .pocket .pocket-paper { fill: var(--paper-envelope); }
+  .pocket .pocket-fold { opacity: 0.55; }
+
   .timeline {
     position: relative;
     margin-left: 1.1rem;
@@ -167,6 +232,15 @@ function seasonOf(id: string): 'spring' | 'summer' | 'fall' | 'highschool' {
     position: relative;
     padding-bottom: 2.25rem;
     z-index: 1;
+    break-inside: avoid;
+  }
+
+  /* A big window: the slip is wide enough for the semesters to run in two
+     columns, newest at the head of the first. */
+  @media (min-width: 1800px) {
+    .transcript { max-width: 50rem; }
+    .timeline { columns: 2; column-gap: 4.2rem; }
+    .tl-semester:last-child { padding-bottom: 2.25rem; }
   }
 
   .tl-semester:last-child {

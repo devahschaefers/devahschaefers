@@ -1,0 +1,110 @@
+---
+// An envelope, front side up: a wavering outline, optionally a stamp with a
+// small inked motif and a postmark struck across it. The copy (an address in
+// the hand, a line of mono) goes in the slot. Fixed proportions, sized in em
+// from the font-size of whoever places it. Renders as a link when given one.
+import { mulberry } from './letter/paper';
+
+type Motif = 'leaf' | 'acorn' | 'fern' | 'feather';
+
+interface Props {
+  href?: string;
+  class?: string;
+  seed?: number;
+  stamp?: Motif;
+  postmark?: boolean;
+  /** show the back: the pointed flap, sealed */
+  back?: boolean;
+  [key: string]: unknown;
+}
+
+const { href, class: cls, seed = 3, stamp, postmark = false, back = false, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'div';
+
+const f = (n: number) => Math.round(n * 100) / 100;
+const r = mulberry(seed * 977 + 5);
+const j = (a = 1.6) => (r() - 0.5) * a;
+// 270 x 170, 20 units to the em
+const outline = `M${f(2 + j())} ${f(3 + j())} Q90 ${f(1.4 + j())} ${f(140 + j(20))} ${f(2.4 + j())} T${f(268 + j())} ${f(3 + j())} L${f(268.4 + j())} ${f(86 + j(8))} L${f(267.6 + j())} ${f(167 + j())} Q180 ${f(168.8 + j())} ${f(120 + j(20))} ${f(167.4 + j())} T${f(2.4 + j())} ${f(167.2 + j())} L${f(1.6 + j())} ${f(80 + j(8))}Z`;
+const flap = `M${f(3 + j())} ${f(4 + j())} Q70 ${f(52 + j(3))} ${f(135 + j(3))} ${f(96 + j(3))} Q200 ${f(52 + j(3))} ${f(267 + j())} ${f(4 + j())}`;
+
+const MOTIF: Record<Motif, string> = {
+  leaf: 'M7 40 Q9 16 25 11 Q33 8.5 38 9 Q37 27 25 37 Q15 45 7 40Z M7 40 Q22 27 37 10 M15.5 31.5 L14.5 21 M23.5 24.5 L23 14.5 M15.5 31.5 L24.5 35 M23.5 24.5 L32 27',
+  acorn: 'M11 23 Q22 9 33 23 Q22 26.5 11 23Z M13 24.4 Q12 38 22 45 Q32 38 31 24.4 M22 14 L24.4 7 M16 18.6 l3 2.4 M22 16.6 l1 3.6 M27 18.4 l-2 2.8',
+  fern: 'M21 46 Q20 34 21.5 23 Q23 11 30 12 Q36.5 13.6 34 20 Q31.4 25 27 21.6 Q25.4 19 28.6 17.6 M21 40 l-7 -4 M21 34 l-6.4 -4.6 M21.4 28 l-5.6 -4.8 M21 40 l6.6 -3.6 M21.2 34 l6 -3.6',
+  feather: 'M9 45 Q15 22 36 8 Q36 29 19 39 Q14 42 9 45Z M9 45 Q22 26 36 8 M18 33 l9 -1.6 M22 27 l9 -2.4 M26 21 l7.4 -2.4 M16 31.6 l0.6 -8 M21 25 l0.4 -7',
+};
+---
+
+<Tag href={href} class:list={['envelope', back && 'envelope--back', cls]} {...rest}>
+  <svg class="envelope-art" viewBox="0 0 270 170" aria-hidden="true">
+    <path class="env-paper" d={outline} />
+    {back && <path class="env-flap" d={flap} />}
+    {stamp && (
+      <g class="env-stamp" transform="translate(213 13) rotate(2.4 22 26)">
+        <rect class="stamp-paper" x="0" y="0" width="44" height="52" />
+        <rect class="stamp-perf" x="0" y="0" width="44" height="52" />
+        <rect class="stamp-frame" x="4.4" y="4.4" width="35.2" height="43.2" />
+        <path class="stamp-motif" d={MOTIF[stamp]} />
+      </g>
+    )}
+    {postmark && (
+      <g class="env-postmark">
+        <circle cx="203" cy="60" r="19" />
+        <circle cx="203" cy="60" r="13.4" />
+        <path d="M150 49 q4.5 -4 9 0 t9 0 t9 0 t9 0 M150 58 q4.5 -4 9 0 t9 0 t9 0 M150 67 q4.5 -4 9 0 t9 0 t9 0 M150 76 q4.5 -4 9 0 t9 0 t9 0 t9 0" />
+      </g>
+    )}
+  </svg>
+  <div class="envelope-copy">
+    <slot />
+  </div>
+</Tag>
+
+<style>
+  .envelope {
+    position: relative;
+    display: block;
+    width: 13.5em;
+    height: 8.5em;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .envelope-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .envelope-art :global(*) {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .envelope-art .env-paper { fill: var(--paper-envelope); }
+  .envelope-art .env-flap { opacity: 0.75; }
+  .envelope-art .stamp-paper { fill: oklch(33% 0.012 285); }
+  /* the perforations: round bites out of the stamp's edge in the envelope's own paper */
+  .envelope-art .stamp-perf {
+    stroke: var(--paper-envelope);
+    stroke-width: 2.6px;
+    stroke-dasharray: 0.1 4.36;
+    vector-effect: none;
+  }
+  .envelope-art .stamp-frame { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.7; }
+  .envelope-art .stamp-motif { stroke: var(--color-pop); }
+  .envelope-art .env-postmark :global(*) { opacity: 0.62; stroke-width: calc(0.9px / var(--zoom)); }
+
+  .envelope-copy {
+    position: absolute;
+    inset: 0;
+  }
+</style>

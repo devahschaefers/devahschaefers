@@ -2,17 +2,57 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import Contact from '../components/Contact.astro';
-import Sheet from '../components/Sheet.astro';
+import Letter from '../components/Letter.astro';
+import Signature from '../components/Signature.astro';
 ---
 
 <Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
+  {/* The desk: one letter, dated today and signed, with the envelope it
+      would go back in tucked behind its lower right corner. */}
+  <div class="desk reveal">
+    <Letter note class="desk-letter">
       <Hero />
-    </Sheet>
-    <Contact />
+      <Signature />
+    </Letter>
+    <Contact tucked />
   </div>
 </Layout>
+
+<style>
+  .desk {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 33rem;
+    margin-inline: auto;
+  }
+
+  .desk :global(.desk-letter) {
+    margin-top: 0;
+    transform: rotate(-0.7deg);
+  }
+
+  .desk :global(.write-back) {
+    position: relative;
+    z-index: -1;
+  }
+
+  /* From lg there is forest to the right of the letter for the envelope to
+     stick out into. */
+  @media (min-width: 1024px) {
+    .desk :global(.write-back) {
+      position: absolute;
+      right: -6.6rem;
+      bottom: -4.1rem;
+      margin: 0;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    .desk { max-width: 38rem; }
+    .desk :global(#hero .leading-relaxed),
+    .desk :global(.hero-heading) { font-size: 1.14rem; }
+    .desk :global(.letter-body) { padding: 2.8rem 2.9rem 3rem; }
+    .desk :global(.write-back) { font-size: 1.12rem; right: -7.4rem; bottom: -4.6rem; }
+  }
+</style>

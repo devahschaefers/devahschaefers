@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import LeafRule from '../../components/LeafRule.astro';
 import BackToTop from '../../components/BackToTop.astro';
-import Sheet from '../../components/Sheet.astro';
+import Letter from '../../components/Letter.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -14,48 +14,48 @@ export async function getStaticPaths() {
     .filter((post) => post.data.published)
     .map((post) => ({
       params: { post: getWorkPostSlug(post) },
-      props: { post, slug: getWorkPostSlug(post) },
+      props: {
+        post,
+        slug: getWorkPostSlug(post),
+        others: workPosts.filter((o) => o.data.published && o !== post).sort((a, b) => a.data.order - b.data.order),
+      },
     }));
 }
 
-const { post, slug } = Astro.props;
+const { post, others } = Astro.props;
 const { Content } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <Sheet long>
-  <article class="reveal">
-    <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-2">
-        ← Back to blogs
-      </a>
-
-      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-        {post.data.context && (
-          <div
-            transition:name={`blog-post-context-${slug}`}
-            class="text-sm text-text-muted"
-          >
-            {post.data.context}
-          </div>
-        )}
-        <h1
-          transition:name={`blog-post-title-${slug}`}
-          class="section-heading inline-block max-w-full mb-0!"
-        >
-          {post.data.title}
-        </h1>
+  <Letter paged>
+  <article class="work-page" data-flow>
+    <header class="work-page-header">
+      <div class="work-page-topline">
+        <a href="/blogs" class="link-internal">← Back to the bundle</a>
       </div>
+      {post.data.context && <p class="work-page-meta">{post.data.context}</p>}
+      <h1 class="work-page-title hand">{post.data.title}</h1>
       <LeafRule />
-    </div>
+    </header>
 
-    <div class="work-post work-copy">
+    <div class="work-post work-copy" data-flow>
       <Content />
     </div>
 
-    <BackToTop />
+    <footer class="postscript">
+      {others.length > 0 && (
+        <p>
+          <span class="hand postscript-mark">P.S.</span>
+          Also in the bundle:
+          {others.map((o, i) => (
+            <Fragment>{i ? ', ' : ' '}<a href={`/blogs/${getWorkPostSlug(o)}`}>{o.data.title}</a></Fragment>
+          ))}.
+        </p>
+      )}
+      <BackToTop />
+    </footer>
   </article>
-  </Sheet>
+  </Letter>
 
   <Contact />
 </Layout>

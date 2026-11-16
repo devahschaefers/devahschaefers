@@ -1,9 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
+import Letter from '../../components/Letter.astro';
+import Paper from '../../components/Paper.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { hash } from '../../components/letter/paper';
 import { getCollection } from 'astro:content';
 
 const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
@@ -17,46 +18,184 @@ const posts = workPosts
   title="Devah Schaefers — Blogs"
   description="Long-form write-ups cross-posted from my work — the full story behind each project."
   current="blogs"
+  centered
 >
-  <Sheet>
-  <section class="reveal">
-    <div class="mb-8">
+  {/* A bundle of kept letters tied with string: each long write-up is one
+      envelope in the stack, its edge showing its title. The note on top says
+      what the bundle is. */}
+  <section class="bundle-page reveal">
+    <Letter note class="bundle-note">
       <h1 class="section-heading section-heading--accent">Blogs</h1>
-      <LeafRule />
-      <p class="text-text-secondary text-sm">
-        [WIP] The full write-ups behind my work, and other thoughts.
-      </p>
-    </div>
+      <p>[WIP] The full write-ups behind my work, and other thoughts.</p>
+    </Letter>
 
-    <div>
-      {posts.map((post) => {
-        const slug = getWorkPostSlug(post);
-        return (
-          <a href={`/blogs/${slug}`} class="work-row work-row--linked">
-            <span class="work-row-title">
-              <span
-                transition:name={`blog-post-title-${slug}`}
-                class="work-row-title--transition"
-              >
-                {post.data.title}
-              </span>
-              {post.data.context && (
-                <span class="work-row-description">
-                  <span
-                    transition:name={`blog-post-context-${slug}`}
-                    class="work-row-title--transition"
-                  >
-                    {post.data.context}
-                  </span>
-                </span>
-              )}
-            </span>
-          </a>
-        );
-      })}
+    <div class="bundle">
+      <ol class="bundle-stack">
+        {posts.map((post, i) => {
+          const slug = getWorkPostSlug(post);
+          return (
+            <li style={`--tilt:${[0.7, -0.5, 0.35, -0.8][i % 4]}deg`}>
+              <a href={`/blogs/${slug}`} class="bundle-row envelope">
+                <Paper seed={hash(slug)} ny={3} />
+                <span class="bundle-title hand">{post.data.title}</span>
+                {post.data.context && <span class="bundle-context">{post.data.context}</span>}
+                <svg class="bundle-mark" viewBox="0 0 64 44" aria-hidden="true">
+                  <circle cx="22" cy="22" r="17" />
+                  <circle cx="22" cy="22" r="12" />
+                  <path d="M40 12 q4 -4 8 0 t8 0 t8 0 M41 22 q4 -4 8 0 t8 0 t7 0 M40 32 q4 -4 8 0 t8 0 t8 0" />
+                </svg>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+      <svg class="bundle-string bundle-string--v" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M5 -3 Q3.6 30 5.6 55 T4.6 103" />
+      </svg>
+      <svg class="bundle-string bundle-string--h" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-1.5 5 Q30 3.4 55 5.8 T101.5 4.6" />
+      </svg>
+      <svg class="bundle-bow" viewBox="0 0 60 44" aria-hidden="true">
+        <path d="M30 20 C18 2 2 6 6 16 C9 24 22 23 30 20 C42 2 58 6 54 16 C51 24 38 23 30 20Z" />
+        <path d="M30 20 Q24 32 14 41 M30 20 Q37 31 47 39" />
+        <path class="knot" d="M27 18 q3 -2.4 6 0 q1 2.6 -3 4 q-4 -1 -3 -4Z" />
+      </svg>
     </div>
   </section>
-  </Sheet>
 
   <Contact />
 </Layout>
+
+<style>
+  .bundle-page {
+    width: 100%;
+  }
+
+  .bundle-page :global(.bundle-note) {
+    max-width: 22rem;
+    margin: 0 0 -0.6rem 1.2rem;
+    transform: rotate(-1.4deg);
+    z-index: 2;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+
+  .bundle-page :global(.bundle-note .letter-body) { padding: 1.3rem 1.4rem 1.2rem; }
+  .bundle-page :global(.bundle-note h1) { margin-bottom: 0.3rem; }
+
+  .bundle {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .bundle-stack {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bundle-stack li {
+    transform: rotate(var(--tilt));
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .bundle-stack li + li { margin-top: -0.35rem; }
+
+  .bundle-row {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 1rem;
+    min-height: 5.6rem;
+    padding: 0.9rem 6.2rem 0.9rem 1.6rem;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .bundle-row :global(.paper-bg) { z-index: -1; }
+  .bundle-row :global(.paper-fill) { fill: var(--paper-envelope); }
+
+  .bundle-row:focus { outline: none; }
+  .bundle-row:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 3px;
+  }
+
+  .bundle-title {
+    grid-column: 1;
+    font-size: 1.62rem;
+    line-height: 1.25;
+    transition: color 0.15s ease;
+  }
+
+  .bundle-context {
+    grid-column: 1;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+
+  .bundle-mark {
+    position: absolute;
+    right: 1.1rem;
+    top: 50%;
+    width: 3.6rem;
+    height: 2.5rem;
+    margin-top: -1.25rem;
+    overflow: visible;
+    opacity: 0.6;
+  }
+
+  .bundle svg :is(path, circle) {
+    fill: none;
+    stroke: var(--forest-ink, var(--color-text-muted));
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The string: once around each way, crossing under a bow. It is drawn
+     over the stack but takes no clicks. */
+  .bundle-string, .bundle-bow {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .bundle :is(.bundle-string, .bundle-bow) path {
+    stroke: var(--color-text-secondary);
+    stroke-width: calc(1.2px / var(--zoom));
+  }
+
+  .bundle-string--v { right: 5.3rem; top: -0.25rem; width: 0.6rem; height: calc(100% + 0.5rem); }
+  .bundle-string--h { left: -0.3rem; top: 5.05rem; width: calc(100% + 0.6rem); height: 0.6rem; }
+  .bundle-bow { right: 4rem; top: 4.1rem; width: 3.2rem; height: 2.35rem; }
+  .bundle .bundle-bow path { fill: var(--color-bg); }
+  .bundle .bundle-bow .knot { fill: var(--color-text-secondary); }
+
+  @media (hover: hover) {
+    .bundle-stack li:hover { transform: rotate(0deg) translateX(0.5rem); }
+    .bundle-row:hover .bundle-title { color: var(--color-pop); }
+  }
+
+  @media (max-width: 767px) {
+    .bundle-row { padding: 0.8rem 4.4rem 0.8rem 1rem; }
+    .bundle-title { font-size: 1.3rem; }
+    .bundle-mark { display: none; }
+    .bundle-string--v { right: 2.2rem; }
+    .bundle-bow { right: 0.9rem; }
+  }
+
+  @media (min-width: 1800px) {
+    .bundle-page { font-size: 1.05rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bundle-stack li { transition: none; }
+    .bundle-stack li:hover { transform: rotate(var(--tilt)); }
+  }
+</style>

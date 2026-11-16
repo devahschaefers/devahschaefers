@@ -1,0 +1,43 @@
+---
+// A sawn stump in the clearing: the table the post is sorted on. Drawn in
+// the forest's pen, fixed proportions; whatever sits on it is placed by the
+// page over the top face.
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+
+<svg class:list={['stump', cls]} viewBox="0 0 600 230" aria-hidden="true">
+  <path class="wood" d="M52 62 Q48 120 40 170 Q30 196 6 214 L64 206 L92 216 L150 204 L214 218 L288 206 L352 217 L420 205 L486 216 L532 206 L594 214 Q568 196 560 168 Q552 118 548 62Z" />
+  <path class="wood" d="M52 62 Q54 26 300 24 Q546 26 548 62 Q546 98 300 100 Q54 98 52 62Z" />
+  <path class="ring" d="M96 62 Q98 38 300 37 Q502 38 504 62 Q502 86 300 87 Q98 86 96 62Z M150 62 Q152 46 300 45.4 Q448 46 450 62 Q448 78 300 78.6 Q152 78 150 62Z M214 62 Q216 53 300 52.6 Q384 53 386 62 Q384 71 300 71.4 Q216 71 214 62Z M268 62 Q270 58 300 57.8 Q330 58 332 62 Q330 66 300 66.2 Q270 66 268 62Z" />
+  <path class="ring" d="M300 62 L372 90 M300 62 L196 34" />
+  <path class="bark" d="M84 104 Q80 140 70 176 M118 110 Q120 150 110 196 M162 114 Q158 136 160 160 M204 116 Q208 160 200 204 M252 118 Q250 146 254 172 M300 119 Q296 160 302 198 M346 118 Q350 140 346 166 M392 116 Q390 160 398 202 M436 114 Q440 134 436 158 M478 110 Q476 150 488 198 M516 104 Q520 140 530 178" />
+  <path class="hatch" d="M500 108 l-10 9 M506 122 l-12 10 M510 138 l-13 11 M514 154 l-12 10 M520 170 l-12 10 M528 186 l-11 9 M470 114 l-9 8 M472 130 l-10 9 M476 148 l-10 8 M480 166 l-9 8" />
+  <path class="grass" d="M20 216 Q24 198 16 186 M34 214 Q40 196 48 190 M70 212 Q70 198 62 190 M556 212 Q556 196 566 188 M576 216 Q578 200 588 194 M540 214 Q536 202 528 196" />
+</svg>
+
+<style>
+  .stump {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+    pointer-events: none;
+  }
+
+  .stump path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .stump .wood { fill: var(--color-bg); }
+  .stump .ring { opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  .stump .bark { opacity: 0.7; stroke-dasharray: 26 7 40 9; }
+  .stump .hatch { opacity: 0.55; stroke-width: calc(0.8px / var(--zoom)); }
+</style>

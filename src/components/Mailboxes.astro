@@ -1,0 +1,329 @@
+---
+// The post. From lg up the nav is four inked nest-box mailboxes nailed up the
+// side of the near-left trunk, one per page, each with a letter slot, a name
+// and a little flag. The box for the page you are on has its flag up and a
+// letter in the slot, and the owl stands on its roof. Below lg there is no
+// gutter for a trunk, so the same four links are four small envelopes
+// standing on a shelf, in flow at the top.
+//
+// The scene (Forest.astro) reads `[data-trail]`, `[data-post]` and the active
+// `[data-board] [data-perch]`, and sets --forest-ink / --forest-lm on <html>
+// so this wood dims with the drawn trunks.
+import { mulberry, hash } from './letter/paper';
+
+interface Props {
+  current?: string;
+}
+
+const { current = 'home' } = Astro.props;
+
+const links = [
+  { href: '/', label: 'Home', key: 'home' },
+  { href: '/experience', label: 'Work', key: 'experience' },
+  { href: '/blogs', label: 'Blogs', key: 'blogs' },
+  { href: '/classes', label: 'Classes', key: 'classes' },
+] as const;
+
+const f = (n: number) => Math.round(n * 100) / 100;
+
+// A box in a 128 x 72 field (20 units to the em), each cut a little
+// differently from its label so the four are not stamped copies.
+function box(label: string) {
+  const r = mulberry(hash(label));
+  const j = (a = 1) => (r() - 0.5) * a;
+  const body = `M${f(5 + j())} 13 L${f(5.6 + j())} ${f(66 + j())} Q64 ${f(67.4 + j())} ${f(122.4 + j())} ${f(66.2 + j())} L${f(123 + j())} 13Z`;
+  const roof = `M${f(-3.5 + j())} ${f(13.4 + j(0.6))} L${f(5.5 + j())} ${f(3.4 + j(0.6))} Q64 ${f(2 + j())} ${f(123 + j())} ${f(3.6 + j(0.6))} L${f(131.5 + j())} ${f(12.8 + j(0.6))} Q64 ${f(15 + j(0.8))} ${f(-3.5 + j())} ${f(13.4 + j(0.6))}Z`;
+  const shingle = `M${f(12 + j(2))} 4.6 L${f(8 + j(2))} 12.4 M${f(44 + j(3))} 3.4 L${f(42 + j(3))} 13.6 M${f(84 + j(3))} 3.3 L${f(85 + j(3))} 13.8 M${f(113 + j(2))} 4.4 L${f(118 + j(2))} 12.6`;
+  const grain = `M${f(11 + j(2))} ${f(40 + j(2))} Q40 ${f(41.5 + j(2))} 58 ${f(40.4 + j())} M${f(72 + j(4))} ${f(59 + j(2))} Q96 ${f(60.6 + j(2))} ${f(117 + j(2))} ${f(59.2 + j())} M${f(100 + j(4))} ${f(38 + j(2))} L${f(117 + j(2))} ${f(38.6 + j())}`;
+  const nails = `M10.6 18.6 a1.1 1.1 0 1 0 0.01 0Z M116.6 18.8 a1.1 1.1 0 1 0 0.01 0Z`;
+  return { body, roof, shingle, grain, nails };
+}
+
+const boxes = links.map((l) => ({ ...l, ...box(l.label), active: current === l.key }));
+---
+
+{/* No transition:name here: from lg the nav's own box is zero-wide (trunk and
+    boxes hang off a centre line), and a named view-transition group takes
+    its size from that box. Left in the root snapshot it simply stays put. */}
+<nav class="trail" aria-label="Mailboxes" data-trail>
+  {/* The near trunk, floor to canopy. ≥ lg only. */}
+  <div class="trunk" data-post aria-hidden="true">
+    <svg class="trunk-wood" viewBox="0 0 32 100" preserveAspectRatio="none">
+      <path class="wood" d="M3 -1 Q1.4 24 3.4 50 T2.4 101 L29.4 101 Q30.8 72 28.6 46 T29.6 -1Z" />
+      <path class="grain grain--a" d="M8.6 0 Q7.6 30 9.4 55 T8.8 100" />
+      <path class="grain grain--b" d="M14.8 2 Q16 38 14.4 62 T15.4 98" />
+      <path class="grain grain--c" d="M20.6 0 Q19.6 22 21 48 T20.2 100" />
+    </svg>
+    <svg class="trunk-hatch">
+      <defs>
+        <pattern id="trunk-hatch" width="9" height="11" patternUnits="userSpaceOnUse">
+          <path d="M8.4 0.6 L1.2 4.8 M8.8 6 L3.6 9.4" />
+        </pattern>
+      </defs>
+      <rect x="64%" y="0" width="27%" height="100%" fill="url(#trunk-hatch)" />
+    </svg>
+    <svg class="trunk-knot" viewBox="0 0 20 30">
+      <path d="M10 2 C3 8 4 22 10 28 C16 21 16 8 10 2Z M10 9 Q6.6 15 10 21 Q13 15 10 9Z M10 13 q-1.4 2 0 4" />
+    </svg>
+  </div>
+
+  {/* The phone shelf the envelopes stand on. < lg only. */}
+  <svg class="shelf" viewBox="0 0 400 8" preserveAspectRatio="none" aria-hidden="true">
+    <path class="wood" d="M0 0.8 Q200 0.1 400 0.7 L400 7.3 Q200 7.9 0 7.2Z" />
+    <path class="grain" d="M14 3.6 Q110 4.4 190 3.8 M214 4 L384 3.4" />
+    <path class="nail" d="M7 2.9 a1.1 1.1 0 1 0 0.01 0Z M393 2.9 a1.1 1.1 0 1 0 0.01 0Z" />
+  </svg>
+
+  {boxes.map((b, i) => (
+    <a
+      href={b.href}
+      class:list={['box', b.active && 'is-active']}
+      style={`--i:${i}`}
+      aria-current={b.active ? 'page' : undefined}
+      data-board
+    >
+      <svg class="box-wood" viewBox="0 0 128 72" aria-hidden="true">
+        <path class="wood" d={b.body} />
+        <path class="grain" d={b.grain} />
+        <path class="slot" d="M31 27 h66 a2.6 2.6 0 0 1 0 5.2 h-66 a2.6 2.6 0 0 1 0 -5.2Z" />
+        <g class="post-letter">
+          <path class="paper" d="M54 29.4 L57.5 16.2 L92 19.4 L90.4 29.6Z" />
+          <path d="M57.5 16.2 L73 25 L92 19.4" />
+        </g>
+        <path class="slot-lip" d="M31 29.8 h66" />
+        <path class="wood" d={b.roof} />
+        <path class="grain" d={b.shingle} />
+        <path class="nail" d={b.nails} />
+        <g class="flag">
+          <path d="M127 47 L127 22" />
+          <path class="pennant" d="M127 22 L138.5 25.4 L127 30Z" />
+          <path class="nail" d="M127 45.9 a1.1 1.1 0 1 0 0.01 0Z" />
+        </g>
+      </svg>
+      <svg class="env" viewBox="0 0 92 54" aria-hidden="true">
+        <path class="paper" d="M1.2 2 Q46 1 90.8 1.8 L91 52 Q46 53 1 52.2Z" />
+        <path class="flap" d="M1.2 2 L46 23 L90.8 1.8" />
+      </svg>
+      <span class="label">{b.label}</span>
+      <span class="perch" data-perch aria-hidden="true"></span>
+    </a>
+  ))}
+</nav>
+
+<script>
+  // Touching a box makes the woodpecker tap. Listeners live on the links so
+  // they go with the old DOM on swap; page-load rebinds the fresh ones.
+  function initTrail() {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
+      a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+    }
+  }
+  document.addEventListener('astro:page-load', initTrail);
+</script>
+
+<style>
+  /* ── Shared ── */
+  .trail {
+    --ink: var(--forest-ink, var(--color-text-muted));
+    --ink-w: calc(1px / var(--zoom));
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .trail svg {
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .trail path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.25s ease;
+  }
+
+  .trail path.wood { fill: var(--color-bg); }
+  .trail path.grain { stroke-width: calc(var(--ink-w) * 0.75); opacity: 0.55; }
+  .trail path.nail { fill: var(--ink); stroke-width: calc(var(--ink-w) * 0.75); }
+  .trail path.paper { fill: var(--paper-envelope); }
+  .trail path.slot { fill: oklch(17% 0.008 285); }
+  .trail path.slot-lip { opacity: 0.5; }
+
+  .box {
+    position: relative;
+    display: block;
+    text-decoration: none;
+    color: var(--color-text-secondary);
+    border-radius: 3px;
+    transition: color 0.15s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .box:hover { color: var(--color-text); }
+  .box.is-active { color: var(--color-pop); }
+
+  .box:focus { outline: none; }
+  .box:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 3px;
+  }
+
+  .label {
+    position: relative;
+    display: block;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .perch {
+    position: absolute;
+    top: 0;
+    width: 0;
+    height: 0;
+  }
+
+  /* ── Envelopes on a shelf (below lg) ── */
+  .trail {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: flex-end;
+    height: 2.75em;
+    margin: 3.2em 0 0;
+    font-size: 0.8rem;
+  }
+
+  .shelf {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    width: 100%;
+    height: 0.42em;
+    opacity: var(--forest-lm, 1);
+  }
+
+  .trail .trunk, .trail .box-wood { display: none; }
+
+  .box {
+    width: 5.6em;
+    height: 2.7em;
+    transform: rotate(calc((var(--i) - 1.5) * 1.3deg));
+    transform-origin: 50% 100%;
+  }
+
+  .env {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .env .flap { opacity: 0.6; }
+  .box.is-active .env path { stroke: var(--color-text-secondary); }
+  .box .label { padding-top: 1.12em; line-height: 1.5em; font-size: 0.92em; }
+  .perch { left: 50%; }
+
+  /* ── Mailboxes on the trunk (lg and up) ── */
+  @media (min-width: 1024px) {
+    .trail {
+      position: fixed;
+      /* trunk centre line: the boxes hang off its right side and stop about
+         a rem short of the clearing, whose left edge is
+         max(8.5rem, 50% - --clear-w / 2) in global.css. */
+      left: calc(max(8.5rem, 50% - var(--clear-w, 36rem) / 2) - 5.9rem);
+      top: 0;
+      bottom: 0;
+      width: 0;
+      height: auto;
+      margin: 0;
+      display: block;
+      font-size: 1rem;
+      z-index: 5;
+    }
+
+    .trail .shelf, .trail .env { display: none; }
+    .trail .trunk, .trail .box-wood { display: block; }
+
+    .trunk {
+      position: absolute;
+      left: -1.6em;
+      top: 0;
+      bottom: 0;
+      width: 3.2em;
+      opacity: var(--forest-lm, 1);
+      transition: opacity 2s linear;
+    }
+    .trunk-wood { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .trunk-hatch { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.5; }
+    .trunk-knot { position: absolute; left: 0.5em; top: 74%; width: 1em; height: 1.5em; opacity: 0.8; }
+    .grain--a { stroke-dasharray: 90 14 160 22 40 30; }
+    .grain--b { stroke-dasharray: 30 26 120 18 200 40; }
+    .grain--c { stroke-dasharray: 140 20 60 34 180 16; }
+
+    .box {
+      position: absolute;
+      left: -1.5em;
+      top: calc(17% + var(--i) * 5.3em);
+      width: 6.4em;
+      height: 3.6em;
+      padding: 0;
+      transform: none;
+      transform-origin: 1.5em 20%;
+    }
+
+    .box-wood {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: var(--forest-lm, 1);
+      transition: opacity 2s linear;
+    }
+
+    .box .label {
+      padding-top: 1.78em;
+      font-size: 0.88em;
+      line-height: 1.5em;
+    }
+
+    .box.is-active .box-wood > path.wood,
+    .box.is-active .box-wood > path.nail { stroke: var(--color-text-secondary); }
+
+    /* The flag lies along the box's side until the box has post (the page
+       you are on) or you reach for it. The letter in the slot likewise. */
+    .flag {
+      transform-box: view-box;
+      transform-origin: 127px 47px;
+      transform: rotate(180deg);
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .box.is-active .flag { transform: rotate(0deg); }
+    .box.is-active .pennant { fill: var(--color-pop); stroke: var(--color-pop); }
+
+    .post-letter {
+      opacity: 0;
+      transform: translateY(9px);
+      transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .box.is-active .post-letter { opacity: 1; transform: none; }
+
+    @media (hover: hover) {
+      .box:hover { transform: rotate(-1.2deg); }
+      .box:hover .flag { transform: rotate(0deg); }
+      .box:hover .post-letter { opacity: 1; transform: translateY(2px); }
+    }
+
+    .perch { left: 5.3em; top: 0.22em; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .box, .flag, .post-letter, .trunk, .box-wood { transition: none; }
+    .box:hover { transform: none; }
+  }
+</style>

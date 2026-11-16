@@ -1,0 +1,172 @@
+---
+// An enclosure: one role or project as a slip of paper, paper-clipped to the
+// letter. Closed it shows what and where; unfolded, the bullets or the
+// description as that letter's reader should hear them, and the way on to
+// the full write-up. A plain <details>, so it works without script.
+import Paper from './Paper.astro';
+import { hash } from './letter/paper';
+import type { WorkRow } from '../data/work';
+
+interface Props {
+  row: WorkRow;
+  index: number;
+  open?: boolean;
+}
+
+const { row, index, open = false } = Astro.props;
+const { entry, wording, href } = row;
+const meta = entry.kind === 'role' ? `${entry.company} · ${entry.dates}` : wording?.stat ? `Project · ${wording.stat}` : 'Project';
+const tilt = [-0.7, 0.5, -0.35, 0.8, -0.55, 0.4][index % 6];
+---
+
+<details class="slip" style={`--tilt:${tilt}deg`} open={open}>
+  <summary>
+    <Paper seed={hash(entry.slug)} ny={5} />
+    <svg class="clip" viewBox="0 0 14 38" aria-hidden="true">
+      <path d="M4 11 L4 27.5 a3 3 0 0 0 6 0 L10 6.5 a4 4 0 0 0 -8 0 L2 29 a5 5 0 0 0 10 0 L12 13" />
+    </svg>
+    <span class="slip-head">
+      <span class="slip-title">{entry.title}</span>
+      {wording?.summary && <span class="slip-note hand">{wording.summary}</span>}
+    </span>
+    <span class="slip-meta">{meta}</span>
+    <span class="slip-cue" aria-hidden="true"></span>
+  </summary>
+  <div class="slip-body">
+    {wording?.bullets && (
+      <ul>
+        {wording.bullets.map((b) => <li>{b}</li>)}
+      </ul>
+    )}
+    {wording?.description && <p>{wording.description}</p>}
+    {href && <a class="slip-more link-internal" href={href}>Read the whole thing →</a>}
+  </div>
+</details>
+
+<style>
+  .slip {
+    position: relative;
+    isolation: isolate;
+    transform: rotate(var(--tilt));
+    color: var(--color-text);
+  }
+
+  .slip :global(.paper-bg) { z-index: -1; }
+  .slip :global(.paper-fill) { fill: var(--paper-slip); }
+
+  .clip {
+    position: absolute;
+    left: 0.75rem;
+    top: -0.62rem;
+    width: 0.62rem;
+    height: 1.7rem;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .clip path {
+    fill: none;
+    stroke: var(--color-text-secondary);
+    stroke-width: calc(1.1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.05rem 0.9rem;
+    align-items: baseline;
+    padding: 0.8rem 1.1rem 0.8rem 2.1rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 3px;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+
+  summary:focus { outline: none; }
+  summary:focus-visible {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 2px;
+  }
+
+  .slip-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.8rem;
+    min-width: 0;
+  }
+
+  .slip-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .slip-note {
+    font-size: 1.02rem;
+    line-height: 1.2;
+    color: var(--color-pop);
+    white-space: nowrap;
+  }
+
+  .slip-meta {
+    grid-column: 1;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  /* The cue is a folded corner: a small chevron that turns when unfolded. */
+  .slip-cue {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-right: calc(1.4px / var(--zoom)) solid var(--color-text-muted);
+    border-bottom: calc(1.4px / var(--zoom)) solid var(--color-text-muted);
+    transform: rotate(45deg) translate(-0.1rem, -0.1rem);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease;
+  }
+
+  .slip[open] .slip-cue { transform: rotate(-135deg) translate(-0.1rem, -0.1rem); }
+  summary:hover .slip-cue { border-color: var(--color-pop); }
+  summary:hover .slip-title { color: var(--color-pop); }
+
+  .slip-body {
+    padding: 0 1.3rem 1rem 2.1rem;
+    font-size: 0.86rem;
+    line-height: 1.62;
+    color: var(--color-text-secondary);
+  }
+
+  .slip[open] .slip-body { animation: slip-unfold 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes slip-unfold {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .slip-body ul {
+    padding-left: 1.05rem;
+    list-style: disc;
+  }
+
+  .slip-body li + li { margin-top: 0.4rem; }
+  .slip-body li::marker { color: var(--color-text-muted); }
+
+  .slip-more {
+    margin-top: 0.7rem;
+    color: var(--color-text);
+  }
+
+  .slip-more:hover { color: var(--color-pop); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slip[open] .slip-body { animation: none; }
+    .slip-cue { transition: none; }
+  }
+</style>

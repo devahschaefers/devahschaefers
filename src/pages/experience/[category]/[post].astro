@@ -3,8 +3,9 @@ import Layout from '../../../layouts/Layout.astro';
 import Contact from '../../../components/Contact.astro';
 import LeafRule from '../../../components/LeafRule.astro';
 import BackToTop from '../../../components/BackToTop.astro';
-import Sheet from '../../../components/Sheet.astro';
+import Letter from '../../../components/Letter.astro';
 import { categories } from '../../../data/experience';
+import { lensLetter, register, type LensId } from '../../../data/work';
 import { FULL_POSTS, getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -33,12 +34,24 @@ const shouldRenderFull = canReadFull || !TldrContent;
 const renderedFull = shouldRenderFull ? await render(post) : null;
 const Content = renderedFull?.Content;
 const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
+
+// The letter this write-up was enclosed in, and its neighbours there.
+const letter = lensLetter(cat.id as LensId);
+const to = letter.addressee.replace(/^To/, 'to');
+const enclosed = register(cat.id as LensId).top;
+const at = enclosed.findIndex((row) => row.entry.slug === postSlug);
+const prev = at > 0 ? enclosed[at - 1] : undefined;
+const next = at >= 0 ? enclosed[at + 1] : undefined;
+const also = post.data.categories
+  .filter((category) => category !== cat.id)
+  .map((category) => ({ id: category, to: lensLetter(category as LensId).addressee.replace(/^To/, 'to') }));
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="experience">
-  <Sheet long>
+  <Letter paged>
   <article
-    class="work-page reveal"
+    class="work-page"
+    data-flow
     data-work-reader
     data-work-mode={initialWorkMode}
     data-work-full-available={String(canReadFull)}
@@ -46,11 +59,14 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
     <header class="work-page-header">
       <div class="work-page-topline">
         <a href={`/experience/${cat.id}`} class="link-internal">
-          ← Back to {cat.label}
+          ← Back to the letter {to}
         </a>
 
         {TldrContent && (
-          <div class="tldr-toggle" role="group" aria-label="Reading mode">
+          <div class="tldr-toggle clipped" role="group" aria-label="Reading mode">
+            <svg class="clipped-clip" viewBox="0 0 14 38" aria-hidden="true">
+              <path d="M4 11 L4 27.5 a3 3 0 0 0 6 0 L10 6.5 a4 4 0 0 0 -8 0 L2 29 a5 5 0 0 0 10 0 L12 13" />
+            </svg>
             <button
               type="button"
               class:list={['tldr-toggle__button', { 'is-active': initialWorkMode === 'full', 'is-disabled': !canReadFull }]}
@@ -73,45 +89,17 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
         )}
       </div>
 
-      <div class="flex flex-col items-start gap-1">
-        <div class="work-page-kicker">
-          <span
-            transition:name={`work-category-label-${cat.id}`}
-            class="work-row-title--transition"
-          >
-            {cat.label}
-          </span>
-          <span>/</span>
-        </div>
-
-        {experience ? (
-          <div
-            transition:name={`work-experience-line-${cat.id}-${postSlug}`}
-            class="work-row-title--transition work-page-meta"
-          >
-            {experience.role} @ {experience.company} · {experience.dates}
-          </div>
-        ) : (
-          <h1
-            transition:name={`work-post-title-${cat.id}-${postSlug}`}
-            class="section-heading inline-block max-w-full mb-0!"
-          >
-            {post.data.title}
-          </h1>
-        )}
-      </div>
-
-      {experience && (
-        <h1 class="section-heading work-page-title inline-block max-w-full mb-0!">
-          {post.data.title}
-        </h1>
-      )}
+      <p class="work-page-meta">
+        {experience ? `${experience.role} @ ${experience.company} · ${experience.dates}` : 'Project'}
+      </p>
+      <h1 class="work-page-title hand">{post.data.title}</h1>
       <LeafRule />
     </header>
 
     {Content && (
       <div
         class="work-post work-copy"
+        data-flow
         data-work-copy="full"
         hidden={initialWorkMode !== 'full'}
         aria-hidden={String(initialWorkMode !== 'full')}
@@ -123,6 +111,7 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
     {TldrContent && (
       <div
         class="work-post work-copy work-copy--tldr"
+        data-flow
         data-work-copy="tldr"
         hidden={initialWorkMode !== 'tldr'}
         aria-hidden={String(initialWorkMode !== 'tldr')}
@@ -131,21 +120,27 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
       </div>
     )}
 
-    <BackToTop />
-
-    <div class="work-page-related">
-      {post.data.categories
-        .filter((category) => category !== cat.id)
-        .map((category) => categories.find((item) => item.id === category))
-        .filter(Boolean)
-        .map((category) => (
-          <a href={`/experience/${category.id}/${postSlug}`} class="link-internal">
-            Also in {category.label} →
-          </a>
-        ))}
-    </div>
+    <footer class="postscript">
+      <p>
+        <span class="hand postscript-mark">P.S.</span>
+        {next?.href
+          ? <Fragment>Next in this letter: <a href={next.href}>{next.entry.title}{next.wording?.summary ? `, ${next.wording.summary}` : ''}</a>.</Fragment>
+          : <Fragment>That was the last enclosure. <a href={`/experience/${cat.id}`}>Back to the letter</a>.</Fragment>}
+        {prev?.href && <Fragment> Before it: <a href={prev.href}>{prev.entry.title}{prev.wording?.summary ? `, ${prev.wording.summary}` : ''}</a>.</Fragment>}
+      </p>
+      {also.length > 0 && (
+        <p>
+          <span class="hand postscript-mark">P.P.S.</span>
+          This one is also enclosed in the letter{also.length > 1 ? 's' : ''}
+          {also.map((o, i) => (
+            <Fragment>{i ? ' and ' : ' '}<a href={`/experience/${o.id}/${postSlug}`}>{o.to}</a></Fragment>
+          ))}.
+        </p>
+      )}
+      <BackToTop />
+    </footer>
   </article>
-  </Sheet>
+  </Letter>
 
   <Contact />
 
@@ -178,6 +173,8 @@ const initialWorkMode = canReadFull || !TldrContent ? 'full' : 'tldr';
             copy.hidden = !isActive;
             copy.setAttribute('aria-hidden', String(!isActive));
           });
+          // the copy changed length: cut the pages again
+          document.dispatchEvent(new CustomEvent('letter:repage'));
         };
 
         let savedMode = fullAvailable ? 'full' : 'tldr';

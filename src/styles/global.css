@@ -5,6 +5,14 @@
    shared across multiple pages (links, section headings). Styles used by a
    single component/page live in a scoped <style> block in that file. */
 
+@font-face {
+  font-family: "La Belle Aurore";
+  src: url("/fonts/LaBelleAurore.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   /* ── Ash + Violet ──────────────────────────────────────
     Dark charcoal base with a soft violet accent.
@@ -36,6 +44,15 @@
   --font-mono: var(--font-primary);
   --default-font-family: var(--font-primary);
   --default-mono-font-family: var(--font-primary);
+  /* The hand: salutations, addresses and sign-offs only. Body stays mono. */
+  --font-hand: "La Belle Aurore", "Segoe Script", "Bradley Hand", cursive;
+  /* Stationery. The letter paper is a shade lighter than the night; the
+     envelopes a shade lighter and warmer again; slips sit between. Muted ink
+     is lifted so it clears 4.5:1 on all three. */
+  --paper: oklch(27.4% 0.0105 285.6);
+  --paper-envelope: oklch(30.5% 0.014 280);
+  --paper-slip: oklch(29% 0.0105 285.6);
+  --ink-muted: oklch(70.5% 0.0105 78.2);
 }
 
 @media (min-width: 768px) {
@@ -104,11 +121,11 @@ textarea {
 
 /* ── The Clearing ──────────────────────────────────────
    `main` is the clearing between the trees. Below lg it is the whole body
-   width. From lg the forest takes the gutters: the column is 36rem (about 64
-   characters of mono at 15px, comfortable for the long posts), centred on
-   wide screens, and never closer than 8.5rem to the left edge so the
-   fingerpost (Nav.astro) always has ground to stand on. The right gutter
-   gives way first; the trail comes in from the left. */
+   width. From lg the forest takes the gutters: the column is --clear-w wide
+   (36rem, about 64 characters of mono, for a letter; wider where a page lays
+   several things side by side), centred on wide screens, and never closer
+   than 8.5rem to the left edge so the mailbox trunk (Mailboxes.astro) always
+   has ground to stand on. The right gutter gives way first. */
 
 .clearing {
   display: flex;
@@ -122,11 +139,12 @@ textarea {
 
 .clearing--top { padding-top: 0; }
 
-/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
-   and on the footer split the free space, so the log still rests on the
-   floor. */
-.clearing--centered > .sheet { margin-top: auto; }
-.clearing--centered > .sheet + * { margin-top: auto; }
+/* Centred pages set their piece mid-clearing: the auto margins above it and
+   above the write-back envelope split the free space, so the envelope still
+   lies on the forest floor. Home has no separate envelope and centres. */
+.clearing--centered > :first-child { margin-top: auto; }
+.clearing--centered > .write-back { margin-top: auto; padding-top: 2.6rem; }
+.clearing--centered > :first-child:not(:has(~ .write-back)) { margin-bottom: auto; }
 
 @media (min-width: 768px) {
   .clearing { padding-inline: 1rem; }
@@ -134,12 +152,55 @@ textarea {
 
 @media (min-width: 1024px) {
   .clearing {
-    width: min(36rem, 100% - 8.5rem - 3rem);
-    margin-left: max(8.5rem, 50% - 18rem);
+    width: min(var(--clear-w), 100% - 8.5rem - 3rem);
+    margin-left: max(8.5rem, 50% - var(--clear-w) / 2);
     padding-inline: 1.25rem;
   }
+}
 
-  .clearing--top { padding-top: 0; }
+/* The widest compositions are drawn for a big window; a laptop gets the
+   one-letter column. */
+body { --clear-w: 36rem; }
+
+@media (min-width: 1800px) {
+  body.is-wide { --clear-w: 56rem; }
+}
+
+/* ── Paper ─────────────────────────────────────────────
+   Every sheet, slip, tag and envelope is a positioned box with a Paper.astro
+   svg behind its copy (also built in the browser by the letter's pager, so
+   these rules are global). */
+
+.paper-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.paper-bg path {
+  fill: none;
+  stroke: var(--forest-ink, var(--color-text-muted));
+  stroke-width: calc(1px / var(--zoom));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.paper-bg .paper-fill { fill: var(--paper); }
+.paper-bg .paper-crease { opacity: 0.32; stroke-dasharray: 60 3 18 2; }
+
+/* Text set on paper uses the lifted muted ink. */
+.letter, .slip, .tag, .envelope {
+  --color-text-muted: var(--ink-muted);
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */

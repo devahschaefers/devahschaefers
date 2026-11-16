@@ -1,15 +1,166 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Experience from '../../components/Experience.astro';
 import Contact from '../../components/Contact.astro';
-import Sheet from '../../components/Sheet.astro';
+import Envelope from '../../components/Envelope.astro';
+import Letter from '../../components/Letter.astro';
+import Stump from '../../components/Stump.astro';
+import { lenses, lensLetter } from '../../data/work';
+
+const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as const;
 ---
 
-<Layout title="Devah Schaefers — Work" current="experience" centered>
-  <div class="reveal contents">
-    <Sheet note>
-      <Experience />
-    </Sheet>
-    <Contact />
-  </div>
+<Layout
+  title="Devah Schaefers — Work"
+  description="Four cover letters, one for each kind of reader: an ML team, a software team, people building agents, a data team."
+  current="experience"
+  centered
+  wide
+>
+  {/* The post, sorted on a stump: four sealed letters, each addressed to a
+      kind of reader. Opening one is the tailored page, and its own link. */}
+  <section class="sorting reveal" aria-labelledby="work-title">
+    <Letter note class="sorting-note" seed={31}>
+      <h1 id="work-title" class="section-heading section-heading--accent">Work</h1>
+      <p>Four letters about the same work, each written for a different reader. Open the one addressed to you.</p>
+    </Letter>
+
+    <ul class="fan">
+      {lenses.map((lens, i) => {
+        const l = lensLetter(lens.id);
+        return (
+          <li style={`--i:${i}`}>
+            <Envelope href={`/experience/${lens.id}`} class="fan-envelope" seed={i + 2} stamp={STAMP[lens.id]} postmark>
+              <span class="fan-to hand">{l.addressee}</span>
+              <span class="fan-about">{lens.tagline}</span>
+            </Envelope>
+          </li>
+        );
+      })}
+    </ul>
+
+    <Stump class="sorting-stump" />
+  </section>
+
+  <Contact />
 </Layout>
+
+<style>
+  .sorting {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    /* everything on the stump is sized from here */
+    font-size: 0.76rem;
+  }
+
+  .sorting :global(.sorting-note) {
+    align-self: flex-start;
+    max-width: 21rem;
+    margin: 0 0 1.8rem 0.4rem;
+    transform: rotate(-1.6deg);
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+
+  .sorting :global(.sorting-note .letter-body) { padding: 1.3rem 1.4rem 1.2rem; }
+  .sorting :global(.sorting-note h1) { margin-bottom: 0.3rem; }
+
+  .fan {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 13.5em);
+    justify-content: center;
+    gap: 0.6em 0.5em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fan li {
+    --turn: calc((var(--i) - 1.5) * 1.6deg);
+    transform: rotate(var(--turn));
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .fan li:nth-child(even) { translate: 0 0.9em; }
+
+  .fan :global(.fan-envelope) { transition: color 0.15s ease; }
+  .fan :global(.fan-envelope:focus) { outline: none; }
+  .fan :global(.fan-envelope:focus-visible) {
+    outline: 2px solid var(--color-pop);
+    outline-offset: 4px;
+    border-radius: 3px;
+  }
+
+  .fan :global(.envelope-copy) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.35em;
+    padding: 0 1.3em 1.15em;
+  }
+
+  .fan-to {
+    max-width: 7.4em;
+    font-size: 1.42em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .fan-about {
+    max-width: 24em;
+    font-size: 0.64em;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+
+  @media (hover: hover) {
+    .fan li:hover {
+      transform: translateY(-0.9em) rotate(calc(var(--turn) * 0.3));
+      z-index: 3;
+    }
+    .fan li:hover .fan-to { color: var(--color-pop); }
+  }
+
+  .sorting :global(.sorting-stump) {
+    width: min(100%, 30em);
+    margin-top: -3.4em;
+  }
+
+  /* One row, fanned: alternate letters ride a little higher so they overlap
+     at the corners and every address and stamp stays clear. */
+  @media (min-width: 1024px) {
+    .fan {
+      display: flex;
+      justify-content: center;
+    }
+
+    .fan li {
+      --turn: calc((var(--i) - 1.5) * 4.2deg);
+      margin-left: -1.5em;
+      translate: 0 calc((var(--i) - 1.5) * (var(--i) - 1.5) * 0.85em);
+    }
+    .fan li:nth-child(even) { translate: 0 calc((var(--i) - 1.5) * (var(--i) - 1.5) * 0.85em + 1.6em); z-index: 1; }
+    .fan li:first-child { margin-left: 0; }
+
+    .sorting :global(.sorting-stump) {
+      width: 44em;
+      margin-top: -5em;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    .sorting { font-size: 1.06rem; }
+    .sorting :global(.sorting-note) { font-size: 0.92rem; margin-left: 2.4rem; }
+    .fan li { margin-left: -1.2em; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fan li { transition: none; }
+    .fan li:hover { transform: rotate(var(--turn)); }
+  }
+</style>

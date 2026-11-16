@@ -1,0 +1,20 @@
+---
+// One cut sheet of paper as a background layer: fills its positioned parent,
+// drawn with the pen outline from letter/paper.ts. `creases` are fold lines
+// across it, as fractions of the height.
+import { paperPath, creasePath } from './letter/paper';
+
+interface Props {
+  seed?: number;
+  creases?: number[];
+  ny?: number;
+  class?: string;
+}
+
+const { seed = 1, creases = [], ny = 7, class: cls } = Astro.props;
+---
+
+<svg class:list={['paper-bg', cls]} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <path class="paper-fill" d={paperPath(seed, { ny })} />
+  {creases.map((y, i) => <path class="paper-crease" d={creasePath(seed + i * 7 + 3, y * 100)} />)}
+</svg>

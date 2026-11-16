@@ -1,28 +1,99 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
-import LeafRule from '../components/LeafRule.astro';
-import Sheet from '../components/Sheet.astro';
+import Envelope from '../components/Envelope.astro';
 ---
 
 <Layout
-  title="Devah Schaefers — Off the trail"
-  description="That page isn't here. The trail back starts at the fingerpost."
+  title="Devah Schaefers — Return to sender"
+  description="There is nothing at this address. The way back starts at the mailboxes."
   current="none"
   centered
 >
-  <div class="reveal contents">
-    <Sheet note>
-      <section>
-        <h1 class="section-heading section-heading--accent">Off the trail</h1>
-        <LeafRule />
-        <p class="text-text-secondary text-[15px] leading-relaxed mb-4">
-          There's nothing at this address. It may have moved, or the link that
-          brought you here was mistyped.
+  {/* A letter that could not be delivered: the envelope, addressed to the
+      path that was asked for, struck with the post office's stamp. */}
+  <section class="undelivered reveal">
+    <Envelope class="undelivered-envelope" seed={5} stamp="leaf" postmark>
+      <p class="undelivered-to hand" aria-hidden="true">To: <span data-lost-path>this address</span></p>
+      <h1 class="undelivered-stamp">Return to sender</h1>
+      <div class="undelivered-copy">
+        <p>
+          No such address. It may have moved, or the link that brought you
+          here was mistyped.
         </p>
         <a href="/" class="link-internal">← Back to the clearing</a>
-      </section>
-    </Sheet>
-    <Contact />
-  </div>
+      </div>
+    </Envelope>
+  </section>
+
+  <Contact />
+
+  <script is:inline>
+    (() => {
+      const el = document.querySelector('[data-lost-path]');
+      if (!el) return;
+      const p = decodeURIComponent(location.pathname);
+      el.textContent = p.length > 22 ? p.slice(0, 21) + '…' : p;
+    })();
+  </script>
 </Layout>
+
+<style>
+  .undelivered {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .undelivered :global(.undelivered-envelope) {
+    font-size: clamp(1.3rem, 6.4vw, 2.3rem);
+    transform: rotate(-1.8deg);
+  }
+
+  .undelivered-to {
+    position: absolute;
+    left: 1rem;
+    top: 0.9rem;
+    max-width: calc(100% - 9rem);
+    font-size: 1.5rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-text);
+  }
+
+  /* The rubber stamp: struck a little crooked, in the violet pad. */
+  .undelivered-stamp {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    padding: 0.2rem 0.9rem;
+    border: 2px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 3px;
+    transform: translate(-50%, -50%) rotate(-7deg);
+    color: var(--color-pop);
+    font-family: var(--font-heading);
+    font-size: clamp(0.95rem, 4.6vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .undelivered-copy {
+    position: absolute;
+    left: 1.1rem;
+    right: 1.1rem;
+    bottom: 0.8rem;
+    font-size: clamp(0.72rem, 3.2vw, 0.88rem);
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+  }
+
+  .undelivered-copy p { margin-bottom: 0.25rem; }
+  .undelivered-copy a { color: var(--color-text); }
+</style>

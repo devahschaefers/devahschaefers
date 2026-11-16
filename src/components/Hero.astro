@@ -3,10 +3,12 @@ const name = 'Devah';
 ---
 
 <section class="fade-in" id="hero" data-hero>
-  <div class="flex flex-col items-center">
-    <div class="leading-relaxed text-text space-y-6 md:space-y-4 md:max-w-4xl text-left">
-      <h1 class="hero-heading mb-4 text-text text-center">
-        <span class="greeting" data-greeting>Hi!</span> I'm
+  <div>
+    <div class="leading-relaxed text-text space-y-4 md:max-w-4xl text-left">
+      <p class="letter-date hand" data-letter-date aria-hidden="true"></p>
+      <h1 class="hero-heading text-text">
+        <span class="greeting hand" data-greeting>Hi!</span>
+        <span class="hero-iam">I'm</span>
         <span class="hero-name" aria-label={name}>
           {name.split('').map((ch) => (
             <span class="wave-letter" aria-hidden="true">{ch}</span>
@@ -42,6 +44,9 @@ const name = 'Devah';
                 : pick(['Up late?', 'Hello, night owl!', 'Still awake?', 'Burning the midnight oil?']);
             }
             el.textContent = window.__greeting;
+            // A letter is dated: today, in the visitor's own calendar.
+            const d = document.querySelector('[data-letter-date]');
+            if (d) d.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
           };
           greet();
           if (!window.__greetBound) {
@@ -143,6 +148,26 @@ const name = 'Devah';
     line-height: 1.82;
     letter-spacing: 0;
     text-align: left;
+    margin-bottom: 0.2rem;
+  }
+
+  /* The salutation, in the hand, on its own line; the name follows in type. */
+  .hero-heading .greeting {
+    display: block;
+    margin: 0 0 0.9rem -0.15rem;
+    font-size: 2.15rem;
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--color-text);
+  }
+
+  .letter-date {
+    min-height: 1.3em;
+    margin: -0.4rem 0 0.5rem !important;
+    text-align: right;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    color: var(--color-text-muted);
   }
 
   .hero-name {
@@ -184,12 +209,6 @@ const name = 'Devah';
     }
   }
 
-  /* Greeting wrapper — time-aware phrase */
-  .greeting {
-    display: inline-block;
-    color: inherit;
-    font-weight: inherit;
-  }
 
   /* "go bears!" click target */
   .go-bears {

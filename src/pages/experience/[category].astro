@@ -1,115 +1,180 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import Sheet from '../../components/Sheet.astro';
-import { categories } from '../../data/experience';
-import { groupWorkPosts } from '../../data/workContent';
-import { getCollection } from 'astro:content';
+import Enclosure from '../../components/Enclosure.astro';
+import Envelope from '../../components/Envelope.astro';
+import Letter from '../../components/Letter.astro';
+import Signature from '../../components/Signature.astro';
+import { lenses, lensLetter, register, type LensId } from '../../data/work';
 
-export async function getStaticPaths() {
-  const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
-
-  return categories.map((cat) => ({
-    params: { category: cat.id },
-    props: {
-      cat,
-      posts: workPosts
-        .filter((post) => post.data.categories.includes(cat.id))
-        .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title)),
-    },
-  }));
+export function getStaticPaths() {
+  return lenses.map((cat) => ({ params: { category: cat.id }, props: { cat } }));
 }
 
-const { cat, posts } = Astro.props;
+const { cat } = Astro.props;
+const id = cat.id as LensId;
+const letter = lensLetter(id);
+const rows = register(id).top;
+const roles = rows.filter((r) => r.entry.kind === 'role');
+const projects = rows.filter((r) => r.entry.kind === 'project');
+const others = lenses.filter((l) => l.id !== id).map((l) => ({ id: l.id, ...lensLetter(l.id) }));
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const STAMP = { ml: 'leaf', swe: 'acorn', agents: 'feather', data: 'fern' } as const;
 ---
 
-<Layout title={`Devah Schaefers — ${cat.label} Experience`} description={cat.tagline} current="experience" centered>
+<Layout title={`Devah Schaefers — ${letter.addressee}`} description={cat.tagline} current="experience" wide>
+  {/* One cover letter, written for this reader, and what it encloses: every
+      role and project in this reader's order and wording, as slips that
+      unfold in place. The opened envelope lies behind the letter's head. */}
+  <div class="cover reveal">
+    <Envelope class="cover-envelope" seed={lenses.indexOf(cat) + 2} stamp={STAMP[id]} postmark aria-hidden="true">
+      <span class="cover-to hand">{letter.addressee}</span>
+    </Envelope>
 
-  <Sheet>
-  <section class="work-page reveal">
-    <a href="/experience" class="link-internal">
-      ← Back to work
-    </a>
-
-    <header class="work-page-header work-page-title-group">
-      <h1
-        transition:name={`work-category-label-${cat.id}`}
-        class="section-heading text-lg inline-block mb-0!"
-      >
-        {cat.label}
-      </h1>
-      <p
-        transition:name={`work-category-tagline-${cat.id}`}
-        class="text-text-secondary text-sm leading-snug inline-block"
-      >
-        {cat.tagline}
-      </p>
-      <LeafRule class="work-page-rule" />
-    </header>
-
-    <div class="work-page-center">
-    {cat.experiences.length > 0 && (
-      <section class="work-section">
-        <h2 class="work-section-label">Roles</h2>
-        <div>
-          {cat.experiences.map((exp) => (
-            <a
-              href={exp.postSlug ? `/experience/${cat.id}/${exp.postSlug}` : undefined}
-              class:list={['work-row', 'group', 'relative', exp.postSlug && 'work-row--linked']}
-            >
-              <span class="work-row-title">
-                <span
-                  transition:name={exp.postSlug ? `work-experience-line-${cat.id}-${exp.postSlug}` : undefined}
-                  class="work-row-title--transition"
-                >
-                  {exp.role}
-                  <span class="work-row-description">{exp.company} · {exp.dates}</span>
-                </span>
-              </span>
-              {exp.summary && (
-                <span class="work-row-summary" aria-hidden="true">
-                  <span class="work-row-summary-inner">{exp.summary}</span>
-                </span>
-              )}
-            </a>
-          ))}
-        </div>
+    <Letter class="cover-letter" seed={17 + lenses.indexOf(cat)}>
+      <section class="cover-copy">
+        <a href="/experience" class="link-internal">← All four letters</a>
+        <h1 class="salutation hand">{letter.salutation}</h1>
+        <p>
+          This is my work as I would describe it to {letter.reader}: {letter.about}.
+        </p>
+        <p>
+          Currently, I'm a Member of Technical Staff at
+          <a href="https://www.abundant.ai/" class="link-external">Abundant</a>
+          and conducting ML research at
+          <a href="https://neurotech.studentorg.berkeley.edu/" class="link-external">NeuroTech @ Berkeley</a>.
+        </p>
+        <p>
+          The rest is enclosed. Each slip unfolds to the short version, and
+          leads on to the whole story if you want it.
+        </p>
+        <p class="encl">
+          <span class="hand">Encl.</span>
+          {[roles.length && count(roles.length, 'role'), projects.length && count(projects.length, 'project')].filter(Boolean).join(', ')}
+        </p>
+        <Signature />
+        <p class="ps">
+          <span class="hand">P.S.</span>
+          Not {letter.reader}? I also wrote{others.map((o, i) => (
+            <Fragment>{i === others.length - 1 ? ' and ' : i ? ', ' : ' '}<a href={`/experience/${o.id}`} class="ps-link">{o.addressee.replace(/^To/, 'to')}</a></Fragment>
+          ))}.
+        </p>
       </section>
-    )}
+    </Letter>
 
-    {cat.projects.length > 0 && (
-      <section class="work-section">
-        <h2 class="work-section-label">Projects</h2>
-        <div>
-          {cat.projects.map((project) => (
-            <a
-              href={project.postSlug ? `/experience/${cat.id}/${project.postSlug}` : undefined}
-              class:list={['work-row', project.postSlug && 'work-row--linked']}
-            >
-              <span
-                transition:name={project.postSlug ? `work-post-title-${cat.id}-${project.postSlug}` : undefined}
-                class="work-row-title work-row-title--transition"
-              >
-                {project.title}
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    </div>
-
-    <div class="work-page-related">
-      {categories.filter((c) => c.id !== cat.id).map((c) => (
-        <a href={`/experience/${c.id}`} class="link-internal">
-          {c.label} →
-        </a>
-      ))}
-    </div>
-  </section>
-  </Sheet>
+    <section class="enclosures" aria-label="Enclosed">
+      {roles.length > 0 && <h2 class="work-section-label">Roles</h2>}
+      {roles.map((row, i) => <Enclosure row={row} index={i} open={i === 0} />)}
+      {projects.length > 0 && <h2 class="work-section-label">Projects</h2>}
+      {projects.map((row, i) => <Enclosure row={row} index={roles.length + i} />)}
+    </section>
+  </div>
 
   <Contact />
 </Layout>
+
+<style>
+  .cover {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    margin-top: 5.2rem;
+  }
+
+  .cover :global(.cover-letter) { margin-top: 0; }
+
+  /* The envelope it came in, behind the head of the letter and to the right. */
+  .cover :global(.cover-envelope) {
+    position: absolute;
+    z-index: -1;
+    right: 0.4rem;
+    top: -3.5rem;
+    font-size: 0.86rem;
+    transform: rotate(4deg);
+  }
+
+  .cover-to {
+    position: absolute;
+    left: 1.2em;
+    top: 0.75em;
+    font-size: 1.3em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .cover-copy {
+    font-size: 0.94rem;
+    line-height: 1.75;
+    color: var(--color-text-secondary);
+  }
+
+  .cover-copy > p + p { margin-top: 0.9rem; }
+
+  .salutation {
+    margin: 1.1rem 0 0.9rem -0.1rem;
+    font-size: 2rem;
+    line-height: 1.2;
+    color: var(--color-text);
+  }
+
+  .encl { color: var(--color-text-muted); font-size: 0.86rem; }
+  .encl .hand, .ps .hand {
+    margin-right: 0.35rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--color-text);
+  }
+
+  .cover-copy :global(.signature-wrap) { margin-top: 0.6rem; }
+
+  .ps {
+    margin-top: 1.4rem !important;
+    font-size: 0.86rem;
+  }
+
+  .ps-link { color: var(--color-text); }
+
+  .enclosures {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: -0.9rem 0 0 1.4rem;
+    width: calc(100% - 0.6rem);
+  }
+
+  .enclosures :global(.work-section-label) {
+    margin: 1.5rem 0 0 0.3rem;
+    --color-text-muted: var(--color-text-secondary);
+  }
+
+  .enclosures :global(.work-section-label:first-child) { margin-top: 2rem; }
+
+  /* A big window: the letter on the left, its enclosures fanned out beside
+     it, their clips reaching back over the letter's edge. */
+  @media (min-width: 1800px) {
+    .cover {
+      grid-template-columns: 27.5rem minmax(0, 1fr);
+      align-items: start;
+      margin-top: 5.5rem;
+    }
+
+    .cover :global(.cover-letter) { transform: rotate(-0.5deg); }
+
+    .cover :global(.cover-envelope) {
+      right: auto;
+      left: 15.6rem;
+      top: -4.1rem;
+      font-size: 0.96rem;
+    }
+
+    .enclosures {
+      margin: 3.4rem 0 0 -1.3rem;
+      width: auto;
+    }
+
+    .enclosures :global(.work-section-label) { margin-left: 2.2rem; }
+    .enclosures :global(.work-section-label:first-child) { margin-top: 0; visibility: hidden; height: 0; }
+  }
+</style>

@@ -1,0 +1,278 @@
+---
+// The letter: every page's copy is written on one. A sheet of laid paper,
+// folded in three and opened again, pinned up in the clearing. Three kinds:
+//   note   a short letter (home, 404), a little narrower
+//   (none) a one-sheet letter that grows with its copy (lists)
+//   paged  a long read, cut into pages by the pager below so the forest shows
+//          through the gaps and a post never becomes one tall column
+// The forest is painted behind it and, from the front canvas, in front of it.
+import Paper from './Paper.astro';
+
+interface Props {
+  class?: string;
+  note?: boolean;
+  paged?: boolean;
+  /** no pin: something else in the scene is holding it */
+  loose?: boolean;
+  seed?: number;
+}
+
+const { class: cls, note = false, paged = false, loose = false, seed = 11 } = Astro.props;
+---
+
+<div class:list={['letter', note && 'letter--note', paged && 'letter--paged', cls]} data-sheet data-letter-paged={paged ? '' : undefined}>
+  <div class="letter-pages" aria-hidden="true" data-letter-pages>
+    <div class="letter-page">
+      <Paper seed={seed} creases={paged ? [] : note ? [0.335, 0.665] : [0.5]} ny={paged ? 30 : 7} />
+      <span class="letter-laid"></span>
+    </div>
+  </div>
+  {!loose && (
+    <svg class="letter-pin" viewBox="0 0 20 24" aria-hidden="true">
+      <path class="pin-shadow" d="M11.5 13.5 L15.5 20" />
+      <path class="pin-head" d="M10 3.2 a5.2 5.2 0 1 0 0.01 0Z" />
+      <path class="pin-glint" d="M7.3 6.6 Q8 4.9 9.8 4.7" />
+    </svg>
+  )}
+  <div class="letter-body">
+    <slot />
+  </div>
+</div>
+
+<script>
+  // The pager. A long letter is one flow of DOM (nothing is split or moved);
+  // this walks its blocks, opens a gap before the first block that would run
+  // past a page's length, and lays a cut sheet behind each run. Pages end
+  // where a block ends, so they differ in length the way written pages do.
+  // Positions are offsetTop sums, which are in layout px whatever the page
+  // zoom and whatever entrance transform is still playing. Without script
+  // the letter stays one long sheet.
+  import { paperPath, creasePath } from './letter/paper';
+
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function topIn(el: HTMLElement, root: HTMLElement): number {
+    let y = 0;
+    let n: HTMLElement | null = el;
+    while (n && n !== root) { y += n.offsetTop; n = n.offsetParent as HTMLElement | null; }
+    return y;
+  }
+
+  function blocks(root: HTMLElement, out: HTMLElement[] = []): HTMLElement[] {
+    for (const el of Array.from(root.children) as HTMLElement[]) {
+      if (el.hidden || el.offsetParent === null || el.hasAttribute('data-page-skip')) continue;
+      const pos = getComputedStyle(el).position;
+      if (pos === 'absolute' || pos === 'fixed') continue;
+      const list = (el.tagName === 'UL' || el.tagName === 'OL') && el.children.length > 3;
+      if (el.hasAttribute('data-flow') || list) blocks(el, out);
+      else out.push(el);
+    }
+    return out;
+  }
+
+  function sheet(seed: number, n: number, total: number, tall: number): HTMLElement {
+    const page = document.createElement('div');
+    page.className = 'letter-page';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'paper-bg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    const fill = document.createElementNS(NS, 'path');
+    fill.setAttribute('class', 'paper-fill');
+    fill.setAttribute('d', paperPath(seed, { ny: Math.max(5, Math.round(tall / 70)) }));
+    const crease = document.createElementNS(NS, 'path');
+    crease.setAttribute('class', 'paper-crease');
+    crease.setAttribute('d', creasePath(seed + 5, 50));
+    svg.append(fill, crease);
+    const laid = document.createElement('span');
+    laid.className = 'letter-laid';
+    page.append(svg, laid);
+    if (total > 1) {
+      const num = document.createElement('span');
+      num.className = 'letter-folio';
+      num.textContent = `${n} / ${total}`;
+      page.append(num);
+    }
+    return page;
+  }
+
+  function paginate(letter: HTMLElement) {
+    const body = letter.querySelector<HTMLElement>('.letter-body');
+    const host = letter.querySelector<HTMLElement>('[data-letter-pages]');
+    if (!body || !host) return;
+
+    for (const el of letter.querySelectorAll<HTMLElement>('[data-pb]')) {
+      el.style.removeProperty('margin-top');
+      el.removeAttribute('data-pb');
+    }
+
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const cs = getComputedStyle(letter);
+    const num = (name: string, d: number) => (parseFloat(cs.getPropertyValue(name)) || d) * rem;
+    // A page is about three quarters of the window tall, so the gap between
+    // two pages is nearly always somewhere in view. The window's height in
+    // layout px is its screen height over the page zoom.
+    const zoom = letter.offsetWidth ? letter.getBoundingClientRect().width / letter.offsetWidth : 1;
+    const LEN = Math.min(Math.max((window.innerHeight / zoom) * 0.76, 27 * rem), num('--page-len', 44));
+    const GAP = num('--page-gap', 2.5);
+    const padT = parseFloat(getComputedStyle(body).paddingTop), padB = parseFloat(getComputedStyle(body).paddingBottom);
+
+    const list = blocks(body);
+    const spans: [number, number][] = [];
+    let pageTop = 0, first = 0;
+    for (let i = 1; i < list.length; i++) {
+      const el = list[i];
+      const bottom = topIn(el, letter) + el.offsetHeight;
+      if (bottom - pageTop <= LEN - padB || i - first < 2) continue;
+      if (list.length - i < 2) break; // no two-line last page
+      // never leave a heading alone at the foot of a page
+      let k = i;
+      if (/^H[1-6]$/.test(list[k - 1].tagName) && k - 1 > first) k -= 1;
+      const brk = list[k], prev = list[k - 1];
+      const prevBottom = topIn(prev, letter) + prev.offsetHeight;
+      const want = prevBottom + padB + GAP + padT;
+      const mt = parseFloat(getComputedStyle(brk).marginTop) || 0;
+      brk.style.setProperty('margin-top', `${mt + want - topIn(brk, letter)}px`, 'important');
+      brk.setAttribute('data-pb', '');
+      spans.push([pageTop, prevBottom + padB]);
+      pageTop = prevBottom + padB + GAP;
+      first = k;
+      i = k;
+    }
+    spans.push([pageTop, letter.offsetHeight]);
+
+    const seed = 40 + spans.length;
+    host.replaceChildren(...spans.map(([a, b], i) => {
+      const page = sheet(seed + i * 13, i + 1, spans.length, b - a);
+      page.style.top = `${a}px`;
+      page.style.height = `${b - a}px`;
+      page.style.setProperty('--dx', `${[0, 0.42, -0.3, 0.2, -0.45, 0.32][i % 6]}rem`);
+      return page;
+    }));
+    letter.dataset.pages = String(spans.length);
+  }
+
+  function paginateAll() {
+    for (const l of document.querySelectorAll<HTMLElement>('[data-letter-paged]')) paginate(l);
+    // the page just changed height under the scene and the owl's perch
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  let lastW = 0, timer = 0;
+  function onResize() {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(paginateAll, 120);
+  }
+
+  function init() {
+    lastW = window.innerWidth;
+    if (!document.querySelector('[data-letter-paged]')) return;
+    paginateAll();
+    for (const img of document.querySelectorAll<HTMLImageElement>('[data-letter-paged] img')) {
+      if (!img.complete) img.addEventListener('load', paginateAll, { once: true });
+    }
+  }
+
+  init();
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('letter:repage', paginateAll);
+  window.addEventListener('resize', onResize);
+  document.fonts?.ready.then(() => { if (document.querySelector('[data-letter-paged]')) paginateAll(); });
+</script>
+
+<style>
+  .letter {
+    --page-len: 44;
+    --page-gap: 2.4;
+    position: relative;
+    width: 100%;
+    margin-top: 3rem;
+    color: var(--color-text);
+  }
+
+  .letter--note {
+    max-width: 33rem;
+    margin-inline: auto;
+  }
+
+  .letter-pages {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .letter-pages :global(.letter-page) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 100%;
+    transform: translateX(var(--dx, 0));
+  }
+
+  /* Laid paper: the fine ribs of the mould and the wider chain lines across
+     them, at the edge of seeing. Inset so it stays inside the wavering cut. */
+  .letter-pages :global(.letter-laid) {
+    position: absolute;
+    inset: 3px;
+    opacity: 0.5;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 3.4rem, oklch(100% 0 0 / 0.028) 3.4rem calc(3.4rem + 1px)),
+      repeating-linear-gradient(0deg, transparent 0 3px, oklch(100% 0 0 / 0.022) 3px 4px);
+  }
+
+  .letter-pages :global(.letter-folio) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.55rem;
+    text-align: center;
+    font-family: var(--font-hand);
+    font-size: 0.82rem;
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+
+  .letter-pin {
+    position: absolute;
+    left: 50%;
+    top: -0.5rem;
+    width: 1.1rem;
+    height: 1.3rem;
+    margin-left: -0.5rem;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--forest-ink, var(--color-text-muted));
+  }
+
+  .letter-pin path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .letter-pin .pin-head { fill: var(--color-bg); }
+  .letter-pin .pin-glint { stroke: var(--color-pop); }
+  .letter-pin .pin-shadow { opacity: 0.55; }
+
+  .letter-body {
+    position: relative;
+    padding: 2rem 1.15rem 2.2rem;
+  }
+
+  @media (min-width: 768px) {
+    .letter-body { padding: 2.4rem 2.3rem 2.6rem; }
+  }
+
+  @media (min-width: 1024px) {
+    .letter { margin-top: 3.5rem; }
+  }
+
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .letter { margin-top: 2rem; }
+  }
+</style>
