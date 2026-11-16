@@ -282,19 +282,20 @@ body {
 
 .tie {
   position: absolute;
-  left: calc(100% - 0.12rem);
-  top: min(22%, 9rem);
-  width: 2.5rem;
-  height: 5.8rem;
+  /* the drawing's x = 0 (the board's edge) is 8/40 of its width in */
+  left: calc(100% - 0.58rem);
+  top: min(20%, 8.5rem);
+  width: 2.9rem;
+  height: 4.35rem;
   overflow: visible;
   pointer-events: none;
 }
 
 .tie--b {
   left: auto;
-  right: calc(100% - 0.12rem);
-  top: min(64%, 27rem);
-  transform: scaleX(-1);
+  right: calc(100% - 0.58rem);
+  top: min(62%, 26rem);
+  transform: scaleX(-1) rotate(4deg);
 }
 
 .tie path {
@@ -306,7 +307,9 @@ body {
   vector-effect: non-scaling-stroke;
 }
 
-.tie .band { fill: color-mix(in oklch, var(--ribbon) 26%, var(--stock-board)); }
+.tie .band { fill: color-mix(in oklch, var(--ribbon) 24%, var(--stock-board)); }
+.tie .knot { fill: color-mix(in oklch, var(--ribbon) 36%, var(--stock-board)); }
+.tie .fold { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.7; }
 
 @media (max-width: 767px) {
   .tabs { padding-right: 1.2em; margin-top: 3.4rem; }

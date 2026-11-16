@@ -70,8 +70,30 @@ function ribbon(pts: [number, number][], w: number) {
   }
   return `M${L.join('L')}${tail}L${R.reverse().join('L')}Z`;
 }
-const TIE_A = ribbon([[-2, 0], [8, -1], [15, 6], [15, 20], [10, 33], [13, 47], [11, 61]], 2.7);
-const TIE_B = ribbon([[-2, 0], [6, 1], [11, 9], [8, 23], [11, 38], [8, 52]], 2.7);
+// A tie: the folio's tape comes out from under the board at its edge and
+// is tied in a bow there, two loops and two cut tails. The board's edge is
+// x = 0; units are the SVG's (viewBox -8 -6 40 60).
+function bow(seed: number) {
+  const r = mulberry(seed);
+  const j = (a = 1) => f((r() - 0.5) * 2 * a);
+  const k = [8 + Number(j(0.4)), 12 + Number(j(0.4))] as const;
+  return {
+    // the tape on the board's face, running in under the knot
+    strip: `M-7 ${f(10 + Number(j(0.3)))} L${k[0]} ${f(k[1] - 2.3)} L${k[0]} ${f(k[1] + 2.3)} L-7 ${f(14.4 + Number(j(0.3)))} Z`,
+    tails: [
+      ribbon([[k[0], k[1]], [10 + Number(j()), 23], [8 + Number(j()), 34], [11 + Number(j()), 46]], 2.2),
+      ribbon([[k[0] + 1, k[1]], [15 + Number(j()), 21], [17 + Number(j()), 31], [21 + Number(j()), 40]], 2),
+    ],
+    loops: [
+      `M${k[0]} ${k[1] - 1} C${12 + Number(j())} 1, ${24 + Number(j())} -4, ${27 + Number(j(0.6))} 2 C${29 + Number(j(0.6))} 7.5, ${19 + Number(j())} 11, ${k[0] + 1} ${k[1] + 0.6} Z`,
+      `M${k[0] + 1} ${k[1]} C${16 + Number(j())} ${12.5 + Number(j(0.5))}, ${29 + Number(j())} 15, ${27 + Number(j(0.6))} 22 C${25 + Number(j(0.6))} 27.5, ${14 + Number(j())} 21, ${k[0]} ${k[1] + 1.2} Z`,
+    ],
+    // the fold inside each loop
+    folds: `M${k[0] + 2.5} ${k[1] - 1.6} C15 5, 20 2.5, 24.5 3 M${k[0] + 2.5} ${k[1] + 1.4} C16 15, 21 18, 24 21.5`,
+    knot: `M${f(k[0] - 2.6)} ${f(k[1] - 2.6)} Q${k[0]} ${f(k[1] - 3.8)} ${f(k[0] + 2.6)} ${f(k[1] - 2.4)} Q${f(k[0] + 3.5)} ${k[1]} ${f(k[0] + 2.5)} ${f(k[1] + 2.6)} Q${k[0]} ${f(k[1] + 3.7)} ${f(k[0] - 2.5)} ${f(k[1] + 2.5)} Q${f(k[0] - 3.4)} ${k[1]} ${f(k[0] - 2.6)} ${f(k[1] - 2.6)} Z`,
+  };
+}
+const TIES = [bow(11), bow(29)];
 
 const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l.key, i }));
 ---
@@ -98,9 +120,16 @@ const tabs = links.map((l, i) => ({ ...l, ...tab(l.label), active: current === l
       <Paper tone="board" class="folio-case" seed={`board-${current}`} wrem={58} runs={tall ? 140 : 16}>
         <svg class="folio-string folio-string--l" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
         <svg class="folio-string folio-string--r" viewBox="0 0 4 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 L2 100" /></svg>
-        {/* the ties: two loose ribbon ends at the fore-edge */}
-        <svg class="tie tie--a" viewBox="0 0 30 70" aria-hidden="true"><path class="band" d={TIE_A} /></svg>
-        <svg class="tie tie--b" viewBox="0 0 30 70" aria-hidden="true"><path class="band" d={TIE_B} /></svg>
+        {/* the ties: a ribbon bow at each edge of the board */}
+        {TIES.map((t, i) => (
+          <svg class:list={['tie', i ? 'tie--b' : 'tie--a']} viewBox="-8 -6 40 60" aria-hidden="true">
+            {t.tails.map((d) => <path class="band" d={d} />)}
+            <path class="band" d={t.strip} />
+            {t.loops.map((d) => <path class="band" d={d} />)}
+            <path class="fold" d={t.folds} />
+            <path class="band knot" d={t.knot} />
+          </svg>
+        ))}
         <slot />
       </Paper>
     </div>
