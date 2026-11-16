@@ -21,11 +21,37 @@ import { Particles } from './particles';
 import { clamp } from './rng';
 import { World, type Overrides } from './world';
 
+// Quality tiers, best first. Where canvas is drawn on the GPU (Chrome, Safari)
+// the forest stays on the first. Where it is drawn on the CPU (Firefox on
+// many machines) the cost goes with pixels: about 60 ms a frame for two
+// 1440x900 bitmaps at DPR 2, which leaves the page nothing. So drawn frames
+// are timed, and the forest steps down until a frame costs what the page can
+// spare: the frame rate first, then the bitmap resolution. Below the top tier
+// the canopy (trunks, boughs, leaves: half the frame) is redrawn into a cache
+// every other frame and the cache is copied in between; leaves sway about a
+// pixel per redraw at that rate, while animals, light and rain keep the full
+// rate. Where it settles is remembered for the next visit, and after a few
+// good seconds it tries the tier above once.
+const TIERS = [
+  { dpr: 2, fps: 60, lazy: false },
+  { dpr: 2, fps: 30, lazy: true },
+  { dpr: 1.5, fps: 30, lazy: true },
+  { dpr: 1, fps: 30, lazy: true },
+] as const;
+/** share of a frame's cost left once the canopy is redrawn every other frame */
+const LAZY = 0.65;
+/** Main-thread ms a drawn frame may take: about half the interval at 60, 40% at 30. */
+const budget = (fps: number) => (fps >= 60 ? 8 : 13);
+const QUALITY_KEY = 'forest-quality';
+
 export class Scene {
   readonly world = new World();
   private ctx: CanvasRenderingContext2D;
   private fctx: CanvasRenderingContext2D;
   private staticLayer = document.createElement('canvas');
+  /** trunks + boughs + leaves, for the lazy tiers */
+  private canopyLayer = document.createElement('canvas');
+  private canopyDue = true;
   private dpr = 1;
   private W = 0;
   private H = 0;
@@ -54,15 +80,21 @@ export class Scene {
   private raf = 0;
   private running = false;
   private resizeTimer = 0;
-  private slow = 0;
-  private half = false;
-  private odd = false;
-  /** last resort for machines that cannot keep up even at half rate: a DPR 1 bitmap */
-  private lowRes = false;
+  /** index into TIERS, and the governor's measuring window */
+  private tier = 0;
+  private tierLocked = false;
+  private tierPinned = false;
+  private probing = false;
+  private warm = 3;
+  private winN = 0;
+  private winWork = new Float32Array(12);
+  private winGap = new Float32Array(12);
+  private fastWins = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly front: HTMLCanvasElement, readonly reduce: boolean) {
     this.ctx = canvas.getContext('2d', { alpha: true })!;
     this.fctx = front.getContext('2d', { alpha: true })!;
+    if (!reduce) [this.tier, this.tierLocked] = savedTier();
     this.measure();
     this.build();
     this.syncTrail(false);
@@ -116,7 +148,7 @@ export class Scene {
 
   private sizeBitmaps() {
     const { canvas, ctx, front, fctx, W, H } = this;
-    this.dpr = this.lowRes ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = tierDpr(this.tier);
     canvas.width = Math.round(W * this.dpr);
     canvas.height = Math.round(H * this.dpr);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -126,6 +158,8 @@ export class Scene {
   }
 
   private paintStatic() {
+    this.canopyDue = true;
+    this.canopyLayer.width = 0; // sized on first use, so the top tier never pays for it
     this.staticLayer.width = this.canvas.width;
     this.staticLayer.height = this.canvas.height;
     const sctx = this.staticLayer.getContext('2d')!;
@@ -271,7 +305,12 @@ export class Scene {
     }
     return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
   }
-  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], half: this.half, size: [this.W, this.H, this.dpr] }; }
+  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr] }; }
+  /** Dev only: pin a tier (the governor stands down), or read the current one. */
+  quality(k?: number) {
+    if (k !== undefined) { this.tierPinned = true; this.setTier(clamp(Math.round(k), 0, TIERS.length - 1)); }
+    return { tier: this.tier, ...TIERS[this.tier], dpr: this.dpr };
+  }
   summonFox() { this.creatures.summonFox(); }
   summonDeer() { this.creatures.summonDeer(); }
 
@@ -282,6 +321,7 @@ export class Scene {
     if (this.running) return;
     this.running = true;
     this.last = performance.now();
+    this.warm = 3; this.winN = 0;
     this.raf = requestAnimationFrame(this.tick);
   }
 
@@ -293,28 +333,71 @@ export class Scene {
   private tick = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.tick);
-    // Machines that can't keep up drop to every other frame rather than
-    // jank, and if that is still not enough, to a DPR 1 bitmap (a quarter of
-    // the pixels), so the page under the forest stays responsive. "Can't keep
-    // up" is under ~22 fps: a browser capped at 30 (energy saver, low power
-    // mode, a 30 Hz panel) is keeping up and must not be halved to 15.
-    this.odd = !this.odd;
-    if (this.half && this.odd) return;
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    // Never faster than ~60 (a 120 Hz panel would double the cost for
+    // nothing); on a 30 tier, every other frame.
+    const gap = now - this.last;
+    if (gap < 1000 / TIERS[this.tier].fps - 4) return;
     this.last = now;
-    if (!this.lowRes) {
-      if (dt > 0.045) this.slow++; else this.slow = Math.max(0, this.slow - 2);
-      if (!this.half) {
-        if (this.slow > 90) { this.half = true; this.slow = 0; }
-      } else if (this.slow > 45 && this.dpr > 1) {
-        this.lowRes = true;
-        this.sizeBitmaps();
-        this.paintStatic();
-      }
-    }
-    this.step(dt);
+    const t0 = performance.now();
+    this.step(Math.min(0.1, gap / 1000));
     this.draw();
+    this.govern(performance.now() - t0, gap);
   };
+
+  /**
+   * Judge a window of a dozen drawn frames. Too slow means the frame took more
+   * than its budget on the main thread, or frames arrived under ~25 fps (a
+   * GPU process falling behind shows up there; a browser capped at 30 for
+   * energy saving does not trip it). Since cost goes with pixels, a slow
+   * window jumps straight to the first tier the measured frame would fit.
+   */
+  private govern(work: number, gap: number) {
+    // The first frames on a tier, or after a pause, carry the resize and warm-up.
+    if (this.tierPinned) return;
+    if (this.warm > 0) { this.warm--; return; }
+    this.winWork[this.winN] = work;
+    this.winGap[this.winN] = gap;
+    if (++this.winN < 12) return;
+    this.winN = 0;
+    // Medians: one long frame (a page swap, a GC) says nothing about the tier.
+    const w = median(this.winWork), g = median(this.winGap);
+    const cur = TIERS[this.tier], d = tierDpr(this.tier);
+    const cost = (k: number) => w * (tierDpr(k) / d) ** 2 * (TIERS[k].lazy ? LAZY : 1) / (cur.lazy ? LAZY : 1);
+    const heavy = w > budget(cur.fps);
+    if (heavy || g > (cur.fps >= 60 ? 40 : 55)) {
+      this.fastWins = 0;
+      if (this.probing) this.tierLocked = true;
+      this.probing = false;
+      let k = this.tier + 1;
+      if (heavy) while (k < TIERS.length - 1 && cost(k) > budget(TIERS[k].fps)) k++;
+      this.setTier(Math.min(k, TIERS.length - 1));
+      return;
+    }
+    this.probing = false;
+    if (this.tier === 0 || this.tierLocked) return;
+    if (cost(this.tier - 1) < budget(TIERS[this.tier - 1].fps) * 0.6) {
+      if (++this.fastWins >= 8) {
+        this.fastWins = 0;
+        this.probing = true;
+        this.setTier(this.tier - 1);
+      }
+    } else this.fastWins = 0;
+  }
+
+  private setTier(k: number) {
+    if (k === this.tier) return;
+    const resize = tierDpr(k) !== this.dpr;
+    this.tier = k;
+    this.warm = 3; this.winN = 0; this.canopyDue = true;
+    try {
+      localStorage.setItem(QUALITY_KEY, JSON.stringify({ t: k, r: window.devicePixelRatio || 1, lock: this.tierLocked ? Date.now() : 0 }));
+    } catch { /* not remembered */ }
+    if (!resize) return;
+    // Resizing clears both bitmaps; paint this frame again so nothing blinks.
+    this.sizeBitmaps();
+    this.paintStatic();
+    this.draw();
+  }
 
   private lastDt = 1 / 60;
 
@@ -364,6 +447,27 @@ export class Scene {
     this.draw();
   }
 
+  private drawCanopy(c: CanvasRenderingContext2D, ink: string, lm: number) {
+    const { W, H, world, pal, flora } = this;
+    if (c !== this.ctx) c.clearRect(0, 0, W, H);
+    c.globalAlpha = lm;
+    c.drawImage(this.staticLayer, 0, 0, W, H);
+    c.globalAlpha = 1;
+    flora.drawBranches(c, ink, 0.9 * lm);
+    flora.drawLeaves(c, ink, pal.violet, lm, world.season);
+  }
+
+  private canopyContext(): CanvasRenderingContext2D {
+    const layer = this.canopyLayer;
+    if (layer.width !== this.canvas.width || layer.height !== this.canvas.height) {
+      layer.width = this.canvas.width;
+      layer.height = this.canvas.height;
+    }
+    const c = layer.getContext('2d')!;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    return c;
+  }
+
   private draw() {
     const { ctx, fctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
     ctx.clearRect(0, 0, W, H);
@@ -375,11 +479,11 @@ export class Scene {
 
     light.drawSky(ctx, world, t);
     light.drawBeams(ctx, world, t);
-    ctx.globalAlpha = lm;
-    ctx.drawImage(this.staticLayer, 0, 0, W, H);
-    ctx.globalAlpha = 1;
-    flora.drawBranches(ctx, ink, 0.9 * lm);
-    flora.drawLeaves(ctx, ink, pal.violet, lm, world.season);
+    if (TIERS[this.tier].lazy && !this.reduce) {
+      if (this.canopyDue) this.drawCanopy(this.canopyContext(), ink, lm);
+      this.canopyDue = !this.canopyDue;
+      ctx.drawImage(this.canopyLayer, 0, 0, W, H);
+    } else this.drawCanopy(ctx, ink, lm);
     light.drawDapples(ctx, world, t);
     flora.drawPuddles(ctx, ink, world.wet * lm);
     particles.drawDripsAndRipples(ctx, pal, this.u);
@@ -396,4 +500,27 @@ export class Scene {
     particles.drawRain(fctx, pal, world, t);
     creatures.drawAir(fctx, ink, lm, world, t);
   }
+}
+
+function tierDpr(k: number) {
+  return Math.min(TIERS[k].dpr, window.devicePixelRatio || 1);
+}
+
+/**
+ * The tier this browser settled on last time, if the screen is the same, and
+ * whether a try at the tier above failed in the last day (then don't retry).
+ */
+function savedTier(): [number, boolean] {
+  try {
+    const q = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null');
+    if (q && q.r === (window.devicePixelRatio || 1) && Number.isInteger(q.t) && q.t >= 0 && q.t < TIERS.length) {
+      return [q.t, Date.now() - (q.lock || 0) < 86400000];
+    }
+  } catch { /* storage unavailable: start at the top */ }
+  return [0, false];
+}
+
+function median(a: Float32Array) {
+  const s = Float32Array.from(a).sort();
+  return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
 }
