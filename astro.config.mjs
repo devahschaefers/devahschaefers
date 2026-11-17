@@ -11,6 +11,9 @@ export default defineConfig({
     plugins: [tailwindcss()]
   },
   site: "https://devahschaefers.fyi",
+  // Astro 7 defaults to JSX whitespace rules, which drop the spaces between
+  // text and inline tags at line breaks. Keep the Astro 6 lossless behavior.
+  compressHTML: true,
   // The work index moved onto the home page's second sheet. The old index
   // and lens URLs still resolve through src/pages/experience/index.astro and
   // [category].astro (dark, script-first redirect pages, so no white flash);
