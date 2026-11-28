@@ -153,6 +153,7 @@
   // ── What comes back: the night's ink for the DOM wood, the tier to keep,
   //    the first frame, answers to the dev hooks.
   let lastInk = '', lastLm = '';
+  let lastDpr = window.devicePixelRatio;
   const replies = new Map<number, (v: unknown) => void>();
   let nextId = 0;
   function receive(m: FromScene) {
@@ -161,6 +162,9 @@
       if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
       if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
     } else if (m.type === 'frame') {
+      // A density change the media query missed (some emulators change it
+      // without telling): catch it here, it costs a compare.
+      if (window.devicePixelRatio !== lastDpr) { lastDpr = window.devicePixelRatio; relayout(); }
       if (m.boxes) placeLayers(m.boxes);
       if (m.turns) turnBoughs(m.turns);
       if (m.haze >= 0) {
@@ -306,7 +310,7 @@
     dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
     dprQuery.addEventListener('change', onDpr);
   }
-  function onDpr() { watchDpr(); relayout(); }
+  function onDpr() { watchDpr(); lastDpr = window.devicePixelRatio; relayout(); }
   function onResize() {
     window.clearTimeout(relayoutTimer);
     relayoutTimer = window.setTimeout(relayout, 160);
