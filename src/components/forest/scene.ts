@@ -35,16 +35,23 @@ import { World, type Overrides } from './world';
 // and the ground are small canvases at the screen's full density. What is
 // left to give way on a slow machine is the frame rate, and only after it
 // the density of the two full-viewport layers (`full`: soft light behind,
-// what falls and flies in front), as a fraction of the device's own. Frames
+// what falls and flies in front), as a fraction of the device's own.
+// `sway` is how often the page is told to turn the boughs and ferns: the
+// browser redraws what they cover each time, which in a browser that
+// composites on the CPU (no GPU, or none it will use) costs more than the
+// frame itself, and the frame timing cannot see it. So where the page finds
+// no hardware WebGL it starts at FLOOR_CPU and never climbs above it. Frames
 // are timed, the forest steps down while a frame costs more than it can
 // spare, it remembers where it settled, and after a few good seconds it tries
 // the tier above once.
 const TIERS = [
-  { fps: 60, full: 1 },
-  { fps: 30, full: 1 },
-  { fps: 20, full: 1 },
-  { fps: 20, full: 0.75 },
-  { fps: 20, full: 0.5 },
+  { fps: 60, sway: 30, full: 1 },
+  { fps: 30, sway: 30, full: 1 },
+  { fps: 20, sway: 20, full: 1 },
+  { fps: 20, sway: 10, full: 1 },
+  { fps: 20, sway: 5, full: 1 },
+  { fps: 20, sway: 5, full: 0.75 },
+  { fps: 20, sway: 5, full: 0.5 },
 ] as const;
 /**
  * Ms a drawn frame may take. On the main thread, about 40% of the interval,
@@ -53,15 +60,20 @@ const TIERS = [
  */
 const budget = (fps: number, offThread: boolean) =>
   fps >= 60 ? (offThread ? 10 : 8) : (offThread ? 0.5 : 0.4) * 1000 / fps;
+/** the best tier where the browser composites on the CPU */
+const FLOOR_CPU = 4;
 /** soft light behind the trees changes slowly; it is redrawn at most this often */
-const SOFT_FPS = 15;
+const SOFT_FPS = 6;
 
 /** What the page shows as SVG: the trunks, and the canopy one root bough at a time. */
 export interface SvgScene {
   trunks: string;
   defs: string;
-  boughs: { x: number; y: number; w: number; h: number; ox: number; oy: number; html: string }[];
+  boughs: SvgPiece[];
+  /** the ferns, which stand in front of the ground strip */
+  ferns: SvgPiece[];
 }
+export interface SvgPiece { x: number; y: number; w: number; h: number; ox: number; oy: number; html: string }
 
 export interface SceneOut {
   /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) and the SVG */
@@ -109,10 +121,12 @@ export class Scene {
   private lastLm = -1;
   // the canopy as the page shows it
   private boughs: BoughSvg[] = [];
+  private ferns: BoughSvg[] = [];
   private turned = new Float32Array(0);
   private svgSeason = '';
   private lastHaze = -1;
   private softAt = -1;
+  private swayAt = -1;
 
   private px = -9999;
   private py = -9999;
@@ -122,6 +136,8 @@ export class Scene {
   private running = false;
   /** index into TIERS, and the governor's measuring window */
   private tier = 0;
+  /** the best tier allowed here (FLOOR_CPU without a GPU compositor) */
+  private floor = 0;
   private tierLocked = false;
   private tierPinned = false;
   private probing = false;
@@ -140,10 +156,12 @@ export class Scene {
 
   constructor(surfaces: Record<LayerName, Surface>, readonly reduce: boolean,
     private readonly offThread: boolean, private pal: Palette, page: PageInfo,
-    saved: [number, boolean], private readonly out: SceneOut) {
+    saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut) {
     this.layers = Object.fromEntries(LAYERS.map((k) => [k, new Layer(k, surfaces[k])])) as Record<LayerName, Layer>;
     this.list = LAYERS.map((k) => this.layers[k]);
     if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
+    if (cpuComposited && !reduce) this.floor = FLOOR_CPU;
+    this.tier = Math.max(this.tier, this.floor);
     this.measure(page);
     this.build();
     this.syncTrail(false);
@@ -342,7 +360,7 @@ export class Scene {
       { bitmap: [l.s.width, l.s.height], box: [+l.x.toFixed(2), +l.y.toFixed(2), +l.w.toFixed(2), +l.h.toFixed(2)], scale: l.scale, shown: l.shown }]));
     const bytes = this.list.reduce((a, l) => a + l.bytes, 0);
     return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py],
-      tier: this.tier, fps: TIERS[this.tier].fps, full: TIERS[this.tier].full, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
+      tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, sway: TIERS[this.tier].sway, full: TIERS[this.tier].full, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
       layers, bitmapMB: +(bytes / 1048576).toFixed(1), boughs: this.boughs.length,
       drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread };
   }
@@ -419,7 +437,7 @@ export class Scene {
       return;
     }
     this.probing = false;
-    if (this.tier === 0 || this.tierLocked) return;
+    if (this.tier <= this.floor || this.tierLocked) return;
     // The tier above: frames as costly (or a little more, if it is denser), more often.
     const up = TIERS[this.tier - 1];
     if (w * (up.full / cur.full) ** 2 < budget(up.fps, off) * 0.6) {
@@ -512,17 +530,25 @@ export class Scene {
     this.svgSeason = season;
     const { defs, boughs } = this.flora.boughsSvg(season);
     this.boughs = boughs;
-    this.turned = new Float32Array(boughs.length);
-    this.out.svg({ trunks: this.flora.trunksSvg(), defs, boughs: boughs.map(({ x, y, w, h, ox, oy, html }) => ({ x, y, w, h, ox, oy, html })) });
+    this.ferns = this.flora.fernsSvg();
+    this.turned = new Float32Array(boughs.length + this.ferns.length);
+    const piece = ({ x, y, w, h, ox, oy, html }: BoughSvg): SvgPiece => ({ x, y, w, h, ox, oy, html });
+    this.out.svg({ trunks: this.flora.trunksSvg(), defs, boughs: boughs.map(piece), ferns: this.ferns.map(piece) });
   }
 
-  /** Boughs whose sway would now show (a third of a device pixel at the tip). */
+  /**
+   * Boughs and ferns whose sway would now show (a third of a device pixel at
+   * the tip). Indexed boughs first, then ferns.
+   */
   private turns(): Float32Array | null {
-    const { boughs, turned, flora } = this;
-    const px = 0.35 / (this.deviceDpr || 1);
+    const { boughs, ferns, turned, flora, t } = this;
+    if (!this.reduce && this.swayAt >= 0 && t >= this.swayAt && t - this.swayAt < 1 / TIERS[this.tier].sway - 0.004) return null;
+    this.swayAt = t;
+    const px = 0.35 / (this.deviceDpr || 1), nb = boughs.length;
     let out: number[] | null = null;
-    for (let k = 0; k < boughs.length; k++) {
-      const b = boughs[k], a = flora.boughTurn(b.root, b.a0);
+    for (let k = 0; k < turned.length; k++) {
+      const b = k < nb ? boughs[k] : ferns[k - nb];
+      const a = k < nb ? flora.boughTurn(b.root, b.a0) : flora.fernTurn(b.root, b.a0);
       if (Math.abs(a - turned[k]) * b.reach < px) continue;
       turned[k] = a;
       (out ??= []).push(k, a);
@@ -542,7 +568,7 @@ export class Scene {
     let c: CanvasRenderingContext2D;
 
     // ── Behind the page, back to front. Soft light behind the trees.
-    if (this.reduce || this.softAt < 0 || t - this.softAt >= 1 / SOFT_FPS - 0.004 || t < this.softAt) {
+    if (this.reduce || this.softAt < 0 || t - this.softAt >= 1 / SOFT_FPS - 0.004 || t < this.softAt || light.shooting(t)) {
       this.softAt = t;
       c = Y.soft.begin();
       light.drawSky(c, world, t);
@@ -560,15 +586,20 @@ export class Scene {
       }
     }
     // (the trunks and the canopy are SVG between these and what follows)
+    // The owl and the woodpecker sit still most of the time: they are
+    // redrawn when their pose has moved by a quarter of a device pixel.
+    const q = 0.25 / (this.deviceDpr || 1), inked = `${nightIdx} ${lm.toFixed(3)} `;
     const owl = creatures.owl();
     if (!owl) Y.owl.hide();
     else {
       Y.owl.follow(owl[0], owl[1] - 35 * owl[2], 105 * owl[2], 100 * owl[2]);
-      creatures.drawOwl(Y.owl.begin(), ink, lm, px, py, t);
+      const sig = inked + creatures.owlPose(px, py, t, q);
+      if (sig !== Y.owl.sig || !Y.owl.shown) { creatures.drawOwl(Y.owl.begin(), ink, lm, px, py, t); Y.owl.sig = sig; }
     }
     const pk = creatures.pecker();
     Y.pecker.follow(pk[0], pk[1] + 10 * u, 75 * u, 60 * u);
-    creatures.drawPecker(Y.pecker.begin(), ink, lm, t);
+    const psig = inked + creatures.peckerPose(t, q);
+    if (psig !== Y.pecker.sig || !Y.pecker.shown) { creatures.drawPecker(Y.pecker.begin(), ink, lm, t); Y.pecker.sig = psig; }
     this.lap('owl+pecker', s, Y.owl); s = performance.now();
     // (the ground haze is a CSS gradient here)
     c = Y.ground.begin();

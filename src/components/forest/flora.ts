@@ -557,6 +557,30 @@ export class Flora {
     return { defs, boughs };
   }
 
+  /**
+   * The ferns, one SVG each, standing on the ground line. Like the boughs
+   * they lean as one piece (`fernTurn`), about their foot.
+   */
+  fernsSvg(): BoughSvg[] {
+    const pal = this.barkPalette, H = this.L.H;
+    const ink = `var(--forest-ink, ${pal.nightInk[0]})`, lm = 'var(--forest-lm, 1)';
+    const c: SvgInk = { ink, paper: pal.bg, violet: pal.violet };
+    const fern = art.plants.part('fern');
+    const out: BoughSvg[] = [];
+    for (let i = 0; i < this.fn; i++) {
+      const h = this.fH[i], s = h / 54, x0 = this.fX[i], y0 = H + 1;
+      const weight = Math.max(1, Math.min(1.65, 1 / s));
+      // The master spans about +-45 x 60 units around its foot; lean adds a little.
+      const r = 70 * s;
+      const x = Math.floor(x0 - r), y = Math.floor(y0 - r), w = Math.ceil(2 * r), hh = Math.ceil(r + 4);
+      out.push({ root: i, x, y, w, h: hh, ox: x0, oy: y0, reach: r, a0: this.fLean[i],
+        html: `<g transform="${svgMatrix(x0, y0, this.fLean[i], this.fDir[i] * s, s)}">${svgPart(fern, c, `calc(${lm} * .92)`, String(+weight.toFixed(3)))}</g>` });
+    }
+    return out;
+  }
+
+  fernTurn(i: number, a0: number) { return this.fLean[i] - a0; }
+
   /** How far root bough `r` has turned since it was drawn (radians). */
   boughTurn(r: number, a0: number) { return this.ang[r] - a0; }
 
@@ -577,11 +601,7 @@ export class Flora {
         this.gX[i], H + 1, this.gLean[i] * .5, s * (1 - .25 * k), s * (1 - .72 * k));
     }
     if (front) { ctx.globalAlpha = 1; return; }
-    ctx.globalAlpha = alpha * .92;
-    for (let i = 0; i < this.fn; i++) {
-      place(ctx, art.plants.part('fern'), this.barkPalette, ink,
-        this.fX[i], H + 1, this.fLean[i], this.fDir[i] * this.fH[i] / 54, this.fH[i] / 54);
-    }
+    // (the ferns stand here: SVG the page turns, see fernsSvg)
     ctx.globalAlpha = alpha * .65;
     for (let i = 0; i < this.pebbles.length; i += 3) {
       place(ctx, art.plants.part('pebble'), this.barkPalette, ink,

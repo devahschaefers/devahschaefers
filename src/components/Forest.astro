@@ -23,6 +23,7 @@
   <canvas class="forest-layer" data-layer="pecker" data-mode="free"></canvas>
   <div class="forest-haze" data-forest-haze></div>
   <canvas class="forest-layer" data-layer="ground" data-mode="bottom"></canvas>
+  <div class="forest-boughs" data-forest-ferns></div>
   <canvas class="forest-layer" data-layer="deer" data-mode="bottom"></canvas>
   <canvas class="forest-layer" data-layer="fox" data-mode="bottom"></canvas>
 </div>
@@ -41,10 +42,10 @@
 
 <script>
   import { BOX, LAYERS, type LayerName } from './forest/layers';
-  import { measurePage, saveTier, savedTier, scrollMax } from './forest/page';
+  import { cpuComposited, measurePage, saveTier, savedTier, scrollMax } from './forest/page';
   import { readPalette } from './forest/palette';
   import type { CallName, FromScene, ToScene } from './forest/protocol';
-  import type { SvgScene } from './forest/scene';
+  import type { SvgPiece, SvgScene } from './forest/scene';
   import type { Overrides, Season, WeatherKind } from './forest/world';
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,7 +91,8 @@
     measureZoom();
     const trunks = document.querySelector<SVGSVGElement>('[data-forest-trunks]');
     const holder = document.querySelector<HTMLElement>('[data-forest-boughs]');
-    if (!trunks || !holder || !driver) return;
+    const fernHolder = document.querySelector<HTMLElement>('[data-forest-ferns]');
+    if (!trunks || !holder || !fernHolder || !driver) return;
     const r = driver.canvas.getBoundingClientRect();
     trunks.setAttribute('viewBox', `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`);
     trunks.innerHTML = s.trunks;
@@ -98,16 +100,19 @@
     defs.setAttribute('class', 'forest-defs');
     defs.innerHTML = s.defs;
     const z = zoom, px = (v: number) => `${+(v / z).toFixed(3)}px`;
-    boughEls = s.boughs.map((b) => {
+    const make = (b: SvgPiece) => {
       const el = document.createElementNS(SVG_NS, 'svg');
       el.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
       el.setAttribute('class', 'forest-bough');
       el.style.cssText = `left:${px(b.x)};top:${px(b.y)};width:${px(b.w)};height:${px(b.h)};transform-origin:${px(b.ox - b.x)} ${px(b.oy - b.y)}`;
       el.innerHTML = b.html;
       return el;
-    });
-    boughArea = s.boughs.map((b) => b.w * b.h);
-    holder.replaceChildren(defs, ...boughEls);
+    };
+    const boughs = s.boughs.map(make), ferns = s.ferns.map(make);
+    boughEls = [...boughs, ...ferns];
+    boughArea = [...s.boughs, ...s.ferns].map((b) => b.w * b.h);
+    holder.replaceChildren(defs, ...boughs);
+    fernHolder.replaceChildren(...ferns);
     promote();
   }
 
@@ -130,7 +135,9 @@
     });
   }
 
+  let sway = true;
   function turnBoughs(turns: Float32Array) {
+    if (!sway) return;
     for (let i = 0; i < turns.length; i += 2) {
       const el = boughEls[turns[i]];
       if (el) el.style.transform = `rotate(${turns[i + 1].toFixed(5)}rad)`;
@@ -185,7 +192,7 @@
     document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
     const init = {
       type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(canvas),
-      saved: savedTier(), overrides: { ...overrides }, run: !away,
+      saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away,
     };
     if ('transferControlToOffscreen' in canvas) {
       try {
@@ -232,6 +239,8 @@
       profile: (flush?: boolean) => call('profile', flush),
       quality: (tier?: number) => call('quality', tier),
       inspect: () => call('inspect'),
+      /** Dev only: hold the boughs and ferns still (to measure what their sway costs). */
+      sway: (on = true) => { sway = on; },
     };
   }
 

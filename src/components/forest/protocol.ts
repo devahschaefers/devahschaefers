@@ -14,7 +14,7 @@ export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
   | { type: 'init'; canvases: Record<LayerName, Surface>; reduce: boolean; offThread: boolean; pal: Palette;
-      page: PageInfo; saved: [number, boolean]; overrides: Overrides; run: boolean }
+      page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean }
   | { type: 'layout'; page: PageInfo; hop: boolean }
   | { type: 'scroll'; y: number; max: number }
   | { type: 'pointer'; x: number; y: number }
@@ -49,7 +49,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.canvases, m.reduce, m.offThread, m.pal, m.page, m.saved, out);
+      scene = new Scene(m.canvases, m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();

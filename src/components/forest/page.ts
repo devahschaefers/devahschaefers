@@ -109,3 +109,22 @@ export function saveTier(t: number, lock: boolean) {
     localStorage.setItem(QUALITY_KEY, JSON.stringify({ t, r: window.devicePixelRatio || 1, lock: lock ? Date.now() : 0 }));
   } catch { /* not remembered */ }
 }
+
+/**
+ * Does this browser composite the page on the CPU? There is no direct way to
+ * ask; a browser without hardware WebGL (none at all, or a software
+ * rasteriser such as SwiftShader or llvmpipe) almost certainly does. Where the
+ * renderer is hidden, assume a GPU.
+ */
+export function cpuComposited(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return true;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r);
+  } catch {
+    return false;
+  }
+}

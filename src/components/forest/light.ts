@@ -85,6 +85,9 @@ export class Light {
     }
   }
 
+  /** A shooting star is crossing (the soft layer then keeps the full rate). */
+  shooting(t: number) { const sp = (t - this.shootStart) / 0.7; return sp > -0.1 && sp < 1.05; }
+
   /** Stars and the occasional shooting star. Only at night. */
   drawSky(ctx: CanvasRenderingContext2D, w: World, t: number) {
     const night = 1 - w.daylight;

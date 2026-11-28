@@ -439,6 +439,32 @@ export class Creatures {
     return [this.owlX, this.owlY, this.perchSet ? Math.max(.58, u * .5) : u * .68];
   }
 
+  /**
+   * The owl's pose, rounded to what would show: positions to `q` screen px
+   * (a fraction of a device pixel), angles and squashes to the same at the
+   * owl's size. An unchanged pose need not be redrawn.
+   */
+  owlPose(px: number, py: number, t: number, q: number): string {
+    const o = this.owl();
+    if (!o) return '';
+    const L = this.flora.L, s = o[2], r = (v: number, unit: number) => Math.round(v * unit / q);
+    const age = t - this.owlHoot;
+    const dx = px > -1000 ? clamp((px - this.owlX) / (L.W * .35), -1, 1) * 1.3 : this.owlYaw;
+    const dy = py > -1000 ? clamp((py - this.owlY) / (L.H * .35), -1, 1) * 1.2 : 0;
+    return `${r(this.owlX, 1)} ${r(this.owlY, 1)} ${r(this.owlYaw, 50 * s)} ${r(this.owlBlink, 10 * s)} ${r(this.owlSquash, 60 * s)} ${r(dx, s)} ${r(dy, s)} ${age >= 0 && age < 1.1 ? t : ''}`;
+  }
+
+  /** The woodpecker's pose, rounded the same way. */
+  peckerPose(t: number, q: number): string {
+    const F = this.flora, u = F.L.u;
+    for (let i = 0; i < CH; i++) if (this.chAge[i] < 1) return String(t);
+    const idx = this.peckT >= 0 ? this.peckT / .085 : -1;
+    const tap = idx >= 0 && idx < this.peckN ? Math.pow(Math.sin((idx % 1) * Math.PI), 1.5) : 0;
+    const head = -tap * .55 - snoise1(t * .6 + 3) * .08;
+    const [x, y] = this.pecker();
+    return `${Math.round(x / q)} ${Math.round(y / q)} ${Math.round(head * 12 * .7 * u / q)}`;
+  }
+
   /** The residents keep their original motion; their marks come from SVG. */
   drawOwl(ctx: CanvasRenderingContext2D, ink: string, alpha: number, px: number, py: number, t: number) {
     const F = this.flora, L = F.L, pal = this.pal;
