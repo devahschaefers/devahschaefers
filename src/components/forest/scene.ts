@@ -650,7 +650,7 @@ export class Scene {
     if (this.list.some((l) => l.moved)) {
       boxes = new Float32Array(LAYERS.length * BOX);
       this.list.forEach((l, i) => {
-        boxes!.set([l.x, l.y, l.w, l.h, l.shown ? 1 : 0], i * BOX);
+        boxes!.set([l.x, l.y, l.w, l.h, l.shown ? 1 : 0, l.scale], i * BOX);
         l.moved = false;
       });
     }

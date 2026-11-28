@@ -24,8 +24,8 @@ export const MODE: Record<LayerName, Mode> = {
 };
 /** in front of the page (the rest are behind it) */
 export const FRONT: ReadonlySet<LayerName> = new Set(['grass', 'bear', 'air', 'bf0', 'bf1', 'bf2']);
-/** floats per layer in a frame message: x, y, w, h (screen px), shown */
-export const BOX = 5;
+/** floats per layer in a frame message: x, y, w, h (screen px), shown, scale */
+export const BOX = 6;
 
 export class Layer {
   readonly ctx: CanvasRenderingContext2D;

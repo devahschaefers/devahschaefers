@@ -62,9 +62,11 @@
   //    the zoomed <html> a CSS px is `zoom` screen px.
   let zoom = 1;
   function measureZoom() {
+    // The fixed layer's rect is in screen px and its computed width in CSS
+    // px (unrounded, unlike offsetWidth).
     const el = document.querySelector<HTMLElement>('[data-forest]');
-    const w = el?.getBoundingClientRect().width ?? 0;
-    zoom = el && el.offsetWidth ? w / el.offsetWidth : 1;
+    const css = el ? parseFloat(getComputedStyle(el).width) : 0;
+    zoom = el && css ? el.getBoundingClientRect().width / css : 1;
   }
 
   /**
@@ -116,22 +118,26 @@
     promote();
   }
 
+  // A strip or a box is laid out at its bitmap's size in CSS px and scaled
+  // down by a transform, not sized in CSS px: layout rounds lengths (to 1/64
+  // px), and under a zoom like 1.35 that would stretch the bitmap a fraction
+  // of a pixel and blur it. Transforms are not rounded.
   const shownBox = new Map<LayerName, string>();
   function placeLayers(boxes: Float32Array) {
     if (!driver) return;
-    const z = zoom, px = (v: number) => `${+(v / z).toFixed(4)}px`;
+    const z = zoom;
     LAYERS.forEach((k, i) => {
-      const [x, y, w, h, on] = boxes.subarray(i * BOX, i * BOX + BOX);
-      const key = `${x} ${y} ${w} ${h} ${on} ${z}`;
+      const [x, y, w, h, on, scale] = boxes.subarray(i * BOX, i * BOX + BOX);
+      const key = `${x} ${y} ${w} ${h} ${on} ${scale} ${z}`;
       if (shownBox.get(k) === key) return;
       shownBox.set(k, key);
       const st = driver!.els[k].style, mode = driver!.els[k].dataset.mode;
       st.visibility = on ? 'visible' : 'hidden';
-      if (mode === 'bottom') st.height = px(h);
-      else if (mode === 'free') {
-        st.width = px(w); st.height = px(h);
-        st.transform = `translate(${px(x)}, ${px(y)})`;
-      }
+      if (mode === 'full') return;
+      const k1 = 1 / (z * scale);
+      st.width = `${Math.round(w * scale)}px`;
+      st.height = `${Math.round(h * scale)}px`;
+      st.transform = mode === 'bottom' ? `scale(${k1})` : `translate(${x / z}px, ${y / z}px) scale(${k1})`;
     });
   }
 
@@ -417,10 +423,11 @@
     width: 100%;
     height: 100%;
   }
+  .forest-layer[data-mode='free'] { transform-origin: 0 0; }
   .forest-layer[data-mode='bottom'] {
     top: auto;
     bottom: 0;
-    width: 100%;
+    transform-origin: 0 100%;
   }
 
   .forest-trunks { opacity: var(--forest-lm, 1); }
