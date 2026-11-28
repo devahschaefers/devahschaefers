@@ -403,6 +403,12 @@ export class Creatures {
     return any;
   }
 
+  /** Where the fireflies are (x, y, reach in screen px). */
+  fireflyMarks(mark: (x: number, y: number, r: number) => void) {
+    const u = this.flora.L.u;
+    for (let i = 0; i < FF; i++) mark(this.ffx[i], this.ffy[i], 13 * u);
+  }
+
   /** Butterflies out by day: how many, and where butterfly i is (screen px). */
   butterflies(w: World): number {
     const day = clamp((w.daylight - .45) / .3, 0, 1) * (1 - w.rain);

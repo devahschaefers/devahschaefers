@@ -57,10 +57,10 @@ const TIERS = [
  * Ms a drawn frame may take. On the main thread, about 40% of the interval,
  * so the page keeps the rest; in a worker the page is not waiting, but the
  * forest still shouldn't keep a laptop's core busy: about half of it, and at
- * 20 fps (the floor, where all that is left to give is density) 60%.
+ * 20 fps (the floor, where all that is left to give is density) 70%.
  */
 const budget = (fps: number, offThread: boolean) =>
-  fps >= 60 ? (offThread ? 10 : 8) : fps >= 30 ? (offThread ? 17 : 13) : (offThread ? 30 : 20);
+  fps >= 60 ? (offThread ? 10 : 8) : fps >= 30 ? (offThread ? 17 : 13) : (offThread ? 35 : 20);
 /**
  * Most pixels a full-viewport layer may have (96 MB). Past it (a 4K window at
  * 3x, a 16K panel) the layer of what falls and flies is drawn below the
@@ -153,8 +153,15 @@ export class Scene {
   private winWork = new Float32Array(12);
   private winGap = new Float32Array(12);
   private fastWins = 0;
+  private slowWins = 0;
+  /** frames before this time (the page still loading) are not judged */
+  private settleAt = 0;
   /** for inspect(): frames drawn, and the last window's median ms and gap */
   private drawn = 0;
+  /** for inspect(): layouts built, SVG handed over, the slowest frame since the last look */
+  private builds = 0;
+  private svgPosts = 0;
+  private worst = 0;
   private lastWork = 0;
   private lastGap = 0;
   /** profile(): ms per stage, when timing */
@@ -197,6 +204,7 @@ export class Scene {
   }
 
   private build() {
+    this.builds++;
     const { W, H } = this;
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
@@ -364,12 +372,15 @@ export class Scene {
   }
 
   inspect() {
+    const worst = this.worst;
+    this.worst = 0;
     const layers = Object.fromEntries(this.list.map((l) => [l.name,
       { bitmap: [l.s.width, l.s.height], box: [+l.x.toFixed(2), +l.y.toFixed(2), +l.w.toFixed(2), +l.h.toFixed(2)], scale: l.scale, shown: l.shown }]));
     const bytes = this.list.reduce((a, l) => a + l.bytes, 0);
     return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py],
       tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, sway: TIERS[this.tier].sway, full: TIERS[this.tier].full, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
       layers, bitmapMB: +(bytes / 1048576).toFixed(1), boughs: this.boughs.length,
+      builds: this.builds, svgPosts: this.svgPosts, worstMs: +worst.toFixed(1),
       drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread };
   }
   /** Dev only: pin a tier (the governor stands down), or read the current one. */
@@ -387,6 +398,9 @@ export class Scene {
     if (this.running) return;
     this.running = true;
     this.last = performance.now();
+    // The first second shares the CPU with the page loading (fonts, the
+    // SVG going in): it says nothing about the tier.
+    if (this.drawn === 0) this.settleAt = this.last + 3000;
     this.warm = 3; this.winN = 0;
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -415,7 +429,9 @@ export class Scene {
     this.step(Math.min(0.1, gap / 1000));
     this.draw();
     this.drawn++;
-    this.govern(performance.now() - t0, gap);
+    const work = performance.now() - t0;
+    if (work > this.worst) this.worst = work;
+    this.govern(work, gap);
   };
 
   /**
@@ -428,6 +444,7 @@ export class Scene {
     // The first frames on a tier, or after a pause, carry the resize and warm-up.
     if (this.tierPinned) return;
     if (this.warm > 0) { this.warm--; return; }
+    if (performance.now() < this.settleAt) return;
     this.winWork[this.winN] = work;
     this.winGap[this.winN] = gap;
     if (++this.winN < 12) return;
@@ -439,12 +456,16 @@ export class Scene {
     const heavy = w > budget(cur.fps, off);
     if (heavy || g > 1000 / cur.fps * 2.4) {
       this.fastWins = 0;
+      // Two slow windows in a row: one can be the page doing something else.
+      if (++this.slowWins < 2 && !this.probing) return;
+      this.slowWins = 0;
       if (this.probing) this.tierLocked = true;
       this.probing = false;
       this.setTier(Math.min(this.tier + 1, TIERS.length - 1));
       return;
     }
     this.probing = false;
+    this.slowWins = 0;
     if (this.tier <= this.floor || this.tierLocked) return;
     // The tier above: frames as costly (or a little more, if it is denser), more often.
     const up = TIERS[this.tier - 1];
@@ -536,6 +557,7 @@ export class Scene {
     const season = this.world.season;
     if (season === this.svgSeason) return;
     this.svgSeason = season;
+    this.svgPosts++;
     const { defs, boughs } = this.flora.boughsSvg(season);
     this.boughs = boughs;
     this.ferns = this.flora.fernsSvg();
@@ -612,6 +634,7 @@ export class Scene {
     // (the ground haze is a CSS gradient here)
     c = Y.ground.begin();
     light.drawDapples(c, world, t);
+    this.lap('dapples', s); s = performance.now();
     flora.drawPuddles(c, ink, world.wet * lm);
     particles.drawRipples(c, pal, u);
     light.drawMist(c, world, t);
@@ -628,11 +651,14 @@ export class Scene {
     this.lap('grass', s, Y.grass); s = performance.now();
     if (bear.out) bear.draw(Y.bear.begin(), pal.ink, px, py, t, this.lastDt); else Y.bear.hide();
     if (particles.busy() || world.daylight < 0.45) {
-      c = Y.air.begin();
+      c = Y.air.begin(true);
       particles.drawDrips(c, pal, u);
       particles.drawFalling(c, pal, ink, lm);
       particles.drawRain(c, pal, world, t);
       creatures.drawFireflies(c, ink, world, t);
+      // Rain is everywhere; otherwise remember the spots to wipe next frame.
+      if (particles.raining) Y.air.smear();
+      else { particles.marks(Y.air.mark); creatures.fireflyMarks(Y.air.mark); }
       this.lap('air', s, Y.air); s = performance.now();
     } else Y.air.hide();
     const nb = creatures.butterflies(world), reach = creatures.butterflyReach;

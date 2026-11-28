@@ -218,6 +218,14 @@ export class Particles {
     return false;
   }
 
+  /** Where everything falling is (x, y, reach in screen px), for clearing just those spots. */
+  marks(mark: (x: number, y: number, r: number) => void) {
+    const u = this.flora.L.u;
+    for (let i = 0; i < FN; i++) if (this.falive[i]) mark(this.fx[i], this.fy[i], this.fsz[i] * 1.6 + 3);
+    for (let i = 0; i < DN; i++) if (this.dState[i]) mark(this.dX[i], this.dY[i], 6 * u);
+  }
+  get raining() { return this.rainCount > 0; }
+
   /** Drops gathering on leaves and falling. */
   drawDrips(ctx: CanvasRenderingContext2D, pal: Palette, u: number) {
     ctx.strokeStyle = pal.inkSoft;
