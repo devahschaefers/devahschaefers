@@ -56,10 +56,17 @@ const TIERS = [
 /**
  * Ms a drawn frame may take. On the main thread, about 40% of the interval,
  * so the page keeps the rest; in a worker the page is not waiting, but the
- * forest still shouldn't keep a laptop's core busy (half of it at most).
+ * forest still shouldn't keep a laptop's core busy: about half of it, and at
+ * 20 fps (the floor, where all that is left to give is density) 60%.
  */
 const budget = (fps: number, offThread: boolean) =>
-  fps >= 60 ? (offThread ? 10 : 8) : (offThread ? 0.5 : 0.4) * 1000 / fps;
+  fps >= 60 ? (offThread ? 10 : 8) : fps >= 30 ? (offThread ? 17 : 13) : (offThread ? 30 : 20);
+/**
+ * Most pixels a full-viewport layer may have (96 MB). Past it (a 4K window at
+ * 3x, a 16K panel) the layer of what falls and flies is drawn below the
+ * screen's density rather than take more memory than a phone has.
+ */
+const FULL_PX = 24e6;
 /** the best tier where the browser composites on the CPU */
 const FLOOR_CPU = 4;
 /** soft light behind the trees changes slowly; it is redrawn at most this often */
@@ -213,8 +220,9 @@ export class Scene {
     const { W, H, u, layers: Y } = this;
     const d = this.deviceDpr || 1, f = TIERS[this.tier].full;
     const hs = 0.8 + 0.4 * u;
-    Y.soft.size(W, H, Math.min(d, 1) * f);
-    Y.air.size(W, H, d * f);
+    const cap = Math.sqrt(FULL_PX / (W * H));
+    Y.soft.size(W, H, Math.min(d, 1, cap) * f);
+    Y.air.size(W, H, Math.min(d * f, cap));
     Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d);
     Y.grass.size(W, Math.max(26 * hs * 1.05, 14 * u) + 6, d);
     const [deer, fox] = this.creatures.actorsMaxTop();
