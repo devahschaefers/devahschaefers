@@ -1,6 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
+import LeafRule from '../../components/LeafRule.astro';
+import BackToTop from '../../components/BackToTop.astro';
+import Sheet from '../../components/Sheet.astro';
+import ProseTable from '../../components/ProseTable.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
@@ -20,13 +24,14 @@ const { Content } = await render(post);
 ---
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs">
-  <article class="pb-10">
+  <Sheet long>
+  <article class="reveal">
     <div class="mb-8">
-      <a href="/blogs" class="link-internal mb-6">
+      <a href="/blogs" class="link-internal mb-2">
         ← Back to blogs
       </a>
 
-      <div class="flex flex-col items-start gap-1 mt-6 mb-3">
+      <div class="flex flex-col items-start gap-1 mt-4 mb-3">
         {post.data.context && (
           <div
             transition:name={`blog-post-context-${slug}`}
@@ -42,12 +47,16 @@ const { Content } = await render(post);
           {post.data.title}
         </h1>
       </div>
+      <LeafRule />
     </div>
 
     <div class="work-post work-copy">
-      <Content />
+      <Content components={{ table: ProseTable }} />
     </div>
+
+    <BackToTop />
   </article>
+  </Sheet>
 
   <Contact />
 </Layout>

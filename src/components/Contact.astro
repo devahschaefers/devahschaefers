@@ -1,14 +1,19 @@
 ---
+// The sign-off: four ways to reach me, resting on a fallen log at the edge
+// of the clearing. The log is the forest's drawing (public/worlds/forest/
+// log.svg) inlined so it scrolls with the page and takes the night's ink.
+import { inkPart } from './forestInk';
+
+const log = inkPart('log.svg', 'log');
 ---
 
-<footer class="mb-12">
-  <div class="flex items-center justify-center gap-0.5 mt-2">
+<footer class="perch-log">
+  <div class="flex items-center justify-center gap-[0.85rem] mt-2 relative z-[1]">
     <a
       href="mailto:devah.schaefers@gmail.com"
-      target="_blank"
-      rel="noopener noreferrer"
       class="social-link"
       aria-label="Email"
+      data-copy-email="devah.schaefers@gmail.com"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2"></rect>
@@ -49,9 +54,88 @@
       </svg>
     </a>
   </div>
+  {log && (
+    <div class="log" aria-hidden="true">
+      <svg viewBox={log.viewBox} set:html={log.inner} />
+    </div>
+  )}
+  <!-- Inline whisper, not a toast: reserved line under the icons so nothing
+       shifts when it appears. aria-live so screen readers hear the copy. -->
+  <p class="copy-whisper" data-copy-whisper aria-live="polite"></p>
 </footer>
 
+<script>
+  // Clicking the envelope copies the address to the clipboard and lets a
+  // tiny "copied" line breathe in under the icons, instead of only bouncing
+  // the visitor into a mail client that may not be set up. The mailto: href
+  // still works for middle-click / open-in-new-tab, and is the fallback
+  // when the clipboard API isn't available (non-secure contexts, old browsers).
+  let whisperTimer: number | undefined;
+
+  function initContact() {
+    const link = document.querySelector<HTMLAnchorElement>('[data-copy-email]');
+    const whisper = document.querySelector<HTMLElement>('[data-copy-whisper]');
+    if (!link || !whisper) return;
+
+    link.addEventListener('click', async (e) => {
+      if (!navigator.clipboard?.writeText) return; // let mailto: happen
+      e.preventDefault();
+      const email = link.dataset.copyEmail ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+      } catch {
+        window.location.href = link.href;
+        return;
+      }
+      whisper.textContent = `copied ${email}`;
+      whisper.classList.remove('is-visible');
+      void whisper.offsetWidth; // restart the fade if clicked twice
+      whisper.classList.add('is-visible');
+      window.clearTimeout(whisperTimer);
+      whisperTimer = window.setTimeout(() => whisper.classList.remove('is-visible'), 2200);
+    });
+  }
+
+  document.addEventListener('astro:page-load', initContact);
+  document.addEventListener('astro:before-swap', () => window.clearTimeout(whisperTimer));
+</script>
+
 <style>
+  .perch-log {
+    margin-top: auto;
+    padding-top: 2.25rem;
+  }
+
+  /* Short laptop viewports: see the matching rule in Sheet.astro. */
+  @media (min-width: 1024px) and (max-height: 860px) {
+    .perch-log { padding-top: 1.25rem; }
+  }
+
+  /* The icons rest on the log's top edge, spaced so the broken stub of a
+     branch stands between the first two instead of under the envelope. */
+  .log {
+    display: flex;
+    justify-content: center;
+    margin: -0.9rem auto 0;
+    width: min(100%, 17rem);
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+    pointer-events: none;
+  }
+
+  .log svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .log :global(path) {
+    stroke-width: calc(1px / var(--zoom));
+  }
+
   .social-link {
     --lift: 0px;
     padding: 0.35rem;
@@ -70,9 +154,32 @@
     --lift: -2px;
   }
 
+  .copy-whisper {
+    min-height: 1.4em;
+    margin-top: 0.35rem;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity 0.35s ease,
+                transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .copy-whisper.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .social-link {
       transform: none !important;
+    }
+    .copy-whisper {
+      transform: none;
+      transition: opacity 0.2s ease;
     }
   }
 </style>

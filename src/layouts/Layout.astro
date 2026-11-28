@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
+import Touches from '../components/Touches.astro';
+import Forest from '../components/Forest.astro';
 
 interface Props {
   title?: string;
@@ -19,6 +21,15 @@ const {
   centered = false,
 } = Astro.props;
 
+// The page is a clearing. Below lg the body is the whole clearing with the
+// plank nav in flow at the top; from lg the forest takes the gutters, the
+// fingerpost stands fixed in the left one, and `.clearing` (main) keeps a
+// minimum left gutter so there is always ground for it. The sheet (Sheet.astro)
+// that holds each page's copy hangs inside main.
+// Canonical URL and share-card tags. No og:image: the site has no raster
+// art to offer, and a summary card with the title and description reads fine.
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+
 const faviconVersion = Math.trunc(
   statSync(resolve(process.cwd(), 'public/favicon.svg')).mtimeMs,
 );
@@ -30,6 +41,13 @@ const faviconVersion = Math.trunc(
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Devah Schaefers" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
     <meta name="color-scheme" content="dark only" />
     <meta name="theme-color" content="#1e1e22" />
     <link rel="icon" type="image/svg+xml" href={`/favicon.svg?v=${faviconVersion}`} />
@@ -39,9 +57,12 @@ const faviconVersion = Math.trunc(
     <title>{title}</title>
     <ClientRouter fallback="swap" />
   </head>
-  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col max-w-[53rem] mx-4 sm:mx-6 pt-4 lg:mx-auto">
+  <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
+    <a href="#main" class="skip">Skip to content</a>
+    <Forest />
+    <Touches />
     <Nav current={current} />
-    <main class:list={["min-w-0 w-full max-w-[48rem] mx-auto flex flex-col px-2 md:px-4 pb-8", centered ? "pt-8 flex-1 justify-center" : "pt-0"]}>
+    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
   </body>

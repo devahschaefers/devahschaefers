@@ -1,0 +1,58 @@
+---
+// The forest's heading ornament: a hand-wavering pen rule that ends in a
+// beech leaf (the same leaf as the canopy, from botanical.svg). Used under
+// page titles only. The line stretches to the column; the leaf does not.
+interface Props {
+  class?: string;
+}
+
+const { class: cls } = Astro.props;
+---
+
+<span class:list={['leaf-rule', cls]} aria-hidden="true">
+  <svg class="leaf-rule-line" viewBox="0 0 400 12" preserveAspectRatio="none">
+    <path d="M0 6.4 Q70 5.1 140 6.1 T280 5.5 T400 6.3" />
+  </svg>
+  <svg class="leaf-rule-leaf" viewBox="-1 -10 27 16">
+    <path class="paper" d="M0 0 Q4 -9 12 -7 Q18 -5 24 -7 Q19 2 12 4 Q4 7 0 0Z" />
+    <path class="vein" d="M0 0 Q12 -2 22 -6 M7 -1 L8 -5 M12 -3 L13 -6 M16 -4 L17 -6 M7 -1 L10 2 M12 -3 L15 0" />
+  </svg>
+</span>
+
+<style>
+  .leaf-rule {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    height: 1rem;
+    margin: 0 0 0.9rem;
+    color: var(--forest-ink, var(--color-text-muted));
+    opacity: var(--forest-lm, 1);
+  }
+
+  .leaf-rule svg { display: block; overflow: visible; }
+
+  .leaf-rule-line { flex: 1; min-width: 0; width: 100%; height: 0.75rem; }
+
+  .leaf-rule-leaf {
+    flex: none;
+    width: 1.7rem;
+    height: 1rem;
+    margin-left: -0.1rem;
+    transform: translateY(-0.02rem) rotate(-18deg);
+    transform-origin: 4% 62%;
+  }
+
+  .leaf-rule path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: calc(1px / var(--zoom));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .leaf-rule .paper { fill: var(--color-bg); }
+  .leaf-rule .vein { stroke-width: calc(0.7px / var(--zoom)); opacity: 0.85; }
+</style>

@@ -102,6 +102,66 @@ textarea {
   }
 }
 
+/* ── The Clearing ──────────────────────────────────────
+   `main` is the clearing between the trees. Below lg it is the whole body
+   width. From lg the forest takes the gutters: the column is 36rem (about 64
+   characters of mono at 15px, comfortable for the long posts), centred on
+   wide screens, and never closer than 8.5rem to the left edge so the
+   fingerpost (Nav.astro) always has ground to stand on. The right gutter
+   gives way first; the trail comes in from the left. */
+
+.clearing {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding-inline: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+
+.clearing--top { padding-top: 0; }
+
+/* Centred pages hang the sheet mid-clearing: the auto margins on the sheet
+   and on the footer split the free space, so the log still rests on the
+   floor. */
+.clearing--centered > .sheet { margin-top: auto; }
+.clearing--centered > .sheet + * { margin-top: auto; }
+
+@media (min-width: 768px) {
+  .clearing { padding-inline: 1rem; }
+}
+
+@media (min-width: 1024px) {
+  .clearing {
+    width: min(36rem, 100% - 8.5rem - 3rem);
+    margin-left: max(8.5rem, 50% - 18rem);
+    padding-inline: 1.25rem;
+  }
+
+  .clearing--top { padding-top: 0; }
+}
+
+/* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: 0.5rem;
+  z-index: 60;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  text-decoration: none;
+  outline: 2px solid var(--color-pop);
+  transform: translateY(-300%);
+}
+
+.skip:focus-visible { transform: none; }
+
+#main:focus { outline: none; }
+
 /* ── Internal Links ───────────────────────────────────
    For links that navigate within the site: back-navigation,
    category nav, and other in-site links.                   */
@@ -252,4 +312,55 @@ textarea {
 .section-heading--accent {
   color: var(--color-pop);
   margin-bottom: 0.75rem;
+}
+
+/* ── Content Reveal ────────────────────────────────────
+   Direct children of a `.reveal` container fade/rise in one after another
+   on arrival — both on a hard load and after a view-transition swap, since
+   the swapped-in nodes are fresh and start their CSS animation from scratch.
+   Elements carrying a `transition:name` are lifted out of normal rendering
+   during the swap, so they still morph cleanly while their siblings settle.
+   `backwards` fill means no transform lingers once the entrance is done
+   (a lingering transform would turn the container into a containing block
+   for the absolutely-positioned role summaries on the category page). */
+
+.reveal > * {
+  animation: reveal-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--reveal-base, 0ms) + var(--reveal-i, 0) * 70ms);
+}
+
+.reveal > :nth-child(1) { --reveal-i: 0; }
+.reveal > :nth-child(2) { --reveal-i: 1; }
+.reveal > :nth-child(3) { --reveal-i: 2; }
+.reveal > :nth-child(4) { --reveal-i: 3; }
+.reveal > :nth-child(5) { --reveal-i: 4; }
+.reveal > :nth-child(6) { --reveal-i: 5; }
+.reveal > :nth-child(n + 7) { --reveal-i: 6; }
+
+@keyframes reveal-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Row Tint ──────────────────────────────────────────
+   Linked rows (work list, home Work categories) pick up a whisper of violet
+   behind them on hover, so the arrow nudge isn't the only thing that moves. */
+
+.work-row--linked:hover,
+.link-internal--arrow:hover {
+  background-color: color-mix(in oklch, var(--color-pop) 7%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal > * {
+    animation: none;
+  }
+}
+
+/* The visitor is elsewhere (tab hidden or another window focused; set in
+   Forest.astro): hold every CSS animation where it is. */
+html.is-away *,
+html.is-away *::before,
+html.is-away *::after {
+  animation-play-state: paused !important;
 }

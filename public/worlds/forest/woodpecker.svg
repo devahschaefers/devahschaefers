@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="-22 -35 48 78" stroke-linecap="round" stroke-linejoin="round">
+<title>Woodpecker. Barred wing, chisel bill and violet crown.</title>
+<desc>Original forest ink drawing. Editable SVG rig; upper-left light, charcoal paper, muted ink and violet.</desc>
+<g id="body" data-part="body" data-pivot="0 0" transform="">
+<path d="M3 -11 Q19 -15 22 0 Q23 11 9 25 L4 39 L-2 37 L0 22 Q-6 8 3 -11Z" fill="#201f24" stroke="#9a968e" data-fill="paper" data-stroke="ink" stroke-width="0.9" opacity="1"/>
+<path d="M11 -7 Q24 4 8 25 L8 11 M13 9 L18 10 M10 14 L15 15 M6 20 L12 21 M2 28 L6 29 M0 32 L4 33 M1 13 L-6 18 M2 17 L-5 22" fill="none" stroke="#9a968e" data-fill="none" data-stroke="ink" stroke-width="0.8" opacity="1"/>
+<path d="M12.6 -2a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M15.6 3a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M10.6 3a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M10.6 8a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M6.6 8a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M5.6 13a1.4 0.8 0 1 0 2.8 0a1.4 0.8 0 1 0 -2.8 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+</g>
+<g id="head" data-part="head" data-pivot="0 0" transform="translate(3 -10)">
+<path d="M-5 -6 Q-4 -13 6 -12 Q15 -10 13 -1 L8 7 L-2 6 L-5 2 L-18 1 L-6 -3Z" fill="#201f24" stroke="#9a968e" data-fill="paper" data-stroke="ink" stroke-width="0.9" opacity="1"/>
+<path d="M-4 -10 L1 -21 L4 -17 L7 -20 L10 -13" fill="#8e94cd" stroke="#8e94cd" data-fill="violet" data-stroke="violet" stroke-width="0.7" opacity="1"/>
+<path d="M-2 2 Q6 4 11 -2 M0 -8 L7 -7" fill="none" stroke="#9a968e" data-fill="none" data-stroke="ink" stroke-width="0.7" opacity="1"/>
+<path d="M-0.5 -4a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="#9a968e" stroke="none" data-fill="ink" data-stroke="none" stroke-width="0.8" opacity="1"/>
+<path d="M0 -4.6a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0" fill="#201f24" stroke="none" data-fill="paper" data-stroke="none" stroke-width="0.8" opacity="1"/>
+</g>
+</svg>

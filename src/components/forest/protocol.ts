@@ -1,0 +1,65 @@
+// The messages between the page (Forest.astro) and the scene. The same
+// handler runs inside the worker and, where a browser cannot hand canvases to
+// a worker, on the page itself, so both paths behave alike.
+
+import type { PageInfo } from './page';
+import type { Palette } from './palette';
+import { Scene, type SceneOut } from './scene';
+import type { Surface } from './surface';
+import type { Overrides } from './world';
+
+export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect'] as const;
+export type CallName = (typeof CALLS)[number];
+
+export type ToScene =
+  | { type: 'init'; canvas: Surface; front: Surface; reduce: boolean; offThread: boolean; pal: Palette;
+      page: PageInfo; saved: [number, boolean]; overrides: Overrides; run: boolean }
+  | { type: 'layout'; page: PageInfo; hop: boolean }
+  | { type: 'scroll'; y: number; max: number }
+  | { type: 'pointer'; x: number; y: number }
+  | { type: 'gone' }
+  | { type: 'click'; x: number; y: number }
+  | { type: 'run'; on: boolean }
+  | { type: 'overrides'; o: Overrides }
+  | { type: 'call'; id: number; name: CallName; args: unknown[] };
+
+export type FromScene =
+  | { type: 'ink'; ink: string; lm: string }
+  | { type: 'tier'; t: number; lock: boolean }
+  | { type: 'ready' }
+  | { type: 'reply'; id: number; v: unknown };
+
+export function sceneHandler(post: (m: FromScene) => void) {
+  let scene: Scene | null = null;
+  const out: SceneOut = {
+    ink: (ink, lm) => post({ type: 'ink', ink, lm }),
+    tier: (t, lock) => post({ type: 'tier', t, lock }),
+    ready: () => post({ type: 'ready' }),
+  };
+  return (m: ToScene) => {
+    if (m.type === 'init') {
+      scene?.stop();
+      scene = new Scene(m.canvas, m.front, m.reduce, m.offThread, m.pal, m.page, m.saved, out);
+      scene.overrides = m.overrides;
+      if (m.run) scene.start();
+      else scene.paint();
+      return;
+    }
+    if (m.type === 'call') {
+      let v: unknown;
+      if (scene && CALLS.includes(m.name)) v = (scene[m.name] as (...a: unknown[]) => unknown).apply(scene, m.args);
+      post({ type: 'reply', id: m.id, v });
+      return;
+    }
+    if (!scene) return;
+    switch (m.type) {
+      case 'layout': scene.layout(m.page, m.hop); break;
+      case 'scroll': scene.scroll(m.y, m.max); break;
+      case 'pointer': scene.pointer(m.x, m.y); break;
+      case 'gone': scene.pointerGone(); break;
+      case 'click': scene.click(m.x, m.y); break;
+      case 'run': if (m.on) scene.start(); else scene.stop(); break;
+      case 'overrides': scene.overrides = m.o; break;
+    }
+  };
+}

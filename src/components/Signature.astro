@@ -48,6 +48,14 @@
       { threshold: 0.4 }
     );
     io.observe(wrap);
+
+    // Clicking the signature signs it again. The listener lives on the
+    // element, so it's discarded with the old DOM on swap.
+    wrap.addEventListener('click', () => {
+      wrap.classList.remove('signature--playing');
+      void wrap.offsetWidth; // flush so the animation restarts
+      wrap.classList.add('signature--playing');
+    });
   }
 
   document.addEventListener('astro:page-load', initSignature);
@@ -67,6 +75,7 @@
     margin: 0.5rem 0 1rem;
     color: var(--color-text-secondary);
     user-select: none;
+    cursor: default;
   }
 
   .signature {

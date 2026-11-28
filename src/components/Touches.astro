@@ -1,0 +1,48 @@
+---
+// Site-wide "little things": a last-visit stamp the Hero greeting reads and
+// the back-to-top scroll.
+// Nothing here is UI — no buttons, no boxes — just quiet reactions to how
+// you browse. (The "bears" easter egg lives in the forest, and reading
+// progress is the woodpecker climbing its trunk: see Forest.astro.)
+---
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── Last-visit stamp ──
+  // Written after the Hero has had a chance to read it (page-load fires
+  // after component scripts on the same tick, so defer with a macrotask).
+  function stampVisit() {
+    setTimeout(() => {
+      try {
+        localStorage.setItem('last-visit', String(Date.now()));
+      } catch {
+        /* storage may be unavailable; the greeting just stays time-based */
+      }
+    }, 0);
+  }
+
+  // ── Back to top ──
+  // Plain-text links at the end of long posts. Handled here so the URL
+  // doesn't pick up a stray "#" and the scroll is smooth (or instant under
+  // reduced motion) regardless of the html scroll-behavior.
+  function onBackToTop(e: MouseEvent) {
+    const a = (e.target as HTMLElement | null)?.closest('[data-back-to-top]');
+    if (!a) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function init() {
+    document.addEventListener('click', onBackToTop);
+    stampVisit();
+  }
+
+  function teardown() {
+    document.removeEventListener('click', onBackToTop);
+  }
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', teardown);
+</script>
+

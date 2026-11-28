@@ -8,8 +8,6 @@
 .work-page {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  padding-bottom: 1.75rem;
 }
 
 /* Roles / Projects center in the space under the pinned header */
@@ -41,6 +39,11 @@
   align-items: baseline;
   gap: 0.25rem 0.75rem;
   margin-top: 1.5rem;
+}
+
+.work-page-rule {
+  flex-basis: 100%;
+  margin-bottom: 0;
 }
 
 .work-page-kicker {
@@ -188,56 +191,6 @@
   margin-top: 0.1rem;
 }
 
-/* Role summary — tucked behind the row, slides out to the left on hover.
-   The wrapper is a clip box pinned to the row's left edge; the inner text
-   starts pushed fully right (off the clip) so it reads as emerging from
-   under the role text rather than starting half-visible. */
-.work-row-summary {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .work-row-summary {
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    display: block;
-    width: max-content;
-    padding-right: 1rem;
-    overflow: hidden;
-    pointer-events: none;
-    text-align: right;
-    color: var(--color-text-muted);
-    font-size: 0.84rem;
-    font-weight: 400;
-    line-height: 1.45;
-    white-space: nowrap;
-    transform: translateY(-50%);
-  }
-
-  .work-row-summary-inner {
-    display: block;
-    transform: translateX(100%);
-    opacity: 0;
-    transition: transform 0.34s cubic-bezier(0.22, 1.1, 0.36, 1),
-                opacity 0.2s ease-out;
-  }
-
-  .work-row--linked:hover .work-row-summary-inner,
-  .work-row--linked:focus-visible .work-row-summary-inner {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-/* Reduced motion: fade in place, no vertical travel */
-@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
-  .work-row-summary-inner {
-    transform: none;
-    transition: opacity 0.2s ease-out;
-  }
-}
-
 /* ── Work Post Typography ──────────────────────────── */
 
 .work-post {
@@ -331,21 +284,87 @@
   border: 1px solid var(--color-border);
   font-size: 0.88rem;
   line-height: 1.5;
-}
-
-/* Narrow screens: let wide tables scroll sideways instead of stretching the page */
-@media (max-width: 767px) {
-  .work-post table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
+  font-variant-numeric: tabular-nums;
 }
 
 .work-post th,
 .work-post td {
   border: 1px solid var(--color-border);
   padding: 0.5rem 0.85rem;
+}
+
+/* Phones: the table fits the sheet by wrapping. Model names and headings
+   break between words, the cells pull in, and the numbers drop a step. */
+@media (max-width: 767px) {
+  .work-post table {
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .work-post th,
+  .work-post td {
+    padding: 0.4rem 0.5rem;
+  }
+
+  .work-post td:not(:first-child) {
+    font-size: 0.94em;
+  }
+}
+
+/* A table that still can't fit (ProseTable.astro) scrolls inside its own
+   frame: the clipped side fades into the paper and a hint sits under it. */
+.prose-table {
+  position: relative;
+}
+
+.prose-table__scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose-table__scroll:focus-visible {
+  outline: 2px solid var(--color-pop);
+  outline-offset: 2px;
+}
+
+.prose-table::before,
+.prose-table::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2.25rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.prose-table::before {
+  left: 0;
+  background: linear-gradient(to right, var(--paper, var(--color-bg)) 15%, transparent);
+}
+
+.prose-table::after {
+  right: 0;
+  background: linear-gradient(to left, var(--paper, var(--color-bg)) 15%, transparent);
+}
+
+.prose-table.is-wide:not(.at-start)::before,
+.prose-table.is-wide:not(.at-end)::after {
+  opacity: 1;
+}
+
+.prose-table__hint {
+  display: none;
+}
+
+.work-post .prose-table.is-wide + .prose-table__hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  text-align: right;
 }
 
 .work-post th {
@@ -365,12 +384,23 @@
 
 /* ── Work Post Reading Mode ────────────────────────── */
 
+/* A two-way switch written on the paper: "Full / TLDR". Both sides are
+   underlined like links (dotted while you can switch to it), and the side
+   you are reading carries the violet pen line, so the choice never rests
+   on brightness alone. */
 .tldr-toggle {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 0.625rem;
+  align-items: baseline;
+  gap: 0.2rem;
   white-space: nowrap;
+}
+
+.tldr-toggle__sep {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  opacity: 0.6;
+  user-select: none;
 }
 
 .tldr-toggle__button {
@@ -387,12 +417,17 @@
   line-height: 1.5;
   letter-spacing: 0;
   text-align: center;
+  text-decoration: underline dotted color-mix(in oklch, var(--color-text-muted) 75%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   transition: color 0.15s ease,
+              text-decoration-color 0.15s ease,
               transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .tldr-toggle__button:hover {
   color: var(--color-text);
+  text-decoration-color: var(--color-text-muted);
   transform: scale(1.02);
 }
 
@@ -401,6 +436,7 @@
   color: color-mix(in srgb, var(--color-text-muted) 55%, transparent);
   cursor: not-allowed;
   opacity: 0.5;
+  text-decoration-line: none;
 }
 
 .tldr-toggle__button:disabled:hover,
@@ -411,6 +447,14 @@
 
 .tldr-toggle__button.is-active {
   color: var(--color-text);
+  text-decoration-style: solid;
+  text-decoration-color: var(--color-pop);
+  text-decoration-thickness: 1.5px;
+  cursor: default;
+}
+
+.tldr-toggle__button.is-active:hover {
+  transform: none;
 }
 
 .tldr-toggle__button:focus {
