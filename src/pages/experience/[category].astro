@@ -67,11 +67,6 @@ const { cat, posts } = Astro.props;
                   <span class="work-row-description">{exp.company} · {exp.dates}</span>
                 </span>
               </span>
-              {exp.summary && (
-                <span class="work-row-summary" aria-hidden="true">
-                  <span class="work-row-summary-inner">{exp.summary}</span>
-                </span>
-              )}
             </a>
           ))}
         </div>
