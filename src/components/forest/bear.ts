@@ -137,7 +137,7 @@ export class Bear {
     }
   }
 
-  private drawPaws(ctx: CanvasRenderingContext2D, ink: string) {
+  drawPaws(ctx: CanvasRenderingContext2D, ink: string) {
     for (let i = 0; i < 10; i++) {
       if (this.pawAge[i] >= 5) continue;
       ctx.globalAlpha = (1 - this.pawAge[i] / 5) * .5;
@@ -155,8 +155,12 @@ export class Bear {
     this.rear = 0;
   }
 
+  /** Out of the den (walking, scratching, resting)? */
+  get out() { return this.state !== S.Idle; }
+  /** Height above the ground the bear can reach, rearing, screen px. */
+  get reach() { return 170 * this.flora.L.u * .94 + 10; }
+
   draw(ctx: CanvasRenderingContext2D, ink: string, px: number, py: number, t: number, _dt: number) {
-    this.drawPaws(ctx, ink);
     if (this.state === S.Idle) return;
     const L = this.flora.L, s = L.u * .94;
     const walking = this.state === S.Walk || this.state === S.WalkOut;

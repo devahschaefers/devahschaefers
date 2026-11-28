@@ -15,5 +15,5 @@ if (typeof g.requestAnimationFrame !== 'function') {
   g.cancelAnimationFrame = (id) => self.clearTimeout(id);
 }
 
-const handle = sceneHandler((m) => self.postMessage(m));
+const handle = sceneHandler((m, t) => self.postMessage(m, { transfer: t ?? [] }));
 self.onmessage = (e: MessageEvent<ToScene>) => handle(e.data);

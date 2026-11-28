@@ -88,11 +88,14 @@ export function measurePage(canvas: HTMLCanvasElement): PageInfo {
 
 // The quality tier the forest settled on in this browser (TIERS in
 // scene.ts), kept per screen density, and whether a try at the tier above
-// failed in the last day.
-const QUALITY_KEY = 'forest-quality';
+// failed in the last day. Versioned: the tiers changed meaning when the
+// forest stopped trading resolution first, so a visitor remembered on an old
+// low tier starts fresh.
+const QUALITY_KEY = 'forest-quality-2';
 
 export function savedTier(): [number, boolean] {
   try {
+    localStorage.removeItem('forest-quality');
     const q = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null');
     if (q && q.r === (window.devicePixelRatio || 1) && Number.isInteger(q.t)) {
       return [q.t, Date.now() - (q.lock || 0) < 86400000];

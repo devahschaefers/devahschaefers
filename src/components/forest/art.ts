@@ -15,7 +15,7 @@ import trunk1Svg from '../../../public/worlds/forest/trunk-1.svg?raw';
 import trunk2Svg from '../../../public/worlds/forest/trunk-2.svg?raw';
 
 type Color = 'none' | 'paper' | 'ink' | 'violet';
-interface Mark { path: Path2D; fill: Color; stroke: Color; width: number; alpha: number }
+interface Mark { path: Path2D; d: string; fill: Color; stroke: Color; width: number; alpha: number }
 export type Part = readonly Mark[];
 
 type Attrs = Record<string, string>;
@@ -49,6 +49,7 @@ class Drawing {
     for (const [name, paths] of Object.entries(scan(source).parts)) {
       this.parts[name] = paths.map((p) => ({
         path: new Path2D(p.d),
+        d: p.d,
         fill: p['data-fill'] as Color,
         stroke: p['data-stroke'] as Color,
         width: Number(p['stroke-width'] ?? null),
@@ -206,4 +207,58 @@ export function appendBough(ctx: CanvasRenderingContext2D, p: Float32Array,
         x + qx * c - qy * s, y + qx * s + qy * c);
     }
   }
+}
+
+// ── The same marks as SVG markup, for the scenery that the page shows as
+// vectors (trunks, boughs and leaves): the browser rasterises them at the
+// screen's own density, whatever it is, and keeps the result.
+
+/** Colours for SVG marks: CSS colour expressions (var() allowed). */
+export interface SvgInk { ink: string; paper: string; violet: string }
+
+const n2 = (v: number) => Math.round(v * 100) / 100;
+export const svgNum = n2;
+
+function svgStyle(mark: Mark, c: SvgInk, alpha: string, weight: string): string {
+  const col = (k: Color) => k === 'paper' ? c.paper : k === 'violet' ? c.violet : c.ink;
+  const a = mark.alpha === 1 ? alpha : `calc(${alpha} * ${mark.alpha})`;
+  let st = mark.fill === 'none' ? 'fill:none' : `fill:${col(mark.fill)};fill-opacity:${a}`;
+  if (mark.stroke !== 'none') st += `;stroke:${col(mark.stroke)};stroke-opacity:${a};stroke-width:${weight === '1' ? mark.width : `calc(${weight} * ${mark.width})`}`;
+  return st;
+}
+
+/**
+ * One SVG group as path markup. `alpha` and `weight` are CSS number
+ * expressions; per mark they multiply in the mark's own opacity and width,
+ * as `paint` does with globalAlpha and lineWidth.
+ */
+export function svgPart(part: Part, c: SvgInk, alpha: string, weight = '1'): string {
+  let out = '';
+  for (const mark of part) out += `<path d="${mark.d}" style="${svgStyle(mark, c, alpha, weight)}"/>`;
+  return out;
+}
+
+/** An SVG transform for translate(x, y) rotate(angle) scale(sx, sy). */
+export function svgMatrix(x: number, y: number, angle: number, sx: number, sy = sx): string {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return `matrix(${n2(c * sx * 1000) / 1000} ${n2(s * sx * 1000) / 1000} ${n2(-s * sy * 1000) / 1000} ${n2(c * sy * 1000) / 1000} ${n2(x)} ${n2(y)})`;
+}
+
+/** The bough outline of `appendBough` as SVG path data. */
+export function boughD(p: Float32Array, x: number, y: number, angle: number): string {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  let d = '';
+  for (let i = 0; i < p.length;) {
+    const op = p[i++];
+    if (op === 3) { d += 'Z'; continue; }
+    const px = p[i++], py = p[i++];
+    const X = n2(x + px * c - py * s), Y = n2(y + px * s + py * c);
+    if (op === 0) d += `M${X} ${Y}`;
+    else if (op === 1) d += `L${X} ${Y}`;
+    else {
+      const qx = p[i++], qy = p[i++];
+      d += `Q${X} ${Y} ${n2(x + qx * c - qy * s)} ${n2(y + qx * s + qy * c)}`;
+    }
+  }
+  return d;
 }

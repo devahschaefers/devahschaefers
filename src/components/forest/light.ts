@@ -56,12 +56,11 @@ export class Light {
   private shootStart = -10;
   private shootX = 0;
   private shootY = 0;
-  private hazeGrad: CanvasGradient;
   /** where the key sunbeam should land (the hero copy), screen px, or NaN */
   private focusX = NaN;
   private focusY = 0;
 
-  constructor(private L: Layout, private pal: Palette, ctx: CanvasRenderingContext2D) {
+  constructor(private L: Layout, private pal: Palette) {
     this.beamWarm = beamSprite(pal.textRGB);
     this.beamCool = beamSprite(pal.violetRGB);
     this.glowWarm = radialSprite(64, pal.textRGB, 1);
@@ -84,12 +83,9 @@ export class Light {
       this.dapples[i * 4 + 2] = (26 + rng() * 40) * L.u;
       this.dapples[i * 4 + 3] = rng() * 10;
     }
-    this.hazeGrad = ctx.createLinearGradient(0, L.H * 0.6, 0, L.H);
-    this.hazeGrad.addColorStop(0, rgba(pal.inkSoftRGB, 0));
-    this.hazeGrad.addColorStop(1, rgba(pal.inkSoftRGB, 0.16));
   }
 
-  /** Stars, moon and the occasional shooting star. Only at night. */
+  /** Stars and the occasional shooting star. Only at night. */
   drawSky(ctx: CanvasRenderingContext2D, w: World, t: number) {
     const night = 1 - w.daylight;
     if (night < 0.03) return;
@@ -104,38 +100,6 @@ export class Light {
       const s = i % 9 === 0 ? 1.6 : 1.1;
       ctx.fillRect(st[i], st[i + 1], s, s);
     }
-
-    // Moon: in the left gutter through the first half of the night, the
-    // right gutter in the second. Crescent waxes toward full across the month.
-    const left = w.moonX < 0.5;
-    const r = 9 + 6 * L.u;
-    const gutter = left ? L.colL : L.W - L.colR;
-    const mx = left ? Math.max(gutter * 0.5, r + 8) : Math.min(L.W - gutter * 0.5, L.W - r - 8);
-    const my = 34 + 26 * L.u + Math.abs(w.moonX - 0.5) * 2 * 30;
-    ctx.globalAlpha = night * clear * 0.22;
-    ctx.drawImage(this.glowViolet, mx - r * 4, my - r * 4, r * 8, r * 8);
-    ctx.strokeStyle = pal.inkSoft;
-    ctx.lineWidth = 1.1;
-    ctx.globalAlpha = night * clear * 0.85;
-    ctx.beginPath();
-    ctx.arc(mx, my, r, 0, TAU);
-    ctx.stroke();
-    // shadow hatch on the dark limb
-    const phase = (Date.now() / 86400000 / 29.53) % 1; // lunar-ish
-    const shade = Math.abs(phase - 0.5) * 2; // 0 full, 1 new
-    const dir = left ? -1 : 1;
-    ctx.globalAlpha = night * clear * 0.45;
-    ctx.beginPath();
-    const lines = Math.round(2 + shade * 7);
-    for (let i = 0; i < lines; i++) {
-      const f = (i + 0.5) / lines;
-      const yy = my - r + 2 * r * f;
-      const half = Math.sqrt(Math.max(0, r * r - (yy - my) * (yy - my)));
-      const span = half * (0.15 + 0.85 * shade);
-      ctx.moveTo(mx + dir * half, yy + 0.3);
-      ctx.lineTo(mx + dir * (half - span), yy - 0.3);
-    }
-    ctx.stroke();
 
     // Shooting star through a gap in the canopy
     if (t > this.shootAt) {
@@ -156,6 +120,59 @@ export class Light {
       ctx.lineTo(x, y);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * The moon: in the left gutter through the first half of the night, the
+   * right gutter in the second. Crescent waxes toward full across the month.
+   * Its own small layer, so it is drawn at the screen's density and only
+   * redrawn when it changes. Returns [x, y, reach, alpha], or null by day.
+   */
+  moon(w: World): [number, number, number, number] | null {
+    const night = 1 - w.daylight;
+    if (night < 0.03) return null;
+    const { L } = this;
+    const left = w.moonX < 0.5;
+    const r = 9 + 6 * L.u;
+    const gutter = left ? L.colL : L.W - L.colR;
+    const mx = left ? Math.max(gutter * 0.5, r + 8) : Math.min(L.W - gutter * 0.5, L.W - r - 8);
+    const my = 34 + 26 * L.u + Math.abs(w.moonX - 0.5) * 2 * 30;
+    return [mx, my, r * 4 + 2, night * (1 - w.rain * 0.9)];
+  }
+
+  drawMoon(ctx: CanvasRenderingContext2D, w: World) {
+    const m = this.moon(w);
+    if (!m) return;
+    const { L, pal } = this;
+    const [mx, my, , clear] = m;
+    const left = w.moonX < 0.5;
+    const r = 9 + 6 * L.u;
+    ctx.globalAlpha = clear * 0.22;
+    ctx.drawImage(this.glowViolet, mx - r * 4, my - r * 4, r * 8, r * 8);
+    ctx.strokeStyle = pal.inkSoft;
+    ctx.lineWidth = 1.1;
+    ctx.globalAlpha = clear * 0.85;
+    ctx.beginPath();
+    ctx.arc(mx, my, r, 0, TAU);
+    ctx.stroke();
+    // shadow hatch on the dark limb
+    const phase = (Date.now() / 86400000 / 29.53) % 1; // lunar-ish
+    const shade = Math.abs(phase - 0.5) * 2; // 0 full, 1 new
+    const dir = left ? -1 : 1;
+    ctx.globalAlpha = clear * 0.45;
+    ctx.beginPath();
+    const lines = Math.round(2 + shade * 7);
+    for (let i = 0; i < lines; i++) {
+      const f = (i + 0.5) / lines;
+      const yy = my - r + 2 * r * f;
+      const half = Math.sqrt(Math.max(0, r * r - (yy - my) * (yy - my)));
+      const span = half * (0.15 + 0.85 * shade);
+      ctx.moveTo(mx + dir * half, yy + 0.3);
+      ctx.lineTo(mx + dir * (half - span), yy - 0.3);
+    }
+    ctx.stroke();
+
     ctx.globalAlpha = 1;
   }
 
@@ -232,13 +249,17 @@ export class Light {
     ctx.globalAlpha = 1;
   }
 
-  /** Low mist at dawn and after rain: drifting pads plus a thin ground haze. */
+  /**
+   * The thin ground haze under low mist: a gradient over the lower 40% of
+   * the screen from clear to inkSoft at .16, at this opacity. The page shows
+   * it as a CSS gradient, which costs nothing per frame.
+   */
+  haze(w: World): number { return w.mist < 0.02 ? 0 : w.mist * 0.55; }
+
+  /** Low mist at dawn and after rain: drifting pads (the haze is `haze`). */
   drawMist(ctx: CanvasRenderingContext2D, w: World, t: number) {
     if (w.mist < 0.02) return;
     const { L } = this;
-    ctx.globalAlpha = w.mist * 0.55;
-    ctx.fillStyle = this.hazeGrad;
-    ctx.fillRect(0, L.H * 0.6, L.W, L.H * 0.4);
     const n = 3 + Math.floor(L.W / 400);
     const span = L.W + 400;
     for (let i = 0; i < n; i++) {

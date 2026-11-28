@@ -210,7 +210,16 @@ export class Particles {
     ctx.globalAlpha = 1;
   }
 
-  drawDripsAndRipples(ctx: CanvasRenderingContext2D, pal: Palette, u: number) {
+  /** Anything falling or raining this frame? (The near layer rests without.) */
+  busy(): boolean {
+    if (this.rainCount > 0) return true;
+    for (let i = 0; i < FN; i++) if (this.falive[i]) return true;
+    for (let i = 0; i < DN; i++) if (this.dState[i]) return true;
+    return false;
+  }
+
+  /** Drops gathering on leaves and falling. */
+  drawDrips(ctx: CanvasRenderingContext2D, pal: Palette, u: number) {
     ctx.strokeStyle = pal.inkSoft;
     ctx.fillStyle = pal.inkSoft;
     ctx.lineWidth = 0.8;
@@ -231,6 +240,13 @@ export class Particles {
       }
     }
     ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Rings where drops land. */
+  drawRipples(ctx: CanvasRenderingContext2D, pal: Palette, u: number) {
+    ctx.strokeStyle = pal.inkSoft;
+    ctx.lineWidth = 0.8;
     for (let i = 0; i < PN; i++) {
       const a = this.page[i];
       if (a >= 1) continue;

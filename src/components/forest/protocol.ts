@@ -4,7 +4,8 @@
 
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
-import { Scene, type SceneOut } from './scene';
+import type { LayerName } from './layers';
+import { Scene, type SceneOut, type SvgScene } from './scene';
 import type { Surface } from './surface';
 import type { Overrides } from './world';
 
@@ -12,7 +13,7 @@ export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality'
 export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
-  | { type: 'init'; canvas: Surface; front: Surface; reduce: boolean; offThread: boolean; pal: Palette;
+  | { type: 'init'; canvases: Record<LayerName, Surface>; reduce: boolean; offThread: boolean; pal: Palette;
       page: PageInfo; saved: [number, boolean]; overrides: Overrides; run: boolean }
   | { type: 'layout'; page: PageInfo; hop: boolean }
   | { type: 'scroll'; y: number; max: number }
@@ -27,19 +28,28 @@ export type FromScene =
   | { type: 'ink'; ink: string; lm: string }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
+  | { type: 'svg'; svg: SvgScene }
+  | { type: 'frame'; boxes: Float32Array | null; turns: Float32Array | null; haze: number }
   | { type: 'reply'; id: number; v: unknown };
 
-export function sceneHandler(post: (m: FromScene) => void) {
+export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => void) {
   let scene: Scene | null = null;
   const out: SceneOut = {
     ink: (ink, lm) => post({ type: 'ink', ink, lm }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
+    svg: (svg) => post({ type: 'svg', svg }),
+    frame: (boxes, turns, haze) => {
+      const t: Transferable[] = [];
+      if (boxes) t.push(boxes.buffer);
+      if (turns) t.push(turns.buffer);
+      post({ type: 'frame', boxes, turns, haze }, t);
+    },
   };
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.canvas, m.front, m.reduce, m.offThread, m.pal, m.page, m.saved, out);
+      scene = new Scene(m.canvases, m.reduce, m.offThread, m.pal, m.page, m.saved, out);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();

@@ -12,20 +12,39 @@
 ---
 
 <div class="forest" data-forest transition:persist="forest" aria-hidden="true">
-  <canvas class="forest-canvas" data-forest-canvas></canvas>
+  {/* Back to front. The trunks and boughs are vectors (SVG the scene hands
+      over); the canvases are each as big as what moves on them, at the
+      screen's own density (forest/layers.ts). */}
+  <canvas class="forest-layer" data-layer="soft" data-mode="full"></canvas>
+  <canvas class="forest-layer" data-layer="moon" data-mode="free"></canvas>
+  <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
+  <div class="forest-boughs" data-forest-boughs></div>
+  <canvas class="forest-layer" data-layer="owl" data-mode="free"></canvas>
+  <canvas class="forest-layer" data-layer="pecker" data-mode="free"></canvas>
+  <div class="forest-haze" data-forest-haze></div>
+  <canvas class="forest-layer" data-layer="ground" data-mode="bottom"></canvas>
+  <canvas class="forest-layer" data-layer="deer" data-mode="bottom"></canvas>
+  <canvas class="forest-layer" data-layer="fox" data-mode="bottom"></canvas>
 </div>
 {/* The near layer: what passes in front of the page (falling leaves, rain,
     fireflies, butterflies, the grass under the sheet, the bear). Same loop,
     same clock; it is what lets the world continue across the copy instead
     of stopping at its edge. */}
 <div class="forest forest--front" data-forest-front transition:persist="forest-front" aria-hidden="true">
-  <canvas class="forest-canvas" data-forest-front-canvas></canvas>
+  <canvas class="forest-layer" data-layer="grass" data-mode="bottom"></canvas>
+  <canvas class="forest-layer" data-layer="bear" data-mode="bottom"></canvas>
+  <canvas class="forest-layer" data-layer="air" data-mode="full"></canvas>
+  <canvas class="forest-layer" data-layer="bf0" data-mode="free"></canvas>
+  <canvas class="forest-layer" data-layer="bf1" data-mode="free"></canvas>
+  <canvas class="forest-layer" data-layer="bf2" data-mode="free"></canvas>
 </div>
 
 <script>
+  import { BOX, LAYERS, type LayerName } from './forest/layers';
   import { measurePage, saveTier, savedTier, scrollMax } from './forest/page';
   import { readPalette } from './forest/palette';
   import type { CallName, FromScene, ToScene } from './forest/protocol';
+  import type { SvgScene } from './forest/scene';
   import type { Overrides, Season, WeatherKind } from './forest/world';
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,8 +53,89 @@
   // canvases, so a slow frame (Firefox often rasterises canvas on the CPU)
   // never holds up scrolling, links or text. Otherwise it runs here, through
   // the same messages.
-  interface Driver { canvas: HTMLCanvasElement; front: HTMLCanvasElement; send(m: ToScene): void; end(): void }
+  interface Driver { canvas: HTMLCanvasElement; els: Record<LayerName, HTMLCanvasElement>; send(m: ToScene): void; end(): void }
   let driver: Driver | null = null;
+
+  // ── The page's side of the drawing: the SVG trunks and boughs, and where
+  //    each canvas sits. Everything the scene sends is in screen px; inside
+  //    the zoomed <html> a CSS px is `zoom` screen px.
+  let zoom = 1;
+  function measureZoom() {
+    const el = document.querySelector<HTMLElement>('[data-forest]');
+    const w = el?.getBoundingClientRect().width ?? 0;
+    zoom = el && el.offsetWidth ? w / el.offsetWidth : 1;
+  }
+
+  /**
+   * Each bough is its own SVG, turned about its root by the wind. Turning a
+   * layer the browser has already drawn costs no redraw, but every such
+   * layer is a bitmap at the screen's density, so past a memory budget the
+   * biggest boughs go back to being redrawn as vectors when they turn.
+   */
+  const LAYER_BUDGET = 128 * 1048576;
+  let boughEls: SVGSVGElement[] = [];
+  let boughArea: number[] = [];
+  function promote() {
+    const d = window.devicePixelRatio || 1;
+    const order = boughArea.map((a, i) => i).sort((a, b) => boughArea[a] - boughArea[b]);
+    let bytes = 0;
+    for (const i of order) {
+      bytes += boughArea[i] * d * d * 4;
+      boughEls[i].style.willChange = bytes <= LAYER_BUDGET ? 'transform' : 'auto';
+    }
+  }
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function showSvg(s: SvgScene) {
+    measureZoom();
+    const trunks = document.querySelector<SVGSVGElement>('[data-forest-trunks]');
+    const holder = document.querySelector<HTMLElement>('[data-forest-boughs]');
+    if (!trunks || !holder || !driver) return;
+    const r = driver.canvas.getBoundingClientRect();
+    trunks.setAttribute('viewBox', `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`);
+    trunks.innerHTML = s.trunks;
+    const defs = document.createElementNS(SVG_NS, 'svg');
+    defs.setAttribute('class', 'forest-defs');
+    defs.innerHTML = s.defs;
+    const z = zoom, px = (v: number) => `${+(v / z).toFixed(3)}px`;
+    boughEls = s.boughs.map((b) => {
+      const el = document.createElementNS(SVG_NS, 'svg');
+      el.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`);
+      el.setAttribute('class', 'forest-bough');
+      el.style.cssText = `left:${px(b.x)};top:${px(b.y)};width:${px(b.w)};height:${px(b.h)};transform-origin:${px(b.ox - b.x)} ${px(b.oy - b.y)}`;
+      el.innerHTML = b.html;
+      return el;
+    });
+    boughArea = s.boughs.map((b) => b.w * b.h);
+    holder.replaceChildren(defs, ...boughEls);
+    promote();
+  }
+
+  const shownBox = new Map<LayerName, string>();
+  function placeLayers(boxes: Float32Array) {
+    if (!driver) return;
+    const z = zoom, px = (v: number) => `${+(v / z).toFixed(4)}px`;
+    LAYERS.forEach((k, i) => {
+      const [x, y, w, h, on] = boxes.subarray(i * BOX, i * BOX + BOX);
+      const key = `${x} ${y} ${w} ${h} ${on} ${z}`;
+      if (shownBox.get(k) === key) return;
+      shownBox.set(k, key);
+      const st = driver!.els[k].style, mode = driver!.els[k].dataset.mode;
+      st.visibility = on ? 'visible' : 'hidden';
+      if (mode === 'bottom') st.height = px(h);
+      else if (mode === 'free') {
+        st.width = px(w); st.height = px(h);
+        st.transform = `translate(${px(x)}, ${px(y)})`;
+      }
+    });
+  }
+
+  function turnBoughs(turns: Float32Array) {
+    for (let i = 0; i < turns.length; i += 2) {
+      const el = boughEls[turns[i]];
+      if (el) el.style.transform = `rotate(${turns[i + 1].toFixed(5)}rad)`;
+    }
+  }
 
   // ── What comes back: the night's ink for the DOM wood, the tier to keep,
   //    the first frame, answers to the dev hooks.
@@ -47,7 +147,15 @@
       const root = document.documentElement.style;
       if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
       if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
-    } else if (m.type === 'tier') saveTier(m.t, m.lock);
+    } else if (m.type === 'frame') {
+      if (m.boxes) placeLayers(m.boxes);
+      if (m.turns) turnBoughs(m.turns);
+      if (m.haze >= 0) {
+        const el = document.querySelector<HTMLElement>('[data-forest-haze]');
+        if (el) el.style.opacity = m.haze.toFixed(3);
+      }
+    } else if (m.type === 'svg') showSvg(m.svg);
+    else if (m.type === 'tier') saveTier(m.t, m.lock);
     else if (m.type === 'ready') {
       // The first frame is on the canvases; let them come up out of the dark
       // rather than pop in over a page that is already there.
@@ -69,25 +177,31 @@
 
   function send(m: ToScene) { driver?.send(m); }
 
-  async function start(canvas: HTMLCanvasElement, front: HTMLCanvasElement) {
+  async function start(els: Record<LayerName, HTMLCanvasElement>) {
+    const canvas = els.soft;
+    measureZoom();
+    shownBox.clear();
+    const pal = readPalette();
+    document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
     const init = {
-      type: 'init' as const, reduce: reduceMotion, pal: readPalette(), page: measurePage(canvas),
+      type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(canvas),
       saved: savedTier(), overrides: { ...overrides }, run: !away,
     };
     if ('transferControlToOffscreen' in canvas) {
       try {
         const worker = new Worker(new URL('./forest/worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (e: MessageEvent<FromScene>) => receive(e.data);
-        const c = canvas.transferControlToOffscreen(), f = front.transferControlToOffscreen();
-        worker.postMessage({ ...init, canvas: c, front: f, offThread: true }, [c, f]);
-        driver = { canvas, front, send: (m) => worker.postMessage(m), end: () => worker.terminate() };
+        const offs = Object.fromEntries(LAYERS.map((k) => [k, els[k].transferControlToOffscreen()])) as Record<LayerName, OffscreenCanvas>;
+        // The driver first: the scene's first messages (the SVG) need it.
+        driver = { canvas, els, send: (m) => worker.postMessage(m), end: () => worker.terminate() };
+        worker.postMessage({ ...init, canvases: offs, offThread: true }, Object.values(offs));
         return;
       } catch { /* no worker here: draw on the page */ }
     }
     const { sceneHandler } = await import('./forest/protocol');
     const handle = sceneHandler(receive);
-    handle({ ...init, canvas, front, offThread: false });
-    driver = { canvas, front, send: handle, end: () => handle({ type: 'run', on: false }) };
+    driver = { canvas, els, send: handle, end: () => handle({ type: 'run', on: false }) };
+    handle({ ...init, canvases: els, offThread: false });
   }
 
   // Dev / screenshot hook, also reachable from the console:
@@ -161,8 +275,23 @@
   // The page moved under the scene: re-measure (debounced for resizes).
   let relayoutTimer = 0;
   function relayout(hop = false) {
-    if (driver) send({ type: 'layout', page: measurePage(driver.canvas), hop });
+    if (!driver) return;
+    const z = zoom;
+    measureZoom();
+    if (z !== zoom) shownBox.clear();
+    promote();
+    send({ type: 'layout', page: measurePage(driver.canvas), hop });
   }
+
+  // A new screen density without a resize (the window dragged to another
+  // monitor): measure again, and listen for the next change at the new one.
+  let dprQuery: MediaQueryList | null = null;
+  function watchDpr() {
+    dprQuery?.removeEventListener('change', onDpr);
+    dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    dprQuery.addEventListener('change', onDpr);
+  }
+  function onDpr() { watchDpr(); relayout(); }
   function onResize() {
     window.clearTimeout(relayoutTimer);
     relayoutTimer = window.setTimeout(relayout, 160);
@@ -183,6 +312,7 @@
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
+    watchDpr();
     window.addEventListener('scroll', onScroll, { passive: true });
     // The page grew or shrank without the window changing (the Full/TLDR
     // switch, a late image): measure again so the scene knows where the
@@ -193,10 +323,14 @@
   let firstLoad = true;
 
   function init() {
-    const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
-    const front = document.querySelector<HTMLCanvasElement>('[data-forest-front-canvas]');
-    if (!canvas || !front) return;
-    if (driver && driver.canvas === canvas && driver.front === front) {
+    const els = {} as Record<LayerName, HTMLCanvasElement>;
+    for (const k of LAYERS) {
+      const el = document.querySelector<HTMLCanvasElement>(`[data-layer="${k}"]`);
+      if (!el) return;
+      els[k] = el;
+    }
+    const canvas = els.soft;
+    if (driver && driver.canvas === canvas) {
       // Persisted across the swap: the loop never stopped, just re-measure
       // the column for the new page. The first page-load only confirms the
       // layout the scene was built on, so the owl stays put instead of hopping.
@@ -206,7 +340,7 @@
     if (!driver) { bindOnce(); readQuery(); installHooks(); }
     driver?.end();
     driver = null;
-    start(canvas, front);
+    start(els);
   }
 
   // Module scripts run once the document is parsed and its stylesheets are
@@ -256,11 +390,46 @@
     z-index: 20;
   }
 
-  .forest-canvas {
+  .forest-layer,
+  .forest-trunks,
+  .forest-haze,
+  .forest-boughs,
+  .forest :global(.forest-bough) {
     position: absolute;
-    inset: 0;
+    left: 0;
+    top: 0;
+    display: block;
+  }
+
+  .forest-layer { visibility: hidden; }
+  .forest-layer[data-mode='full'],
+  .forest-trunks,
+  .forest-boughs {
     width: 100%;
     height: 100%;
-    display: block;
+  }
+  .forest-layer[data-mode='bottom'] {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+  }
+
+  .forest-trunks { opacity: var(--forest-lm, 1); }
+  .forest svg,
+  .forest :global(svg) {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: hidden;
+  }
+  .forest :global(.forest-defs) { position: absolute; width: 0; height: 0; }
+
+  /* The ground haze under low mist (the scene sets its opacity). */
+  .forest-haze {
+    top: 60%;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    opacity: 0;
+    background: linear-gradient(rgba(var(--haze, 0,0,0), 0), rgba(var(--haze, 0,0,0), 0.16));
   }
 </style>

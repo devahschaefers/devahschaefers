@@ -380,9 +380,10 @@ export class Creatures {
     }
   }
 
-  /** What flies: fireflies by night, butterflies by day. Painted in front of the page. */
-  drawAir(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number) {
+  /** Fireflies by night, in front of the page. */
+  drawFireflies(ctx: CanvasRenderingContext2D, ink: string, w: World, t: number): boolean {
     const L = this.flora.L, u = L.u, pal = this.pal, band = 24 * u;
+    let any = false;
     const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
     for (let i = 0; i < FF && night > .01; i++) {
       const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
@@ -391,16 +392,32 @@ export class Creatures {
       // once it is back over the margin or the forest.
       const a = pulse * pulse * pulse * night * (1 - overCopy(L, x, y, band));
       if (a < .02) continue;
+      any = true;
       const r = (7 + 5 * pulse) * u;
       ctx.globalAlpha = a * .38;
       ctx.drawImage(this.glow, x - r, y - r, r * 2, r * 2);
       ctx.globalAlpha = a * .9;
       place(ctx, art.firefly.part('body'), pal, ink, x, y, Math.sin(t + i) * .3, .42 * u);
     }
+    ctx.globalAlpha = 1;
+    return any;
+  }
 
+  /** Butterflies out by day: how many, and where butterfly i is (screen px). */
+  butterflies(w: World): number {
     const day = clamp((w.daylight - .45) / .3, 0, 1) * (1 - w.rain);
-    if (day > .01 && w.season !== 'winter') {
-      for (let i = 0; i < (w.season === 'autumn' ? 2 : BF); i++) {
+    return day > .01 && w.season !== 'winter' ? (w.season === 'autumn' ? 2 : BF) : 0;
+  }
+  butterflyAt(i: number): [number, number] { return [this.bfx[i], this.bfy[i]]; }
+  /** half the span of a butterfly, screen px */
+  get butterflyReach() { return 32 * .65 * this.flora.L.u; }
+
+  /** Butterfly i, in front of the page. */
+  drawButterfly(ctx: CanvasRenderingContext2D, i: number, ink: string, alpha: number, w: World, t: number) {
+    const L = this.flora.L, u = L.u, pal = this.pal, band = 24 * u;
+    const day = clamp((w.daylight - .45) / .3, 0, 1) * (1 - w.rain);
+    {
+      {
         const flap = .15 + .85 * Math.abs(Math.cos(t * 16 + this.bfph[i] * 4));
         ctx.save(); ctx.translate(this.bfx[i], this.bfy[i]);
         ctx.rotate(Math.sin(t * 2 + this.bfph[i]) * .3); ctx.scale(.65 * u, .65 * u);
@@ -412,15 +429,21 @@ export class Creatures {
         ctx.restore();
       }
     }
-
     ctx.globalAlpha = 1;
   }
 
+  /** Where the owl is and how big: [x, y, scale], or null with no perch. */
+  owl(): [number, number, number] | null {
+    const F = this.flora, u = F.L.u;
+    if (!this.perchSet && F.perch < 0) return null;
+    return [this.owlX, this.owlY, this.perchSet ? Math.max(.58, u * .5) : u * .68];
+  }
+
   /** The residents keep their original motion; their marks come from SVG. */
-  drawMid(ctx: CanvasRenderingContext2D, ink: string, alpha: number, w: World, t: number, px: number, py: number) {
-    const F = this.flora, L = F.L, u = L.u, pal = this.pal;
+  drawOwl(ctx: CanvasRenderingContext2D, ink: string, alpha: number, px: number, py: number, t: number) {
+    const F = this.flora, L = F.L, pal = this.pal;
     if (this.perchSet || F.perch >= 0) {
-      const scale = this.perchSet ? Math.max(.58, u * .5) : u * .68, yaw = this.owlYaw;
+      const scale = this.owl()![2], yaw = this.owlYaw;
       const age = t - this.owlHoot;
       const puff = age >= 0 && age < .6 ? 1 + .1 * Math.sin(age / .6 * Math.PI) : 1;
       const sq = this.owlSquash;
@@ -444,7 +467,17 @@ export class Creatures {
       }
       ctx.restore();
     }
+    ctx.globalAlpha = 1;
+  }
 
+  /** The woodpecker's foot on its trunk (screen px); chips fly from here. */
+  pecker(): [number, number] {
+    const F = this.flora, tr = F.trunks[F.peckTrunk];
+    return [F.trunkXAt(tr, F.peckY) - tr.side * F.trunkWAt(tr, F.peckY) * .5, F.peckY];
+  }
+
+  drawPecker(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number) {
+    const F = this.flora, L = F.L, u = L.u, pal = this.pal;
     const tr = F.trunks[F.peckTrunk];
     const side = -tr.side;
     const x = F.trunkXAt(tr, F.peckY) + side * F.trunkWAt(tr, F.peckY) * .5;
@@ -471,7 +504,18 @@ export class Creatures {
     return clamp(gutter / 8.5, 5, 8.2 * L.u);
   }
 
-  drawActors(ctx: CanvasRenderingContext2D, ink: string, alpha: number, _px: number, _py: number, t: number) {
+  /** Height above the ground the deer can reach, screen px; 0 when away. */
+  deerTop(): number { return this.deerState === 0 ? 0 : (61 + 95) * this.deerScale() / 10 + 6; }
+  /** Height above the ground the fox can reach, screen px; 0 when away. */
+  foxTop(): number { return this.foxState === 0 ? 0 : (31 + 48) * this.flora.L.u * .67 + 6; }
+  /** The tallest either can stand on this layout, for sizing their layers. */
+  actorsMaxTop(): [number, number] {
+    const L = this.flora.L;
+    const deer = (61 + 95) * Math.max(clamp(L.colL / 8.5, 5, 8.2 * L.u), clamp((L.W - L.colR) / 8.5, 5, 8.2 * L.u)) / 10 + 6;
+    return [deer, (31 + 48) * L.u * .67 + 6];
+  }
+
+  drawDeer(ctx: CanvasRenderingContext2D, ink: string, alpha: number) {
     const L = this.flora.L, pal = this.pal;
     if (this.deerState !== 0) {
       const ds = this.deerScale(), s = ds / 10;
@@ -495,6 +539,11 @@ export class Creatures {
       place(ctx, art.deer.part('ear-near'), pal, ink, 2, -7, .62 + this.deerEar * .4);
       ctx.restore(); ctx.restore();
     }
+    ctx.globalAlpha = 1;
+  }
+
+  drawFox(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number) {
+    const L = this.flora.L, pal = this.pal;
     if (this.foxState !== 0) {
       const s = L.u * .67, trot = this.foxState === 1, ph = this.foxPhase;
       const bob = trot ? Math.abs(Math.sin(ph)) * 2.5 : 0;
