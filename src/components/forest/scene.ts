@@ -60,8 +60,12 @@ const FLOOR_CPU = 1;
  * moves on, so its cells are a little larger.
  */
 const cellPx = (d: number, device: number, lo: number, hi: number) => clamp(device / d, lo, hi);
-/** how far the canopy is allowed to sway before it has (radians about each bough's foot) */
-const SWAY = 0.25;
+/**
+ * How far the canopy's cells are laid out for it to sway before it has
+ * (radians about each bough's foot); past that they are added as the wind
+ * takes it there, from a few canvases kept spare.
+ */
+const SWAY = 0.1;
 
 /** What the page shows as SVG: the trunks. */
 export interface SvgScene { trunks: string }
@@ -161,10 +165,10 @@ export class Scene {
     const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, show);
     this.Y = {
       sky: new CellLayer('sky', ask, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
-      canopy: new CellLayer('canopy', ask, true, Infinity), owl: box('owl'), pecker: box('pecker'),
+      canopy: new CellLayer('canopy', ask, true, Infinity, 4), owl: box('owl'), pecker: box('pecker'),
       ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
       grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
-      air: new CellLayer('air', ask, false, 1), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
+      air: new CellLayer('air', ask, false, 1, 2), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
     };
     this.list = SLOTS.map((k) => this.Y[k]);
     if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
@@ -239,7 +243,7 @@ export class Scene {
     const hs = 0.8 + 0.4 * u;
     Y.soft.size(W, H, Math.min(d, 1, MAX_SIDE / W, MAX_SIDE / H));
     Y.sky.size(W, H, d, cellPx(d, 128, 24, 64));
-    if (Y.canopy.size(W, H, d, cellPx(d, 256, 64, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
+    if (Y.canopy.size(W, H, d, cellPx(d, 256, 32, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
     Y.rain.size(W, H, d);
     Y.air.size(W, H, d, cellPx(d, 384, 64, 192));
     Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d);

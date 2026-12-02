@@ -149,6 +149,12 @@ export abstract class Layer {
   /** Give a canvas back to the pool. */
   protected drop(t: Tile) { t.release(); this.pool.push(t); }
 
+  /** Keep `n` spare canvases at hand (asking the page ahead), so a cell that comes in use never waits. */
+  protected stock(n: number) {
+    const have = this.pool.length + this.asked;
+    if (have < n) { this.asked += n - have; this.ask(this.name, n - have); }
+  }
+
   /** every canvas, in use or spare (for telling the page what moved) */
   all(): Tile[] { return this.pool.length ? this.tiles.concat(this.pool) : this.tiles; }
 
@@ -271,7 +277,8 @@ export class CellLayer extends Layer {
   /** rectangles in use that have no canvas yet */
   private missing = 0;
 
-  constructor(name: SlotName, ask: Ask, private readonly merge: boolean, private readonly keep: number) {
+  constructor(name: SlotName, ask: Ask, private readonly merge: boolean, private readonly keep: number,
+    private readonly reserve = 0) {
     super(name, ask);
   }
 
@@ -380,6 +387,7 @@ export class CellLayer extends Layer {
     }
     this.missing = need;
     for (const t of free) this.drop(t);
+    this.stock(this.reserve);
   }
 
   /** every cell in use has its canvas */

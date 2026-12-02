@@ -481,37 +481,46 @@ export class Flora {
   private lb = new Float32Array(0);
 
   /**
-   * Find where each branch and leaf is this frame, and tell `want` (the
-   * canopy's cells follow wherever the wind takes it). With `sway` (radians),
-   * each box is first grown by how far a turn that big about its bough's foot
-   * would carry it, to lay out the cells before anything has moved.
+   * Find where each branch and leaf is this frame (a box round each, for
+   * culling), and tell `want` where ink will land: along each branch's
+   * centreline, and round each leaf as it lies, so the canopy's cells hug
+   * what is drawn rather than every box a diagonal limb spans. With `sway`
+   * (radians) each mark is grown by how far a turn that big about its bough's
+   * foot would carry it, to lay out the cells before the wind has moved it.
    */
   canopyBoxes(season: Season, want: (x0: number, y0: number, x1: number, y1: number) => void, sway = 0) {
     const { n, ln, bx, by, cx, cy, ex, ey, depth, rootOf, rootX, rootY } = this;
     if (this.bb.length !== n * 4) this.bb = new Float32Array(n * 4);
     if (this.lb.length !== ln * 4) this.lb = new Float32Array(ln * 4);
     const bb = this.bb, lb = this.lb;
-    const grow = (k: number, b: Float32Array, root: number) => {
-      const ox = rootX[root], oy = rootY[root];
-      const r = sway * Math.hypot(Math.max(Math.abs(b[k] - ox), Math.abs(b[k + 2] - ox)), Math.max(Math.abs(b[k + 1] - oy), Math.abs(b[k + 3] - oy)));
-      b[k] -= r; b[k + 1] -= r; b[k + 2] += r; b[k + 3] += r;
-    };
     for (let i = 0; i < n; i++) {
       // the outline is up to 4/3 of its width either side of the centreline, plus the pen
       const p = WIDTHS[depth[i]] * .9 * 4 / 3 + 2, k = i * 4;
       bb[k] = Math.min(bx[i], cx[i], ex[i]) - p; bb[k + 1] = Math.min(by[i], cy[i], ey[i]) - p;
       bb[k + 2] = Math.max(bx[i], cx[i], ex[i]) + p; bb[k + 3] = Math.max(by[i], cy[i], ey[i]) + p;
-      if (sway) grow(k, bb, rootOf[i]);
-      want(bb[k], bb[k + 1], bb[k + 2], bb[k + 3]);
+      // Marks along the curve, no further apart than they are wide.
+      const r = p + 2, ox = rootX[rootOf[i]], oy = rootY[rootOf[i]];
+      const steps = Math.ceil(this.len[i] / (2 * r));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps, mt = 1 - t, a = mt * mt, b = 2 * mt * t, c = t * t;
+        const x = a * bx[i] + b * cx[i] + c * ex[i], y = a * by[i] + b * cy[i] + c * ey[i];
+        const rr = r + (sway ? sway * Math.hypot(x - ox, y - oy) : 0);
+        want(x - rr, y - rr, x + rr, y + rr);
+      }
     }
     const keep = season === 'winter' ? .16 : 1;
     for (let j = 0; j < ln; j++) {
       const k = j * 4;
       if ((this.lPhase[j] * .1) % 1 > keep) { lb[k] = lb[k + 1] = 1; lb[k + 2] = lb[k + 3] = 0; continue; }
-      const x = this.lX[j], y = this.lY[j], m = 26 * this.lSize[j] / 20;
+      const x = this.lX[j], y = this.lY[j], sc = this.lSize[j] / 20, m = 26 * sc;
       lb[k] = x - m; lb[k + 1] = y - m; lb[k + 2] = x + m; lb[k + 3] = y + m;
-      if (sway) grow(k, lb, rootOf[this.lBranch[j]]);
-      want(lb[k], lb[k + 1], lb[k + 2], lb[k + 3]);
+      // Both masters lie within -2..31 along the leaf and 15 either side of
+      // it, from the stem: the box of that, turned as the leaf lies, plus the pen.
+      const ca = Math.cos(this.lA[j]), sa = Math.sin(this.lA[j]);
+      const mx = x + ca * 14.5 * sc, my = y + sa * 14.5 * sc;
+      const hx = (Math.abs(ca) * 16.5 + Math.abs(sa) * 15) * sc + 2, hy = (Math.abs(sa) * 16.5 + Math.abs(ca) * 15) * sc + 2;
+      const g = sway ? sway * Math.hypot(mx - rootX[rootOf[this.lBranch[j]]], my - rootY[rootOf[this.lBranch[j]]]) : 0;
+      want(mx - hx - g, my - hy - g, mx + hx + g, my + hy + g);
     }
   }
 
