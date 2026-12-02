@@ -64,13 +64,15 @@
   //    scene draws on, made when it asks and placed where it says. Everything
   //    the scene sends is in screen px; inside the zoomed <html> a CSS px is
   //    `zoom` screen px.
-  let zoom = 1;
+  let zoom = 1, stageH = 0;
   function measureZoom() {
     // The fixed layer's rect is in screen px and its computed width in CSS
     // px (unrounded, unlike offsetWidth).
     const el = document.querySelector<HTMLElement>('[data-forest]');
     const css = el ? parseFloat(getComputedStyle(el).width) : 0;
-    zoom = el && css ? el.getBoundingClientRect().width / css : 1;
+    const r = el?.getBoundingClientRect();
+    zoom = r && css ? r.width / css : 1;
+    stageH = r ? r.height : 0;
   }
 
   function showSvg(s: SvgScene) {
@@ -124,13 +126,14 @@
     const k1 = 1 / (z * scale);
     st.width = `${Math.round(w * scale)}px`;
     st.height = `${Math.round(h * scale)}px`;
-    if (show === Show.Bottom) {
-      st.top = 'auto'; st.bottom = '0'; st.transformOrigin = '0 100%';
-      st.transform = `translate(${x / z}px, ${-y / z}px) scale(${k1})`;
-    } else {
-      st.top = '0'; st.bottom = 'auto'; st.transformOrigin = '0 0';
-      st.transform = `translate(${x / z}px, ${y / z}px) scale(${k1})`;
-    }
+    // Anchored to the bottom: y is the bottom edge's height above the
+    // stage's, which can change under the scene (a phone's address bar).
+    // Placed from the top all the same, on a whole device pixel: laid out
+    // with bottom:0 the canvas starts a fraction of a pixel off the grid
+    // under a zoom, and is resampled a pixel soft.
+    const top = show === Show.Bottom ? Math.round((stageH - y - h) * scale) / scale : y;
+    st.top = '0'; st.transformOrigin = '0 0';
+    st.transform = `translate(${x / z}px, ${top / z}px) scale(${k1})`;
   }
   function placeAll(boxes: Float32Array) {
     for (let i = 0; i < boxes.length; i += BOX) {
@@ -281,9 +284,9 @@
   let relayoutTimer = 0;
   function relayout(hop = false) {
     if (!driver) return;
-    const z = zoom;
+    const z = zoom, h = stageH;
     measureZoom();
-    if (z !== zoom) for (const id of boxOf.keys()) place(id);
+    if (z !== zoom || h !== stageH) for (const id of boxOf.keys()) place(id);
     send({ type: 'layout', page: measurePage(driver.stage), hop });
   }
 
@@ -297,6 +300,10 @@
   }
   function onDpr() { watchDpr(); lastDpr = window.devicePixelRatio; relayout(); }
   function onResize() {
+    // What stands on the ground stays on it while the scene catches up.
+    const h = stageH;
+    measureZoom();
+    if (h !== stageH) for (const [id, b] of boxOf) if (b[5] === Show.Bottom) place(id);
     window.clearTimeout(relayoutTimer);
     relayoutTimer = window.setTimeout(relayout, 160);
   }
