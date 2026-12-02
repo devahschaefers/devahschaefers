@@ -539,6 +539,8 @@ export class Scene {
     if (k !== undefined) { this.tierPinned = true; this.setTier(clamp(Math.round(k), 0, TIERS.length - 1)); }
     return { tier: this.tier, ...TIERS[this.tier], dpr: this.deviceDpr };
   }
+  /** Dev: lose the GPU canopy's context, to see the Canvas2D one take over. */
+  loseGl() { this.gl?.loseForTest(); return !!this.gl; }
   summonFox() { this.creatures.summonFox(); }
   summonDeer() { this.creatures.summonDeer(); }
 

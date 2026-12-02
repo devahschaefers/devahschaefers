@@ -375,6 +375,9 @@ export class GlCanopy {
     gl.clearColor(0, 0, 0, 0);
   }
 
+  /** Dev: lose the context, as a GPU reset would (the scene falls back to Canvas2D). */
+  loseForTest() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+
   /** bytes of the GL canvas's drawing buffer */
   get bytes() { return this.canvas.width * this.canvas.height * 4; }
 

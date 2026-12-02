@@ -9,7 +9,7 @@ import { Scene, type CanopyOpts, type SceneOut, type SvgScene, type Viewport } f
 import type { Surface } from './surface';
 import type { Overrides } from './world';
 
-export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect'] as const;
+export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect', 'loseGl'] as const;
 export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
