@@ -4,12 +4,17 @@
 // for and places them where it says, and passes on the pointer, clicks,
 // scrolling, pinch zoom, the tab going away, and the dev hooks.
 
-import { BOX, Show, type SlotName } from './tile';
+import { BOX, DEFAULT_GL_TILE, Show, type SlotName } from './tile';
 import { cpuComposited, measurePage, saveTier, savedTier, scrollMax } from './page';
 import { readPalette } from '../paint/palette';
 import type { CallName, FromScene, ToScene } from './protocol';
 import type { SvgScene } from '../scene';
 import type { Overrides, Season, WeatherKind } from '../world/weather';
+
+/** A pinch has settled once the visual viewport has been still this long, ms. */
+const PINCH_SETTLED_MS = 200;
+/** A resize is measured once the window has been still this long, ms. */
+const RESIZE_SETTLED_MS = 160;
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -131,17 +136,17 @@ let viewTimer = 0, viewFrame = 0;
 function sendViewport(settled: boolean) {
   const v = window.visualViewport;
   if (!v) return;
-  send({ type: 'viewport', v: { s: v.scale, x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height, settled } });
+  send({ type: 'viewport', v: { scale: v.scale, x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height, settled } });
 }
 function onViewport() {
   if (!viewFrame) viewFrame = requestAnimationFrame(() => { viewFrame = 0; sendViewport(false); });
   window.clearTimeout(viewTimer);
-  viewTimer = window.setTimeout(() => sendViewport(true), 200);
+  viewTimer = window.setTimeout(() => sendViewport(true), PINCH_SETTLED_MS);
 }
 
 // ── What comes back: the night's ink for the DOM wood, the tier to keep,
 //    the first frame, answers to the dev hooks.
-let lastInk = '', lastLm = '';
+let lastInk = '', lastDimming = '';
 let lastDpr = window.devicePixelRatio;
 const replies = new Map<number, (v: unknown) => void>();
 let nextId = 0;
@@ -149,7 +154,7 @@ function receive(m: FromScene) {
   if (m.type === 'ink') {
     const root = document.documentElement.style;
     if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
-    if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
+    if (m.dimming !== lastDimming) root.setProperty('--forest-lm', (lastDimming = m.dimming));
   } else if (m.type === 'frame') {
     // A density change the media query missed (some emulators change it
     // without telling): catch it here, it costs a compare.
@@ -225,10 +230,12 @@ async function start(stage: HTMLElement) {
 const overrides: Overrides = {};
 // ?forest=canopy:2d draws the canopy with Canvas2D (as before) instead of
 // WebGL2; tile:<px> sets the GPU canopy's tile side (device px).
-const canopy = { gl: true, tile: 1024 };
+const canopy = { gl: true, tile: DEFAULT_GL_TILE };
 // step:<fps> moves the forest's clock 1/fps s per drawn frame whatever the
 // time between frames, so a test under a fake clock draws the same frames.
 let step = 0;
+// debug: outline the canvases and show the forest's frame rate, density, painter and memory (debug.ts).
+let debug = false;
 function readQuery() {
   const q = new URLSearchParams(location.search).get('forest');
   if (!q) return;
@@ -238,7 +245,8 @@ function readQuery() {
     else if (k === 'season') overrides.season = v as Season;
     else if (k === 'weather') overrides.weather = v as WeatherKind;
     else if (k === 'canopy') canopy.gl = v !== '2d';
-    else if (k === 'tile') canopy.tile = Number(v) || 1024;
+    else if (k === 'tile') canopy.tile = Number(v) || DEFAULT_GL_TILE;
+    else if (k === 'debug') debug = true;
     else if (k === 'step') step = Number(v) > 0 ? 1 / Number(v) : 0;
   }
 }
@@ -321,7 +329,7 @@ function onResize() {
   measureZoom();
   if (h !== stageH) for (const [id, b] of boxOf) if (b[5] === Show.Bottom) place(id);
   window.clearTimeout(relayoutTimer);
-  relayoutTimer = window.setTimeout(relayout, 160);
+  relayoutTimer = window.setTimeout(relayout, RESIZE_SETTLED_MS);
 }
 
 // Scrolling is walking through the clearing (wind, the woodpecker's climb,
@@ -361,7 +369,12 @@ function init() {
     relayout(!firstLoad);
     return;
   }
-  if (!driver) { bindOnce(); readQuery(); installHooks(); }
+  if (!driver) {
+    bindOnce(); readQuery(); installHooks();
+    if (debug) import('./debug').then(({ startDebug }) => startDebug({
+      boxes: () => boxOf.values(), zoom: () => zoom, stageHeight: () => stageH, inspect: () => call('inspect'),
+    }));
+  }
   driver?.end();
   driver = null;
   start(stage);
@@ -379,7 +392,7 @@ document.addEventListener('astro:page-load', () => { init(); firstLoad = false; 
 document.addEventListener('astro:after-swap', () => {
   const root = document.documentElement;
   if (lastInk) root.style.setProperty('--forest-ink', lastInk);
-  if (lastLm) root.style.setProperty('--forest-lm', lastLm);
+  if (lastDimming) root.style.setProperty('--forest-lm', lastDimming);
   root.classList.toggle('is-away', away);
 });
 // The plank's words are laid out by their glyph widths, so the owl's perch

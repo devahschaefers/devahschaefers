@@ -9,7 +9,7 @@ export interface Layout {
   colL: number;
   colR: number;
   /** the page zoom (1-2): scenery and creatures scale by it to keep proportion with the type */
-  u: number;
+  zoom: number;
   /** a phone-width layout: fewer, smaller trees */
   mobile: boolean;
   /** centre line of the fingerpost, screen px, or -1 when the nav is a plank */
@@ -31,8 +31,8 @@ export interface Layout {
  * and inside it. What passes in front of the page thins out by it, so the
  * world still crosses the sheet's edges but leaves the lines readable.
  */
-export function overCopy(L: Layout, x: number, y: number, band: number): number {
-  const d = Math.min(x - L.readL, L.readR - x, y - L.readT, L.readB - y);
+export function overCopy(layout: Layout, x: number, y: number, band: number): number {
+  const d = Math.min(x - layout.readL, layout.readR - x, y - layout.readT, layout.readB - y);
   if (d >= 0) return 1;
   if (d <= -band) return 0;
   const k = 1 + d / band;

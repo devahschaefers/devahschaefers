@@ -8,7 +8,7 @@ import { clamp } from '../../world/math';
 import { NO_POINTER } from '../../world/owl';
 import { masters } from '../masters';
 import type { Palette } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { inkPart, placePart } from './ink';
 
 /** A print sits PRINT_UP px above where the paw landed (times the zoom). */
@@ -58,15 +58,15 @@ const REARED = 0.02;
 const SHIN_DROP = 11;
 
 export class BearPainter {
-  constructor(private bear: Bear, private L: Layout, private palette: Palette) {}
+  constructor(private bear: Bear, private layout: Layout, private palette: Palette) {}
 
   /** Paw prints in the grass, fading. */
   drawPaws(ctx: CanvasRenderingContext2D, ink: string) {
-    const bear = this.bear, u = this.L.u;
+    const bear = this.bear, zoom = this.layout.zoom;
     for (let i = 0; i < PAW_PRINTS; i++) {
       if (bear.pawAge[i] >= PAW_PRINT_SECONDS) continue;
-      ctx.globalAlpha = (1 - bear.pawAge[i] / PAW_PRINT_SECONDS) * S.PAW_PRINT_ALPHA;
-      placePart(ctx, masters.bear.part('paw'), this.palette, ink, bear.pawX[i], bear.pawY[i] - PRINT_UP * u, 0, u);
+      ctx.globalAlpha = (1 - bear.pawAge[i] / PAW_PRINT_SECONDS) * style.PAW_PRINT_ALPHA;
+      placePart(ctx, masters.bear.part('paw'), this.palette, ink, bear.pawX[i], bear.pawY[i] - PRINT_UP * zoom, 0, zoom);
     }
     ctx.globalAlpha = 1;
   }
@@ -74,7 +74,7 @@ export class BearPainter {
   draw(ctx: CanvasRenderingContext2D, ink: string, pointerX: number, pointerY: number, t: number) {
     const bear = this.bear;
     if (bear.state === BearState.Idle) return;
-    const { L, palette } = this, s = L.u * BEAR_SCALE;
+    const { layout, palette } = this, s = layout.zoom * BEAR_SCALE;
     const walking = bear.state === BearState.Walk || bear.state === BearState.WalkOut;
     const rubbing = bear.state === BearState.Scratch && bear.rear > RUBBING;
     const phase = bear.phase;
@@ -82,16 +82,16 @@ export class BearPainter {
     const flip = bear.turn ? Math.cos(bear.turn * Math.PI) : 1;
     const bob = walking ? Math.cos(phase * 2) * BOB : 0;
     ctx.save();
-    ctx.translate(bear.x, L.H - HIP_HEIGHT * s - GROUND_PAD - bob * s - (shimmy + (rubbing ? 1 : 0)) * SHIMMY_LIFT * s);
+    ctx.translate(bear.x, layout.H - HIP_HEIGHT * s - GROUND_PAD - bob * s - (shimmy + (rubbing ? 1 : 0)) * SHIMMY_LIFT * s);
     ctx.scale(bear.dir * flip * s, s);
-    ctx.globalAlpha = S.BEAR_ALPHA;
+    ctx.globalAlpha = style.BEAR_ALPHA;
 
     // Same-side feet move together. Hind limbs stay beneath the hip on rearing.
-    this.leg(ctx, 'hind', HIND_FAR_X, 0, phase + Math.PI, walking, 0, ink, S.BEAR_FAR_LEG_ALPHA);
+    this.leg(ctx, 'hind', HIND_FAR_X, 0, phase + Math.PI, walking, 0, ink, style.BEAR_FAR_LEG_ALPHA);
     ctx.save(); ctx.rotate(REAR_TILT * bear.rear);
-    this.leg(ctx, 'fore', FORE_FAR_X, FORE_FAR_Y, phase + Math.PI + FORE_LEAD, walking, bear.rear, ink, S.BEAR_FAR_LEG_ALPHA);
+    this.leg(ctx, 'fore', FORE_FAR_X, FORE_FAR_Y, phase + Math.PI + FORE_LEAD, walking, bear.rear, ink, style.BEAR_FAR_LEG_ALPHA);
     inkPart(ctx, masters.bear.part('body'), palette, ink);
-    this.leg(ctx, 'fore', FORE_NEAR_X, 0, phase + FORE_LEAD, walking, bear.rear, ink, S.BEAR_NEAR_LEG_ALPHA);
+    this.leg(ctx, 'fore', FORE_NEAR_X, 0, phase + FORE_LEAD, walking, bear.rear, ink, style.BEAR_NEAR_LEG_ALPHA);
 
     // Counter-bob the head. The chin lifts and both lids squeeze during a rub.
     ctx.save(); ctx.translate(HEAD_X, HEAD_Y - bob * HEAD_BOB);
@@ -102,10 +102,10 @@ export class BearPainter {
       EAR_TILT + Math.sin(bear.earTwitch * Math.PI) * EAR_FLICK);
     if (rubbing) inkPart(ctx, masters.bear.part('squeezed-eye'), palette, ink);
     else placePart(ctx, masters.bear.part('eye'), palette, ink,
-      pointerX > NO_POINTER ? clamp((pointerX - bear.x) / L.W, -1, 1) * bear.dir * EYE_X : 0,
-      pointerY > NO_POINTER ? clamp((pointerY - L.H) / L.H, -1, 1) * EYE_Y : 0);
+      pointerX > NO_POINTER ? clamp((pointerX - bear.x) / layout.W, -1, 1) * bear.dir * EYE_X : 0,
+      pointerY > NO_POINTER ? clamp((pointerY - layout.H) / layout.H, -1, 1) * EYE_Y : 0);
     ctx.restore(); ctx.restore();
-    this.leg(ctx, 'hind', 0, 0, phase, walking, 0, ink, S.BEAR_NEAR_LEG_ALPHA);
+    this.leg(ctx, 'hind', 0, 0, phase, walking, 0, ink, style.BEAR_NEAR_LEG_ALPHA);
     ctx.restore(); ctx.globalAlpha = 1;
   }
 

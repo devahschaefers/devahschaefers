@@ -33,7 +33,7 @@ export type ToScene =
   | { type: 'call'; id: number; name: CallName; args: unknown[] };
 
 export type FromScene =
-  | { type: 'ink'; ink: string; lm: string }
+  | { type: 'ink'; ink: string; dimming: string }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
   | { type: 'svg'; svg: SvgScene }
@@ -44,7 +44,7 @@ export type FromScene =
 export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => void) {
   let scene: Scene | null = null;
   const out: SceneOut = {
-    ink: (ink, lm) => post({ type: 'ink', ink, lm }),
+    ink: (ink, dimming) => post({ type: 'ink', ink, dimming }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
     svg: (svg) => post({ type: 'svg', svg }),

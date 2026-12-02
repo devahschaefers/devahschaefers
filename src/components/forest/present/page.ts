@@ -10,7 +10,7 @@ export interface PageInfo {
   /** the forest's size in screen px, the page zoom, and the device pixel ratio */
   W: number;
   H: number;
-  u: number;
+  zoom: number;
   dpr: number;
   /** the text column, so the scenery keeps clear of it */
   colL: number;
@@ -55,13 +55,13 @@ export function scrollMax(): number {
 export function measurePage(stage: HTMLElement): PageInfo {
   const rect = stage.getBoundingClientRect();
   const W = Math.round(rect.width), H = Math.round(rect.height);
-  const u = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
+  const zoom = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
 
   let colL = W * DEFAULT_COLUMN_EDGE, colR = W * (1 - DEFAULT_COLUMN_EDGE);
   const main = document.querySelector('main');
   if (main) {
     const r = main.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
+    const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * zoom;
     colL = r.left + pad * COLUMN_PAD_SHARE;
     colR = r.right - pad * COLUMN_PAD_SHARE;
   }
@@ -83,7 +83,7 @@ export function measurePage(stage: HTMLElement): PageInfo {
   const body = document.querySelector('[data-sheet] .sheet-body') ?? main;
   if (body) {
     const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
-    const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * u;
+    const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * zoom;
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
@@ -91,7 +91,7 @@ export function measurePage(stage: HTMLElement): PageInfo {
   const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
 
   return {
-    W, H, u, dpr: window.devicePixelRatio || 1,
+    W, H, zoom, dpr: window.devicePixelRatio || 1,
     colL, colR, trail, postX,
     perch: p ? [p.left, p.top] : null,
     hero: h ? [h.left + h.width * HERO_ACROSS, h.top + h.height * HERO_DOWN] : null,

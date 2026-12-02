@@ -9,7 +9,7 @@ import type { Flora } from './flora';
 import { clamp, signedNoise } from './math';
 
 /** Its size on a limb, and on a board (at least BOARD_MIN), per unit of zoom. */
-const LIMB_SCALE = 0.68;
+export const LIMB_SCALE = 0.68;
 const BOARD_SCALE = 0.5;
 const BOARD_MIN = 0.58;
 /** A hop takes HOP_SECONDS plus a second per HOP_PX_PER_S px, held to HOP_MIN..HOP_MAX s, and rises HOP_HEIGHT px plus HOP_HEIGHT_PER_PX of the way (times the zoom). */
@@ -87,9 +87,9 @@ export class Owl {
 
   /** Where it is and how big: [x, y, scale], or null with no perch. */
   place(): [number, number, number] | null {
-    const F = this.flora, u = F.L.u;
+    const F = this.flora, zoom = F.layout.zoom;
     if (!this.perchSet && F.owlBough < 0) return null;
-    return [this.x, this.y, this.perchSet ? Math.max(BOARD_MIN, u * BOARD_SCALE) : u * LIMB_SCALE];
+    return [this.x, this.y, this.perchSet ? Math.max(BOARD_MIN, zoom * BOARD_SCALE) : zoom * LIMB_SCALE];
   }
 
   /**
@@ -98,7 +98,7 @@ export class Owl {
    * there (first paint, resize, or the plank scrolling under it).
    */
   setPerch(x: number, y: number, hop: boolean) {
-    const u = this.flora.L.u;
+    const zoom = this.flora.layout.zoom;
     const was = this.perchSet;
     this.perchSet = true;
     const moved = Math.abs(x - this.perchX) > PERCH_SLOP || Math.abs(y - this.perchY) > PERCH_SLOP;
@@ -111,7 +111,7 @@ export class Owl {
     this.hopFromX = this.x; this.hopFromY = this.y;
     const distance = Math.hypot(x - this.hopFromX, y - this.hopFromY);
     this.hopSeconds = clamp(HOP_SECONDS + distance / HOP_PX_PER_S, HOP_MIN, HOP_MAX);
-    this.hopHeight = (HOP_HEIGHT + distance * HOP_HEIGHT_PER_PX) * u;
+    this.hopHeight = (HOP_HEIGHT + distance * HOP_HEIGHT_PER_PX) * zoom;
     this.hopTime = 0;
   }
 
@@ -120,7 +120,7 @@ export class Owl {
 
   /** Hoot if (x, y) hits it; returns whether it did. */
   click(x: number, y: number, t: number): boolean {
-    const s = HIT_UNIT * this.flora.L.u;
+    const s = HIT_UNIT * this.flora.layout.zoom;
     if (Math.abs(x - this.x) < s * HIT_HALF_WIDTH && y > this.y - s * HIT_UP && y < this.y + s * HIT_DOWN) {
       this.hootAt = t;
       return true;
@@ -155,8 +155,8 @@ export class Owl {
 
   /** Turn toward the cursor (or look about) and blink now and then. */
   look(dt: number, t: number, pointerX: number) {
-    const L = this.flora.L;
-    const target = pointerX > NO_POINTER ? clamp((pointerX - this.x) / (L.W * YAW_REACH), -1, 1) : signedNoise(t * IDLE_YAW_RATE) * IDLE_YAW;
+    const layout = this.flora.layout;
+    const target = pointerX > NO_POINTER ? clamp((pointerX - this.x) / (layout.W * YAW_REACH), -1, 1) : signedNoise(t * IDLE_YAW_RATE) * IDLE_YAW;
     this.yaw += (target - this.yaw) * Math.min(1, dt * YAW_EASE);
     if (this.blinkTime < 0 && t > this.nextBlink) {
       this.blinkTime = 0;

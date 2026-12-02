@@ -16,7 +16,7 @@ import { MAX_CHIPS } from '../../world/pecker';
 import type { Weather } from '../../world/weather';
 import { masters } from '../masters';
 import type { Palette } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { inkPart, placePart } from './ink';
 
 // The owl's rig, in master units.
@@ -82,13 +82,13 @@ const ROCK = 0.3;
 const ROCK_RATE = 2;
 
 export class CreaturePainter {
-  constructor(private creatures: Creatures, private L: Layout, private palette: Palette, private fireflyGlow: CanvasImageSource) {}
+  constructor(private creatures: Creatures, private layout: Layout, private palette: Palette, private fireflyGlow: CanvasImageSource) {}
 
   /** Where the owl's pupils look: (dx, dy) master units, toward the cursor or with its head. */
   private gaze(pointerX: number, pointerY: number): [number, number] {
-    const { L } = this, owl = this.creatures.owl;
-    const dx = pointerX > NO_POINTER ? clamp((pointerX - owl.x) / (L.W * YAW_REACH), -1, 1) * PUPIL_X : owl.yaw;
-    const dy = pointerY > NO_POINTER ? clamp((pointerY - owl.y) / (L.H * YAW_REACH), -1, 1) * PUPIL_Y : 0;
+    const { layout } = this, owl = this.creatures.owl;
+    const dx = pointerX > NO_POINTER ? clamp((pointerX - owl.x) / (layout.W * YAW_REACH), -1, 1) * PUPIL_X : owl.yaw;
+    const dy = pointerY > NO_POINTER ? clamp((pointerY - owl.y) / (layout.H * YAW_REACH), -1, 1) * PUPIL_Y : 0;
     return [dx, dy];
   }
 
@@ -114,7 +114,7 @@ export class CreaturePainter {
       const puff = age >= 0 && age < PUFF_SECONDS ? 1 + PUFF * Math.sin(age / PUFF_SECONDS * Math.PI) : 1;
       const squash = owl.squash;
       ctx.save(); ctx.translate(owl.x, owl.y); ctx.scale(scale * (1 + (1 - squash) * SQUASH_WIDENS), scale * squash);
-      ctx.globalAlpha = alpha * S.OWL_ALPHA;
+      ctx.globalAlpha = alpha * style.OWL_ALPHA;
       placePart(ctx, masters.owl.part('body'), palette, ink, 0, 0, 0, puff, 1);
       ctx.translate(yaw * HEAD_SHIFT, HEAD_UP); ctx.rotate(yaw * HEAD_TILT);
       ctx.scale(1 - Math.abs(yaw) * HEAD_NARROW, 1);
@@ -137,67 +137,67 @@ export class CreaturePainter {
 
   /** The woodpecker's pose, rounded the same way (any chip in flight: every frame). */
   peckerPose(t: number, q: number): string {
-    const pecker = this.creatures.pecker, u = this.L.u;
+    const pecker = this.creatures.pecker, zoom = this.layout.zoom;
     if (pecker.chipping) return String(t);
-    return `${Math.round(pecker.footX / q)} ${Math.round(pecker.y / q)} ${Math.round(pecker.headAngle(t) * HEAD_LENGTH * PECKER_SCALE * u / q)}`;
+    return `${Math.round(pecker.footX / q)} ${Math.round(pecker.y / q)} ${Math.round(pecker.headAngle(t) * HEAD_LENGTH * PECKER_SCALE * zoom / q)}`;
   }
 
   /** The woodpecker's box: a point to follow (screen px) and how far it reaches either way. */
   peckerBox(): [number, number, number, number] {
-    const pecker = this.creatures.pecker, u = this.L.u;
-    return [pecker.footX, pecker.y + PECKER_BOX_DOWN * u, PECKER_BOX_X * u, PECKER_BOX_Y * u];
+    const pecker = this.creatures.pecker, zoom = this.layout.zoom;
+    return [pecker.footX, pecker.y + PECKER_BOX_DOWN * zoom, PECKER_BOX_X * zoom, PECKER_BOX_Y * zoom];
   }
 
   drawPecker(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number) {
-    const { palette } = this, pecker = this.creatures.pecker, u = this.L.u;
+    const { palette } = this, pecker = this.creatures.pecker, zoom = this.layout.zoom;
     const side = pecker.facing;
-    ctx.save(); ctx.translate(pecker.footX, pecker.y); ctx.scale(side * PECKER_SCALE * u, PECKER_SCALE * u);
-    ctx.globalAlpha = alpha * S.PECKER_ALPHA;
+    ctx.save(); ctx.translate(pecker.footX, pecker.y); ctx.scale(side * PECKER_SCALE * zoom, PECKER_SCALE * zoom);
+    ctx.globalAlpha = alpha * style.PECKER_ALPHA;
     inkPart(ctx, masters.pecker.part('body'), palette, ink);
     placePart(ctx, masters.pecker.part('head'), palette, ink, PECKER_HEAD_X, PECKER_HEAD_Y, pecker.headAngle(t));
     ctx.restore();
-    ctx.strokeStyle = ink; ctx.lineWidth = S.CHIP_WIDTH;
+    ctx.strokeStyle = ink; ctx.lineWidth = style.CHIP_WIDTH;
     for (let i = 0; i < MAX_CHIPS; i++) {
       if (pecker.chipAge[i] >= 1) continue;
-      ctx.globalAlpha = alpha * (1 - pecker.chipAge[i]) * S.CHIP_ALPHA;
+      ctx.globalAlpha = alpha * (1 - pecker.chipAge[i]) * style.CHIP_ALPHA;
       ctx.beginPath(); ctx.moveTo(pecker.chipX[i], pecker.chipY[i]);
-      ctx.lineTo(pecker.chipX[i] + CHIP_X * u, pecker.chipY[i] + CHIP_Y * u); ctx.stroke();
+      ctx.lineTo(pecker.chipX[i] + CHIP_X * zoom, pecker.chipY[i] + CHIP_Y * zoom); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 
   /** Fireflies by night, within x0..x1, y0..y1. */
-  drawFireflies(ctx: CanvasRenderingContext2D, ink: string, w: Weather, t: number,
+  drawFireflies(ctx: CanvasRenderingContext2D, ink: string, weather: Weather, t: number,
     x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
-    const { L, palette } = this, u = L.u, band = S.COPY_FADE_BAND * u, flies = this.creatures.fireflies;
-    const night = fireflyNight(w);
+    const { layout, palette } = this, zoom = layout.zoom, band = style.COPY_FADE_BAND * zoom, flies = this.creatures.fireflies;
+    const night = fireflyNight(weather);
     for (let i = 0; i < FIREFLY_COUNT && night > OUT; i++) {
       const pulse = 0.5 + 0.5 * Math.sin(t * (PULSE_RATE + (i % PULSE_KINDS) * PULSE_RATE_STEP) + flies.phase[i] * PULSE_PHASE);
-      const x = flies.x[i], y = flies.y[i], reach = FIREFLY_REACH * u;
+      const x = flies.x[i], y = flies.y[i], reach = FIREFLY_REACH * zoom;
       if (x + reach < x0 || x - reach > x1 || y + reach < y0 || y - reach > y1) continue;
       // A firefly drifting in over the words goes dark; it lights again
       // once it is back over the margin or the forest.
-      const a = pulse * pulse * pulse * night * (1 - overCopy(L, x, y, band));
+      const a = pulse * pulse * pulse * night * (1 - overCopy(layout, x, y, band));
       if (a < FIREFLY_DARK) continue;
-      const r = (GLOW_RADIUS + GLOW_PULSE * pulse) * u;
-      ctx.globalAlpha = a * S.FIREFLY_GLOW_ALPHA;
+      const r = (GLOW_RADIUS + GLOW_PULSE * pulse) * zoom;
+      ctx.globalAlpha = a * style.FIREFLY_GLOW_ALPHA;
       ctx.drawImage(this.fireflyGlow, x - r, y - r, r * 2, r * 2);
-      ctx.globalAlpha = a * S.FIREFLY_ALPHA;
-      placePart(ctx, masters.firefly.part('body'), palette, ink, x, y, Math.sin(t + i) * FIREFLY_ROCK, FIREFLY_SCALE * u);
+      ctx.globalAlpha = a * style.FIREFLY_ALPHA;
+      placePart(ctx, masters.firefly.part('body'), palette, ink, x, y, Math.sin(t + i) * FIREFLY_ROCK, FIREFLY_SCALE * zoom);
     }
     ctx.globalAlpha = 1;
   }
 
   /** Butterfly i, in front of the page. */
-  drawButterfly(ctx: CanvasRenderingContext2D, i: number, ink: string, alpha: number, w: Weather, t: number) {
-    const { L, palette } = this, u = L.u, band = S.COPY_FADE_BAND * u, flies = this.creatures.butterflies;
-    const day = butterflyDay(w);
+  drawButterfly(ctx: CanvasRenderingContext2D, i: number, ink: string, alpha: number, weather: Weather, t: number) {
+    const { layout, palette } = this, zoom = layout.zoom, band = style.COPY_FADE_BAND * zoom, flies = this.creatures.butterflies;
+    const day = butterflyDay(weather);
     const x = flies.x[i], y = flies.y[i], phase = flies.phase[i];
     const wings = WING_MIN + WING_SWING * Math.abs(Math.cos(t * WINGBEAT_RATE + phase * WINGBEAT_PHASE));
     ctx.save(); ctx.translate(x, y);
-    ctx.rotate(Math.sin(t * ROCK_RATE + phase) * ROCK); ctx.scale(BUTTERFLY_SCALE * u, BUTTERFLY_SCALE * u);
+    ctx.rotate(Math.sin(t * ROCK_RATE + phase) * ROCK); ctx.scale(BUTTERFLY_SCALE * zoom, BUTTERFLY_SCALE * zoom);
     // Over the words a butterfly is only a faint pass, never a blot on a line.
-    ctx.globalAlpha = alpha * day * S.BUTTERFLY_ALPHA * (1 - S.BUTTERFLY_OVER_COPY_FADE * overCopy(L, x, y, band));
+    ctx.globalAlpha = alpha * day * style.BUTTERFLY_ALPHA * (1 - style.BUTTERFLY_OVER_COPY_FADE * overCopy(layout, x, y, band));
     placePart(ctx, masters.butterfly.part('wing-left'), palette, ink, 0, 0, 0, -wings, 1);
     placePart(ctx, masters.butterfly.part('wing-right'), palette, ink, 0, 0, 0, wings, 1);
     inkPart(ctx, masters.butterfly.part('body'), palette, ink);

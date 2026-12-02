@@ -7,7 +7,7 @@ import type { Layout } from '../../world/layout';
 import { DEER_LEGS, DEER_UNITS, DeerState, FOX_SCALE, FoxState, type Deer, type Fox } from '../../world/walkers';
 import { masters } from '../masters';
 import type { Palette } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { inkPart, placePart } from './ink';
 
 /** Both stand GROUND_PAD px above the bottom. */
@@ -66,20 +66,21 @@ const FOX_HEAD_Y = -13;
 const FOX_GLANCE_TILT = 0.08;
 const FOX_TURN_MIN = 0.6;
 const FOX_TURN = 0.4;
+const FOX_FACES = 0.5;
 
 export class WalkerPainter {
-  constructor(private fox: Fox, private deer: Deer, private L: Layout, private palette: Palette) {}
+  constructor(private fox: Fox, private deer: Deer, private layout: Layout, private palette: Palette) {}
 
   drawDeer(ctx: CanvasRenderingContext2D, ink: string, alpha: number) {
-    const { L, palette, deer } = this;
+    const { layout, palette, deer } = this;
     if (deer.state !== DeerState.Away) {
       const s = deer.scale() / DEER_UNITS;
-      ctx.save(); ctx.translate(deer.middleX(), L.H - DEER_LEGS * s - GROUND_PAD); ctx.scale(deer.dir * s, s);
-      ctx.globalAlpha = alpha * S.DEER_ALPHA;
+      ctx.save(); ctx.translate(deer.middleX(), layout.H - DEER_LEGS * s - GROUND_PAD); ctx.scale(deer.dir * s, s);
+      ctx.globalAlpha = alpha * style.DEER_ALPHA;
       const walking = deer.state !== DeerState.Grazing;
       const phase = deer.phase;
-      this.leg(ctx, 'deer', 'hind-far', DEER_HIND_FAR, walking ? Math.sin(phase + Math.PI) * DEER_HIND_STRIDE : 0, ink, S.FAR_LEG_ALPHA);
-      this.leg(ctx, 'deer', 'fore-far', DEER_FORE_FAR, walking ? Math.sin(phase + DEER_FORE_LEAD) * DEER_FORE_STRIDE : 0, ink, S.FAR_LEG_ALPHA);
+      this.leg(ctx, 'deer', 'hind-far', DEER_HIND_FAR, walking ? Math.sin(phase + Math.PI) * DEER_HIND_STRIDE : 0, ink, style.FAR_LEG_ALPHA);
+      this.leg(ctx, 'deer', 'fore-far', DEER_FORE_FAR, walking ? Math.sin(phase + DEER_FORE_LEAD) * DEER_FORE_STRIDE : 0, ink, style.FAR_LEG_ALPHA);
       placePart(ctx, masters.deer.part('tail'), palette, ink, DEER_TAIL_X, DEER_TAIL_Y, deer.ear * DEER_TAIL_FLICK);
       inkPart(ctx, masters.deer.part('body'), palette, ink);
       this.leg(ctx, 'deer', 'hind-near', DEER_HIND_NEAR, walking ? Math.sin(phase) * DEER_HIND_STRIDE : 0, ink, 1);
@@ -96,20 +97,20 @@ export class WalkerPainter {
   }
 
   drawFox(ctx: CanvasRenderingContext2D, ink: string, alpha: number, t: number) {
-    const { L, palette, fox } = this;
+    const { layout, palette, fox } = this;
     if (fox.state !== FoxState.Away) {
-      const s = L.u * FOX_SCALE, trotting = fox.state === FoxState.Trotting, phase = fox.phase;
+      const s = layout.zoom * FOX_SCALE, trotting = fox.state === FoxState.Trotting, phase = fox.phase;
       const bob = trotting ? Math.abs(Math.sin(phase)) * FOX_BOB : 0;
-      ctx.save(); ctx.translate(fox.x, L.H - (FOX_HIP + bob) * s - GROUND_PAD); ctx.scale(fox.dir * s, s);
-      ctx.globalAlpha = alpha * S.FOX_ALPHA;
+      ctx.save(); ctx.translate(fox.x, layout.H - (FOX_HIP + bob) * s - GROUND_PAD); ctx.scale(fox.dir * s, s);
+      ctx.globalAlpha = alpha * style.FOX_ALPHA;
       placePart(ctx, masters.fox.part('tail'), palette, ink, FOX_TAIL_X, 0, Math.sin(t * FOX_SWISH_RATE) * FOX_SWISH);
-      this.leg(ctx, 'fox', 'hind-far', FOX_HIND_FAR, trotting ? Math.sin(phase + Math.PI) * FOX_STRIDE : 0, ink, S.FAR_LEG_ALPHA);
-      this.leg(ctx, 'fox', 'fore-far', FOX_FORE_FAR, trotting ? Math.sin(phase) * FOX_STRIDE : 0, ink, S.FAR_LEG_ALPHA);
+      this.leg(ctx, 'fox', 'hind-far', FOX_HIND_FAR, trotting ? Math.sin(phase + Math.PI) * FOX_STRIDE : 0, ink, style.FAR_LEG_ALPHA);
+      this.leg(ctx, 'fox', 'fore-far', FOX_FORE_FAR, trotting ? Math.sin(phase) * FOX_STRIDE : 0, ink, style.FAR_LEG_ALPHA);
       inkPart(ctx, masters.fox.part('body'), palette, ink);
       this.leg(ctx, 'fox', 'hind-near', FOX_HIND_NEAR, trotting ? Math.sin(phase) * FOX_STRIDE : 0, ink, 1);
       this.leg(ctx, 'fox', 'fore-near', FOX_FORE_NEAR, trotting ? Math.sin(phase + Math.PI) * FOX_STRIDE : 0, ink, 1);
       const glance = fox.glance;
-      placePart(ctx, masters.fox.part(glance < .5 ? 'head' : 'front'), palette, ink,
+      placePart(ctx, masters.fox.part(glance < FOX_FACES ? 'head' : 'front'), palette, ink,
         FOX_HEAD_X, FOX_HEAD_Y + bob * FOX_HEAD_BOB, glance * FOX_GLANCE_TILT, FOX_TURN_MIN + FOX_TURN * Math.abs(Math.cos(glance * Math.PI)), 1);
       ctx.restore();
     }

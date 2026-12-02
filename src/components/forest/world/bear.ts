@@ -102,61 +102,61 @@ export class Bear {
   /** Out of the den (walking, scratching, resting)? */
   get out() { return this.state !== BearState.Idle; }
   /** Where it is drawn about (screen px), and how far it can reach either side of that. */
-  get at(): [number, number] { return [this.x, HALF_LENGTH * this.flora.L.u * BEAR_SCALE + PAD]; }
+  get at(): [number, number] { return [this.x, HALF_LENGTH * this.flora.layout.zoom * BEAR_SCALE + PAD]; }
   /** How high above the ground it can reach, rearing, screen px. */
-  get reach() { return REARED * this.flora.L.u * BEAR_SCALE + PAD; }
+  get reach() { return REARED * this.flora.layout.zoom * BEAR_SCALE + PAD; }
 
   trigger() {
     if (this.state !== BearState.Idle) return;
-    const F = this.flora, L = F.L, u = L.u;
+    const F = this.flora, layout = F.layout, zoom = layout.zoom;
     this.state = BearState.Walk;
     this.dir = 1;
-    this.x = -ENTER * u;
+    this.x = -ENTER * zoom;
     this.phase = 0;
     this.lastStride = 0;
     this.rear = 0;
     this.turn = 0;
-    const tree = F.trunkNear(L.W, 1);
+    const tree = F.trunkNear(layout.W, 1);
     this.scratchTree = tree;
     if (tree >= 0) {
       const trunk = F.trunks[tree];
-      const y = L.H - SCRATCH_HEIGHT * u;
-      this.scratchX = F.trunkXAt(trunk, y) - F.trunkWidthAt(trunk, y) * 0.5 - SCRATCH_GAP * u;
+      const y = layout.H - SCRATCH_HEIGHT * zoom;
+      this.scratchX = F.trunkXAt(trunk, y) - F.trunkWidthAt(trunk, y) * 0.5 - SCRATCH_GAP * zoom;
     } else {
-      this.scratchX = L.W * SCRATCH_FALLBACK;
+      this.scratchX = layout.W * SCRATCH_FALLBACK;
     }
   }
 
   /** A summoned reduced-motion bear is a planted pose, with no loop. */
   rest() {
     this.trigger();
-    this.x = Math.max(REST_MIN, this.flora.L.colL * REST_IN);
+    this.x = Math.max(REST_MIN, this.flora.layout.colL * REST_IN);
     this.state = BearState.Rest;
     this.rear = 0;
   }
 
   update(dt: number, t: number) {
-    const L = this.flora.L, u = L.u;
+    const layout = this.flora.layout, zoom = layout.zoom;
     for (let i = 0; i < PAW_PRINTS; i++) this.pawAge[i] += dt;
     if (this.state === BearState.Idle) {
       if (t > this.nextAuto) { this.trigger(); this.nextAuto = t + AUTO_GAP + Math.random() * AUTO_GAP_SPREAD; }
       return;
     }
-    const speed = SPEED * u;
+    const speed = SPEED * zoom;
     this.earTwitch = Math.max(0, this.earTwitch - dt * TWITCH_SETTLE);
     if (t > this.nextTwitch) { this.earTwitch = 1; this.nextTwitch = t + TWITCH_GAP + Math.random() * TWITCH_GAP_SPREAD; }
 
     switch (this.state) {
       case BearState.Walk:
         this.x += speed * dt;
-        this.phase += (speed / (STRIDE * u)) * dt;
-        this.stamp(L.H);
-        if (this.x >= this.scratchX - HIP_SHORT * u) { this.state = BearState.Turn; this.timer = 0; }
+        this.phase += (speed / (STRIDE * zoom)) * dt;
+        this.stamp(layout.H);
+        if (this.x >= this.scratchX - HIP_SHORT * zoom) { this.state = BearState.Turn; this.timer = 0; }
         break;
       case BearState.Turn:
         this.timer += dt;
         this.turn = Math.min(1, this.timer / TURN_SECONDS);
-        if (this.turn >= 1) { this.dir = -1; this.turn = 0; this.state = BearState.Rear; this.timer = 0; this.x = this.scratchX - HIP_SETTLE * u; }
+        if (this.turn >= 1) { this.dir = -1; this.turn = 0; this.state = BearState.Rear; this.timer = 0; this.x = this.scratchX - HIP_SETTLE * zoom; }
         break;
       case BearState.Rear:
         this.timer += dt;
@@ -180,9 +180,9 @@ export class Bear {
         break;
       case BearState.WalkOut:
         this.x += speed * dt;
-        this.phase += (speed / (STRIDE * u)) * dt;
-        this.stamp(L.H);
-        if (this.x > L.W + EXIT * u) this.state = BearState.Idle;
+        this.phase += (speed / (STRIDE * zoom)) * dt;
+        this.stamp(layout.H);
+        if (this.x > layout.W + EXIT * zoom) this.state = BearState.Idle;
         break;
     }
   }
@@ -192,11 +192,11 @@ export class Bear {
     const stride = Math.floor(this.phase / Math.PI);
     if (stride === this.lastStride) return;
     this.lastStride = stride;
-    const u = this.flora.L.u;
+    const zoom = this.flora.layout.zoom;
     for (let foot = 0; foot < 2; foot++) {
       const i = this.paws++ % PAW_PRINTS;
-      this.pawX[i] = this.x + foot * PAW_STRIDE * BEAR_SCALE * u;
-      this.pawY[i] = H - PRINT_DOWN - (stride % 2) * PRINT_STAGGER * u;
+      this.pawX[i] = this.x + foot * PAW_STRIDE * BEAR_SCALE * zoom;
+      this.pawY[i] = H - PRINT_DOWN - (stride % 2) * PRINT_STAGGER * zoom;
       this.pawAge[i] = 0;
     }
   }

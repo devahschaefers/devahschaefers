@@ -19,27 +19,27 @@ export class Creatures {
   readonly butterflies: Butterflies;
 
   constructor(flora: Flora) {
-    const L = flora.L;
+    const layout = flora.layout;
     this.owl = new Owl(flora);
     this.pecker = new Pecker(flora);
-    this.fox = new Fox(L);
-    this.deer = new Deer(L);
-    this.fireflies = new Fireflies(L);
-    this.butterflies = new Butterflies(L);
+    this.fox = new Fox(layout);
+    this.deer = new Deer(layout);
+    this.fireflies = new Fireflies(layout);
+    this.butterflies = new Butterflies(layout);
   }
 
   /** A click: the owl hoots if it was hit; returns whether it was. */
   click(x: number, y: number, t: number): boolean { return this.owl.click(x, y, t); }
 
-  update(dt: number, t: number, w: Weather, pointerX: number, pointerY: number) {
+  update(dt: number, t: number, weather: Weather, pointerX: number, pointerY: number) {
     this.owl.perch(dt);
     this.pecker.move(dt);
     this.owl.look(dt, t, pointerX);
     this.pecker.tap(dt, t);
-    this.fireflies.update(dt, t, w, pointerX, pointerY);
-    this.butterflies.update(dt, t, w);
+    this.fireflies.update(dt, t, weather, pointerX, pointerY);
+    this.butterflies.update(dt, t, weather);
     this.fox.update(dt, t);
-    this.deer.update(dt, t, w);
+    this.deer.update(dt, t, weather);
   }
 
   inspect() {

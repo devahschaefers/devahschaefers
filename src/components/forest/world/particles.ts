@@ -148,12 +148,12 @@ export class Particles {
   readonly rippleAge = new Float32Array(MAX_RIPPLES).fill(2);
 
   constructor(private flora: Flora) {
-    const L = flora.L;
+    const layout = flora.layout;
     for (let i = 0; i < MAX_RAINDROPS; i++) {
-      this.rainX[i] = Math.random() * L.W;
-      this.rainY[i] = Math.random() * L.H;
-      this.rainLength[i] = (RAIN_LENGTH + Math.random() * RAIN_LENGTH_SPREAD) * L.u;
-      this.rainSpeed[i] = (RAIN_SPEED + Math.random() * RAIN_SPEED_SPREAD) * L.u;
+      this.rainX[i] = Math.random() * layout.W;
+      this.rainY[i] = Math.random() * layout.H;
+      this.rainLength[i] = (RAIN_LENGTH + Math.random() * RAIN_LENGTH_SPREAD) * layout.zoom;
+      this.rainSpeed[i] = (RAIN_SPEED + Math.random() * RAIN_SPEED_SPREAD) * layout.zoom;
     }
   }
 
@@ -169,10 +169,10 @@ export class Particles {
       this.fallingPhase[i] = Math.random() * TAU;
       this.fallingKind[i] = kind;
       this.fallingViolet[i] = Math.random() < (kind === Falling.Petal ? 1 : LEAF_VIOLET_CHANCE) ? 1 : 0;
-      const u = this.flora.L.u;
+      const zoom = this.flora.layout.zoom;
       this.fallingSize[i] = kind === Falling.Snow
-        ? (SNOW_SIZE + Math.random() * SNOW_SIZE_SPREAD) * u
-        : (LEAF_SIZE + Math.random() * LEAF_SIZE_SPREAD) * (LEAF_ZOOM_BASE + LEAF_ZOOM_SCALE * u);
+        ? (SNOW_SIZE + Math.random() * SNOW_SIZE_SPREAD) * zoom
+        : (LEAF_SIZE + Math.random() * LEAF_SIZE_SPREAD) * (LEAF_ZOOM_BASE + LEAF_ZOOM_SCALE * zoom);
       return;
     }
   }
@@ -192,61 +192,61 @@ export class Particles {
     this.rippleX[oldest] = x; this.rippleY[oldest] = y; this.rippleAge[oldest] = 0;
   }
 
-  update(dt: number, t: number, w: Weather, shakeTotal: number) {
-    const F = this.flora, L = F.L;
-    const season = w.season;
+  update(dt: number, t: number, weather: Weather, shakeTotal: number) {
+    const flora = this.flora, layout = flora.layout;
+    const season = weather.season;
 
     // What falls from the canopy
-    const gust = w.wind.gust(t);
+    const gust = weather.wind.gust(t);
     let rate: number = FALL_RATE[season];
     rate *= FALL_CALM + gust * FALL_PER_GUST;
     rate += shakeTotal * SHAKEN_FALL;
     if (season === 'spring') rate += SPRING_PETALS * (PETALS_CALM + gust * PETALS_PER_GUST);
     this.due += rate * dt;
-    while (this.due >= 1 && F.leafCount > 0) {
+    while (this.due >= 1 && flora.leafCount > 0) {
       this.due -= 1;
-      let j = Math.floor(Math.random() * F.leafCount);
+      let j = Math.floor(Math.random() * flora.leafCount);
       if (shakeTotal > SHAKEN) {
         // A shaken tree sheds its own leaves: pick again until one is.
         for (let k = 0; k < SHAKEN_TRIES; k++) {
-          const tree = F.tree[F.leafBough[j]];
-          if (tree >= 0 && F.shake[tree] > SHAKEN) break;
-          j = Math.floor(Math.random() * F.leafCount);
+          const tree = flora.tree[flora.leafBough[j]];
+          if (tree >= 0 && flora.shake[tree] > SHAKEN) break;
+          j = Math.floor(Math.random() * flora.leafCount);
         }
       }
       const petal = season === 'spring' && Math.random() < PETAL_CHANCE;
-      this.spawn(petal ? Falling.Petal : Falling.Leaf, F.leafX[j], F.leafY[j]);
+      this.spawn(petal ? Falling.Petal : Falling.Leaf, flora.leafX[j], flora.leafY[j]);
     }
-    if (season === 'winter' && w.rain > SNOWING) {
-      this.due += SNOW_RATE * w.rain * dt;
-      while (this.due >= 1) { this.due -= 1; this.spawn(Falling.Snow, Math.random() * (L.W + 2 * SNOW_SIDE) - SNOW_SIDE, SNOW_TOP); }
+    if (season === 'winter' && weather.rain > SNOWING) {
+      this.due += SNOW_RATE * weather.rain * dt;
+      while (this.due >= 1) { this.due -= 1; this.spawn(Falling.Snow, Math.random() * (layout.W + 2 * SNOW_SIDE) - SNOW_SIDE, SNOW_TOP); }
     }
 
     // Falling: towards a terminal speed, carried by the wind, fluttering side to side
     for (let i = 0; i < MAX_FALLING; i++) {
       if (!this.fallingAlive[i]) continue;
       const kind = this.fallingKind[i];
-      const terminal = (kind === Falling.Snow ? SNOW_TERMINAL : kind === Falling.Petal ? PETAL_TERMINAL : LEAF_TERMINAL) * L.u;
-      const wind = w.wind.at(this.fallingX[i], t) - STILL_AIR;
+      const terminal = (kind === Falling.Snow ? SNOW_TERMINAL : kind === Falling.Petal ? PETAL_TERMINAL : LEAF_TERMINAL) * layout.zoom;
+      const wind = weather.wind.at(this.fallingX[i], t) - STILL_AIR;
       this.fallingVY[i] += (terminal - this.fallingVY[i]) * Math.min(1, dt * FALL_EASE);
-      this.fallingVX[i] += (wind * WIND_CARRY * L.u - this.fallingVX[i]) * Math.min(1, dt * CARRY_EASE);
+      this.fallingVX[i] += (wind * WIND_CARRY * layout.zoom - this.fallingVX[i]) * Math.min(1, dt * CARRY_EASE);
       const flutter = kind === Falling.Snow ? SNOW_FLUTTER : LEAF_FLUTTER;
       const swing = t * FLUTTER_RATE + this.fallingPhase[i];
-      this.fallingX[i] += (this.fallingVX[i] + Math.sin(swing) * flutter * L.u) * dt;
+      this.fallingX[i] += (this.fallingVX[i] + Math.sin(swing) * flutter * layout.zoom) * dt;
       this.fallingY[i] += this.fallingVY[i] * dt * (kind === Falling.Snow ? 1 : LEAF_DRIFT_MIN + LEAF_DRIFT_SWING * Math.abs(Math.cos(swing)));
       this.fallingSpin[i] += (this.fallingSpinSpeed[i] + Math.cos(swing) * FLUTTER_SPIN) * dt;
-      if (this.fallingY[i] > L.H + FALLEN_BELOW || this.fallingX[i] < -GONE_SIDE || this.fallingX[i] > L.W + GONE_SIDE) this.fallingAlive[i] = 0;
+      if (this.fallingY[i] > layout.H + FALLEN_BELOW || this.fallingX[i] < -GONE_SIDE || this.fallingX[i] > layout.W + GONE_SIDE) this.fallingAlive[i] = 0;
     }
 
     // Rain (snow, in winter)
-    this.rainCount = season === 'winter' ? 0 : Math.floor(MAX_RAINDROPS * w.rain);
-    const lean = this.rainLean = (w.wind.at(L.W / 2, t) - STILL_AIR) * RAIN_LEAN;
+    this.rainCount = season === 'winter' ? 0 : Math.floor(MAX_RAINDROPS * weather.rain);
+    const lean = this.rainLean = (weather.wind.at(layout.W / 2, t) - STILL_AIR) * RAIN_LEAN;
     for (let i = 0; i < this.rainCount; i++) {
       this.rainY[i] += this.rainSpeed[i] * dt;
       this.rainX[i] += this.rainSpeed[i] * lean * dt;
-      if (this.rainY[i] > L.H) {
+      if (this.rainY[i] > layout.H) {
         this.rainY[i] = -RAIN_RESTART - Math.random() * RAIN_RESTART_SPREAD;
-        this.rainX[i] = Math.random() * (L.W + 2 * RAIN_SIDE) - RAIN_SIDE;
+        this.rainX[i] = Math.random() * (layout.W + 2 * RAIN_SIDE) - RAIN_SIDE;
       }
     }
 
@@ -254,23 +254,23 @@ export class Particles {
     for (let i = 0; i < MAX_DRIPS; i++) {
       const state = this.dripState[i];
       if (state === Drip.Idle) {
-        if (w.rain > DRIPPING && season !== 'winter' && Math.random() < dt * w.rain * DRIP_RATE && F.leafCount > 0) {
+        if (weather.rain > DRIPPING && season !== 'winter' && Math.random() < dt * weather.rain * DRIP_RATE && flora.leafCount > 0) {
           this.dripState[i] = Drip.Gathering;
-          this.dripLeaf[i] = Math.floor(Math.random() * F.leafCount);
+          this.dripLeaf[i] = Math.floor(Math.random() * flora.leafCount);
           this.dripProgress[i] = 0;
           this.dripGatherSeconds[i] = DRIP_GATHER + Math.random() * DRIP_GATHER_SPREAD;
         }
       } else if (state === Drip.Gathering) {
         const j = this.dripLeaf[i];
-        this.dripX[i] = F.leafX[j] + Math.cos(F.leafAngle[j]) * F.leafSize[j];
-        this.dripY[i] = F.leafY[j] + Math.sin(F.leafAngle[j]) * F.leafSize[j];
+        this.dripX[i] = flora.leafX[j] + Math.cos(flora.leafAngle[j]) * flora.leafSize[j];
+        this.dripY[i] = flora.leafY[j] + Math.sin(flora.leafAngle[j]) * flora.leafSize[j];
         this.dripProgress[i] += dt / this.dripGatherSeconds[i];
         if (this.dripProgress[i] >= 1) { this.dripState[i] = Drip.Falling; this.dripProgress[i] = 0; }
       } else {
         this.dripProgress[i] += dt;
-        this.dripY[i] += (DRIP_SPEED + DRIP_GAIN * this.dripProgress[i]) * L.u * dt;
-        if (this.dripY[i] >= L.H - GROUND_LINE) {
-          this.ripple(this.dripX[i], L.H - GROUND_LINE);
+        this.dripY[i] += (DRIP_SPEED + DRIP_GAIN * this.dripProgress[i]) * layout.zoom * dt;
+        if (this.dripY[i] >= layout.H - GROUND_LINE) {
+          this.ripple(this.dripX[i], layout.H - GROUND_LINE);
           this.dripState[i] = Drip.Idle;
         }
       }
@@ -280,12 +280,12 @@ export class Particles {
   }
 
   /** Rain or snow: what falls is all over the page. */
-  dense(w: Weather): boolean { return this.rainCount > 0 || (w.season === 'winter' && w.rain > SNOWING); }
+  dense(weather: Weather): boolean { return this.rainCount > 0 || (weather.season === 'winter' && weather.rain > SNOWING); }
 
   /** Where everything falling is (x, y, reach in screen px), for the cells it needs. */
   marks(mark: (x: number, y: number, r: number) => void) {
-    const u = this.flora.L.u;
+    const zoom = this.flora.layout.zoom;
     for (let i = 0; i < MAX_FALLING; i++) if (this.fallingAlive[i]) mark(this.fallingX[i], this.fallingY[i], fallingReach(this.fallingSize[i]));
-    for (let i = 0; i < MAX_DRIPS; i++) if (this.dripState[i]) mark(this.dripX[i], this.dripY[i], DRIP_REACH * u);
+    for (let i = 0; i < MAX_DRIPS; i++) if (this.dripState[i]) mark(this.dripX[i], this.dripY[i], DRIP_REACH * zoom);
   }
 }

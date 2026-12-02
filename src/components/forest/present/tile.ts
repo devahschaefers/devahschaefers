@@ -68,6 +68,9 @@ export interface Sync { seq: number; acked: number }
 /** A part of the viewport (screen px) a layer is drawn in, when not all of it. */
 export interface Clip { x0: number; y0: number; x1: number; y1: number }
 
+/** The GPU canopy's square side, device px, unless ?forest=tile: says otherwise. */
+export const DEFAULT_GL_TILE = 1024;
+
 /** Device px on a side of a canvas in a layer drawn for the pinch (smaller, so a pan swaps less). */
 export const PINCH_SIDE = 1024;
 

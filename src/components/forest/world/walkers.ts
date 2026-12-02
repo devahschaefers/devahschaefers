@@ -85,9 +85,9 @@ const DEER_BODY_BACK = 5;
 const DEER_BODY_FORWARD = -1.2;
 
 /** How high a fox reaches above the ground, screen px. */
-const foxTop = (u: number) => (FOX_LEGS + FOX_HEAD) * u * FOX_SCALE + HEAD_ROOM;
+const foxTop = (zoom: number) => (FOX_LEGS + FOX_HEAD) * zoom * FOX_SCALE + HEAD_ROOM;
 /** The deer's scale for a gutter. */
-const deerScaleFor = (gutter: number, u: number) => clamp(gutter / DEER_GUTTER_UNITS, DEER_MIN, DEER_MAX * u);
+const deerScaleFor = (gutter: number, zoom: number) => clamp(gutter / DEER_GUTTER_UNITS, DEER_MIN, DEER_MAX * zoom);
 /** How high a deer of that scale reaches above the ground, screen px. */
 const deerTop = (scale: number) => (DEER_LEGS + DEER_HEAD) * scale / DEER_UNITS + HEAD_ROOM;
 
@@ -105,35 +105,35 @@ export class Fox {
   private glanced = false;
   private next = FOX_FIRST + Math.random() * FOX_FIRST_SPREAD;
 
-  constructor(private L: Layout) {}
+  constructor(private layout: Layout) {}
 
   summon() { if (this.state === FoxState.Away) this.start(); }
 
   private start() {
-    const L = this.L;
+    const layout = this.layout;
     this.state = FoxState.Trotting;
     this.dir = Math.random() < 0.5 ? 1 : -1;
-    this.x = this.dir > 0 ? -FOX_ENTER * L.u : L.W + FOX_ENTER * L.u;
+    this.x = this.dir > 0 ? -FOX_ENTER * layout.zoom : layout.W + FOX_ENTER * layout.zoom;
     this.glanced = false;
     this.glance = 0;
   }
 
   update(dt: number, t: number) {
-    const L = this.L, u = L.u;
+    const layout = this.layout, zoom = layout.zoom;
     if (this.state === FoxState.Away) {
       if (t > this.next) { this.start(); this.next = t + FOX_GAP + Math.random() * FOX_GAP_SPREAD; }
     } else if (this.state === FoxState.Trotting) {
-      const speed = FOX_SPEED * u;
+      const speed = FOX_SPEED * zoom;
       this.x += speed * this.dir * dt;
-      this.phase += (speed / (FOX_STRIDE * u)) * dt;
+      this.phase += (speed / (FOX_STRIDE * zoom)) * dt;
       this.glance = Math.max(0, this.glance - dt * GLANCE_OUT);
-      const mid = this.x > L.W * GLANCE_FROM && this.x < L.W * GLANCE_TO;
+      const mid = this.x > layout.W * GLANCE_FROM && this.x < layout.W * GLANCE_TO;
       if (mid && !this.glanced) {
         this.glanced = true;
         this.state = FoxState.Glancing;
         this.timer = 0;
       }
-      if (this.x < -FOX_EXIT * u || this.x > L.W + FOX_EXIT * u) { this.state = FoxState.Away; this.next = t + FOX_GAP + Math.random() * FOX_GAP_SPREAD; }
+      if (this.x < -FOX_EXIT * zoom || this.x > layout.W + FOX_EXIT * zoom) { this.state = FoxState.Away; this.next = t + FOX_GAP + Math.random() * FOX_GAP_SPREAD; }
     } else {
       this.timer += dt;
       this.glance = Math.min(1, this.glance + dt * GLANCE_IN);
@@ -142,9 +142,9 @@ export class Fox {
   }
 
   /** How high above the ground it reaches, screen px; 0 when away. */
-  top(): number { return this.state === FoxState.Away ? 0 : foxTop(this.L.u); }
+  top(): number { return this.state === FoxState.Away ? 0 : foxTop(this.layout.zoom); }
   /** Where it is drawn about (screen px), and how far it can reach either side of that. */
-  at(): [number, number] { return [this.x, FOX_HALF_LENGTH * this.L.u * FOX_SCALE + SIDE_ROOM]; }
+  at(): [number, number] { return [this.x, FOX_HALF_LENGTH * this.layout.zoom * FOX_SCALE + SIDE_ROOM]; }
 }
 
 export class Deer {
@@ -165,13 +165,13 @@ export class Deer {
   private nextDip = 0;
   private next = DEER_FIRST + Math.random() * DEER_FIRST_SPREAD;
 
-  constructor(private L: Layout) {}
+  constructor(private layout: Layout) {}
 
   summon() { if (this.state === DeerState.Away) this.start(); }
 
   private start() {
-    const L = this.L;
-    const gutterL = L.colL, gutterR = L.W - L.colR;
+    const layout = this.layout;
+    const gutterL = layout.colL, gutterR = layout.W - layout.colR;
     this.side = gutterL === gutterR ? (Math.random() < 0.5 ? -1 : 1) : gutterL > gutterR ? -1 : 1;
     this.dir = -this.side; // facing into the clearing
     this.state = DeerState.SteppingIn;
@@ -182,20 +182,20 @@ export class Deer {
 
   /** Its scale, screen px per unit: by the size of its gutter. */
   scale(): number {
-    const L = this.L;
-    return deerScaleFor(this.side < 0 ? L.colL : L.W - L.colR, L.u);
+    const layout = this.layout;
+    return deerScaleFor(this.side < 0 ? layout.colL : layout.W - layout.colR, layout.zoom);
   }
 
-  update(dt: number, t: number, w: Weather) {
-    const L = this.L;
-    const twilight = Math.max(w.dawn, w.dusk);
+  update(dt: number, t: number, weather: Weather) {
+    const layout = this.layout;
+    const twilight = Math.max(weather.dawn, weather.dusk);
     if (this.state === DeerState.Away) {
       if (twilight > DEER_TWILIGHT && t > this.next) { this.start(); this.next = t + DEER_GAP + Math.random() * DEER_GAP_SPREAD; }
       return;
     }
     const scale = this.scale();
     const length = DEER_STAND * scale;
-    const gutter = this.side < 0 ? L.colL : L.W - L.colR;
+    const gutter = this.side < 0 ? layout.colL : layout.W - layout.colR;
     const stand = Math.min(gutter - DEER_GUTTER_EDGE, length + DEER_STAND_EXTRA * scale);
     if (this.state === DeerState.SteppingIn) {
       this.x += DEER_IN_SPEED * scale * dt;
@@ -225,8 +225,8 @@ export class Deer {
 
   /** Its middle, screen px. */
   middleX(): number {
-    const L = this.L, scale = this.scale();
-    const noseX = (this.side < 0 ? 0 : L.W) - this.side * this.x;
+    const layout = this.layout, scale = this.scale();
+    const noseX = (this.side < 0 ? 0 : layout.W) - this.side * this.x;
     return noseX - this.dir * (this.dir === -this.side ? DEER_BODY_BACK * scale : DEER_BODY_FORWARD * scale);
   }
 
@@ -235,10 +235,10 @@ export class Deer {
 }
 
 /** The tallest a deer and a fox can stand on this layout, screen px, for sizing their layers. */
-export function walkersMaxTop(L: Layout): [number, number] {
-  const deer = deerTop(Math.max(deerScaleFor(L.colL, L.u), deerScaleFor(L.W - L.colR, L.u)));
-  return [deer, foxTop(L.u)];
+export function walkersMaxTop(layout: Layout): [number, number] {
+  const deer = deerTop(Math.max(deerScaleFor(layout.colL, layout.zoom), deerScaleFor(layout.W - layout.colR, layout.zoom)));
+  return [deer, foxTop(layout.zoom)];
 }
 
-/** The widest a deer can reach either side of its middle on any layout at zoom u, screen px. */
-export const deerMaxReach = (u: number) => DEER_HALF_LENGTH * DEER_MAX * u / DEER_UNITS + SIDE_ROOM;
+/** The widest a deer can reach either side of its middle on any layout at zoom zoom, screen px. */
+export const deerMaxReach = (zoom: number) => DEER_HALF_LENGTH * DEER_MAX * zoom / DEER_UNITS + SIDE_ROOM;

@@ -7,7 +7,7 @@
 import { InkStyle, Shape, type CanopyDrawList } from '../../world/canopy';
 import { masters } from '../masters';
 import type { Palette } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { appendBough, boughPaths, type BoughPaths } from './bough';
 import { Stamper } from './ink';
 
@@ -44,7 +44,7 @@ export class CanopyPainter {
     // one per bough.
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = ink; ctx.fillStyle = this.palette.bg;
-    const boughAlpha = S.BOUGH_ALPHA * alpha;
+    const boughAlpha = style.BOUGH_ALPHA * alpha;
     for (let start = 0; start < list.boughCount;) {
       let end = start;
       while (end < list.boughCount && list.batch[end] === list.batch[start]) end++;
@@ -57,13 +57,13 @@ export class CanopyPainter {
       }
       if (any) {
         ctx.globalAlpha = boughAlpha; ctx.fill();
-        ctx.lineWidth = list.style[start] === InkStyle.RootBough ? S.ROOT_BOUGH_OUTLINE : S.BOUGH_OUTLINE; ctx.stroke();
+        ctx.lineWidth = list.style[start] === InkStyle.RootBough ? style.ROOT_BOUGH_OUTLINE : style.BOUGH_OUTLINE; ctx.stroke();
         ctx.beginPath();
         for (let n = start; n < end; n++) {
           if (!crosses(n)) continue;
           appendBough(ctx, this.paths[n][GRAIN], x[n], y[n], angle[n]);
         }
-        ctx.globalAlpha = boughAlpha * S.BARK_GRAIN_STRENGTH; ctx.lineWidth = S.BARK_GRAIN_WIDTH; ctx.stroke();
+        ctx.globalAlpha = boughAlpha * style.BARK_GRAIN_STRENGTH; ctx.lineWidth = style.BARK_GRAIN_WIDTH; ctx.stroke();
       }
       start = end;
     }
@@ -77,7 +77,7 @@ export class CanopyPainter {
       if (!crosses(n)) continue;
       const accent = list.style[n] === InkStyle.AccentLeaf;
       stamper.put(list.shape[n] === Shape.Oak ? oak : leaf, accent ? this.palette.violet : ink,
-        alpha * (accent ? S.ACCENT_LEAF_ALPHA : S.LEAF_ALPHA), x[n], y[n], angle[n], list.scale[n]);
+        alpha * (accent ? style.ACCENT_LEAF_ALPHA : style.LEAF_ALPHA), x[n], y[n], angle[n], list.scale[n]);
     }
     stamper.end();
   }

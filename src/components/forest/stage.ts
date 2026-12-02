@@ -26,10 +26,11 @@ import { CellLayer } from './present/cell-layer';
 import type { Layer } from './present/layer';
 import { within, type View } from './present/pinch';
 import type { Presenter } from './present/presenter';
-import { MAX_SIDE, PINCH_SIDE, Show, SLOTS, type SlotName } from './present/tile';
+import { DEFAULT_GL_TILE, MAX_SIDE, PINCH_SIDE, Show, SLOTS, type SlotName } from './present/tile';
 import { canopyReach } from './world/canopy';
 import { BUTTERFLY_COUNT } from './world/insects';
 import { clamp } from './world/math';
+import { LIMB_SCALE } from './world/owl';
 import { MOON_GLOW_RADII } from './world/sky';
 import { deerMaxReach, walkersMaxTop } from './world/walkers';
 import type { World } from './world/world';
@@ -50,9 +51,8 @@ const AIR_KEEP = 2;
 /** Spare canvases kept for the canopy's cells and the air's, so a sway or a gust need not wait for the page. */
 const CANOPY_SPARE = 4;
 const AIR_SPARE = 2;
-/** The GPU canopy's square side, device px: 64 at least, at most half of MAX_SIDE; 1024 unless asked. */
+/** The GPU canopy's square side, device px: 64 at least, at most half of MAX_SIDE (DEFAULT_GL_TILE unless asked). */
 const MIN_GL_TILE = 64;
-export const DEFAULT_GL_TILE = 1024;
 /**
  * How far the canopy's cells are laid out for it to sway before it has
  * (radians about each bough's foot); past that they are added as the wind
@@ -67,12 +67,12 @@ const SOFT_SLACK = 0.004;
 const DIMMING_STEP = 0.03;
 /** The owl and the woodpecker are redrawn when their pose moves this many device px. */
 const POSE_STEP = 0.25;
-/** Strips along the bottom, by what stands on them (px, and per unit of zoom u; `hs` is the ground's scale, 0.8 + 0.4u): */
-const groundScale = (u: number) => 0.8 + 0.4 * u;
+/** Strips along the bottom, by what stands on them (px, and per unit of zoom zoom; `hs` is the ground's scale, 0.8 + 0.4u): */
+const groundScale = (zoom: number) => 0.8 + 0.4 * zoom;
 /** the ground: the dapples (6 + 80u), the tallest fern (53 hs) with its fronds' reach (1.15), the mist pads (46 + 28u), and a pen's room (4) */
-const groundStrip = (u: number) => Math.max(6 + 80 * u, 53 * groundScale(u) * 1.15, 46 + 28 * u) + 4;
+const groundStrip = (zoom: number) => Math.max(6 + 80 * zoom, 53 * groundScale(zoom) * 1.15, 46 + 28 * zoom) + 4;
 /** the grass in front: the tallest tuft (26 hs) leaning (1.05), the paw prints (14u), and room (6) */
-const grassStrip = (u: number) => Math.max(26 * groundScale(u) * 1.05, 14 * u) + 6;
+const grassStrip = (zoom: number) => Math.max(26 * groundScale(zoom) * 1.05, 14 * zoom) + 6;
 /** A walker's box is this many times its reach wide, so it moves now and then rather than every frame. */
 const WALKER_BOX = 4;
 /** The moon's box reaches its glow plus MOON_PAD px each way. */
@@ -147,14 +147,14 @@ export class Stage {
   /** A new layout: painters for the new world, and the canopy's canvases laid out again. */
   build(world: World) {
     this.world = world;
-    const { palette } = this, L = world.L;
+    const { palette } = this, layout = world.layout;
     this.svgDue = true;
-    this.light = new LightPainter(L, palette, world.sky);
+    this.light = new LightPainter(layout, palette, world.sky);
     this.ground = new GroundPainter(world.flora, palette);
-    this.particles = new ParticlePainter(world.particles, L, palette);
-    this.creatures = new CreaturePainter(world.creatures, L, palette, this.light.fireflyGlow);
-    this.walkers = new WalkerPainter(world.creatures.fox, world.creatures.deer, L, palette);
-    this.bear = new BearPainter(world.bear, L, palette);
+    this.particles = new ParticlePainter(world.particles, layout, palette);
+    this.creatures = new CreaturePainter(world.creatures, layout, palette, this.light.fireflyGlow);
+    this.walkers = new WalkerPainter(world.creatures.fox, world.creatures.deer, layout, palette);
+    this.bear = new BearPainter(world.bear, layout, palette);
     if (this.gl) this.layers.canopygl.clear();
     else this.layers.canopy.clear();
   }
@@ -171,35 +171,35 @@ export class Stage {
    * look the same scaled up.
    */
   size(deviceDpr: number, view: View, gridView: View, gridExact: boolean) {
-    const L = this.world.L, { W, H, u } = L, Y = this.layers, { creatures } = this.world;
+    const layout = this.world.layout, { W, H, zoom } = layout, layers = this.layers, { creatures } = this.world;
     const clip = within(view.clip, W, H);
-    const d = (deviceDpr || 1) * view.k, side = clip ? PINCH_SIDE : MAX_SIDE;
-    Y.soft.size(W, H, Math.min(deviceDpr || 1, 1, MAX_SIDE / W, MAX_SIDE / H));
-    Y.sky.size(W, H, d, cellPx(d, SKY_CELL.device, SKY_CELL.lo, SKY_CELL.hi), clip);
+    const density = (deviceDpr || 1) * view.magnification, side = clip ? PINCH_SIDE : MAX_SIDE;
+    layers.soft.size(W, H, Math.min(deviceDpr || 1, 1, MAX_SIDE / W, MAX_SIDE / H));
+    layers.sky.size(W, H, density, cellPx(density, SKY_CELL.device, SKY_CELL.lo, SKY_CELL.hi), clip);
     if (this.gl) this.sizeGrid(deviceDpr, gridView, gridExact);
-    else if (Y.canopy.size(W, H, d, cellPx(d, CANOPY_CELL.device, CANOPY_CELL.lo, CANOPY_CELL.hi), clip)) this.layOutCanopy();
-    Y.rain.size(W, H, d, clip, side);
-    Y.air.size(W, H, d, cellPx(d, AIR_CELL.device, AIR_CELL.lo, AIR_CELL.hi), clip);
-    Y.ground.size(W, groundStrip(u), d, clip, side);
-    Y.grass.size(W, grassStrip(u), d, clip, side);
-    const [deerTop, foxTop] = walkersMaxTop(L);
-    Y.deer.size(WALKER_BOX * deerMaxReach(u), deerTop, d, clip, side);
-    Y.fox.size(WALKER_BOX * creatures.fox.at()[1], foxTop, d, clip, side);
-    Y.bear.size(WALKER_BOX * this.world.bear.at[1], this.world.bear.reach, d, clip, side);
-    const owl = creatures.owl.place(), owlScale = owl ? owl[2] : u * .68;
-    Y.owl.size(2 * (OWL_BOX_X * owlScale + BOX_PAD * u), 2 * (OWL_BOX_Y * owlScale + BOX_PAD * u), d, clip, side);
+    else if (layers.canopy.size(W, H, density, cellPx(density, CANOPY_CELL.device, CANOPY_CELL.lo, CANOPY_CELL.hi), clip)) this.layOutCanopy();
+    layers.rain.size(W, H, density, clip, side);
+    layers.air.size(W, H, density, cellPx(density, AIR_CELL.device, AIR_CELL.lo, AIR_CELL.hi), clip);
+    layers.ground.size(W, groundStrip(zoom), density, clip, side);
+    layers.grass.size(W, grassStrip(zoom), density, clip, side);
+    const [deerTop, foxTop] = walkersMaxTop(layout);
+    layers.deer.size(WALKER_BOX * deerMaxReach(zoom), deerTop, density, clip, side);
+    layers.fox.size(WALKER_BOX * creatures.fox.at()[1], foxTop, density, clip, side);
+    layers.bear.size(WALKER_BOX * this.world.bear.at[1], this.world.bear.reach, density, clip, side);
+    const owl = creatures.owl.place(), owlScale = owl ? owl[2] : zoom * LIMB_SCALE;
+    layers.owl.size(2 * (OWL_BOX_X * owlScale + BOX_PAD * zoom), 2 * (OWL_BOX_Y * owlScale + BOX_PAD * zoom), density, clip, side);
     const [, , peckerX, peckerY] = this.creatures.peckerBox();
-    Y.pecker.size(2 * (peckerX + PECKER_BOX_PAD * u), 2 * (peckerY + PECKER_BOX_PAD * u), d, clip, side);
+    layers.pecker.size(2 * (peckerX + PECKER_BOX_PAD * zoom), 2 * (peckerY + PECKER_BOX_PAD * zoom), density, clip, side);
     const moon = this.world.sky.moonRadius;
-    Y.moon.size(2 * (MOON_GLOW_RADII * moon + MOON_PAD), 2 * (MOON_GLOW_RADII * moon + MOON_PAD), d, clip, side);
-    const reach = creatures.butterflies.reach + BUTTERFLY_PAD * u;
-    for (const l of [Y.bf0, Y.bf1, Y.bf2]) l.size(2 * reach, 2 * reach, d, clip, side);
+    layers.moon.size(2 * (MOON_GLOW_RADII * moon + MOON_PAD), 2 * (MOON_GLOW_RADII * moon + MOON_PAD), density, clip, side);
+    const reach = creatures.butterflies.reach + BUTTERFLY_PAD * zoom;
+    for (const l of [layers.bf0, layers.bf1, layers.bf2]) l.size(2 * reach, 2 * reach, density, clip, side);
   }
 
   /** The GPU canopy's grid, at the pinch as it is now. */
   sizeGrid(deviceDpr: number, gridView: View, gridExact: boolean) {
-    const { W, H } = this.world.L;
-    if (this.layers.canopygl.size(W, H, (deviceDpr || 1) * gridView.k, within(gridView.clip, W, H), gridExact)) this.layOutCanopy();
+    const { W, H } = this.world.layout;
+    if (this.layers.canopygl.size(W, H, (deviceDpr || 1) * gridView.magnification, within(gridView.clip, W, H), gridExact)) this.layOutCanopy();
   }
 
   /** The GPU canopy is gone (its context was lost): back to the Canvas2D one. */
@@ -213,9 +213,9 @@ export class Stage {
 
   /** The layers that do not follow anything stay where the layout puts them. */
   place() {
-    const H = this.world.L.H, Y = this.layers;
-    Y.soft.at(0, 0); Y.rain.at(0, 0);
-    for (const l of [Y.ground, Y.grass, Y.deer, Y.fox, Y.bear]) l.at(l.x, H - l.h);
+    const H = this.world.layout.H, layers = this.layers;
+    layers.soft.at(0, 0); layers.rain.at(0, 0);
+    for (const l of [layers.ground, layers.grass, layers.deer, layers.fox, layers.bear]) l.at(l.x, H - l.h);
   }
 
   /** profile(): add the ms since `since` to a stage (forcing layer `l` through the rasteriser first, when flushing). */
@@ -242,9 +242,9 @@ export class Stage {
    * as for `size`.
    */
   draw(soft: number, deviceDpr: number, view: View, gridView: View, gridExact: boolean): number {
-    const Y = this.layers, world = this.world, { palette } = this;
+    const layers = this.layers, world = this.world, { palette } = this;
     const { weather, flora, sky, creatures, bear, t, pointerX, pointerY } = world;
-    const L = world.L, { W, u } = L;
+    const layout = world.layout, { W, zoom } = layout;
     if (this.svgDue) {
       this.svgDue = false;
       this.svgPosts++;
@@ -254,30 +254,30 @@ export class Stage {
     const ink = palette.nightInk[inkStep];
     const dim = dimming(weather.daylight);
     this.shareInk(inkStep, dim);
-    let s = performance.now();
+    let since = performance.now();
 
     // Behind the page, back to front. The night sky (stars and a shooting
     // star, on cells round each), then the soft light: sunbeams by day, the
     // moonbeam by night, redrawn only as often as the tier allows.
     const night = sky.night(weather, t);
-    Y.sky.tick(t);
+    layers.sky.tick(t);
     if (night) {
-      sky.marks(t, Y.sky.want);
-      Y.sky.draw((c, x0, y0, x1, y1) => this.light.drawStars(c, weather, t, x0, y0, x1, y1));
-    } else Y.sky.hide();
+      sky.marks(t, layers.sky.want);
+      layers.sky.draw((ctx, x0, y0, x1, y1) => this.light.drawStars(ctx, weather, t, x0, y0, x1, y1));
+    } else layers.sky.hide();
     if (this.reduce || this.softAt < 0 || t - this.softAt >= 1 / soft - SOFT_SLACK || t < this.softAt) {
       this.softAt = t;
-      Y.soft.draw((c) => this.light.drawBeams(c, weather, t));
+      layers.soft.draw((ctx) => this.light.drawBeams(ctx, weather, t));
     }
-    this.lap('sky+soft', s, Y.soft); s = performance.now();
+    this.lap('sky+soft', since, layers.soft); since = performance.now();
     const moon = sky.moon(weather);
-    if (!moon) Y.moon.hide();
+    if (!moon) layers.moon.hide();
     else {
-      Y.moon.follow(moon[0], moon[1], moon[2], moon[2]);
+      layers.moon.follow(moon[0], moon[1], moon[2], moon[2]);
       const sig = `${moon[0].toFixed(1)} ${moon[1].toFixed(1)} ${moon[3].toFixed(3)}`;
-      if (sig !== Y.moon.sig || !Y.moon.shown || !Y.moon.ready) {
-        Y.moon.draw((c) => this.light.drawMoon(c, weather));
-        Y.moon.sig = sig;
+      if (sig !== layers.moon.sig || !layers.moon.shown || !layers.moon.ready) {
+        layers.moon.draw((ctx) => this.light.drawMoon(ctx, weather));
+        layers.moon.sig = sig;
       }
     }
     // (the trunks are SVG on the page)
@@ -287,95 +287,95 @@ export class Stage {
     world.describeCanopy();
     const gl = this.gl;
     if (gl) {
-      Y.canopy.hide();
-      canopyReach(flora, weather.season, Y.canopygl.want);
+      layers.canopy.hide();
+      canopyReach(flora, weather.season, layers.canopygl.want);
       gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
-      Y.canopygl.draw((x0, y0, density, side, flush) => gl.render(x0, y0, density, side, flush), !!this.timing && this.flush);
+      layers.canopygl.draw((x0, y0, density, side, flush) => gl.render(x0, y0, density, side, flush), !!this.timing && this.flush);
     } else {
-      Y.canopygl.hide();
-      canopyReach(flora, weather.season, Y.canopy.want);
-      Y.canopy.draw((c, x0, y0, x1, y1) => this.canopy2d.draw(c, world.canopy, ink, dim, x0, y0, x1, y1));
+      layers.canopygl.hide();
+      canopyReach(flora, weather.season, layers.canopy.want);
+      layers.canopy.draw((ctx, x0, y0, x1, y1) => this.canopy2d.draw(ctx, world.canopy, ink, dim, x0, y0, x1, y1));
     }
-    this.canopyMs = performance.now() - s;
-    this.lap('canopy', s, Y.canopy); s = performance.now();
+    this.canopyMs = performance.now() - since;
+    this.lap('canopy', since, layers.canopy); since = performance.now();
     // The owl and the woodpecker sit still most of the time: they are
     // redrawn when their pose has moved by a quarter of a device pixel.
-    const q = POSE_STEP / ((deviceDpr || 1) * view.k), inked = `${inkStep} ${dim.toFixed(3)} `;
+    const poseStep = POSE_STEP / ((deviceDpr || 1) * view.magnification), inked = `${inkStep} ${dim.toFixed(3)} `;
     const owl = creatures.owl.place();
-    if (!owl) Y.owl.hide();
+    if (!owl) layers.owl.hide();
     else {
-      Y.owl.follow(owl[0], owl[1] - OWL_BOX_UP * owl[2], OWL_BOX_X * owl[2], OWL_BOX_Y * owl[2]);
-      const sig = inked + this.creatures.owlPose(pointerX, pointerY, t, q);
-      if (sig !== Y.owl.sig || !Y.owl.shown || !Y.owl.ready) { Y.owl.draw((c) => this.creatures.drawOwl(c, ink, dim, pointerX, pointerY, t)); Y.owl.sig = sig; }
+      layers.owl.follow(owl[0], owl[1] - OWL_BOX_UP * owl[2], OWL_BOX_X * owl[2], OWL_BOX_Y * owl[2]);
+      const sig = inked + this.creatures.owlPose(pointerX, pointerY, t, poseStep);
+      if (sig !== layers.owl.sig || !layers.owl.shown || !layers.owl.ready) { layers.owl.draw((ctx) => this.creatures.drawOwl(ctx, ink, dim, pointerX, pointerY, t)); layers.owl.sig = sig; }
     }
     const [peckerX, peckerY, peckerReachX, peckerReachY] = this.creatures.peckerBox();
-    Y.pecker.follow(peckerX, peckerY, peckerReachX, peckerReachY);
-    const peckerSig = inked + this.creatures.peckerPose(t, q);
-    if (peckerSig !== Y.pecker.sig || !Y.pecker.shown || !Y.pecker.ready) { Y.pecker.draw((c) => this.creatures.drawPecker(c, ink, dim, t)); Y.pecker.sig = peckerSig; }
-    this.lap('owl+pecker', s, Y.owl); s = performance.now();
+    layers.pecker.follow(peckerX, peckerY, peckerReachX, peckerReachY);
+    const peckerSig = inked + this.creatures.peckerPose(t, poseStep);
+    if (peckerSig !== layers.pecker.sig || !layers.pecker.shown || !layers.pecker.ready) { layers.pecker.draw((ctx) => this.creatures.drawPecker(ctx, ink, dim, t)); layers.pecker.sig = peckerSig; }
+    this.lap('owl+pecker', since, layers.owl); since = performance.now();
     // (the ground haze is a CSS gradient on the page)
-    Y.ground.draw((c) => {
-      this.light.drawDapples(c, weather, t);
-      this.ground.drawPuddles(c, ink, weather.wet * dim);
-      this.particles.drawRipples(c);
-      this.light.drawMist(c, weather, t);
-      this.ground.drawGround(c, ink, dim);
+    layers.ground.draw((ctx) => {
+      this.light.drawDapples(ctx, weather, t);
+      this.ground.drawPuddles(ctx, ink, weather.wet * dim);
+      this.particles.drawRipples(ctx);
+      this.light.drawMist(ctx, weather, t);
+      this.ground.drawGround(ctx, ink, dim);
     });
-    this.lap('ground', s, Y.ground); s = performance.now();
+    this.lap('ground', since, layers.ground); since = performance.now();
     const { deer, fox } = creatures;
     if (deer.top() > 0) {
       const [x, r] = deer.at();
-      Y.deer.follow(x, Y.deer.y + Y.deer.h / 2, r, 0);
-      Y.deer.draw((c) => this.walkers.drawDeer(c, ink, dim));
-    } else Y.deer.hide();
+      layers.deer.follow(x, layers.deer.y + layers.deer.h / 2, r, 0);
+      layers.deer.draw((ctx) => this.walkers.drawDeer(ctx, ink, dim));
+    } else layers.deer.hide();
     if (fox.top() > 0) {
       const [x, r] = fox.at();
-      Y.fox.follow(x, Y.fox.y + Y.fox.h / 2, r, 0);
-      Y.fox.draw((c) => this.walkers.drawFox(c, ink, dim, t));
-    } else Y.fox.hide();
+      layers.fox.follow(x, layers.fox.y + layers.fox.h / 2, r, 0);
+      layers.fox.draw((ctx) => this.walkers.drawFox(ctx, ink, dim, t));
+    } else layers.fox.hide();
 
     // In front of the page: the grass under the sheet, the bear, what falls
     // and what flies.
-    Y.grass.draw((c) => {
-      this.ground.drawGround(c, ink, dim, true);
-      this.bear.drawPaws(c, palette.ink);
+    layers.grass.draw((ctx) => {
+      this.ground.drawGround(ctx, ink, dim, true);
+      this.bear.drawPaws(ctx, palette.ink);
     });
-    this.lap('grass', s, Y.grass); s = performance.now();
+    this.lap('grass', since, layers.grass); since = performance.now();
     if (bear.out) {
       const [x, r] = bear.at;
-      Y.bear.follow(x, Y.bear.y + Y.bear.h / 2, r, 0);
-      Y.bear.draw((c) => this.bear.draw(c, palette.ink, pointerX, pointerY, t));
-    } else Y.bear.hide();
+      layers.bear.follow(x, layers.bear.y + layers.bear.h / 2, r, 0);
+      layers.bear.draw((ctx) => this.bear.draw(ctx, palette.ink, pointerX, pointerY, t));
+    } else layers.bear.hide();
     // What falls and flies: on cells round each leaf, drop and firefly; when
     // it rains or snows it is everywhere, and goes on the whole viewport.
-    Y.air.tick(t);
-    const near = (c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) => {
-      this.particles.drawDrips(c, x0, y0, x1, y1);
-      this.particles.drawFalling(c, ink, dim, x0, y0, x1, y1);
-      this.particles.drawRain(c, weather, x0, y0, x1, y1);
-      this.creatures.drawFireflies(c, ink, weather, t, x0, y0, x1, y1);
+    layers.air.tick(t);
+    const near = (ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) => {
+      this.particles.drawDrips(ctx, x0, y0, x1, y1);
+      this.particles.drawFalling(ctx, ink, dim, x0, y0, x1, y1);
+      this.particles.drawRain(ctx, weather, x0, y0, x1, y1);
+      this.creatures.drawFireflies(ctx, ink, weather, t, x0, y0, x1, y1);
     };
     if (world.particles.dense(weather)) {
-      Y.air.hide();
-      Y.rain.draw(near);
+      layers.air.hide();
+      layers.rain.draw(near);
     } else {
-      Y.rain.hide();
-      world.particles.marks(Y.air.wantAt);
-      creatures.fireflies.marks(Y.air.wantAt, weather);
-      Y.air.draw(near);
+      layers.rain.hide();
+      world.particles.marks(layers.air.wantAt);
+      creatures.fireflies.marks(layers.air.wantAt, weather);
+      layers.air.draw(near);
     }
-    this.lap('air', s, Y.air); s = performance.now();
+    this.lap('air', since, layers.air); since = performance.now();
     const flies = creatures.butterflies, out = flies.count(weather), reach = flies.reach;
-    const butterflyLayers = [Y.bf0, Y.bf1, Y.bf2];
+    const butterflyLayers = [layers.bf0, layers.bf1, layers.bf2];
     for (let i = 0; i < BUTTERFLY_COUNT; i++) {
       const l = butterflyLayers[i];
       if (i >= out) { l.hide(); continue; }
       const x = flies.x[i], y = flies.y[i];
       if (x < -reach || x > W + reach) { l.hide(); continue; }
       l.follow(x, y, reach, reach);
-      l.draw((c) => this.creatures.drawButterfly(c, i, ink, dim, weather, t));
+      l.draw((ctx) => this.creatures.drawButterfly(ctx, i, ink, dim, weather, t));
     }
-    this.postFrom = s;
+    this.postFrom = since;
     return hazeOpacity(weather.mist);
   }
 }

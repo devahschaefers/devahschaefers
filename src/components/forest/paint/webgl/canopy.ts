@@ -22,7 +22,7 @@
 
 import { InkStyle, Shape, type CanopyDrawList } from '../../world/canopy';
 import type { RGB } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { compileProgram, uniformsOf } from './program';
 import { boughMaster, leafMaster, segmentControls, segmentEnds, type Segment } from './shapes';
 import boughVert from './shaders/bough.vert?raw';
@@ -134,10 +134,10 @@ export class GlCanopyPainter {
     gl.uniform4iv(lu.uRanges, ranges);
     gl.uniform4fv(lu.uMasterBox, boxes);
     gl.uniform4fv(lu.uMasterInk, inks);
-    gl.uniform1f(lu.uStrokeWeightMin, S.STROKE_WEIGHT_MIN);
-    gl.uniform1f(lu.uStrokeWeightMax, S.STROKE_WEIGHT_MAX);
-    gl.uniform1f(lu.uLeafAlpha, S.LEAF_ALPHA);
-    gl.uniform1f(lu.uAccentLeafAlpha, S.ACCENT_LEAF_ALPHA);
+    gl.uniform1f(lu.uStrokeWeightMin, style.STROKE_WEIGHT_MIN);
+    gl.uniform1f(lu.uStrokeWeightMax, style.STROKE_WEIGHT_MAX);
+    gl.uniform1f(lu.uLeafAlpha, style.LEAF_ALPHA);
+    gl.uniform1f(lu.uAccentLeafAlpha, style.ACCENT_LEAF_ALPHA);
 
     // Vertex data: the strip and the quad are shared by every instance.
     const strip: number[] = [];
@@ -222,7 +222,7 @@ export class GlCanopyPainter {
     if (canvas.width !== side || canvas.height !== side) { canvas.width = side; canvas.height = side; }
     gl.viewport(0, 0, side, side);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const ink = channelsOf(look.ink), paper = channels(look.paper), boughAlpha = S.BOUGH_ALPHA * look.dimming;
+    const ink = channelsOf(look.ink), paper = channels(look.paper), boughAlpha = style.BOUGH_ALPHA * look.dimming;
 
     gl.useProgram(this.boughProgram);
     gl.bindVertexArray(this.boughVao);
@@ -235,11 +235,11 @@ export class GlCanopyPainter {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.poseBuffer); gl.vertexAttribPointer(A_POSE, 3, gl.FLOAT, false, stride, offset);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.shapeBuffer); gl.vertexAttribPointer(A_SHAPE, 3, gl.FLOAT, false, stride, offset);
       // As the Canvas2D painter: the paper fill, the outline, the bark grain.
-      const outline = list.style[start] === InkStyle.RootBough ? S.ROOT_BOUGH_OUTLINE : S.BOUGH_OUTLINE;
+      const outline = list.style[start] === InkStyle.RootBough ? style.ROOT_BOUGH_OUTLINE : style.BOUGH_OUTLINE;
       const passes: [number, number, number[], number][] = [
         [PASS_FILL, outline, paper, boughAlpha],
         [PASS_OUTLINE, outline, ink, boughAlpha],
-        [PASS_GRAIN, S.BARK_GRAIN_WIDTH, ink, boughAlpha * S.BARK_GRAIN_STRENGTH],
+        [PASS_GRAIN, style.BARK_GRAIN_WIDTH, ink, boughAlpha * style.BARK_GRAIN_STRENGTH],
       ];
       for (const [pass, penWidth, colour, alpha] of passes) {
         gl.uniform1i(bu.uPass, pass); gl.uniform1f(bu.uPenWidth, penWidth); gl.uniform4f(bu.uColor, colour[0], colour[1], colour[2], alpha);

@@ -85,21 +85,21 @@ export class Sky {
   focusX = NaN;
   focusY = 0;
 
-  constructor(private L: Layout) {
+  constructor(private layout: Layout) {
     const rng = mulberry32(SKY_SEED);
     this.starX = new Float32Array(STAR_COUNT); this.starY = new Float32Array(STAR_COUNT); this.starPhase = new Float32Array(STAR_COUNT);
     for (let i = 0; i < STAR_COUNT; i++) {
-      this.starX[i] = rng() * L.W;
-      this.starY[i] = rng() * L.H * STAR_BAND;
+      this.starX[i] = rng() * layout.W;
+      this.starY[i] = rng() * layout.H * STAR_BAND;
       this.starPhase[i] = rng() * PHASE_RANGE;
     }
-    const dapples = Math.floor(L.W / PX_PER_DAPPLE) + EXTRA_DAPPLES;
+    const dapples = Math.floor(layout.W / PX_PER_DAPPLE) + EXTRA_DAPPLES;
     this.dappleX = new Float32Array(dapples); this.dappleY = new Float32Array(dapples);
     this.dappleRadius = new Float32Array(dapples); this.dapplePhase = new Float32Array(dapples);
     for (let i = 0; i < dapples; i++) {
-      this.dappleX[i] = rng() * L.W;
-      this.dappleY[i] = L.H - DAPPLE_FROM - rng() * DAPPLE_SPREAD * L.u;
-      this.dappleRadius[i] = (DAPPLE_MIN + rng() * DAPPLE_RANGE) * L.u;
+      this.dappleX[i] = rng() * layout.W;
+      this.dappleY[i] = layout.H - DAPPLE_FROM - rng() * DAPPLE_SPREAD * layout.zoom;
+      this.dappleRadius[i] = (DAPPLE_MIN + rng() * DAPPLE_RANGE) * layout.zoom;
       this.dapplePhase[i] = rng() * PHASE_RANGE;
     }
   }
@@ -108,14 +108,14 @@ export class Sky {
    * The night sky, once a frame: whether there is one, and the shooting
    * star's schedule (every few minutes, somewhere along the top of the page).
    */
-  night(w: Weather, t: number): boolean {
-    if (1 - w.daylight < NIGHT_SKY) return false;
+  night(weather: Weather, t: number): boolean {
+    if (1 - weather.daylight < NIGHT_SKY) return false;
     if (t > this.shootAt) {
-      const L = this.L;
+      const layout = this.layout;
       this.shootAt = t + SHOOT_GAP_MIN + Math.random() * SHOOT_GAP_SPREAD;
       this.shootStart = t;
-      this.shootX = L.W * (SHOOT_FROM + Math.random() * SHOOT_ACROSS);
-      this.shootY = SHOOT_TOP + Math.random() * L.H * SHOOT_DROP;
+      this.shootX = layout.W * (SHOOT_FROM + Math.random() * SHOOT_ACROSS);
+      this.shootY = SHOOT_TOP + Math.random() * layout.H * SHOOT_DROP;
     }
     return true;
   }
@@ -130,7 +130,7 @@ export class Sky {
   shootingStar(t: number): [number, number, number, number] | null {
     const p = this.shootProgress(t);
     if (Number.isNaN(p)) return null;
-    const len = SHOOT_LENGTH * this.L.u;
+    const len = SHOOT_LENGTH * this.layout.zoom;
     const x = this.shootX + p * len * SHOOT_RUN, y = this.shootY + p * len * SHOOT_FALL;
     return [x - len * SHOOT_TAIL_X, y - len * SHOOT_TAIL_Y, x, y];
   }
@@ -146,23 +146,23 @@ export class Sky {
   }
 
   /** The moon's radius, screen px. */
-  get moonRadius() { return MOON_RADIUS + MOON_RADIUS_PER_ZOOM * this.L.u; }
+  get moonRadius() { return MOON_RADIUS + MOON_RADIUS_PER_ZOOM * this.layout.zoom; }
 
   /**
    * The moon: in the left gutter through the first half of the night, the
    * right gutter in the second. Returns [x, y, reach, clearness], or null by
    * day.
    */
-  moon(w: Weather): [number, number, number, number] | null {
-    const night = 1 - w.daylight;
+  moon(weather: Weather): [number, number, number, number] | null {
+    const night = 1 - weather.daylight;
     if (night < NIGHT_SKY) return null;
-    const { L } = this;
-    const left = w.moonArc < 0.5;
+    const { layout } = this;
+    const left = weather.moonArc < 0.5;
     const r = this.moonRadius;
-    const gutter = left ? L.colL : L.W - L.colR;
-    const x = left ? Math.max(gutter * 0.5, r + MOON_EDGE) : Math.min(L.W - gutter * 0.5, L.W - r - MOON_EDGE);
-    const y = MOON_TOP + MOON_TOP_PER_ZOOM * L.u + Math.abs(w.moonArc - 0.5) * 2 * MOON_DIP;
-    return [x, y, r * MOON_GLOW_RADII + MOON_GLOW_PAD, night * (1 - w.rain * RAIN_HIDES_SKY)];
+    const gutter = left ? layout.colL : layout.W - layout.colR;
+    const x = left ? Math.max(gutter * 0.5, r + MOON_EDGE) : Math.min(layout.W - gutter * 0.5, layout.W - r - MOON_EDGE);
+    const y = MOON_TOP + MOON_TOP_PER_ZOOM * layout.zoom + Math.abs(weather.moonArc - 0.5) * 2 * MOON_DIP;
+    return [x, y, r * MOON_GLOW_RADII + MOON_GLOW_PAD, night * (1 - weather.rain * RAIN_HIDES_SKY)];
   }
 
   /** How much of the moon is in shadow now: 0 full, 1 new (from the real date). */

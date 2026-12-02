@@ -10,7 +10,7 @@ import { MOON_GLOW_RADII, NIGHT_SKY, type Sky } from '../../world/sky';
 import type { Weather } from '../../world/weather';
 import { rgba, type Palette, type RGB } from '../palette';
 import { context, surface, type Surface } from '../../present/surface';
-import * as S from '../style';
+import * as style from '../style';
 
 /** Radial sprites: the inner alpha holds to INNER_STOP of the radius at INNER_HOLD of itself, fading to 0 at the edge. */
 const INNER_STOP = 0.35;
@@ -128,16 +128,16 @@ function radialSprite(size: number, c: RGB, inner: number): Surface {
 
 /** A tall soft-edged shaft: fades along its length and feathers at the sides. */
 function beamSprite(c: RGB): Surface {
-  const w = BEAM_SPRITE_W, h = BEAM_SPRITE_H;
-  const s = surface(w, h);
+  const weather = BEAM_SPRITE_W, h = BEAM_SPRITE_H;
+  const s = surface(weather, h);
   const g = context(s);
-  const img = g.createImageData(w, h);
+  const img = g.createImageData(weather, h);
   const d = img.data;
   for (let y = 0; y < h; y++) {
     const along = Math.pow(1 - y / h, BEAM_FADE_POWER);
-    for (let x = 0; x < w; x++) {
-      const across = Math.sin((x / w) * Math.PI);
-      const i = (y * w + x) * 4;
+    for (let x = 0; x < weather; x++) {
+      const across = Math.sin((x / weather) * Math.PI);
+      const i = (y * weather + x) * 4;
       d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b;
       d[i + 3] = Math.round(255 * across * across * along);
     }
@@ -153,7 +153,7 @@ export class LightPainter {
   private glowViolet: Surface;
   private mist: Surface;
 
-  constructor(private L: Layout, private palette: Palette, private sky: Sky) {
+  constructor(private layout: Layout, private palette: Palette, private sky: Sky) {
     this.beamWarm = beamSprite(palette.textRGB);
     this.beamCool = beamSprite(palette.violetRGB);
     this.glowWarm = radialSprite(GLOW_SPRITE, palette.textRGB, 1);
@@ -165,20 +165,20 @@ export class LightPainter {
   get fireflyGlow(): CanvasImageSource { return this.glowViolet; }
 
   /** Stars and the occasional shooting star, within x0..x1, y0..y1. */
-  drawStars(ctx: CanvasRenderingContext2D, w: Weather, t: number,
+  drawStars(ctx: CanvasRenderingContext2D, weather: Weather, t: number,
     x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
-    const night = 1 - w.daylight;
+    const night = 1 - weather.daylight;
     if (night < NIGHT_SKY) return;
     const { palette, sky } = this;
-    const clear = 1 - w.rain * S.RAIN_HIDES_SKY;
+    const clear = 1 - weather.rain * style.RAIN_HIDES_SKY;
 
     ctx.fillStyle = palette.text;
     for (let i = 0; i < sky.starX.length; i++) {
       const x = sky.starX[i], y = sky.starY[i];
-      const size = i % BRIGHT_STAR_EVERY === 0 ? S.BRIGHT_STAR_SIZE : S.STAR_SIZE;
+      const size = i % BRIGHT_STAR_EVERY === 0 ? style.BRIGHT_STAR_SIZE : style.STAR_SIZE;
       if (x > x1 || x + size < x0 || y > y1 || y + size < y0) continue;
       const twinkle = valueNoise(t * TWINKLE_RATE + sky.starPhase[i]);
-      ctx.globalAlpha = night * clear * (S.STAR_MIN_ALPHA + S.STAR_TWINKLE_ALPHA * twinkle * twinkle);
+      ctx.globalAlpha = night * clear * (style.STAR_MIN_ALPHA + style.STAR_TWINKLE_ALPHA * twinkle * twinkle);
       ctx.fillRect(x, y, size, size);
     }
 
@@ -187,8 +187,8 @@ export class LightPainter {
     if (line) {
       const progress = sky.shootProgress(t);
       ctx.strokeStyle = palette.text;
-      ctx.lineWidth = S.SHOOTING_STAR_WIDTH;
-      ctx.globalAlpha = night * clear * Math.sin(progress * Math.PI) * S.SHOOTING_STAR_ALPHA;
+      ctx.lineWidth = style.SHOOTING_STAR_WIDTH;
+      ctx.globalAlpha = night * clear * Math.sin(progress * Math.PI) * style.SHOOTING_STAR_ALPHA;
       ctx.beginPath();
       ctx.moveTo(line[0], line[1]);
       ctx.lineTo(line[2], line[3]);
@@ -198,24 +198,24 @@ export class LightPainter {
   }
 
   /** The moon (see Sky.moon), its glow, ring and the hatching on its dark limb. */
-  drawMoon(ctx: CanvasRenderingContext2D, w: Weather) {
-    const m = this.sky.moon(w);
+  drawMoon(ctx: CanvasRenderingContext2D, weather: Weather) {
+    const m = this.sky.moon(weather);
     if (!m) return;
     const { palette, sky } = this;
     const [x, y, , clear] = m;
-    const left = w.moonArc < 0.5;
+    const left = weather.moonArc < 0.5;
     const r = sky.moonRadius;
-    ctx.globalAlpha = clear * S.MOON_GLOW_ALPHA;
+    ctx.globalAlpha = clear * style.MOON_GLOW_ALPHA;
     ctx.drawImage(this.glowViolet, x - r * MOON_GLOW_RADII, y - r * MOON_GLOW_RADII, r * MOON_GLOW_RADII * 2, r * MOON_GLOW_RADII * 2);
     ctx.strokeStyle = palette.inkSoft;
-    ctx.lineWidth = S.MOON_RING_WIDTH;
-    ctx.globalAlpha = clear * S.MOON_RING_ALPHA;
+    ctx.lineWidth = style.MOON_RING_WIDTH;
+    ctx.globalAlpha = clear * style.MOON_RING_ALPHA;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.stroke();
     const shade = sky.moonShade();
     const dir = left ? -1 : 1;
-    ctx.globalAlpha = clear * S.MOON_HATCH_ALPHA;
+    ctx.globalAlpha = clear * style.MOON_HATCH_ALPHA;
     ctx.beginPath();
     const lines = Math.round(MIN_HATCH + shade * HATCH_PER_SHADE);
     for (let i = 0; i < lines; i++) {
@@ -231,22 +231,22 @@ export class LightPainter {
   }
 
   /** Sunbeams by day (their angle follows the hour), a cool moonbeam by night. */
-  drawBeams(ctx: CanvasRenderingContext2D, w: Weather, t: number) {
-    const { L, sky } = this;
-    const clear = 1 - w.rain * S.RAIN_HIDES_BEAMS;
-    const day = w.daylight * clear;
-    const len = L.H * BEAM_LENGTH;
+  drawBeams(ctx: CanvasRenderingContext2D, weather: Weather, t: number) {
+    const { layout, sky } = this;
+    const clear = 1 - weather.rain * style.RAIN_HIDES_BEAMS;
+    const day = weather.daylight * clear;
+    const len = layout.H * BEAM_LENGTH;
     if (day > MIN_LIGHT) {
-      const n = BEAMS_MIN + Math.floor(L.W / BEAM_SPACING);
-      const lean = w.sunLean;
+      const n = BEAMS_MIN + Math.floor(layout.W / BEAM_SPACING);
+      const lean = weather.sunLean;
       // The key beam: one wider, brighter shaft that falls on the hero copy,
       // so the words sit in the light instead of beside it.
       if (!Number.isNaN(sky.focusX)) {
         const depth = sky.focusY + KEY_BEAM_BELOW;
         const x = sky.focusX + depth * Math.sin(lean);
-        const width = (KEY_BEAM_WIDTH + KEY_BEAM_SWELL * valueNoise(t * KEY_BEAM_SWELL_RATE)) * (BEAM_ZOOM_BASE + BEAM_ZOOM_SCALE * L.u);
+        const width = (KEY_BEAM_WIDTH + KEY_BEAM_SWELL * valueNoise(t * KEY_BEAM_SWELL_RATE)) * (BEAM_ZOOM_BASE + BEAM_ZOOM_SCALE * layout.zoom);
         const flicker = KEY_FLICKER_MIN + KEY_FLICKER_DEPTH * valueNoise(t * KEY_FLICKER_RATE + KEY_FLICKER_SEED);
-        ctx.globalAlpha = day * flicker * S.KEY_BEAM_ALPHA;
+        ctx.globalAlpha = day * flicker * style.KEY_BEAM_ALPHA;
         ctx.save();
         ctx.translate(x, BEAM_TOP);
         ctx.rotate(lean);
@@ -255,10 +255,10 @@ export class LightPainter {
       }
       for (let i = 0; i < n; i++) {
         const f = (i + 0.5) / n;
-        const x = L.W * f + signedNoise(i * BEAM_JITTER_SEED) * BEAM_JITTER - lean * BEAM_LEAN_SHIFT;
-        const width = (BEAM_WIDTH + BEAM_SWELL * valueNoise(i * BEAM_SWELL_SEED)) * (BEAM_ZOOM_BASE + BEAM_ZOOM_SCALE * L.u);
+        const x = layout.W * f + signedNoise(i * BEAM_JITTER_SEED) * BEAM_JITTER - lean * BEAM_LEAN_SHIFT;
+        const width = (BEAM_WIDTH + BEAM_SWELL * valueNoise(i * BEAM_SWELL_SEED)) * (BEAM_ZOOM_BASE + BEAM_ZOOM_SCALE * layout.zoom);
         const flicker = BEAM_FLICKER_MIN + BEAM_FLICKER_DEPTH * valueNoise(t * BEAM_FLICKER_RATE + i * BEAM_FLICKER_SEED);
-        ctx.globalAlpha = day * flicker * S.BEAM_ALPHA * (BEAM_DAWN_BASE + BEAM_DAWN_GAIN * (1 - w.dawn * BEAM_DAWN_DIP));
+        ctx.globalAlpha = day * flicker * style.BEAM_ALPHA * (BEAM_DAWN_BASE + BEAM_DAWN_GAIN * (1 - weather.dawn * BEAM_DAWN_DIP));
         ctx.save();
         ctx.translate(x, BEAM_TOP);
         ctx.rotate(lean);
@@ -266,31 +266,31 @@ export class LightPainter {
         ctx.restore();
       }
     }
-    const night = (1 - w.daylight) * clear;
+    const night = (1 - weather.daylight) * clear;
     if (night > MIN_LIGHT) {
-      const left = w.moonArc < 0.5;
-      const x = left ? L.colL * 0.5 + MOONBEAM_INSET : L.W - (L.W - L.colR) * 0.5 - MOONBEAM_INSET;
-      ctx.globalAlpha = night * S.MOONBEAM_ALPHA * (MOONBEAM_FLICKER_MIN + MOONBEAM_FLICKER_DEPTH * valueNoise(t * MOONBEAM_FLICKER_RATE));
+      const left = weather.moonArc < 0.5;
+      const x = left ? layout.colL * 0.5 + MOONBEAM_INSET : layout.W - (layout.W - layout.colR) * 0.5 - MOONBEAM_INSET;
+      ctx.globalAlpha = night * style.MOONBEAM_ALPHA * (MOONBEAM_FLICKER_MIN + MOONBEAM_FLICKER_DEPTH * valueNoise(t * MOONBEAM_FLICKER_RATE));
       ctx.save();
       ctx.translate(x, MOONBEAM_TOP);
       ctx.rotate(left ? MOONBEAM_TILT : -MOONBEAM_TILT);
-      ctx.drawImage(this.beamCool, -MOONBEAM_WIDTH / 2 * L.u, 0, MOONBEAM_WIDTH * L.u, len);
+      ctx.drawImage(this.beamCool, -MOONBEAM_WIDTH / 2 * layout.zoom, 0, MOONBEAM_WIDTH * layout.zoom, len);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
 
   /** Spots of light on the ground that swim as the canopy moves. */
-  drawDapples(ctx: CanvasRenderingContext2D, w: Weather, t: number) {
-    const clear = 1 - w.rain * S.RAIN_HIDES_SKY;
-    const day = w.daylight * clear, night = (1 - w.daylight) * clear;
+  drawDapples(ctx: CanvasRenderingContext2D, weather: Weather, t: number) {
+    const clear = 1 - weather.rain * style.RAIN_HIDES_SKY;
+    const day = weather.daylight * clear, night = (1 - weather.daylight) * clear;
     if (day < MIN_LIGHT && night < MIN_LIGHT) return;
     const sky = this.sky;
     const sprite = day > night ? this.glowWarm : this.glowViolet;
-    const alpha = Math.max(day * S.SUN_DAPPLE_ALPHA, night * S.MOON_DAPPLE_ALPHA);
+    const alpha = Math.max(day * style.SUN_DAPPLE_ALPHA, night * style.MOON_DAPPLE_ALPHA);
     for (let i = 0; i < sky.dappleX.length; i++) {
       const phase = sky.dapplePhase[i];
-      const gust = w.wind.gust(t);
+      const gust = weather.wind.gust(t);
       const x = sky.dappleX[i] + signedNoise(t * SWIM_RATE + phase) * SWIM + gust * DAPPLE_GUST;
       const rx = sky.dappleRadius[i] * (DAPPLE_SIZE_MIN + DAPPLE_SIZE_DEPTH * valueNoise(t * BREATHE_RATE + phase));
       const ry = rx * DAPPLE_FLATTEN;
@@ -301,16 +301,16 @@ export class LightPainter {
   }
 
   /** Low mist at dawn and after rain: drifting pads (the haze below them is a CSS gradient on the page). */
-  drawMist(ctx: CanvasRenderingContext2D, w: Weather, t: number) {
-    if (w.mist < MIN_MIST) return;
-    const { L } = this;
-    const n = MIST_PADS + Math.floor(L.W / MIST_SPACING);
-    const span = L.W + MIST_WRAP;
+  drawMist(ctx: CanvasRenderingContext2D, weather: Weather, t: number) {
+    if (weather.mist < MIN_MIST) return;
+    const { layout } = this;
+    const n = MIST_PADS + Math.floor(layout.W / MIST_SPACING);
+    const span = layout.W + MIST_WRAP;
     for (let i = 0; i < n; i++) {
       const x = ((t * (MIST_DRIFT + i * MIST_DRIFT_STEP) + i * MIST_OFFSET) % span) - MIST_WRAP / 2;
-      const y = L.H - MIST_LOW - (i % 3) * MIST_ROW * L.u - valueNoise(t * 0.1 + i) * MIST_BOB;
-      const width = (MIST_PAD_W + MIST_PAD_SWELL * valueNoise(i * 7.7)) * L.u;
-      ctx.globalAlpha = w.mist * S.MIST_ALPHA * (MIST_THIN_MIN + MIST_THIN_DEPTH * valueNoise(t * MIST_THIN_RATE + i * 3));
+      const y = layout.H - MIST_LOW - (i % 3) * MIST_ROW * layout.zoom - valueNoise(t * 0.1 + i) * MIST_BOB;
+      const width = (MIST_PAD_W + MIST_PAD_SWELL * valueNoise(i * 7.7)) * layout.zoom;
+      ctx.globalAlpha = weather.mist * style.MIST_ALPHA * (MIST_THIN_MIN + MIST_THIN_DEPTH * valueNoise(t * MIST_THIN_RATE + i * 3));
       ctx.drawImage(this.mist, x - width / 2, y - MIST_PAD_H / 2, width, MIST_PAD_H);
     }
     ctx.globalAlpha = 1;

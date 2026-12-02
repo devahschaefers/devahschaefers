@@ -9,7 +9,7 @@ import { Drip, Falling, MAX_DRIPS, MAX_FALLING, MAX_RIPPLES, DRIP_REACH, falling
 import type { Weather } from '../../world/weather';
 import { masters } from '../masters';
 import type { Palette } from '../palette';
-import * as S from '../style';
+import * as style from '../style';
 import { placePart } from './ink';
 
 /** Every OAK_EVERY-th falling leaf (by slot) is an oak leaf. */
@@ -38,45 +38,45 @@ const INNER_RING = 0.55;
 const INNER_RING_FLATTEN = 0.14;
 
 export class ParticlePainter {
-  constructor(private particles: Particles, private L: Layout, private palette: Palette) {}
+  constructor(private particles: Particles, private layout: Layout, private palette: Palette) {}
 
   /** What falls (leaves, petals, snow), within x0..x1, y0..y1. */
   drawFalling(ctx: CanvasRenderingContext2D, ink: string, alpha: number,
     x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
-    const { particles: P, palette, L } = this;
+    const { particles: particles, palette, layout } = this;
     ctx.fillStyle = palette.text;
-    const band = S.COPY_FADE_BAND * L.u;
+    const band = style.COPY_FADE_BAND * layout.zoom;
     for (let i = 0; i < MAX_FALLING; i++) {
-      if (!P.fallingAlive[i]) continue;
-      const x = P.fallingX[i], y = P.fallingY[i], size = P.fallingSize[i], r = fallingReach(size);
+      if (!particles.fallingAlive[i]) continue;
+      const x = particles.fallingX[i], y = particles.fallingY[i], size = particles.fallingSize[i], r = fallingReach(size);
       if (x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) continue;
       // Still falling across the sheet, but only a shadow of itself over the words.
-      const a = alpha * (1 - S.FALLING_OVER_COPY_FADE * overCopy(L, x, y, band));
-      if (P.fallingKind[i] === Falling.Snow) {
-        ctx.globalAlpha = a * S.SNOW_ALPHA;
+      const a = alpha * (1 - style.FALLING_OVER_COPY_FADE * overCopy(layout, x, y, band));
+      if (particles.fallingKind[i] === Falling.Snow) {
+        ctx.globalAlpha = a * style.SNOW_ALPHA;
         ctx.beginPath(); ctx.arc(x, y, size, 0, TAU); ctx.fill();
       } else {
-        ctx.globalAlpha = a * S.FALLING_LEAF_ALPHA;
+        ctx.globalAlpha = a * style.FALLING_LEAF_ALPHA;
         placePart(ctx, masters.plants.part(i % OAK_EVERY === 0 ? 'oak' : 'leaf'), palette,
-          P.fallingViolet[i] || P.fallingKind[i] === Falling.Petal ? palette.violet : ink,
-          x, y, P.fallingSpin[i], size / LEAF_MASTER_UNITS, size / LEAF_MASTER_UNITS * (FLAT_MIN + FLAT_SWING * Math.abs(Math.sin(P.fallingPhase[i]))));
+          particles.fallingViolet[i] || particles.fallingKind[i] === Falling.Petal ? palette.violet : ink,
+          x, y, particles.fallingSpin[i], size / LEAF_MASTER_UNITS, size / LEAF_MASTER_UNITS * (FLAT_MIN + FLAT_SWING * Math.abs(Math.sin(particles.fallingPhase[i]))));
       }
     }
     ctx.globalAlpha = 1;
   }
 
   /** Rain streaks, within x0..x1, y0..y1. */
-  drawRain(ctx: CanvasRenderingContext2D, w: Weather,
+  drawRain(ctx: CanvasRenderingContext2D, weather: Weather,
     x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
-    const P = this.particles;
-    if (P.rainCount === 0) return;
-    const lean = P.rainLean;
+    const particles = this.particles;
+    if (particles.rainCount === 0) return;
+    const lean = particles.rainLean;
     ctx.strokeStyle = this.palette.inkSoft;
-    ctx.lineWidth = S.RAIN_WIDTH;
-    ctx.globalAlpha = S.RAIN_MIN_ALPHA + S.RAIN_ALPHA_PER_RAIN * w.rain;
+    ctx.lineWidth = style.RAIN_WIDTH;
+    ctx.globalAlpha = style.RAIN_MIN_ALPHA + style.RAIN_ALPHA_PER_RAIN * weather.rain;
     ctx.beginPath();
-    for (let i = 0; i < P.rainCount; i++) {
-      const x = P.rainX[i], y = P.rainY[i], length = P.rainLength[i];
+    for (let i = 0; i < particles.rainCount; i++) {
+      const x = particles.rainX[i], y = particles.rainY[i], length = particles.rainLength[i];
       if (y > y1 || y + length < y0 || Math.max(x, x + lean * length) < x0 - RAIN_PEN || Math.min(x, x + lean * length) > x1 + RAIN_PEN) continue;
       ctx.moveTo(x, y);
       ctx.lineTo(x + lean * length, y + length);
@@ -88,25 +88,25 @@ export class ParticlePainter {
   /** Drops gathering on leaves and falling, within x0..x1, y0..y1. */
   drawDrips(ctx: CanvasRenderingContext2D,
     x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
-    const { particles: P, palette } = this, u = this.L.u;
+    const { particles: particles, palette } = this, zoom = this.layout.zoom;
     ctx.strokeStyle = palette.inkSoft;
     ctx.fillStyle = palette.inkSoft;
-    ctx.lineWidth = S.DRIP_WIDTH;
-    ctx.globalAlpha = S.DRIP_ALPHA;
+    ctx.lineWidth = style.DRIP_WIDTH;
+    ctx.globalAlpha = style.DRIP_ALPHA;
     ctx.beginPath();
     for (let i = 0; i < MAX_DRIPS; i++) {
-      const state = P.dripState[i];
+      const state = particles.dripState[i];
       if (state === Drip.Idle) continue;
-      const x = P.dripX[i], y = P.dripY[i];
-      if (x + DRIP_REACH * u < x0 || x - DRIP_REACH * u > x1 || y + DRIP_REACH * u < y0 || y - DRIP_REACH * u > y1) continue;
+      const x = particles.dripX[i], y = particles.dripY[i];
+      if (x + DRIP_REACH * zoom < x0 || x - DRIP_REACH * zoom > x1 || y + DRIP_REACH * zoom < y0 || y - DRIP_REACH * zoom > y1) continue;
       if (state === Drip.Gathering) {
-        const r = DROP_MIN + P.dripProgress[i] * DROP_GROWTH * u;
+        const r = DROP_MIN + particles.dripProgress[i] * DROP_GROWTH * zoom;
         ctx.moveTo(x, y);
         ctx.quadraticCurveTo(x - r, y + r * DROP_BELLY, x, y + r * DROP_LENGTH);
         ctx.quadraticCurveTo(x + r, y + r * DROP_BELLY, x, y);
       } else {
-        ctx.moveTo(x, y - DROP_TAIL * u);
-        ctx.lineTo(x, y + DROP_HEAD * u);
+        ctx.moveTo(x, y - DROP_TAIL * zoom);
+        ctx.lineTo(x, y + DROP_HEAD * zoom);
       }
     }
     ctx.stroke();
@@ -115,17 +115,17 @@ export class ParticlePainter {
 
   /** Rings where drops land. */
   drawRipples(ctx: CanvasRenderingContext2D) {
-    const P = this.particles, u = this.L.u;
+    const particles = this.particles, zoom = this.layout.zoom;
     ctx.strokeStyle = this.palette.inkSoft;
-    ctx.lineWidth = S.RIPPLE_WIDTH;
+    ctx.lineWidth = style.RIPPLE_WIDTH;
     for (let i = 0; i < MAX_RIPPLES; i++) {
-      const age = P.rippleAge[i];
+      const age = particles.rippleAge[i];
       if (age >= 1) continue;
-      const r = (RING_MIN + age * RING_GROWTH) * u;
-      ctx.globalAlpha = (1 - age) * S.RIPPLE_ALPHA;
+      const r = (RING_MIN + age * RING_GROWTH) * zoom;
+      ctx.globalAlpha = (1 - age) * style.RIPPLE_ALPHA;
       ctx.beginPath();
-      ctx.ellipse(P.rippleX[i], P.rippleY[i], r, r * RING_FLATTEN, 0, 0, TAU);
-      if (age > INNER_RING_AFTER) ctx.ellipse(P.rippleX[i], P.rippleY[i], r * INNER_RING, r * INNER_RING_FLATTEN, 0, 0, TAU);
+      ctx.ellipse(particles.rippleX[i], particles.rippleY[i], r, r * RING_FLATTEN, 0, 0, TAU);
+      if (age > INNER_RING_AFTER) ctx.ellipse(particles.rippleX[i], particles.rippleY[i], r * INNER_RING, r * INNER_RING_FLATTEN, 0, 0, TAU);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;

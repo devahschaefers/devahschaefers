@@ -40,8 +40,8 @@ export function hashToUnit(n: number): number {
 export function valueNoise(x: number): number {
   const i = Math.floor(x);
   const f = x - i;
-  const u = f * f * (3 - 2 * f);
-  return hashToUnit(i) * (1 - u) + hashToUnit(i + 1) * u;
+  const eased = f * f * (3 - 2 * f);
+  return hashToUnit(i) * (1 - eased) + hashToUnit(i + 1) * eased;
 }
 
 /** The same noise recentred on 0, roughly -1..1. */

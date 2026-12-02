@@ -182,8 +182,8 @@ export class Flora {
   peckerTrunk = 0;
   peckerHomeY = 0;
 
-  constructor(readonly L: Layout, seed: number) {
-    growFlora(this, L, seed);
+  constructor(readonly layout: Layout, seed: number) {
+    growFlora(this, layout, seed);
   }
 
   /** The point at `at` (0-1) along bough i this frame, into out[o], out[o + 1]. */
@@ -270,8 +270,8 @@ export class Flora {
     }
 
     // Grass: wind lean plus a spring-return part where the cursor passes.
-    const H = this.L.H;
-    const reach = CURSOR_REACH + CURSOR_REACH_PER_ZOOM * this.L.u;
+    const H = this.layout.H;
+    const reach = CURSOR_REACH + CURSOR_REACH_PER_ZOOM * this.layout.zoom;
     const step = Math.min(dt, SPRING_MAX_STEP);
     const near = pointerY > H - reach * CURSOR_HEIGHT_REACHES && pointerY < H + GROUND_BELOW;
     for (let i = 0; i < this.tuftCount; i++) {

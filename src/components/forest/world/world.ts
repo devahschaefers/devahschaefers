@@ -54,7 +54,7 @@ export class World {
   /** the cursor, screen px (NOWHERE when it is off the page) */
   pointerX = NOWHERE;
   pointerY = NOWHERE;
-  L!: Layout;
+  layout!: Layout;
   flora!: Flora;
   sky!: Sky;
   particles!: Particles;
@@ -66,10 +66,10 @@ export class World {
   private scrollSpeed = 0;
 
   /** Grow the world for a layout (a new one on every resize). */
-  build(L: Layout) {
-    this.L = L;
-    this.flora = new Flora(L, FLORA_SEED);
-    this.sky = new Sky(L);
+  build(layout: Layout) {
+    this.layout = layout;
+    this.flora = new Flora(layout, FLORA_SEED);
+    this.sky = new Sky(layout);
     this.particles = new Particles(this.flora);
     this.creatures = new Creatures(this.flora);
     this.bear = new Bear(this.flora);
@@ -111,28 +111,28 @@ export class World {
     this.t = STILL_AT;
     this.lastScrollY = scrollY;
     for (let i = 0; i < STILL_STEPS; i++) this.step(STILL_STEP, scrollY, reading, plankPerch);
-    const L = this.L;
+    const layout = this.layout;
     for (let i = 0; i < STILL_LEAVES; i++) {
-      this.particles.shower(Math.random() * L.W, Math.random() * L.H * STILL_LEAVES_TOP, 1, this.weather.season === 'winter' ? Falling.Snow : Falling.Leaf);
+      this.particles.shower(Math.random() * layout.W, Math.random() * layout.H * STILL_LEAVES_TOP, 1, this.weather.season === 'winter' ? Falling.Snow : Falling.Leaf);
     }
   }
 
   /** The canopy's draw list for this frame, for a W x H view. */
-  describeCanopy() { this.canopy.describe(this.flora, this.weather.season, this.L.W, this.L.H); }
+  describeCanopy() { this.canopy.describe(this.flora, this.weather.season, this.layout.W, this.layout.H); }
 
   /** A click on the empty page: hoot the owl, or shake a trunk, or ring a puddle. */
   click(x: number, y: number) {
-    const F = this.flora, L = this.L;
+    const flora = this.flora, layout = this.layout;
     if (this.creatures.click(x, y, this.t)) return;
-    for (const trunk of F.trunks) {
-      const trunkX = F.trunkXAt(trunk, y), width = F.trunkWidthAt(trunk, y);
+    for (const trunk of flora.trunks) {
+      const trunkX = flora.trunkXAt(trunk, y), width = flora.trunkWidthAt(trunk, y);
       if (Math.abs(x - trunkX) < width * 0.5 + TRUNK_HIT) {
-        F.shakeTree(trunk.tree, TRUNK_SHAKE);
-        this.particles.shower(trunkX, Math.min(y, L.H * SHOWER_TOP), SHOWER_COUNT, this.weather.season === 'spring' ? Falling.Petal : Falling.Leaf);
+        flora.shakeTree(trunk.tree, TRUNK_SHAKE);
+        this.particles.shower(trunkX, Math.min(y, layout.H * SHOWER_TOP), SHOWER_COUNT, this.weather.season === 'spring' ? Falling.Petal : Falling.Leaf);
         return;
       }
     }
-    if (y > L.H - PUDDLE_REACH * L.u && this.weather.wet > WET_ENOUGH) this.particles.ripple(x, L.H - GROUND_LINE);
+    if (y > layout.H - PUDDLE_REACH * layout.zoom && this.weather.wet > WET_ENOUGH) this.particles.ripple(x, layout.H - GROUND_LINE);
   }
 
   pointer(x: number, y: number) { this.pointerX = x; this.pointerY = y; }

@@ -72,9 +72,9 @@ export const BUTTERFLY_SCALE = 0.65;
 const BUTTERFLY_HALF_SPAN = 32;
 
 /** How far out the fireflies are, 0-1. */
-export const fireflyNight = (w: Weather) => clamp((FIREFLY_DUSK - w.daylight) / FIREFLY_FADE, 0, 1) * (1 - w.rain);
+export const fireflyNight = (weather: Weather) => clamp((FIREFLY_DUSK - weather.daylight) / FIREFLY_FADE, 0, 1) * (1 - weather.rain);
 /** How far out the butterflies are, 0-1. */
-export const butterflyDay = (w: Weather) => clamp((w.daylight - BUTTERFLY_DAWN) / BUTTERFLY_FADE, 0, 1) * (1 - w.rain);
+export const butterflyDay = (weather: Weather) => clamp((weather.daylight - BUTTERFLY_DAWN) / BUTTERFLY_FADE, 0, 1) * (1 - weather.rain);
 
 export class Fireflies {
   readonly x = new Float32Array(FIREFLY_COUNT);
@@ -86,18 +86,18 @@ export class Fireflies {
   /** offset in the wander and the glow's pulse */
   readonly phase = new Float32Array(FIREFLY_COUNT);
 
-  constructor(private L: Layout) {
-    const gutterL = L.colL, gutterR = L.W - L.colR;
+  constructor(private layout: Layout) {
+    const gutterL = layout.colL, gutterR = layout.W - layout.colR;
     for (let i = 0; i < FIREFLY_COUNT; i++) {
       // Home in a gutter when there is one, else the lower third of the page
       let homeX: number, homeY: number;
       if (gutterL > FIREFLY_GUTTER || gutterR > FIREFLY_GUTTER) {
         const left = gutterL > FIREFLY_GUTTER && (gutterR <= FIREFLY_GUTTER || i % 2 === 0);
-        homeX = left ? gutterL * (FIREFLY_HOME_IN + Math.random() * FIREFLY_HOME_SPREAD) : L.W - gutterR * (FIREFLY_HOME_IN + Math.random() * FIREFLY_HOME_SPREAD);
-        homeY = L.H * (FIREFLY_HOME_TOP + Math.random() * FIREFLY_HOME_DEPTH);
+        homeX = left ? gutterL * (FIREFLY_HOME_IN + Math.random() * FIREFLY_HOME_SPREAD) : layout.W - gutterR * (FIREFLY_HOME_IN + Math.random() * FIREFLY_HOME_SPREAD);
+        homeY = layout.H * (FIREFLY_HOME_TOP + Math.random() * FIREFLY_HOME_DEPTH);
       } else {
-        homeX = Math.random() * L.W;
-        homeY = L.H * (LOW_HOME_TOP + Math.random() * LOW_HOME_DEPTH);
+        homeX = Math.random() * layout.W;
+        homeY = layout.H * (LOW_HOME_TOP + Math.random() * LOW_HOME_DEPTH);
       }
       this.homeX[i] = homeX; this.homeY[i] = homeY;
       this.x[i] = homeX + (Math.random() - 0.5) * START_SCATTER; this.y[i] = homeY + (Math.random() - 0.5) * START_SCATTER;
@@ -105,9 +105,9 @@ export class Fireflies {
     }
   }
 
-  update(dt: number, t: number, w: Weather, pointerX: number, pointerY: number) {
-    if (fireflyNight(w) <= OUT) return;
-    const u = this.L.u, reach = CURSOR_REACH * u;
+  update(dt: number, t: number, weather: Weather, pointerX: number, pointerY: number) {
+    if (fireflyNight(weather) <= OUT) return;
+    const zoom = this.layout.zoom, reach = CURSOR_REACH * zoom;
     const hasPointer = pointerX > NO_POINTER;
     for (let i = 0; i < FIREFLY_COUNT; i++) {
       const phase = this.phase[i];
@@ -117,7 +117,7 @@ export class Fireflies {
         const dx = pointerX - this.x[i], dy = pointerY - this.y[i];
         const d = Math.hypot(dx, dy);
         if (d < reach && d > 1) {
-          const pull = (1 - d / reach) * CURSOR_PULL * (d > CURSOR_PERSONAL * u ? 1 : CURSOR_PUSH);
+          const pull = (1 - d / reach) * CURSOR_PULL * (d > CURSOR_PERSONAL * zoom ? 1 : CURSOR_PUSH);
           ax += (dx / d) * pull; ay += (dy / d) * pull;
         }
       }
@@ -129,10 +129,10 @@ export class Fireflies {
   }
 
   /** Where the fireflies that show are (x, y, reach in screen px), for the cells they need. */
-  marks(mark: (x: number, y: number, r: number) => void, w: Weather) {
-    const u = this.L.u;
-    if (fireflyNight(w) <= OUT) return;
-    for (let i = 0; i < FIREFLY_COUNT; i++) mark(this.x[i], this.y[i], FIREFLY_REACH * u);
+  marks(mark: (x: number, y: number, r: number) => void, weather: Weather) {
+    const zoom = this.layout.zoom;
+    if (fireflyNight(weather) <= OUT) return;
+    for (let i = 0; i < FIREFLY_COUNT; i++) mark(this.x[i], this.y[i], FIREFLY_REACH * zoom);
   }
 }
 
@@ -145,7 +145,7 @@ export class Butterflies {
   readonly phase = new Float32Array(BUTTERFLY_COUNT);
   private nextTarget = new Float32Array(BUTTERFLY_COUNT);
 
-  constructor(private L: Layout) {
+  constructor(private layout: Layout) {
     for (let i = 0; i < BUTTERFLY_COUNT; i++) {
       this.phase[i] = Math.random() * PHASE_RANGE;
       this.pickTarget(i);
@@ -155,27 +155,27 @@ export class Butterflies {
   }
 
   /** How many are out. */
-  count(w: Weather): number {
-    return butterflyDay(w) > OUT && w.season !== 'winter' ? (w.season === 'autumn' ? AUTUMN_BUTTERFLIES : BUTTERFLY_COUNT) : 0;
+  count(weather: Weather): number {
+    return butterflyDay(weather) > OUT && weather.season !== 'winter' ? (weather.season === 'autumn' ? AUTUMN_BUTTERFLIES : BUTTERFLY_COUNT) : 0;
   }
 
   /** Half a butterfly's span, screen px. */
-  get reach() { return BUTTERFLY_HALF_SPAN * BUTTERFLY_SCALE * this.L.u; }
+  get reach() { return BUTTERFLY_HALF_SPAN * BUTTERFLY_SCALE * this.layout.zoom; }
 
   private pickTarget(i: number) {
-    const L = this.L;
-    const gutterL = L.colL, gutterR = L.W - L.colR;
+    const layout = this.layout;
+    const gutterL = layout.colL, gutterR = layout.W - layout.colR;
     let x: number;
     const pick = Math.random();
     if (gutterL > BUTTERFLY_GUTTER && pick < LEFT_CHANCE) x = GUTTER_EDGE + Math.random() * (gutterL - GUTTER_EDGE);
-    else if (gutterR > BUTTERFLY_GUTTER && pick < RIGHT_CHANCE) x = L.W - gutterR + Math.random() * (gutterR - GUTTER_EDGE);
-    else x = Math.random() * L.W;
+    else if (gutterR > BUTTERFLY_GUTTER && pick < RIGHT_CHANCE) x = layout.W - gutterR + Math.random() * (gutterR - GUTTER_EDGE);
+    else x = Math.random() * layout.W;
     this.targetX[i] = x;
-    this.targetY[i] = L.H * (TARGET_TOP + Math.random() * TARGET_DEPTH);
+    this.targetY[i] = layout.H * (TARGET_TOP + Math.random() * TARGET_DEPTH);
   }
 
-  update(dt: number, t: number, w: Weather) {
-    if (!(butterflyDay(w) > OUT && w.season !== 'winter')) return;
+  update(dt: number, t: number, weather: Weather) {
+    if (!(butterflyDay(weather) > OUT && weather.season !== 'winter')) return;
     for (let i = 0; i < BUTTERFLY_COUNT; i++) {
       if (t > this.nextTarget[i]) { this.pickTarget(i); this.nextTarget[i] = t + NEW_TARGET + Math.random() * NEW_TARGET_SPREAD; }
       const ease = Math.min(1, dt * TARGET_EASE);

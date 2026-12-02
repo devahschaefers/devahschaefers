@@ -83,15 +83,15 @@ export class Pecker {
 
   /** Climb toward the reader's place on the trunk, in little hitches. */
   move(dt: number) {
-    const F = this.flora, u = F.L.u;
-    const target = F.peckerHomeY - (F.peckerHomeY - F.L.H * CLIMB_TOP) * this.climbTo;
+    const F = this.flora, zoom = F.layout.zoom;
+    const target = F.peckerHomeY - (F.peckerHomeY - F.layout.H * CLIMB_TOP) * this.climbTo;
     const diff = target - this.y;
-    if (Math.abs(diff) > CLIMB_SLOP) this.y += Math.sign(diff) * Math.min(Math.abs(diff), (CLIMB_SPEED + Math.abs(diff) * CLIMB_CATCH_UP) * u * dt);
+    if (Math.abs(diff) > CLIMB_SLOP) this.y += Math.sign(diff) * Math.min(Math.abs(diff), (CLIMB_SPEED + Math.abs(diff) * CLIMB_CATCH_UP) * zoom * dt);
   }
 
   /** Bursts of taps, each throwing a chip; the chips fly. */
   tap(dt: number, t: number) {
-    const u = this.flora.L.u;
+    const zoom = this.flora.layout.zoom;
     if (this.tapTime < 0 && t > this.nextBurst) {
       this.tapTime = 0;
       this.taps = BURST_MIN + Math.floor(Math.random() * BURST_EXTRA);
@@ -112,7 +112,7 @@ export class Pecker {
     for (let i = 0; i < MAX_CHIPS; i++) {
       if (this.chipAge[i] >= 1) continue;
       this.chipAge[i] += dt / CHIP_SECONDS;
-      this.chipVY[i] += CHIP_GRAVITY * u * dt;
+      this.chipVY[i] += CHIP_GRAVITY * zoom * dt;
       this.chipX[i] += this.chipVX[i] * dt;
       this.chipY[i] += this.chipVY[i] * dt;
     }
@@ -132,14 +132,14 @@ export class Pecker {
   }
 
   private chip() {
-    const u = this.flora.L.u;
+    const zoom = this.flora.layout.zoom;
     for (let i = 0; i < MAX_CHIPS; i++) {
       if (this.chipAge[i] < 1) continue;
       const side = this.facing;
       this.chipAge[i] = 0;
       this.chipX[i] = this.footX; this.chipY[i] = this.y;
-      this.chipVX[i] = side * (CHIP_OUT + Math.random() * CHIP_OUT_SPREAD) * u;
-      this.chipVY[i] = -(CHIP_UP + Math.random() * CHIP_UP_SPREAD) * u;
+      this.chipVX[i] = side * (CHIP_OUT + Math.random() * CHIP_OUT_SPREAD) * zoom;
+      this.chipVY[i] = -(CHIP_UP + Math.random() * CHIP_UP_SPREAD) * zoom;
       return;
     }
   }

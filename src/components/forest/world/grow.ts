@@ -7,7 +7,7 @@
 // reorders a draw moves every tree after it. (Even a value no longer used is
 // still drawn, where marked, to keep the sequence.)
 //
-// Units: screen px and radians; `u` is the page zoom (1-2).
+// Units: screen px and radians; `zoom` is the page zoom (1-2).
 
 import type { Flora, Trunk } from './flora';
 import { clamp, lerp, mulberry32 } from './math';
@@ -206,16 +206,16 @@ const COLUMN_PUDDLE_SPREAD = 0.4;
 const COLUMN_PUDDLE_WIDTH = 30;
 const COLUMN_PUDDLE_DEPTH = 2.5;
 
-export function growFlora(F: Flora, L: Layout, seed: number) {
+export function growFlora(flora: Flora, layout: Layout, seed: number) {
   const rng = mulberry32(seed);
-  const { W, H, u, mobile } = L;
+  const { W, H, zoom, mobile } = layout;
 
   const parent: number[] = [], attachAt: number[] = [], length: number[] = [], restAngle: number[] = [];
   const depth: number[] = [], phase: number[] = [], swayAmount: number[] = [], bend: number[] = [];
   const tree: number[] = [], rootX: number[] = [], rootY: number[] = [];
   const leafBough: number[] = [], leafAt: number[] = [], leafRestAngle: number[] = [], leafSize: number[] = [];
   const leafPhase: number[] = [], leafCanBeViolet: number[] = [];
-  const leafScale = LEAF_SCALE + LEAF_SCALE_PER_ZOOM * u;
+  const leafScale = LEAF_SCALE + LEAF_SCALE_PER_ZOOM * zoom;
 
   const addBough = (from: number, at: number, len: number, angle: number, d: number, tr: number, x: number, y: number) => {
     parent.push(from); attachAt.push(at); length.push(len); restAngle.push(angle); depth.push(d);
@@ -258,19 +258,19 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
   const trunks: Trunk[] = [];
   const inwardRoots: number[] = [];
   for (const side of [-1, 1]) {
-    const gutter = side < 0 ? L.colL : W - L.colR;
+    const gutter = side < 0 ? layout.colL : W - layout.colR;
     // With the fingerpost standing in the left gutter, its left-pointing
     // boards reach past the post. Trees keep outside that band when there is
     // room; on a narrow laptop the one tree stands behind it.
-    const post = side < 0 && L.postX > 0;
-    const band = post ? L.postX - POST_BOARD_REACH * u : gutter;
+    const post = side < 0 && layout.postX > 0;
+    const band = post ? layout.postX - POST_BOARD_REACH * zoom : gutter;
     const count = mobile ? 1 : post && band < NARROW_POST_BAND ? 1 : clamp(Math.floor(band / PX_PER_TREE), 1, MAX_TREES);
     for (let i = 0; i < count; i++) {
       const across = count === 1 ? SINGLE_TREE_AT : TREES_FROM + (i / (count - 1)) * TREES_SPREAD;
       const inset = mobile ? PHONE_INSET
         : post ? (band < NARROW_POST_BAND ? NARROW_POST_INSET : Math.max(MIN_INSET, band * across)) : Math.max(MIN_INSET, gutter * across);
       const x = side < 0 ? inset : W - inset;
-      const footWidth = (mobile ? PHONE_TRUNK : TRUNK_WIDTH + TRUNK_WIDTH_PER_ZOOM * u) * (TRUNK_JITTER_MIN + rng() * TRUNK_JITTER) * (i === 0 ? 1 : SECOND_TREE_SCALE);
+      const footWidth = (mobile ? PHONE_TRUNK : TRUNK_WIDTH + TRUNK_WIDTH_PER_ZOOM * zoom) * (TRUNK_JITTER_MIN + rng() * TRUNK_JITTER) * (i === 0 ? 1 : SECOND_TREE_SCALE);
       const lean = (rng() - 0.5) * TRUNK_LEAN;
       rng(); // (once a trunk curve; still drawn, to keep the seeded sequence)
       const tr = trunks.length;
@@ -279,18 +279,18 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
         footWidth, topWidth: footWidth * TRUNK_TAPER, side, tree: tr,
       };
       trunks.push(trunk);
-      const reach = (side < 0 ? L.colL - x : x - L.colR) + (mobile ? PHONE_OVERREACH : OVERREACH);
+      const reach = (side < 0 ? layout.colL - x : x - layout.colR) + (mobile ? PHONE_OVERREACH : OVERREACH);
       const boughs = mobile ? PHONE_BOUGHS : BOUGHS_MIN + Math.floor(rng() * BOUGHS_EXTRA);
       for (let j = 0; j < boughs; j++) {
         const down = BOUGHS_FROM + ((j + rng() * BOUGH_JITTER) / boughs) * BOUGHS_SPREAD;
         const y = down * H;
-        const footX = F.trunkXAt(trunk, y) + side * -F.trunkWidthAt(trunk, y) * BOUGH_INSET;
+        const footX = flora.trunkXAt(trunk, y) + side * -flora.trunkWidthAt(trunk, y) * BOUGH_INSET;
         const inward = rng() < INWARD_CHANCE;
         const up = UP_MIN + rng() * UP_SPREAD;
         const angle = inward ? (side < 0 ? -up : Math.PI + up) : (side < 0 ? Math.PI + up : -up);
         let len: number;
         if (inward) {
-          len = Math.min((reach * INWARD_SHARE) / Math.cos(up), INWARD_LENGTH_MIN + rng() * INWARD_LENGTH_SPREAD + INWARD_LENGTH_PER_ZOOM * u);
+          len = Math.min((reach * INWARD_SHARE) / Math.cos(up), INWARD_LENGTH_MIN + rng() * INWARD_LENGTH_SPREAD + INWARD_LENGTH_PER_ZOOM * zoom);
           if (down < UPPER_BOUGHS) len *= UPPER_REACH; // the upper limbs reach across and frame the clearing
         } else {
           len = OUTWARD_LENGTH_MIN + rng() * OUTWARD_LENGTH_SPREAD;
@@ -301,8 +301,8 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
       }
     }
   }
-  F.trunks = trunks;
-  F.shake = new Float32Array(trunks.length);
+  flora.trunks = trunks;
+  flora.shake = new Float32Array(trunks.length);
 
   // ── The canopy along the top edge: fronds drooping in from trees overhead.
   // Over the content column they stay short and near level so the nav never
@@ -310,7 +310,7 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
   const fronds = Math.round(W / (mobile ? PHONE_PX_PER_FROND : PX_PER_FROND)) + EXTRA_FRONDS;
   for (let i = 0; i < fronds; i++) {
     const x = ((i + FROND_SLOT_FROM + rng() * FROND_SLOT_SPREAD) / fronds) * W;
-    const overColumn = x > L.colL - COLUMN_MARGIN && x < L.colR + COLUMN_MARGIN;
+    const overColumn = x > layout.colL - COLUMN_MARGIN && x < layout.colR + COLUMN_MARGIN;
     const y = (mobile ? PHONE_FROND_TOP : FROND_TOP) - rng() * FROND_TOP_SPREAD;
     const sign = x < W / 2 ? 1 : -1;
     const len = overColumn ? COLUMN_FROND_MIN + rng() * COLUMN_FROND_SPREAD : GUTTER_FROND_MIN + rng() * GUTTER_FROND_SPREAD;
@@ -325,48 +325,48 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
     const score = Math.abs(rootY[r] - H * OWL_HEIGHT) + (rootX[r] > W / 2 ? RIGHT_PENALTY : 0);
     if (score < bestScore) { bestScore = score; best = r; }
   }
-  F.owlBough = best;
-  if (best >= 0) F.owlFacing = rootX[best] < W / 2 ? 1 : -1;
+  flora.owlBough = best;
+  if (best >= 0) flora.owlFacing = rootX[best] < W / 2 ? 1 : -1;
   // On the fingerpost the owl sits on the left, so the woodpecker takes the
   // right. It clings to the innermost trunk on its side (the last one added
   // per side is nearest the clearing), where the reader can watch it climb.
-  const peckerSide = L.postX > 0 ? 1 : F.owlFacing;
+  const peckerSide = layout.postX > 0 ? 1 : flora.owlFacing;
   let peckerTrunk = -1;
   for (let i = 0; i < trunks.length; i++) if (trunks[i].side === peckerSide) peckerTrunk = i;
-  F.peckerTrunk = Math.max(0, peckerTrunk);
-  F.peckerHomeY = H * (PECKER_FROM + rng() * PECKER_SPREAD);
+  flora.peckerTrunk = Math.max(0, peckerTrunk);
+  flora.peckerHomeY = H * (PECKER_FROM + rng() * PECKER_SPREAD);
 
   const n = parent.length;
-  F.boughCount = n;
-  F.parent = Int32Array.from(parent); F.attachAt = Float32Array.from(attachAt);
-  F.length = Float32Array.from(length); F.restAngle = Float32Array.from(restAngle);
-  F.depth = Uint8Array.from(depth); F.phase = Float32Array.from(phase);
-  F.swayAmount = Float32Array.from(swayAmount); F.bend = Float32Array.from(bend);
-  F.width = Float64Array.from(depth, (d) => WIDTH_BY_DEPTH[d] * WIDTH_SCALE);
-  F.tree = Int16Array.from(tree); F.rootX = Float32Array.from(rootX); F.rootY = Float32Array.from(rootY);
-  F.rootOf = new Int32Array(n);
-  for (let i = 0; i < n; i++) F.rootOf[i] = F.parent[i] < 0 ? i : F.rootOf[F.parent[i]];
+  flora.boughCount = n;
+  flora.parent = Int32Array.from(parent); flora.attachAt = Float32Array.from(attachAt);
+  flora.length = Float32Array.from(length); flora.restAngle = Float32Array.from(restAngle);
+  flora.depth = Uint8Array.from(depth); flora.phase = Float32Array.from(phase);
+  flora.swayAmount = Float32Array.from(swayAmount); flora.bend = Float32Array.from(bend);
+  flora.width = Float64Array.from(depth, (d) => WIDTH_BY_DEPTH[d] * WIDTH_SCALE);
+  flora.tree = Int16Array.from(tree); flora.rootX = Float32Array.from(rootX); flora.rootY = Float32Array.from(rootY);
+  flora.rootOf = new Int32Array(n);
+  for (let i = 0; i < n; i++) flora.rootOf[i] = flora.parent[i] < 0 ? i : flora.rootOf[flora.parent[i]];
   const byDepth: number[] = [];
-  for (let d = 0; d < WIDTH_BY_DEPTH.length; d++) for (let i = 0; i < n; i++) if (F.depth[i] === d) byDepth.push(i);
-  F.byDepth = Int32Array.from(byDepth);
-  F.baseX = new Float32Array(n); F.baseY = new Float32Array(n);
-  F.controlX = new Float32Array(n); F.controlY = new Float32Array(n);
-  F.tipX = new Float32Array(n); F.tipY = new Float32Array(n);
-  F.angle = new Float32Array(n); F.push = new Float32Array(n);
+  for (let d = 0; d < WIDTH_BY_DEPTH.length; d++) for (let i = 0; i < n; i++) if (flora.depth[i] === d) byDepth.push(i);
+  flora.byDepth = Int32Array.from(byDepth);
+  flora.baseX = new Float32Array(n); flora.baseY = new Float32Array(n);
+  flora.controlX = new Float32Array(n); flora.controlY = new Float32Array(n);
+  flora.tipX = new Float32Array(n); flora.tipY = new Float32Array(n);
+  flora.angle = new Float32Array(n); flora.push = new Float32Array(n);
 
   const leaves = leafBough.length;
-  F.leafCount = leaves;
-  F.leafBough = Int32Array.from(leafBough); F.leafAt = Float32Array.from(leafAt);
-  F.leafRestAngle = Float32Array.from(leafRestAngle); F.leafSize = Float32Array.from(leafSize);
-  F.leafPhase = Float32Array.from(leafPhase); F.leafCanBeViolet = Uint8Array.from(leafCanBeViolet);
-  F.leafX = new Float32Array(leaves); F.leafY = new Float32Array(leaves); F.leafAngle = new Float32Array(leaves);
+  flora.leafCount = leaves;
+  flora.leafBough = Int32Array.from(leafBough); flora.leafAt = Float32Array.from(leafAt);
+  flora.leafRestAngle = Float32Array.from(leafRestAngle); flora.leafSize = Float32Array.from(leafSize);
+  flora.leafPhase = Float32Array.from(leafPhase); flora.leafCanBeViolet = Uint8Array.from(leafCanBeViolet);
+  flora.leafX = new Float32Array(leaves); flora.leafY = new Float32Array(leaves); flora.leafAngle = new Float32Array(leaves);
 
   // ── Grass tufts along the bottom, thinner under the text column
   const spacing = mobile ? PHONE_TUFT_SPACING : TUFT_SPACING;
   const tuftX: number[] = [], tuftHeight: number[] = [], tuftPhase: number[] = [], tuftInFront: number[] = [];
-  const groundScale = GROUND_SCALE + GROUND_SCALE_PER_ZOOM * u;
+  const groundScale = GROUND_SCALE + GROUND_SCALE_PER_ZOOM * zoom;
   for (let x = FIRST_TUFT; x < W; x += spacing) {
-    const underColumn = x > L.colL && x < L.colR;
+    const underColumn = x > layout.colL && x < layout.colR;
     if (underColumn && rng() < SKIP_CHANCE) continue;
     tuftInFront.push(underColumn ? 1 : 0);
     tuftX.push(x + rng() * spacing * TUFT_JITTER);
@@ -374,16 +374,16 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
     rng(); // (once a blade count; still drawn, to keep the seeded sequence)
     tuftPhase.push(rng() * PHASE_RANGE);
   }
-  F.tuftCount = tuftX.length;
-  F.tuftX = Float32Array.from(tuftX); F.tuftHeight = Float32Array.from(tuftHeight);
-  F.tuftInFront = Uint8Array.from(tuftInFront);
-  F.tuftPhase = Float32Array.from(tuftPhase);
-  F.tuftLean = new Float32Array(F.tuftCount); F.tuftLeanSpeed = new Float32Array(F.tuftCount);
+  flora.tuftCount = tuftX.length;
+  flora.tuftX = Float32Array.from(tuftX); flora.tuftHeight = Float32Array.from(tuftHeight);
+  flora.tuftInFront = Uint8Array.from(tuftInFront);
+  flora.tuftPhase = Float32Array.from(tuftPhase);
+  flora.tuftLean = new Float32Array(flora.tuftCount); flora.tuftLeanSpeed = new Float32Array(flora.tuftCount);
 
   // ── Ferns, mostly in the gutters
   const fernX: number[] = [], fernHeight: number[] = [], fernFacing: number[] = [], fernPhase: number[] = [];
   const ferns = Math.floor(W / PX_PER_FERN) + EXTRA_FERNS;
-  const leftGutter = L.colL, rightGutter = W - L.colR;
+  const leftGutter = layout.colL, rightGutter = W - layout.colR;
   for (let i = 0; i < ferns; i++) {
     let x: number;
     const roll = rng();
@@ -392,21 +392,21 @@ export function growFlora(F: Flora, L: Layout, seed: number) {
     else x = i % 2 === 0 ? rng() * Math.max(FERN_EDGE, leftGutter - FERN_EDGE_NARROW) : W - rng() * Math.max(FERN_EDGE, rightGutter - FERN_EDGE_NARROW);
     fernX.push(x); fernHeight.push((FERN_MIN + rng() * FERN_SPREAD) * groundScale); fernFacing.push(rng() < 0.5 ? -1 : 1); fernPhase.push(rng() * PHASE_RANGE);
   }
-  F.fernCount = fernX.length;
-  F.fernX = Float32Array.from(fernX); F.fernHeight = Float32Array.from(fernHeight); F.fernFacing = Float32Array.from(fernFacing);
-  F.fernPhase = Float32Array.from(fernPhase); F.fernLean = new Float32Array(F.fernCount);
+  flora.fernCount = fernX.length;
+  flora.fernX = Float32Array.from(fernX); flora.fernHeight = Float32Array.from(fernHeight); flora.fernFacing = Float32Array.from(fernFacing);
+  flora.fernPhase = Float32Array.from(fernPhase); flora.fernLean = new Float32Array(flora.fernCount);
 
   // ── Pebbles (x, y, r) and puddles
   for (let i = 0; i < Math.floor(W / PX_PER_PEBBLE); i++) {
-    F.pebbles.push(rng() * W, H - 1 - rng() * PEBBLE_DEPTH, PEBBLE_MIN + rng() * PEBBLE_SPREAD);
+    flora.pebbles.push(rng() * W, H - 1 - rng() * PEBBLE_DEPTH, PEBBLE_MIN + rng() * PEBBLE_SPREAD);
   }
   if (leftGutter > PUDDLE_GUTTER) {
-    F.puddles.push({ x: leftGutter * LEFT_PUDDLE_AT, y: H - PUDDLE_Y, rx: Math.min(leftGutter * LEFT_PUDDLE_SHARE, LEFT_PUDDLE_MAX * u), ry: PUDDLE_DEPTH + u });
+    flora.puddles.push({ x: leftGutter * LEFT_PUDDLE_AT, y: H - PUDDLE_Y, rx: Math.min(leftGutter * LEFT_PUDDLE_SHARE, LEFT_PUDDLE_MAX * zoom), ry: PUDDLE_DEPTH + zoom });
   }
   if (rightGutter > PUDDLE_GUTTER) {
-    F.puddles.push({ x: W - rightGutter * RIGHT_PUDDLE_AT, y: H - PUDDLE_Y, rx: Math.min(rightGutter * RIGHT_PUDDLE_SHARE, RIGHT_PUDDLE_MAX * u), ry: PUDDLE_DEPTH + u });
+    flora.puddles.push({ x: W - rightGutter * RIGHT_PUDDLE_AT, y: H - PUDDLE_Y, rx: Math.min(rightGutter * RIGHT_PUDDLE_SHARE, RIGHT_PUDDLE_MAX * zoom), ry: PUDDLE_DEPTH + zoom });
   }
-  F.puddles.push({ x: lerp(L.colL, L.colR, COLUMN_PUDDLE_FROM + rng() * COLUMN_PUDDLE_SPREAD), y: H - PUDDLE_Y, rx: COLUMN_PUDDLE_WIDTH * u, ry: COLUMN_PUDDLE_DEPTH + u });
+  flora.puddles.push({ x: lerp(layout.colL, layout.colR, COLUMN_PUDDLE_FROM + rng() * COLUMN_PUDDLE_SPREAD), y: H - PUDDLE_Y, rx: COLUMN_PUDDLE_WIDTH * zoom, ry: COLUMN_PUDDLE_DEPTH + zoom });
 }
 
 /** The signed turn (radians, -π..π) from one angle to another. */

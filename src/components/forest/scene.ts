@@ -18,10 +18,10 @@ import { Governor, SETTLE_MS, TIERS } from './present/governor';
 import type { PageInfo } from './present/page';
 import { Pinch, type Viewport } from './present/pinch';
 import { Presenter, type PresenterOut } from './present/presenter';
-import type { SlotName } from './present/tile';
+import { DEFAULT_GL_TILE, type SlotName } from './present/tile';
 import type { Surface } from './present/surface';
 import type { Palette } from './paint/palette';
-import { DEFAULT_GL_TILE, Stage, type CanopyOpts, type StageOut } from './stage';
+import { Stage, type CanopyOpts, type StageOut } from './stage';
 import type { Layout } from './world/layout';
 import { clamp } from './world/math';
 import type { Overrides } from './world/weather';
@@ -59,7 +59,7 @@ export class Scene {
   private page!: PageInfo;
   private W = 0;
   private H = 0;
-  private u = 1;
+  private zoom = 1;
   /** device pixels per screen px: devicePixelRatio, browser zoom included */
   private deviceDpr = 1;
   private scrollY = 0;
@@ -134,7 +134,7 @@ export class Scene {
     if (p.W === 0 || p.H === 0) return false;
     const changed = p.W !== this.W || Math.abs(p.H - this.H) > NEW_HEIGHT;
     this.W = p.W; this.H = p.H;
-    this.u = p.u;
+    this.zoom = p.zoom;
     // A new density (browser zoom, another screen) only resizes the bitmaps;
     // the vectors take care of themselves.
     if (!changed && dprChanged && this.world.flora) { this.size(); this.stage.place(); }
@@ -146,8 +146,8 @@ export class Scene {
     const { W, H } = this;
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    const L: Layout = { W, H, colL, colR, u: this.u, mobile: W < PHONE_WIDTH, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
-    this.world.build(L);
+    const layout: Layout = { W, H, colL, colR, zoom: this.zoom, mobile: W < PHONE_WIDTH, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
+    this.world.build(layout);
     this.stage.build(this.world);
     this.size();
     this.stage.layOutCanopy();
@@ -157,8 +157,8 @@ export class Scene {
 
   /** The column may move between pages (note vs. sheet); creatures home by it. */
   private recolumn() {
-    const L = this.world.L;
-    L.colL = this.page.colL; L.colR = this.page.colR;
+    const layout = this.world.layout;
+    layout.colL = this.page.colL; layout.colR = this.page.colR;
   }
 
   /** Where the owl's plank is now, when it rides one: it scrolls with the page. */
@@ -365,12 +365,12 @@ export class Scene {
    * page scrolls under it, so there the whole height of the column counts.
    */
   private reread() {
-    const L = this.world.L, r = this.page.read;
-    if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
+    const layout = this.world.layout, r = this.page.read;
+    if (!r) { layout.readL = Infinity; layout.readR = -Infinity; return; }
     const dy = this.scrollY - this.page.scrollY;
-    L.readL = r[0]; L.readR = r[2];
-    L.readT = this.reduce ? -Infinity : r[1] - dy;
-    L.readB = this.reduce ? Infinity : r[3] - dy;
+    layout.readL = r[0]; layout.readR = r[2];
+    layout.readT = this.reduce ? -Infinity : r[1] - dy;
+    layout.readB = this.reduce ? Infinity : r[3] - dy;
   }
 
   private draw() {
@@ -378,7 +378,7 @@ export class Scene {
     presenter.settle();
     this.reread();
     const haze = this.stage.draw(this.governor.soft, this.deviceDpr, pinch.view, pinch.gridView, pinch.gridExact);
-    presenter.post(haze, this.world.L.H);
+    presenter.post(haze, this.world.layout.H);
     this.stage.lap('post', this.stage.postFrom);
   }
 }

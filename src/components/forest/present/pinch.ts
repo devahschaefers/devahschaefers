@@ -19,11 +19,11 @@ const SCALE_STEPS = 1000;
 const RESCALED = 0.01;
 
 /** The visual viewport (the part of the page a pinch shows), from the page. */
-export interface Viewport { s: number; x: number; y: number; w: number; h: number; settled: boolean }
+export interface Viewport { scale: number; x: number; y: number; w: number; h: number; settled: boolean }
 
-/** How the layers are drawn: at k times the screen's density, inside `clip` (all of the page when null). */
-export interface View { k: number; clip: Clip | null }
-export const WHOLE: View = { k: 1, clip: null };
+/** How the layers are drawn: at `magnification` times the screen's density, inside `clip` (all of the page when null). */
+export interface View { magnification: number; clip: Clip | null }
+export const WHOLE: View = { magnification: 1, clip: null };
 
 /** A clip held inside a W x H page. */
 export function within(clip: Clip | null, W: number, H: number): Clip | null {
@@ -43,8 +43,8 @@ export class Pinch {
   /** A viewport update, for the bitmap grid: it follows the pinch as it goes, at the scale it is at now. */
   updateGrid(v: Viewport, W: number, H: number) {
     this.last = v;
-    this.gridView = v.s > PINCHED ? around(v, v.s, W, H) : WHOLE;
-    this.gridExact = v.settled || v.s <= PINCHED;
+    this.gridView = v.scale > PINCHED ? around(v, v.scale, W, H) : WHOLE;
+    this.gridExact = v.settled || v.scale <= PINCHED;
   }
 
   /**
@@ -57,14 +57,14 @@ export class Pinch {
    */
   updateLayers(v: Viewport, W: number, H: number): boolean {
     this.last = v;
-    const current = this.view, s = Math.round(v.s * SCALE_STEPS) / SCALE_STEPS;
-    const zoomed = current.k > 1, rescaled = Math.abs(s / current.k - 1) > RESCALED;
+    const current = this.view, scale = Math.round(v.scale * SCALE_STEPS) / SCALE_STEPS;
+    const zoomed = current.magnification > 1, rescaled = Math.abs(scale / current.magnification - 1) > RESCALED;
     let next: View | null = null;
     if (zoomed && rescaled) next = WHOLE;
-    else if (zoomed && nearEdge(v, current.clip!, W, H)) next = around(v, s, W, H);
+    else if (zoomed && nearEdge(v, current.clip!, W, H)) next = around(v, scale, W, H);
     if (v.settled) {
-      if (s <= PINCHED) next = WHOLE;
-      else if (!zoomed || rescaled || nearEdge(v, current.clip!, W, H)) next = around(v, s, W, H);
+      if (scale <= PINCHED) next = WHOLE;
+      else if (!zoomed || rescaled || nearEdge(v, current.clip!, W, H)) next = around(v, scale, W, H);
     }
     if (!next || (next === WHOLE && current === WHOLE)) return false;
     this.view = next;
@@ -72,10 +72,10 @@ export class Pinch {
   }
 }
 
-/** What to draw for a view of the page at pinch `k`: the view and some to spare, clipped to the page. */
-function around(v: Viewport, k: number, W: number, H: number): View {
+/** What to draw for a view of the page at pinch `magnification`: the view and some to spare, clipped to the page. */
+function around(v: Viewport, magnification: number, W: number, H: number): View {
   const spareX = v.w * PAN_SPARE, spareY = v.h * PAN_SPARE;
-  return { k, clip: {
+  return { magnification, clip: {
     x0: Math.max(0, Math.floor(v.x - spareX)), y0: Math.max(0, Math.floor(v.y - spareY)),
     x1: Math.min(W, Math.ceil(v.x + v.w + spareX)), y1: Math.min(H, Math.ceil(v.y + v.h + spareY)),
   } };
