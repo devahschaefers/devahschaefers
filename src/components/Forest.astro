@@ -258,7 +258,7 @@
   const overrides: Overrides = {};
   // ?forest=canopy:2d draws the canopy with Canvas2D (as before) instead of
   // WebGL2; tile:<px> sets the GPU canopy's tile side (device px).
-  const canopy = { gl: true, tile: 512 };
+  const canopy = { gl: true, tile: 1024 };
   function readQuery() {
     const q = new URLSearchParams(location.search).get('forest');
     if (!q) return;
@@ -268,7 +268,7 @@
       else if (k === 'season') overrides.season = v as Season;
       else if (k === 'weather') overrides.weather = v as WeatherKind;
       else if (k === 'canopy') canopy.gl = v !== '2d';
-      else if (k === 'tile') canopy.tile = Number(v) || 512;
+      else if (k === 'tile') canopy.tile = Number(v) || 1024;
     }
   }
 

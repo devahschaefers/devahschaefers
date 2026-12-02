@@ -601,11 +601,13 @@ export class GlCanopyLayer extends Layer {
   /** Draw every canvas in use (on the old ones until new ones can all be had). */
   draw(gl: GlCanopy, flush = false) {
     if (this.dirty) this.assign();
-    const pre = this.grid + '|';
-    for (const t of this.tiles as GlTile[]) {
+    const pre = this.grid + '|', tiles = this.tiles as GlTile[];
+    for (let k = 0; k < tiles.length; k++) {
+      const t = tiles[k];
       // in place: same square, the new density
       if (t.key.startsWith(pre) && (t.bw !== this.T || t.scale !== this.scale)) t.set(t.x, t.y, this.T, this.T, this.scale);
-      t.put(gl.render(t.x, t.y, t.scale, t.bw, flush));
+      // (profile: one read back after the last tile waits for all of them)
+      t.put(gl.render(t.x, t.y, t.scale, t.bw, flush && k === tiles.length - 1));
       t.show(true);
     }
   }

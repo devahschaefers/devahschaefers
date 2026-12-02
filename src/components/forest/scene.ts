@@ -194,14 +194,14 @@ export class Scene {
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, private pal: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut,
-    canopy: CanopyOpts = { gl: true, tile: 512 }) {
+    canopy: CanopyOpts = { gl: true, tile: 1024 }) {
     const ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
     const sync = this.sync;
     const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, sync, show);
     this.Y = {
       sky: new CellLayer('sky', ask, sync, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
       canopy: new CellLayer('canopy', ask, sync, true, Infinity, 4),
-      canopygl: new GlCanopyLayer('canopygl', ask, sync, Math.max(64, Math.min(MAX_SIDE / 2, canopy.tile | 0 || 512))), owl: box('owl'), pecker: box('pecker'),
+      canopygl: new GlCanopyLayer('canopygl', ask, sync, Math.max(64, Math.min(MAX_SIDE / 2, canopy.tile | 0 || 1024))), owl: box('owl'), pecker: box('pecker'),
       ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
       grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
       air: new CellLayer('air', ask, sync, false, 1, 2), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
