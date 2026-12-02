@@ -67,7 +67,7 @@ const SOFT_SLACK = 0.004;
 const DIMMING_STEP = 0.03;
 /** The owl and the woodpecker are redrawn when their pose moves this many device px. */
 const POSE_STEP = 0.25;
-/** Strips along the bottom, by what stands on them (px, and per unit of zoom zoom; `hs` is the ground's scale, 0.8 + 0.4u): */
+/** Strips along the bottom, by what stands on them (px; `u` is the page zoom and `hs` the ground's scale, 0.8 + 0.4u): */
 const groundScale = (zoom: number) => 0.8 + 0.4 * zoom;
 /** the ground: the dapples (6 + 80u), the tallest fern (53 hs) with its fronds' reach (1.15), the mist pads (46 + 28u), and a pen's room (4) */
 const groundStrip = (zoom: number) => Math.max(6 + 80 * zoom, 53 * groundScale(zoom) * 1.15, 46 + 28 * zoom) + 4;
