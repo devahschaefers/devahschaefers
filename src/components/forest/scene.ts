@@ -1,8 +1,8 @@
 // The forest clearing: one rAF loop. It runs in a worker where the browser allows (see worker.ts), so it never
 // touches the DOM: the page is measured on the main thread (page.ts) and
 // arrives as a PageInfo, and what the DOM needs back (the night's ink, the
-// quality tier to remember, the first frame, the vectors and where the
-// layers are) goes out through SceneOut.
+// quality tier to remember, the first frame, the trunks' SVG, canvases to
+// draw on and where they go) goes out through SceneOut.
 //
 // Coordinates are screen pixels. The site zooms <html> (1.35 at md, 1.7 at
 // lg), so a fixed element's CSS size is viewport/zoom while its bounding rect
@@ -10,18 +10,18 @@
 // rect. Zoom (rect / offsetWidth) is only used to scale the creatures so they
 // stay in proportion with the type.
 //
-// The scenery that only sways (trunks, boughs, leaves) is handed to the page
-// as SVG, which the browser draws as vectors at the screen's own density;
-// the page turns each bough about its root as the wind moves it. The rest is
-// drawn here each frame on small canvases at that same density (layers.ts),
+// The trunks, which never move, are handed to the page as one SVG. All that
+// moves, the canopy first (every bough, twig and leaf on its own hinge in the
+// wind), is drawn here each frame from the vector masters, on canvases at the
+// screen's own density, each only as big as what is on it (layers.ts):
 // behind the page and in front of it (falling leaves, rain, fireflies,
 // butterflies, the grass under the sheet, the bear), so the world continues
 // across the copy instead of stopping at the edge of the paper.
 
 import { Bear } from './bear';
 import { Creatures } from './creatures';
-import { Flora, type BoughSvg, type Layout } from './flora';
-import { BOX, Layer, LAYERS, MODE, type LayerName } from './layers';
+import { Flora, type Layout } from './flora';
+import { BOX, BoxLayer, CellLayer, MAX_SIDE, Show, SLOTS, Tile, type Layer, type SlotName } from './layers';
 import { Light } from './light';
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
@@ -30,57 +30,41 @@ import { clamp } from './rng';
 import type { Surface } from './surface';
 import { World, type Overrides } from './world';
 
-// Quality tiers, best first. The trunks and canopy are vectors the page
-// shows (no per-frame cost that grows with the screen), and the creatures
-// and the ground are small canvases at the screen's full density. What is
-// left to give way on a slow machine is the frame rate, and only after it
-// the density of the two full-viewport layers (`full`: soft light behind,
-// what falls and flies in front), as a fraction of the device's own.
-// `sway` is how often the page is told to turn the boughs and ferns: the
-// browser redraws what they cover each time, which in a browser that
-// composites on the CPU (no GPU, or none it will use) costs more than the
-// frame itself, and the frame timing cannot see it. So where the page finds
-// no hardware WebGL it starts at FLOOR_CPU and never climbs above it. Frames
-// are timed, the forest steps down while a frame costs more than it can
-// spare, it remembers where it settled, and after a few good seconds it tries
-// the tier above once.
+// Quality tiers, best first. Everything is drawn at the screen's own
+// density on every tier; what gives way on a slow machine is how often a
+// frame is drawn (and how often the soft light behind the trees, which
+// changes slowly, is redrawn). Frames are timed, the forest steps down while
+// a frame costs more than it can spare, it remembers where it settled, and
+// after a few good seconds it tries the tier above once.
 const TIERS = [
-  { fps: 60, sway: 30, full: 1 },
-  { fps: 30, sway: 30, full: 1 },
-  { fps: 20, sway: 20, full: 1 },
-  { fps: 20, sway: 10, full: 1 },
-  { fps: 20, sway: 5, full: 1 },
-  { fps: 20, sway: 5, full: 0.75 },
-  { fps: 20, sway: 5, full: 0.5 },
+  { fps: 60, soft: 6 },
+  { fps: 30, soft: 6 },
+  { fps: 20, soft: 4 },
+  { fps: 15, soft: 3 },
+  { fps: 12, soft: 2 },
 ] as const;
 /**
  * Ms a drawn frame may take. On the main thread, about 40% of the interval,
  * so the page keeps the rest; in a worker the page is not waiting, but the
- * forest still shouldn't keep a laptop's core busy: about half of it, and at
- * 20 fps (the floor, where all that is left to give is density) 70%.
+ * forest still shouldn't keep a laptop's core busy: about half of it, and on
+ * the slowest tiers (where all that is left to give is frames) up to 70%.
  */
 const budget = (fps: number, offThread: boolean) =>
-  fps >= 60 ? (offThread ? 10 : 8) : fps >= 30 ? (offThread ? 17 : 13) : (offThread ? 35 : 20);
-/**
- * Most pixels a full-viewport layer may have (96 MB). Past it (a 4K window at
- * 3x, a 16K panel) the layer of what falls and flies is drawn below the
- * screen's density rather than take more memory than a phone has.
- */
-const FULL_PX = 24e6;
+  fps >= 60 ? (offThread ? 10 : 8) : fps >= 30 ? (offThread ? 17 : 13) : (offThread ? Math.round(700 / fps) : Math.round(400 / fps));
 /** the best tier where the browser composites on the CPU */
-const FLOOR_CPU = 4;
-/** soft light behind the trees changes slowly; it is redrawn at most this often */
-const SOFT_FPS = 6;
+const FLOOR_CPU = 1;
+/**
+ * Cell sides of the layers drawn only where something is, in device px
+ * (clamped to a range of screen px): the canopy's boughs and the stars stay
+ * put, so their cells are small enough to hug them; what falls and flies
+ * moves on, so its cells are a little larger.
+ */
+const cellPx = (d: number, device: number, lo: number, hi: number) => clamp(device / d, lo, hi);
+/** how far the canopy is allowed to sway before it has (radians about each bough's foot) */
+const SWAY = 0.25;
 
-/** What the page shows as SVG: the trunks, and the canopy one root bough at a time. */
-export interface SvgScene {
-  trunks: string;
-  defs: string;
-  boughs: SvgPiece[];
-  /** the ferns, which stand in front of the ground strip */
-  ferns: SvgPiece[];
-}
-export interface SvgPiece { x: number; y: number; w: number; h: number; ox: number; oy: number; html: string }
+/** What the page shows as SVG: the trunks. */
+export interface SvgScene { trunks: string }
 
 export interface SceneOut {
   /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) and the SVG */
@@ -89,20 +73,28 @@ export interface SceneOut {
   tier(t: number, lock: boolean): void;
   /** the first frame is on the canvases */
   ready(): void;
-  /** the vectors for this layout (and season) */
+  /** the vectors for this layout */
   svg(s: SvgScene): void;
+  /** more canvases, please, in these slots */
+  grow(want: [SlotName, number][]): void;
   /**
-   * A frame's changes for the page: the layers' boxes (BOX floats each, in
-   * LAYERS order) when any moved, the boughs that turned enough to show
-   * (index, radians pairs), the ground haze's opacity when it changed.
+   * A frame's changes for the page: the canvases that moved, showed or hid
+   * (BOX floats each), and the ground haze's opacity when it changed (else -1).
    */
-  frame(boxes: Float32Array | null, turns: Float32Array | null, haze: number): void;
+  frame(boxes: Float32Array | null, haze: number): void;
 }
+
+type Layers = {
+  sky: CellLayer; soft: BoxLayer; moon: BoxLayer; canopy: CellLayer; owl: BoxLayer; pecker: BoxLayer;
+  ground: BoxLayer; deer: BoxLayer; fox: BoxLayer; grass: BoxLayer; bear: BoxLayer; rain: BoxLayer;
+  air: CellLayer; bf0: BoxLayer; bf1: BoxLayer; bf2: BoxLayer;
+};
 
 export class Scene {
   readonly world = new World();
-  private layers: Record<LayerName, Layer>;
+  private Y: Layers;
   private list: Layer[];
+  private asks = new Map<SlotName, number>();
   private W = 0;
   private H = 0;
   private u = 1;
@@ -126,14 +118,9 @@ export class Scene {
   private plankScroll = 0;
   private lastInkIdx = -1;
   private lastLm = -1;
-  // the canopy as the page shows it
-  private boughs: BoughSvg[] = [];
-  private ferns: BoughSvg[] = [];
-  private turned = new Float32Array(0);
-  private svgSeason = '';
+  private svgDue = true;
   private lastHaze = -1;
   private softAt = -1;
-  private swayAt = -1;
 
   private px = -9999;
   private py = -9999;
@@ -168,17 +155,31 @@ export class Scene {
   private stages: Record<string, number> | null = null;
   private flush = false;
 
-  constructor(surfaces: Record<LayerName, Surface>, readonly reduce: boolean,
-    private readonly offThread: boolean, private pal: Palette, page: PageInfo,
+  constructor(readonly reduce: boolean, private readonly offThread: boolean, private pal: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut) {
-    this.layers = Object.fromEntries(LAYERS.map((k) => [k, new Layer(k, surfaces[k])])) as Record<LayerName, Layer>;
-    this.list = LAYERS.map((k) => this.layers[k]);
+    const ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
+    const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, show);
+    this.Y = {
+      sky: new CellLayer('sky', ask, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
+      canopy: new CellLayer('canopy', ask, true, Infinity), owl: box('owl'), pecker: box('pecker'),
+      ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
+      grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
+      air: new CellLayer('air', ask, false, 1), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
+    };
+    this.list = SLOTS.map((k) => this.Y[k]);
     if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
     if (cpuComposited && !reduce) this.floor = FLOOR_CPU;
     this.tier = Math.max(this.tier, this.floor);
     this.measure(page);
     this.build();
     this.syncTrail(false);
+  }
+
+  /** Canvases the page made for us, in their slots. */
+  canvases(got: [SlotName, number, Surface][]) {
+    for (const [slot, id, s] of got) this.Y[slot]?.add(new Tile(id, s));
+    // A still frame (reduced motion, or a window without focus) is drawn again on them now.
+    if (!this.running) this.draw();
   }
 
   set overrides(o: Overrides) {
@@ -211,32 +212,43 @@ export class Scene {
     this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
     this.flora = new Flora(this.L, 7331);
     this.flora.prepare(this.pal);
+    this.svgDue = true;
     this.light = new Light(this.L, this.pal);
     this.particles = new Particles(this.flora);
     this.creatures = new Creatures(this.flora, this.pal, this.light.fireflyGlow, this.particles);
     this.bear = new Bear(this.flora, this.pal);
-    // The canopy is drawn once, in a pose the wind has had a moment to set.
+    // The canopy's pose before the wind has moved it, to lay out its cells by.
     this.flora.simulate(this.t, 0, this.world.wind, this.px, this.py);
+    this.Y.canopy.clear();
     this.sizeLayers();
+    this.flora.canopyBoxes('summer', this.Y.canopy.want, SWAY);
     this.place();
     this.recolumn();
-    this.svgSeason = '';
   }
 
-  /** Bitmap sizes: the strips by what stands on them, the full layers by the tier. */
+  /**
+   * Bitmap sizes, all at the screen's density: the strips by what stands on
+   * them, the boxes by the creature they follow, the cells by the viewport.
+   * Only the soft light behind the trees is drawn at most at 1x (and less,
+   * past MAX_SIDE screen px), since it is nothing but sunbeams and glow,
+   * blurred shafts without an edge that look the same scaled up.
+   */
   private sizeLayers() {
-    const { W, H, u, layers: Y } = this;
-    const d = this.deviceDpr || 1, f = TIERS[this.tier].full;
+    const { W, H, u, Y } = this;
+    const d = this.deviceDpr || 1;
     const hs = 0.8 + 0.4 * u;
-    const cap = Math.sqrt(FULL_PX / (W * H));
-    Y.soft.size(W, H, Math.min(d, 1, cap) * f);
-    Y.air.size(W, H, Math.min(d * f, cap));
+    Y.soft.size(W, H, Math.min(d, 1, MAX_SIDE / W, MAX_SIDE / H));
+    Y.sky.size(W, H, d, cellPx(d, 128, 24, 64));
+    if (Y.canopy.size(W, H, d, cellPx(d, 512, 64, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
+    Y.rain.size(W, H, d);
+    Y.air.size(W, H, d, cellPx(d, 384, 64, 192));
     Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d);
     Y.grass.size(W, Math.max(26 * hs * 1.05, 14 * u) + 6, d);
     const [deer, fox] = this.creatures.actorsMaxTop();
-    Y.deer.size(W, deer, d);
-    Y.fox.size(W, fox, d);
-    Y.bear.size(W, this.bear.reach, d);
+    // A walker's box is twice its own reach wide, so it moves now and then rather than every frame.
+    Y.deer.size(4 * (85 * 8.2 * u / 10 + 10), deer, d);
+    Y.fox.size(4 * this.creatures.foxAt()[1], fox, d);
+    Y.bear.size(4 * this.bear.at[1], this.bear.reach, d);
     const o = this.creatures.owl(), os = o ? o[2] : u * .68;
     Y.owl.size(2 * (105 * os + 20 * u), 2 * (100 * os + 20 * u), d);
     Y.pecker.size(2 * (75 * u + 16 * u), 2 * (60 * u + 16 * u), d);
@@ -248,11 +260,9 @@ export class Scene {
 
   /** The layers that do not follow anything stay where the layout puts them. */
   private place() {
-    const { H, layers: Y } = this;
-    for (const l of this.list) {
-      if (l.name === 'soft' || l.name === 'air') l.at(0, 0);
-      else if (MODE[l.name] === 'bottom') l.at(0, H - l.h);
-    }
+    const { H, Y } = this;
+    Y.soft.at(0, 0); Y.rain.at(0, 0);
+    for (const l of [Y.ground, Y.grass, Y.deer, Y.fox, Y.bear]) l.at(l.x, H - l.h);
   }
 
   /** The column may move between pages (note vs. sheet); creatures home by it. */
@@ -362,24 +372,29 @@ export class Scene {
     const stages = this.stages;
     for (const k in stages) stages[k] = +(stages[k] / 20).toFixed(2);
     this.stages = null;
-    return { stages, branches: this.flora.n, leaves: this.flora.ln, grass: this.flora.gn, boughs: this.boughs.length };
+    return { stages, branches: this.flora.n, leaves: this.flora.ln, grass: this.flora.gn, canopyCells: this.Y.canopy.cells };
   }
 
   private lap(k: string, since: number, l?: Layer) {
     if (!this.stages) return;
-    if (this.flush && l?.shown) l.ctx.getImageData(0, 0, 1, 1);
+    if (this.flush && l) for (const t of l.tiles) if (t.shown) t.ctx.getImageData(0, 0, 1, 1);
     this.stages[k] = (this.stages[k] ?? 0) + performance.now() - since;
   }
 
   inspect() {
     const worst = this.worst;
     this.worst = 0;
-    const layers = Object.fromEntries(this.list.map((l) => [l.name,
-      { bitmap: [l.s.width, l.s.height], box: [+l.x.toFixed(2), +l.y.toFixed(2), +l.w.toFixed(2), +l.h.toFixed(2)], scale: l.scale, shown: l.shown }]));
+    const layers = Object.fromEntries(this.list.map((l) => [l.name, {
+      shown: l.shown, scale: (l as BoxLayer | CellLayer).scale, canvases: l.tiles.length, spare: l.all().length - l.tiles.length,
+      bitmaps: l.tiles.map((t) => [t.s.width, t.s.height]), MB: +(l.bytes / 1048576).toFixed(2),
+      ...(l instanceof CellLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
+    }]));
     const bytes = this.list.reduce((a, l) => a + l.bytes, 0);
+    const canvases = this.list.reduce((a, l) => a + l.all().length, 0);
+    const maxSide = Math.max(...this.list.flatMap((l) => l.tiles.map((t) => Math.max(t.s.width, t.s.height))));
     return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py],
-      tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, sway: TIERS[this.tier].sway, full: TIERS[this.tier].full, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
-      layers, bitmapMB: +(bytes / 1048576).toFixed(1), boughs: this.boughs.length,
+      tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, soft: TIERS[this.tier].soft, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
+      layers, bitmapMB: +(bytes / 1048576).toFixed(1), canvases, maxSide,
       builds: this.builds, svgPosts: this.svgPosts, worstMs: +worst.toFixed(1),
       drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread };
   }
@@ -467,9 +482,9 @@ export class Scene {
     this.probing = false;
     this.slowWins = 0;
     if (this.tier <= this.floor || this.tierLocked) return;
-    // The tier above: frames as costly (or a little more, if it is denser), more often.
+    // The tier above: frames as costly, more often.
     const up = TIERS[this.tier - 1];
-    if (w * (up.full / cur.full) ** 2 < budget(up.fps, off) * 0.6) {
+    if (w < budget(up.fps, off) * 0.6) {
       if (++this.fastWins >= 8) {
         this.fastWins = 0;
         this.probing = true;
@@ -480,16 +495,9 @@ export class Scene {
 
   private setTier(k: number) {
     if (k === this.tier) return;
-    const resize = TIERS[k].full !== TIERS[this.tier].full;
     this.tier = k;
     this.warm = 3; this.winN = 0;
     if (!this.tierPinned) this.out.tier(k, this.tierLocked);
-    if (!resize) return;
-    // Resizing clears the full layers; paint this frame again so nothing blinks.
-    this.sizeLayers();
-    this.place();
-    this.softAt = -1;
-    this.draw();
   }
 
   private lastDt = 1 / 60;
@@ -532,8 +540,6 @@ export class Scene {
     this.lastScrollY = this.scrollY;
     for (let i = 0; i < 12; i++) this.step(1 / 30);
     for (let i = 0; i < 8; i++) this.particles.shower(Math.random() * this.W, Math.random() * this.H * 0.7, 1, this.world.season === 'winter' ? 2 : 0);
-    // The still frame's canopy is drawn in exactly this pose.
-    this.svgSeason = '';
     this.softAt = -1;
     this.draw();
   }
@@ -552,70 +558,53 @@ export class Scene {
     L.readB = this.reduce ? Infinity : r[3] - dy;
   }
 
-  /** The vectors, when the layout or the season is new. */
-  private svg() {
-    const season = this.world.season;
-    if (season === this.svgSeason) return;
-    this.svgSeason = season;
-    this.svgPosts++;
-    const { defs, boughs } = this.flora.boughsSvg(season);
-    this.boughs = boughs;
-    this.ferns = this.flora.fernsSvg();
-    this.turned = new Float32Array(boughs.length + this.ferns.length);
-    const piece = ({ x, y, w, h, ox, oy, html }: BoughSvg): SvgPiece => ({ x, y, w, h, ox, oy, html });
-    this.out.svg({ trunks: this.flora.trunksSvg(), defs, boughs: boughs.map(piece), ferns: this.ferns.map(piece) });
-  }
-
-  /**
-   * Boughs and ferns whose sway would now show (a third of a device pixel at
-   * the tip). Indexed boughs first, then ferns.
-   */
-  private turns(): Float32Array | null {
-    const { boughs, ferns, turned, flora, t } = this;
-    if (!this.reduce && this.swayAt >= 0 && t >= this.swayAt && t - this.swayAt < 1 / TIERS[this.tier].sway - 0.004) return null;
-    this.swayAt = t;
-    const px = 0.35 / (this.deviceDpr || 1), nb = boughs.length;
-    let out: number[] | null = null;
-    for (let k = 0; k < turned.length; k++) {
-      const b = k < nb ? boughs[k] : ferns[k - nb];
-      const a = k < nb ? flora.boughTurn(b.root, b.a0) : flora.fernTurn(b.root, b.a0);
-      if (Math.abs(a - turned[k]) * b.reach < px) continue;
-      turned[k] = a;
-      (out ??= []).push(k, a);
-    }
-    return out ? Float32Array.from(out) : null;
-  }
-
   private draw() {
-    const { layers: Y, W, world, pal, flora, light, particles, creatures, bear, t, px, py, u } = this;
+    const { Y, W, world, pal, flora, light, particles, creatures, bear, t, px, py, u } = this;
     this.reread();
-    this.svg();
+    if (this.svgDue) {
+      this.svgDue = false;
+      this.svgPosts++;
+      this.out.svg({ trunks: flora.trunksSvg() });
+    }
     const nightIdx = Math.round((1 - world.daylight) * 8);
     const ink = pal.nightInk[nightIdx];
     const lm = 0.72 + 0.28 * world.daylight;
     this.shareInk(nightIdx, lm);
     let s = performance.now();
-    let c: CanvasRenderingContext2D;
 
-    // ── Behind the page, back to front. Soft light behind the trees.
-    if (this.reduce || this.softAt < 0 || t - this.softAt >= 1 / SOFT_FPS - 0.004 || t < this.softAt || light.shooting(t)) {
+    // ── Behind the page, back to front. The night sky (stars and a shooting
+    // star, on cells round each), then the soft light: sunbeams by day, the
+    // moonbeam by night, redrawn only as often as the tier allows.
+    const night = light.sky(world, t);
+    Y.sky.tick(t);
+    if (night) {
+      light.skyMarks(t, Y.sky.want);
+      Y.sky.draw((c, x0, y0, x1, y1) => light.drawStars(c, world, t, x0, y0, x1, y1));
+    } else Y.sky.hide();
+    if (this.reduce || this.softAt < 0 || t - this.softAt >= 1 / TIERS[this.tier].soft - 0.004 || t < this.softAt) {
       this.softAt = t;
-      c = Y.soft.begin();
-      light.drawSky(c, world, t);
-      light.drawBeams(c, world, t);
-      this.lap('soft', s, Y.soft); s = performance.now();
+      Y.soft.draw((c) => light.drawBeams(c, world, t));
     }
+    this.lap('sky+soft', s, Y.soft); s = performance.now();
     const moon = light.moon(world);
     if (!moon) Y.moon.hide();
     else {
       Y.moon.follow(moon[0], moon[1], moon[2], moon[2]);
       const sig = `${moon[0].toFixed(1)} ${moon[1].toFixed(1)} ${moon[3].toFixed(3)}`;
       if (sig !== Y.moon.sig || !Y.moon.shown) {
-        light.drawMoon(Y.moon.begin(), world);
+        Y.moon.draw((c) => light.drawMoon(c, world));
         Y.moon.sig = sig;
       }
     }
-    // (the trunks and the canopy are SVG between these and what follows)
+    // (the trunks are SVG here)
+    // The canopy: every branch on its own hinge and every leaf on its twig,
+    // drawn in this frame's pose on the cells the boughs cover.
+    flora.canopyBoxes(world.season, Y.canopy.want);
+    Y.canopy.draw((c, x0, y0, x1, y1) => {
+      flora.drawBranches(c, ink, 0.9 * lm, x0, y0, x1, y1);
+      flora.drawLeaves(c, ink, pal.violet, lm, world.season, x0, y0, x1, y1);
+    });
+    this.lap('canopy', s, Y.canopy); s = performance.now();
     // The owl and the woodpecker sit still most of the time: they are
     // redrawn when their pose has moved by a quarter of a device pixel.
     const q = 0.25 / (this.deviceDpr || 1), inked = `${nightIdx} ${lm.toFixed(3)} `;
@@ -624,43 +613,64 @@ export class Scene {
     else {
       Y.owl.follow(owl[0], owl[1] - 35 * owl[2], 105 * owl[2], 100 * owl[2]);
       const sig = inked + creatures.owlPose(px, py, t, q);
-      if (sig !== Y.owl.sig || !Y.owl.shown) { creatures.drawOwl(Y.owl.begin(), ink, lm, px, py, t); Y.owl.sig = sig; }
+      if (sig !== Y.owl.sig || !Y.owl.shown) { Y.owl.draw((c) => creatures.drawOwl(c, ink, lm, px, py, t)); Y.owl.sig = sig; }
     }
     const pk = creatures.pecker();
     Y.pecker.follow(pk[0], pk[1] + 10 * u, 75 * u, 60 * u);
     const psig = inked + creatures.peckerPose(t, q);
-    if (psig !== Y.pecker.sig || !Y.pecker.shown) { creatures.drawPecker(Y.pecker.begin(), ink, lm, t); Y.pecker.sig = psig; }
+    if (psig !== Y.pecker.sig || !Y.pecker.shown) { Y.pecker.draw((c) => creatures.drawPecker(c, ink, lm, t)); Y.pecker.sig = psig; }
     this.lap('owl+pecker', s, Y.owl); s = performance.now();
     // (the ground haze is a CSS gradient here)
-    c = Y.ground.begin();
-    light.drawDapples(c, world, t);
-    this.lap('dapples', s); s = performance.now();
-    flora.drawPuddles(c, ink, world.wet * lm);
-    particles.drawRipples(c, pal, u);
-    light.drawMist(c, world, t);
-    flora.drawGround(c, ink, lm);
+    Y.ground.draw((c) => {
+      light.drawDapples(c, world, t);
+      flora.drawPuddles(c, ink, world.wet * lm);
+      particles.drawRipples(c, pal, u);
+      light.drawMist(c, world, t);
+      flora.drawGround(c, ink, lm);
+    });
     this.lap('ground', s, Y.ground); s = performance.now();
-    if (creatures.deerTop() > 0) creatures.drawDeer(Y.deer.begin(), ink, lm); else Y.deer.hide();
-    if (creatures.foxTop() > 0) creatures.drawFox(Y.fox.begin(), ink, lm, t); else Y.fox.hide();
+    if (creatures.deerTop() > 0) {
+      const [x, r] = creatures.deerAt();
+      Y.deer.follow(x, Y.deer.y + Y.deer.h / 2, r, 0);
+      Y.deer.draw((c) => creatures.drawDeer(c, ink, lm));
+    } else Y.deer.hide();
+    if (creatures.foxTop() > 0) {
+      const [x, r] = creatures.foxAt();
+      Y.fox.follow(x, Y.fox.y + Y.fox.h / 2, r, 0);
+      Y.fox.draw((c) => creatures.drawFox(c, ink, lm, t));
+    } else Y.fox.hide();
 
     // ── In front of the page: the grass under the sheet, the bear, what
     // falls and what flies.
-    c = Y.grass.begin();
-    flora.drawGround(c, ink, lm, true);
-    bear.drawPaws(c, pal.ink);
+    Y.grass.draw((c) => {
+      flora.drawGround(c, ink, lm, true);
+      bear.drawPaws(c, pal.ink);
+    });
     this.lap('grass', s, Y.grass); s = performance.now();
-    if (bear.out) bear.draw(Y.bear.begin(), pal.ink, px, py, t, this.lastDt); else Y.bear.hide();
-    if (particles.busy() || world.daylight < 0.45) {
-      c = Y.air.begin(true);
-      particles.drawDrips(c, pal, u);
-      particles.drawFalling(c, pal, ink, lm);
-      particles.drawRain(c, pal, world, t);
-      creatures.drawFireflies(c, ink, world, t);
-      // Rain is everywhere; otherwise remember the spots to wipe next frame.
-      if (particles.raining) Y.air.smear();
-      else { particles.marks(Y.air.mark); creatures.fireflyMarks(Y.air.mark); }
-      this.lap('air', s, Y.air); s = performance.now();
-    } else Y.air.hide();
+    if (bear.out) {
+      const [x, r] = bear.at;
+      Y.bear.follow(x, Y.bear.y + Y.bear.h / 2, r, 0);
+      Y.bear.draw((c) => bear.draw(c, pal.ink, px, py, t, this.lastDt));
+    } else Y.bear.hide();
+    // What falls and flies: on cells round each leaf, drop and firefly; when
+    // it rains or snows it is everywhere, and goes on the whole viewport.
+    Y.air.tick(t);
+    const near = (c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) => {
+      particles.drawDrips(c, pal, u, x0, y0, x1, y1);
+      particles.drawFalling(c, pal, ink, lm, x0, y0, x1, y1);
+      particles.drawRain(c, pal, world, t, x0, y0, x1, y1);
+      creatures.drawFireflies(c, ink, world, t, x0, y0, x1, y1);
+    };
+    if (particles.dense(world)) {
+      Y.air.hide();
+      Y.rain.draw(near);
+    } else {
+      Y.rain.hide();
+      particles.marks(Y.air.wantAt);
+      creatures.fireflyMarks(Y.air.wantAt, world);
+      Y.air.draw(near);
+    }
+    this.lap('air', s, Y.air); s = performance.now();
     const nb = creatures.butterflies(world), reach = creatures.butterflyReach;
     for (let i = 0; i < 3; i++) {
       const l = i === 0 ? Y.bf0 : i === 1 ? Y.bf1 : Y.bf2;
@@ -668,25 +678,30 @@ export class Scene {
       const [bx, by] = creatures.butterflyAt(i);
       if (bx < -reach || bx > W + reach) { l.hide(); continue; }
       l.follow(bx, by, reach, reach);
-      creatures.drawButterfly(l.begin(), i, ink, lm, world, t);
+      l.draw((c) => creatures.drawButterfly(c, i, ink, lm, world, t));
     }
 
-    // ── What the page moves: boxes, the canopy's sway, the haze.
-    let boxes: Float32Array | null = null;
-    if (this.list.some((l) => l.moved)) {
-      boxes = new Float32Array(LAYERS.length * BOX);
-      this.list.forEach((l, i) => {
-        boxes!.set([l.x, l.y, l.w, l.h, l.shown ? 1 : 0, l.scale], i * BOX);
-        l.moved = false;
-      });
+    // ── What the page moves: the canvases, the haze; more canvases to make.
+    let boxes: number[] | null = null;
+    const H = this.L.H;
+    for (const l of this.list) {
+      for (const tl of l.all()) {
+        if (!tl.moved) continue;
+        tl.moved = false;
+        const y = l.show === Show.Bottom ? Math.round((H - tl.y - tl.h) * tl.scale) / tl.scale : tl.y;
+        (boxes ??= []).push(tl.id, tl.x, y, tl.w, tl.h, tl.shown ? l.show : Show.Hidden, tl.scale);
+      }
     }
-    const turns = this.turns();
     let haze = light.haze(world);
     if (Math.abs(haze - this.lastHaze) < 0.004) haze = -1;
     else this.lastHaze = haze;
-    if (boxes || turns || haze >= 0) this.out.frame(boxes, turns, haze);
+    if (boxes || haze >= 0) this.out.frame(boxes ? Float32Array.from(boxes) : null, haze);
+    if (this.asks.size) {
+      this.out.grow([...this.asks]);
+      this.asks.clear();
+    }
     this.lap('post', s);
-    if (!this.readied) { this.readied = true; this.out.ready(); }
+    if (!this.readied && this.list.every((l) => (l as BoxLayer | CellLayer).ready)) { this.readied = true; this.out.ready(); }
   }
 }
 

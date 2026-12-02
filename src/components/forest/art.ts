@@ -113,6 +113,56 @@ export function paint(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, i
   if (a !== alpha) ctx.globalAlpha = alpha;
 }
 
+/**
+ * Many small copies of one or two parts (the canopy's leaves): one
+ * setTransform per copy instead of save/translate/rotate/scale/restore, and
+ * the same change-only state as `paint`, carried across the whole run.
+ * Call `begin` once, `put` per copy, `end` to restore the transform.
+ */
+export class Stamper {
+  private A = 1; private B = 0; private C = 0; private D = 1; private E = 0; private F = 0;
+  private a = -1; private fill = ''; private stroke = ''; private width = -1;
+  private ctx!: CanvasRenderingContext2D;
+  private pal!: Palette;
+
+  begin(ctx: CanvasRenderingContext2D, pal: Palette) {
+    const m = ctx.getTransform();
+    this.A = m.a; this.B = m.b; this.C = m.c; this.D = m.d; this.E = m.e; this.F = m.f;
+    this.ctx = ctx; this.pal = pal;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    this.a = -1; this.fill = ''; this.stroke = ''; this.width = -1;
+  }
+
+  put(part: Part, ink: string, alpha: number, x: number, y: number, angle: number, scale: number) {
+    const { ctx, pal, A, B, C, D } = this;
+    const c = Math.cos(angle) * scale, s = Math.sin(angle) * scale;
+    ctx.setTransform(A * c + C * s, B * c + D * s, C * c - A * s, D * c - B * s, A * x + C * y + this.E, B * x + D * y + this.F);
+    const weight = Math.max(1, Math.min(1.65, 1 / scale));
+    for (let i = 0; i < part.length; i++) {
+      const mark = part[i];
+      const ma = alpha * mark.alpha;
+      if (ma !== this.a) { ctx.globalAlpha = ma; this.a = ma; }
+      if (mark.fill !== 'none') {
+        const f = mark.fill === 'paper' ? pal.bg : mark.fill === 'violet' ? pal.violet : ink;
+        if (f !== this.fill) { ctx.fillStyle = f; this.fill = f; }
+        ctx.fill(mark.path);
+      }
+      if (mark.stroke !== 'none') {
+        const st = mark.stroke === 'violet' ? pal.violet : ink;
+        if (st !== this.stroke) { ctx.strokeStyle = st; this.stroke = st; }
+        const w = mark.width * weight;
+        if (w !== this.width) { ctx.lineWidth = w; this.width = w; }
+        ctx.stroke(mark.path);
+      }
+    }
+  }
+
+  end() {
+    this.ctx.setTransform(this.A, this.B, this.C, this.D, this.E, this.F);
+    this.ctx.globalAlpha = 1;
+  }
+}
+
 export function place(ctx: CanvasRenderingContext2D, part: Part, pal: Palette, ink: string,
   x: number, y: number, angle = 0, sx = 1, sy = sx) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(sx, sy);
@@ -141,15 +191,30 @@ export function bough(length: number, curve: number, width: number): BranchInk {
   });
 }
 
+/** Append a cached SVG part to the current path without allocating per frame. */
+export function appendBough(ctx: CanvasRenderingContext2D, p: Float32Array,
+  x: number, y: number, angle: number) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  for (let i = 0; i < p.length;) {
+    const op = p[i++];
+    if (op === 3) { ctx.closePath(); continue; }
+    const px = p[i++], py = p[i++];
+    if (op === 0) ctx.moveTo(x + px * c - py * s, y + px * s + py * c);
+    else if (op === 1) ctx.lineTo(x + px * c - py * s, y + px * s + py * c);
+    else {
+      const qx = p[i++], qy = p[i++];
+      ctx.quadraticCurveTo(x + px * c - py * s, y + px * s + py * c,
+        x + qx * c - qy * s, y + qx * s + qy * c);
+    }
+  }
+}
+
 // ── The same marks as SVG markup, for the scenery that the page shows as
-// vectors (trunks, boughs and leaves): the browser rasterises them at the
-// screen's own density, whatever it is, and keeps the result.
+// vectors (the trunks, which never move): the browser rasterises them at
+// the screen's own density, whatever it is, and keeps the result.
 
 /** Colours for SVG marks: CSS colour expressions (var() allowed). */
 export interface SvgInk { ink: string; paper: string; violet: string }
-
-const n2 = (v: number) => Math.round(v * 100) / 100;
-export const svgNum = n2;
 
 function svgStyle(mark: Mark, c: SvgInk, alpha: string, weight: string): string {
   const col = (k: Color) => k === 'paper' ? c.paper : k === 'violet' ? c.violet : c.ink;
@@ -168,29 +233,4 @@ export function svgPart(part: Part, c: SvgInk, alpha: string, weight = '1'): str
   let out = '';
   for (const mark of part) out += `<path d="${mark.d}" style="${svgStyle(mark, c, alpha, weight)}"/>`;
   return out;
-}
-
-/** An SVG transform for translate(x, y) rotate(angle) scale(sx, sy). */
-export function svgMatrix(x: number, y: number, angle: number, sx: number, sy = sx): string {
-  const c = Math.cos(angle), s = Math.sin(angle);
-  return `matrix(${n2(c * sx * 1000) / 1000} ${n2(s * sx * 1000) / 1000} ${n2(-s * sy * 1000) / 1000} ${n2(c * sy * 1000) / 1000} ${n2(x)} ${n2(y)})`;
-}
-
-/** A bough outline (from `bough`), placed at (x, y) and turned by `angle`, as SVG path data. */
-export function boughD(p: Float32Array, x: number, y: number, angle: number): string {
-  const c = Math.cos(angle), s = Math.sin(angle);
-  let d = '';
-  for (let i = 0; i < p.length;) {
-    const op = p[i++];
-    if (op === 3) { d += 'Z'; continue; }
-    const px = p[i++], py = p[i++];
-    const X = n2(x + px * c - py * s), Y = n2(y + px * s + py * c);
-    if (op === 0) d += `M${X} ${Y}`;
-    else if (op === 1) d += `L${X} ${Y}`;
-    else {
-      const qx = p[i++], qy = p[i++];
-      d += `Q${X} ${Y} ${n2(x + qx * c - qy * s)} ${n2(y + qx * s + qy * c)}`;
-    }
-  }
-  return d;
 }

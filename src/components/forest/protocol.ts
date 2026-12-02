@@ -4,7 +4,7 @@
 
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
-import type { LayerName } from './layers';
+import type { SlotName } from './layers';
 import { Scene, type SceneOut, type SvgScene } from './scene';
 import type { Surface } from './surface';
 import type { Overrides } from './world';
@@ -13,8 +13,10 @@ export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality'
 export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
-  | { type: 'init'; canvases: Record<LayerName, Surface>; reduce: boolean; offThread: boolean; pal: Palette;
+  | { type: 'init'; reduce: boolean; offThread: boolean; pal: Palette;
       page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean }
+  /** canvases the scene asked for: slot, id, the canvas (transferred, in a worker) */
+  | { type: 'canvases'; got: [SlotName, number, Surface][] }
   | { type: 'layout'; page: PageInfo; hop: boolean }
   | { type: 'scroll'; y: number; max: number }
   | { type: 'pointer'; x: number; y: number }
@@ -29,7 +31,8 @@ export type FromScene =
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
   | { type: 'svg'; svg: SvgScene }
-  | { type: 'frame'; boxes: Float32Array | null; turns: Float32Array | null; haze: number }
+  | { type: 'grow'; want: [SlotName, number][] }
+  | { type: 'frame'; boxes: Float32Array | null; haze: number }
   | { type: 'reply'; id: number; v: unknown };
 
 export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => void) {
@@ -39,17 +42,13 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
     svg: (svg) => post({ type: 'svg', svg }),
-    frame: (boxes, turns, haze) => {
-      const t: Transferable[] = [];
-      if (boxes) t.push(boxes.buffer);
-      if (turns) t.push(turns.buffer);
-      post({ type: 'frame', boxes, turns, haze }, t);
-    },
+    grow: (want) => post({ type: 'grow', want }),
+    frame: (boxes, haze) => post({ type: 'frame', boxes, haze }, boxes ? [boxes.buffer] : []),
   };
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.canvases, m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out);
+      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();
@@ -70,6 +69,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
       case 'click': scene.click(m.x, m.y); break;
       case 'run': if (m.on) scene.start(); else scene.stop(); break;
       case 'overrides': scene.overrides = m.o; break;
+      case 'canvases': scene.canvases(m.got); break;
     }
   };
 }

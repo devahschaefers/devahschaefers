@@ -157,6 +157,8 @@ export class Bear {
 
   /** Out of the den (walking, scratching, resting)? */
   get out() { return this.state !== S.Idle; }
+  /** Where the bear is drawn about (screen px), and how far it can reach either side of that. */
+  get at(): [number, number] { return [this.x, 125 * this.flora.L.u * .94 + 10]; }
   /** Height above the ground the bear can reach, rearing, screen px. */
   get reach() { return 170 * this.flora.L.u * .94 + 10; }
 

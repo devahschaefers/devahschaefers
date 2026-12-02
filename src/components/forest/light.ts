@@ -85,42 +85,68 @@ export class Light {
     }
   }
 
-  /** A shooting star is crossing (the soft layer then keeps the full rate). */
-  shooting(t: number) { const sp = (t - this.shootStart) / 0.7; return sp > -0.1 && sp < 1.05; }
-
-  /** Stars and the occasional shooting star. Only at night. */
-  drawSky(ctx: CanvasRenderingContext2D, w: World, t: number) {
+  /**
+   * Night sky, once a frame: whether there is one, and the shooting star's
+   * schedule (every few minutes, somewhere along the top of the screen).
+   */
+  sky(w: World, t: number): boolean {
     const night = 1 - w.daylight;
-    if (night < 0.03) return;
-    const { L, pal } = this;
-    const clear = 1 - w.rain * 0.9;
-
-    ctx.fillStyle = pal.text;
-    const st = this.stars;
-    for (let i = 0; i < st.length; i += 3) {
-      const tw = noise1(t * 1.6 + st[i + 2]);
-      ctx.globalAlpha = night * clear * (0.15 + 0.55 * tw * tw);
-      const s = i % 9 === 0 ? 1.6 : 1.1;
-      ctx.fillRect(st[i], st[i + 1], s, s);
-    }
-
-    // Shooting star through a gap in the canopy
+    if (night < 0.03) return false;
     if (t > this.shootAt) {
+      const L = this.L;
       this.shootAt = t + 150 + Math.random() * 300;
       this.shootStart = t;
       this.shootX = L.W * (0.1 + Math.random() * 0.8);
       this.shootY = 10 + Math.random() * L.H * 0.2;
     }
+    return true;
+  }
+
+  /** The shooting star's line now (x0, y0, x1, y1), or null. */
+  private shoot(t: number): [number, number, number, number] | null {
     const sp = (t - this.shootStart) / 0.7;
-    if (sp > 0 && sp < 1) {
-      const len = 70 * L.u;
-      const x = this.shootX + sp * len * 1.6, y = this.shootY + sp * len * 0.7;
+    if (!(sp > 0 && sp < 1)) return null;
+    const len = 70 * this.L.u;
+    const x = this.shootX + sp * len * 1.6, y = this.shootY + sp * len * 0.7;
+    return [x - len * 0.9, y - len * 0.4, x, y];
+  }
+
+  /** Where the stars (and a shooting star) are, screen px boxes, for the cells they need. */
+  skyMarks(t: number, want: (x0: number, y0: number, x1: number, y1: number) => void) {
+    const st = this.stars;
+    for (let i = 0; i < st.length; i += 3) want(st[i] - 1, st[i + 1] - 1, st[i] + 2.6, st[i + 1] + 2.6);
+    const s = this.shoot(t);
+    if (s) want(s[0] - 2, s[1] - 2, s[2] + 2, s[3] + 2);
+  }
+
+  /** Stars and the occasional shooting star (see `sky`), within x0..x1, y0..y1. */
+  drawStars(ctx: CanvasRenderingContext2D, w: World, t: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
+    const night = 1 - w.daylight;
+    if (night < 0.03) return;
+    const { pal } = this;
+    const clear = 1 - w.rain * 0.9;
+
+    ctx.fillStyle = pal.text;
+    const st = this.stars;
+    for (let i = 0; i < st.length; i += 3) {
+      const s = i % 9 === 0 ? 1.6 : 1.1;
+      if (st[i] > x1 || st[i] + s < x0 || st[i + 1] > y1 || st[i + 1] + s < y0) continue;
+      const tw = noise1(t * 1.6 + st[i + 2]);
+      ctx.globalAlpha = night * clear * (0.15 + 0.55 * tw * tw);
+      ctx.fillRect(st[i], st[i + 1], s, s);
+    }
+
+    // Shooting star through a gap in the canopy
+    const sh = this.shoot(t);
+    if (sh) {
+      const sp = (t - this.shootStart) / 0.7;
       ctx.strokeStyle = pal.text;
       ctx.lineWidth = 1;
       ctx.globalAlpha = night * clear * Math.sin(sp * Math.PI) * 0.8;
       ctx.beginPath();
-      ctx.moveTo(x - len * 0.9, y - len * 0.4);
-      ctx.lineTo(x, y);
+      ctx.moveTo(sh[0], sh[1]);
+      ctx.lineTo(sh[2], sh[3]);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;

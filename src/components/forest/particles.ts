@@ -173,12 +173,15 @@ export class Particles {
     for (let i = 0; i < PN; i++) if (this.page[i] < 1) this.page[i] += dt / 1.2;
   }
 
-  drawFalling(ctx: CanvasRenderingContext2D, pal: Palette, ink: string, alpha: number) {
+  /** What falls (leaves, petals, snow), within x0..x1, y0..y1. */
+  drawFalling(ctx: CanvasRenderingContext2D, pal: Palette, ink: string, alpha: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
     ctx.fillStyle = pal.text;
     const L = this.flora.L, band = 24 * L.u;
     for (let i = 0; i < FN; i++) {
       if (!this.falive[i]) continue;
-      const x = this.fx[i], y = this.fy[i], s = this.fsz[i];
+      const x = this.fx[i], y = this.fy[i], s = this.fsz[i], r = s * 1.6 + 3;
+      if (x + r < x0 || x - r > x1 || y + r < y0 || y - r > y1) continue;
       // Still falling across the sheet, but only a shadow of itself over the words.
       const a = alpha * (1 - .72 * overCopy(L, x, y, band));
       if (this.ftype[i] === 2) {
@@ -194,7 +197,8 @@ export class Particles {
     ctx.globalAlpha = 1;
   }
 
-  drawRain(ctx: CanvasRenderingContext2D, pal: Palette, w: World, t: number) {
+  drawRain(ctx: CanvasRenderingContext2D, pal: Palette, w: World, t: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
     if (this.rainCount === 0) return;
     const lean = (w.wind.at(this.flora.L.W / 2, t) - 0.3) * 0.25;
     ctx.strokeStyle = pal.inkSoft;
@@ -203,12 +207,16 @@ export class Particles {
     ctx.beginPath();
     for (let i = 0; i < this.rainCount; i++) {
       const x = this.rx[i], y = this.ry[i], l = this.rl[i];
+      if (y > y1 || y + l < y0 || Math.max(x, x + lean * l) < x0 - 1 || Math.min(x, x + lean * l) > x1 + 1) continue;
       ctx.moveTo(x, y);
       ctx.lineTo(x + lean * l, y + l);
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+
+  /** Rain or snow: what falls is all over the screen. */
+  dense(w: World): boolean { return this.rainCount > 0 || (w.season === 'winter' && w.rain > 0.02); }
 
   /** Anything falling or raining this frame? (The near layer rests without.) */
   busy(): boolean {
@@ -227,7 +235,8 @@ export class Particles {
   get raining() { return this.rainCount > 0; }
 
   /** Drops gathering on leaves and falling. */
-  drawDrips(ctx: CanvasRenderingContext2D, pal: Palette, u: number) {
+  drawDrips(ctx: CanvasRenderingContext2D, pal: Palette, u: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
     ctx.strokeStyle = pal.inkSoft;
     ctx.fillStyle = pal.inkSoft;
     ctx.lineWidth = 0.8;
@@ -237,6 +246,7 @@ export class Particles {
       const s = this.dState[i];
       if (s === 0) continue;
       const x = this.dX[i], y = this.dY[i];
+      if (x + 6 * u < x0 || x - 6 * u > x1 || y + 6 * u < y0 || y - 6 * u > y1) continue;
       if (s === 1) {
         const r = 0.6 + this.dT[i] * 1.5 * u;
         ctx.moveTo(x, y);

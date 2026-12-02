@@ -5,10 +5,10 @@
 // walks the branch list parent-first, applies the wind as a rotation at each
 // hinge, and writes world-space endpoints into the frame arrays. Drawing
 // then batches by stroke width so a whole forest is a handful of stroke()
-// calls. The trunks and the canopy are handed to the page as SVG
-// (`trunksSvg`, `boughsSvg`), which shows them as true vectors.
+// calls, drawn afresh every frame at the screen's density. The trunks, which
+// never sway, are handed to the page as SVG (`trunksSvg`).
 
-import { art, place, bough, boughD, svgMatrix, svgPart, type BranchInk, type SvgInk } from './art';
+import { art, place, bough, appendBough, svgPart, Stamper, type BranchInk, type SvgInk } from './art';
 import { clamp, lerp, mulberry32, noise1, snoise1, TAU } from './rng';
 import type { Palette } from './palette';
 import type { Season, Wind } from './world';
@@ -47,23 +47,6 @@ export function overCopy(L: Layout, x: number, y: number, band: number): number 
   if (d <= -band) return 0;
   const k = 1 + d / band;
   return k * k * (3 - 2 * k);
-}
-
-/** One root bough of the canopy as SVG, in screen px, and its pivot. */
-export interface BoughSvg {
-  root: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** the root, where it turns */
-  ox: number;
-  oy: number;
-  /** furthest point from the root, to judge when a turn shows */
-  reach: number;
-  /** the root's angle in the drawn pose */
-  a0: number;
-  html: string;
 }
 
 export interface Trunk {
@@ -487,102 +470,104 @@ export class Flora {
     return out;
   }
 
+  // ── The canopy, drawn a canvas at a time ──────────────────────────────
+  // Every frame the boughs, twigs and leaves are drawn afresh from their
+  // vector outlines in the pose the wind has put them in (as they always
+  // were), only now onto the canopy's cells rather than one screen-sized
+  // canvas: each cell gets what crosses it, in the same order.
+
+  /** this frame's box (x0, y0, x1, y1, screen px) of each branch and each leaf */
+  private bb = new Float32Array(0);
+  private lb = new Float32Array(0);
+
   /**
-   * The canopy as one SVG per root bough (a limb off a trunk, or a frond
-   * hanging in from overhead) with everything that grows on it, in the pose
-   * the simulation has now. The page turns each one about its root by
-   * `boughTurn`, so a bough sways as one piece; the limbs' own hinges and
-   * the leaves' flutter hold the pose they were drawn in.
+   * Find where each branch and leaf is this frame, and tell `want` (the
+   * canopy's cells follow wherever the wind takes it). With `sway` (radians),
+   * each box is first grown by how far a turn that big about its bough's foot
+   * would carry it, to lay out the cells before anything has moved.
    */
-  boughsSvg(season: Season): { defs: string; boughs: BoughSvg[] } {
-    const pal = this.barkPalette;
-    const ink = `var(--forest-ink, ${pal.nightInk[0]})`, lm = 'var(--forest-lm, 1)';
-    const c: SvgInk = { ink, paper: pal.bg, violet: pal.violet };
-    const { n, depth, rootOf, bx, by, cx, cy, ex, ey, ang } = this;
-    const { W, H } = this.L;
-    const roots: number[] = [];
-    const idx = new Map<number, number>();
-    for (let i = 0; i < n; i++) if (this.parent[i] < 0) { idx.set(i, roots.length); roots.push(i); }
-    const box = roots.map(() => [Infinity, Infinity, -Infinity, -Infinity]);
-    const grow = (k: number, x: number, y: number, r: number) => {
-      const b = box[k];
-      if (x - r < b[0]) b[0] = x - r; if (y - r < b[1]) b[1] = y - r;
-      if (x + r > b[2]) b[2] = x + r; if (y + r > b[3]) b[3] = y + r;
+  canopyBoxes(season: Season, want: (x0: number, y0: number, x1: number, y1: number) => void, sway = 0) {
+    const { n, ln, bx, by, cx, cy, ex, ey, depth, rootOf, rootX, rootY } = this;
+    if (this.bb.length !== n * 4) this.bb = new Float32Array(n * 4);
+    if (this.lb.length !== ln * 4) this.lb = new Float32Array(ln * 4);
+    const bb = this.bb, lb = this.lb;
+    const grow = (k: number, b: Float32Array, root: number) => {
+      const ox = rootX[root], oy = rootY[root];
+      const r = sway * Math.hypot(Math.max(Math.abs(b[k] - ox), Math.abs(b[k + 2] - ox)), Math.max(Math.abs(b[k + 1] - oy), Math.abs(b[k + 3] - oy)));
+      b[k] -= r; b[k + 1] -= r; b[k + 2] += r; b[k + 3] += r;
     };
-    // Branches, depth by depth within each bough: paper fill and pen line,
-    // then the bark grain, as drawBranches did across the whole canopy.
-    const body: string[][] = roots.map(() => []);
-    for (let d = 0; d <= MAX_DEPTH; d++) {
-      const outline = roots.map(() => ''), grain = roots.map(() => '');
-      for (let i = 0; i < n; i++) {
-        if (depth[i] !== d) continue;
-        const k = idx.get(rootOf[i])!;
-        outline[k] += boughD(this.branchArt[i][0], bx[i], by[i], ang[i]);
-        grain[k] += boughD(this.branchArt[i][1], bx[i], by[i], ang[i]);
-        grow(k, bx[i], by[i], 5); grow(k, cx[i], cy[i], 5); grow(k, ex[i], ey[i], 5);
-      }
-      for (let k = 0; k < roots.length; k++) {
-        if (!outline[k]) continue;
-        body[k].push(`<path d="${outline[k]}" style="fill:${pal.bg};fill-opacity:calc(${lm} * .9);stroke:${ink};stroke-opacity:calc(${lm} * .9);stroke-width:${d === 0 ? .95 : .65}"/>`,
-          `<path d="${grain[k]}" style="fill:none;stroke:${ink};stroke-opacity:calc(${lm} * .585);stroke-width:.5"/>`);
-      }
+    for (let i = 0; i < n; i++) {
+      // the outline is up to 4/3 of its width either side of the centreline, plus the pen
+      const p = WIDTHS[depth[i]] * .9 * 4 / 3 + 2, k = i * 4;
+      bb[k] = Math.min(bx[i], cx[i], ex[i]) - p; bb[k + 1] = Math.min(by[i], cy[i], ey[i]) - p;
+      bb[k + 2] = Math.max(bx[i], cx[i], ex[i]) + p; bb[k + 3] = Math.max(by[i], cy[i], ey[i]) + p;
+      if (sway) grow(k, bb, rootOf[i]);
+      want(bb[k], bb[k + 1], bb[k + 2], bb[k + 3]);
     }
-    // Leaves, as drawLeaves stamped them: <use> of a leaf or oak master,
-    // whose ink, opacity and pen weight come in as custom properties.
+    const keep = season === 'winter' ? .16 : 1;
+    for (let j = 0; j < ln; j++) {
+      const k = j * 4;
+      if ((this.lPhase[j] * .1) % 1 > keep) { lb[k] = lb[k + 1] = 1; lb[k + 2] = lb[k + 3] = 0; continue; }
+      const x = this.lX[j], y = this.lY[j], m = 26 * this.lSize[j] / 20;
+      lb[k] = x - m; lb[k + 1] = y - m; lb[k + 2] = x + m; lb[k + 3] = y + m;
+      if (sway) grow(k, lb, rootOf[this.lBranch[j]]);
+      want(lb[k], lb[k + 1], lb[k + 2], lb[k + 3]);
+    }
+  }
+
+  /** The boughs: each depth as one compound contour (on the part of the screen x0..x1, y0..y1). */
+  drawBranches(ctx: CanvasRenderingContext2D, color: string, alpha: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
+    const bb = this.bb;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = color; ctx.fillStyle = this.barkPalette.bg;
+    // Draw each depth as one compound SVG contour. The wind still moves every
+    // hinge independently, but Canvas receives six strokes, not 918.
+    for (let d = 0; d <= MAX_DEPTH; d++) {
+      let any = false;
+      ctx.beginPath();
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 4;
+        if (this.depth[i] !== d || bb[k] > x1 || bb[k + 2] < x0 || bb[k + 1] > y1 || bb[k + 3] < y0) continue;
+        appendBough(ctx, this.branchArt[i][0], this.bx[i], this.by[i], this.ang[i]);
+        any = true;
+      }
+      if (!any) continue;
+      ctx.globalAlpha = alpha; ctx.fill(); ctx.lineWidth = d === 0 ? .95 : .65; ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < this.n; i++) {
+        const k = i * 4;
+        if (this.depth[i] !== d || bb[k] > x1 || bb[k + 2] < x0 || bb[k + 1] > y1 || bb[k + 3] < y0) continue;
+        appendBough(ctx, this.branchArt[i][1], this.bx[i], this.by[i], this.ang[i]);
+      }
+      ctx.globalAlpha = alpha * .65; ctx.lineWidth = .5; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private stamper = new Stamper();
+
+  /** The leaves, each placed on its twig and turned by its own flutter. */
+  drawLeaves(ctx: CanvasRenderingContext2D, ink: string, violet: string, alpha: number, season: Season,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity) {
     const keep = season === 'winter' ? .16 : 1;
     const colored = season === 'autumn' || season === 'spring';
+    const leaf = art.plants.part('leaf'), oak = art.plants.part('oak');
+    // A leaf is at most ~24 units long before scaling; anything further than
+    // that outside the viewport cannot leave a mark on it.
+    const { W, H } = this.L;
+    const st = this.stamper;
+    st.begin(ctx, this.barkPalette);
     for (let j = 0; j < this.ln; j++) {
       if ((this.lPhase[j] * .1) % 1 > keep) continue;
       const x = this.lX[j], y = this.lY[j], sc = this.lSize[j] / 20, m = 26 * sc;
       if (x < -m || x > W + m || y < -m || y > H + m) continue;
-      const k = idx.get(rootOf[this.lBranch[j]])!;
+      if (x + m < x0 || x - m > x1 || y + m < y0 || y - m > y1) continue;
       const accent = this.lViolet[j] && (colored || j % 9 === 0);
-      const weight = Math.max(1, Math.min(1.65, 1 / sc));
-      body[k].push(`<use href="#forest-${j % 5 === 0 ? 'oak' : 'leaf'}" transform="${svgMatrix(x, y, this.lA[j], sc)}" style="--c:${accent ? pal.violet : ink};--a:${accent ? .9 : .82};--w:${+weight.toFixed(3)}"/>`);
-      grow(k, x, y, m);
+      st.put(j % 5 === 0 ? oak : leaf, accent ? violet : ink, alpha * (accent ? .9 : .82), x, y, this.lA[j], sc);
     }
-    const boughs: BoughSvg[] = [];
-    for (let k = 0; k < roots.length; k++) {
-      const b = box[k];
-      if (!body[k].length || !(b[2] > b[0])) continue;
-      const r = roots[k], ox = this.rootX[r], oy = this.rootY[r];
-      const x = Math.floor(b[0]), y = Math.floor(b[1]), w = Math.ceil(b[2]) - x, h = Math.ceil(b[3]) - y;
-      const reach = Math.hypot(Math.max(ox - x, x + w - ox), Math.max(oy - y, y + h - oy));
-      boughs.push({ root: r, x, y, w, h, ox, oy, reach, a0: ang[r], html: body[k].join('') });
-    }
-    const leafStyle: SvgInk = { ink: 'var(--c)', paper: pal.bg, violet: 'var(--c)' };
-    const a = `calc(${lm} * var(--a))`;
-    const defs = `<symbol id="forest-leaf" overflow="visible">${svgPart(art.plants.part('leaf'), leafStyle, a, 'var(--w)')}</symbol>`
-      + `<symbol id="forest-oak" overflow="visible">${svgPart(art.plants.part('oak'), leafStyle, a, 'var(--w)')}</symbol>`;
-    return { defs, boughs };
+    st.end();
   }
-
-  /**
-   * The ferns, one SVG each, standing on the ground line. Like the boughs
-   * they lean as one piece (`fernTurn`), about their foot.
-   */
-  fernsSvg(): BoughSvg[] {
-    const pal = this.barkPalette, H = this.L.H;
-    const ink = `var(--forest-ink, ${pal.nightInk[0]})`, lm = 'var(--forest-lm, 1)';
-    const c: SvgInk = { ink, paper: pal.bg, violet: pal.violet };
-    const fern = art.plants.part('fern');
-    const out: BoughSvg[] = [];
-    for (let i = 0; i < this.fn; i++) {
-      const h = this.fH[i], s = h / 54, x0 = this.fX[i], y0 = H + 1;
-      const weight = Math.max(1, Math.min(1.65, 1 / s));
-      // The master spans about +-45 x 60 units around its foot; lean adds a little.
-      const r = 70 * s;
-      const x = Math.floor(x0 - r), y = Math.floor(y0 - r), w = Math.ceil(2 * r), hh = Math.ceil(r + 4);
-      out.push({ root: i, x, y, w, h: hh, ox: x0, oy: y0, reach: r, a0: this.fLean[i],
-        html: `<g transform="${svgMatrix(x0, y0, this.fLean[i], this.fDir[i] * s, s)}">${svgPart(fern, c, `calc(${lm} * .92)`, String(+weight.toFixed(3)))}</g>` });
-    }
-    return out;
-  }
-
-  fernTurn(i: number, a0: number) { return this.fLean[i] - a0; }
-
-  /** How far root bough `r` has turned since it was drawn (radians). */
-  boughTurn(r: number, a0: number) { return this.ang[r] - a0; }
 
   /** Grass (the gutter tufts, or with `front` the ones under the column), ferns and pebbles. */
   drawGround(ctx: CanvasRenderingContext2D, ink: string, alpha: number, front = false) {
@@ -601,7 +586,11 @@ export class Flora {
         this.gX[i], H + 1, this.gLean[i] * .5, s * (1 - .25 * k), s * (1 - .72 * k));
     }
     if (front) { ctx.globalAlpha = 1; return; }
-    // (the ferns stand here: SVG the page turns, see fernsSvg)
+    ctx.globalAlpha = alpha * .92;
+    for (let i = 0; i < this.fn; i++) {
+      place(ctx, art.plants.part('fern'), this.barkPalette, ink,
+        this.fX[i], H + 1, this.fLean[i], this.fDir[i] * this.fH[i] / 54, this.fH[i] / 54);
+    }
     ctx.globalAlpha = alpha * .65;
     for (let i = 0; i < this.pebbles.length; i += 3) {
       place(ctx, art.plants.part('pebble'), this.barkPalette, ink,

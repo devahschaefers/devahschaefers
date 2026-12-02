@@ -381,13 +381,15 @@ export class Creatures {
   }
 
   /** Fireflies by night, in front of the page. */
-  drawFireflies(ctx: CanvasRenderingContext2D, ink: string, w: World, t: number): boolean {
+  drawFireflies(ctx: CanvasRenderingContext2D, ink: string, w: World, t: number,
+    x0 = -Infinity, y0 = -Infinity, x1 = Infinity, y1 = Infinity): boolean {
     const L = this.flora.L, u = L.u, pal = this.pal, band = 24 * u;
     let any = false;
     const night = clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain);
     for (let i = 0; i < FF && night > .01; i++) {
       const pulse = .5 + .5 * Math.sin(t * (1.1 + (i % 5) * .25) + this.ffph[i] * 3);
-      const x = this.ffx[i], y = this.ffy[i];
+      const x = this.ffx[i], y = this.ffy[i], reach = 13 * u;
+      if (x + reach < x0 || x - reach > x1 || y + reach < y0 || y - reach > y1) continue;
       // A firefly drifting in over the words goes dark; it lights again
       // once it is back over the margin or the forest.
       const a = pulse * pulse * pulse * night * (1 - overCopy(L, x, y, band));
@@ -403,9 +405,10 @@ export class Creatures {
     return any;
   }
 
-  /** Where the fireflies are (x, y, reach in screen px). */
-  fireflyMarks(mark: (x: number, y: number, r: number) => void) {
+  /** Where the fireflies that show are (x, y, reach in screen px). */
+  fireflyMarks(mark: (x: number, y: number, r: number) => void, w: World) {
     const u = this.flora.L.u;
+    if (clamp((.45 - w.daylight) / .35, 0, 1) * (1 - w.rain) <= .01) return;
     for (let i = 0; i < FF; i++) mark(this.ffx[i], this.ffy[i], 13 * u);
   }
 
@@ -540,6 +543,16 @@ export class Creatures {
   deerTop(): number { return this.deerState === 0 ? 0 : (61 + 95) * this.deerScale() / 10 + 6; }
   /** Height above the ground the fox can reach, screen px; 0 when away. */
   foxTop(): number { return this.foxState === 0 ? 0 : (31 + 48) * this.flora.L.u * .67 + 6; }
+  /** Where the deer is drawn about (screen px), and how far it can reach either side of that. */
+  deerAt(): [number, number] {
+    const L = this.flora.L, ds = this.deerScale();
+    const noseX = (this.deerSide < 0 ? 0 : L.W) - this.deerSide * this.deerX;
+    const cx = noseX - this.deerDir * (this.deerDir === -this.deerSide ? 5 * ds : -1.2 * ds);
+    return [cx, 85 * ds / 10 + 10];
+  }
+  /** The same for the fox. */
+  foxAt(): [number, number] { return [this.foxX, 80 * this.flora.L.u * .67 + 10]; }
+
   /** The tallest either can stand on this layout, for sizing their layers. */
   actorsMaxTop(): [number, number] {
     const L = this.flora.L;

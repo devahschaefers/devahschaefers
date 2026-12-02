@@ -7,7 +7,7 @@
 import { clamp } from './rng';
 
 export interface PageInfo {
-  /** canvas size in screen px, the page zoom, and the device pixel ratio */
+  /** the forest's size in screen px, the page zoom, and the device pixel ratio */
   W: number;
   H: number;
   u: number;
@@ -37,10 +37,10 @@ export function scrollMax(): number {
   return d.scrollHeight < d.clientHeight * 1.4 ? 0 : Math.max(0, d.scrollHeight - d.clientHeight);
 }
 
-export function measurePage(canvas: HTMLCanvasElement): PageInfo {
-  const rect = canvas.getBoundingClientRect();
+export function measurePage(stage: HTMLElement): PageInfo {
+  const rect = stage.getBoundingClientRect();
   const W = Math.round(rect.width), H = Math.round(rect.height);
-  const u = clamp(canvas.offsetWidth ? rect.width / canvas.offsetWidth : 1, 1, 2);
+  const u = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, 1, 2);
 
   let colL = W * 0.1, colR = W * 0.9;
   const main = document.querySelector('main');
