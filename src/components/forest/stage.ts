@@ -287,10 +287,16 @@ export class Stage {
     world.describeCanopy();
     const gl = this.gl;
     if (gl) {
-      layers.canopy.hide();
-      canopyReach(flora, weather.season, layers.canopygl.want);
-      gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
-      layers.canopygl.draw((s, x0, y0, density, flush) => gl.render(s, x0, y0, density, flush), !!this.timing && this.flush);
+      try {
+        layers.canopy.hide();
+        canopyReach(flora, weather.season, layers.canopygl.want);
+        gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
+        layers.canopygl.draw((s, x0, y0, density, flush) => gl.render(s, x0, y0, density, flush), !!this.timing && this.flush);
+      } catch (e) {
+        // A browser refused the GPU canopy mid-frame: draw it with Canvas2D from the next frame on, never stop.
+        console.warn('forest: GPU canopy failed, drawing it with Canvas2D', e);
+        this.dropGl(deviceDpr, view, gridView, gridExact);
+      }
     } else {
       layers.canopygl.hide();
       canopyReach(flora, weather.season, layers.canopy.want);

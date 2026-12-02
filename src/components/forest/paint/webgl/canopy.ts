@@ -23,7 +23,7 @@
 // once and uploaded to each context the first time it draws that frame.
 
 import { InkStyle, Shape, type CanopyDrawList } from '../../world/canopy';
-import type { Surface } from '../../present/surface';
+import { webgl2Context, type Surface } from '../../present/surface';
 import type { RGB } from '../palette';
 import * as style from '../style';
 import { compileProgram, uniformsOf } from './program';
@@ -244,7 +244,7 @@ export class GlCanopyPainter {
     if (known) return known;
     const canvas = s as OffscreenCanvas;
     try {
-      const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES) as WebGL2RenderingContext | null;
+      const gl = webgl2Context(canvas, CONTEXT_ATTRIBUTES);
       if (!gl) return null;
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
       const sheet = new SheetContext(gl, this.masters);

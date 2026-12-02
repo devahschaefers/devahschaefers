@@ -75,6 +75,9 @@ export class Scene {
   private drawn = 0;
   private builds = 0;
   private worst = 0;
+  /** frames that threw (the loop goes on), and the errors already reported */
+  private failed = 0;
+  private readonly reported = new Set<string>();
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, palette: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, out: SceneOut,
@@ -284,7 +287,7 @@ export class Scene {
       tier: g.tier, floor: g.floor, fps: g.fps, soft: g.soft, locked: g.locked, size: [this.W, this.H, this.deviceDpr],
       view: this.pinch.view, vv: this.pinch.last, sync: { ...this.presenter.sync },
       layers, bitmapMB: +(bytes / MB).toFixed(1), canvases, maxSide,
-      builds: this.builds, svgPosts: this.stage.svgPosts, worstMs: +worst.toFixed(1),
+      builds: this.builds, svgPosts: this.stage.svgPosts, worstMs: +worst.toFixed(1), failedFrames: this.failed,
       drawn: this.drawn, frameMs: +g.lastWork.toFixed(2), gapMs: +g.lastGap.toFixed(1), offThread: this.offThread,
       canopy: this.canopyInfo() };
   }
@@ -342,8 +345,16 @@ export class Scene {
     if (!this.governor.due(gap)) return;
     this.last = now;
     const t0 = performance.now();
-    this.step(this.fixedStep || Math.min(MAX_STEP, gap / 1000));
-    this.draw();
+    try {
+      this.step(this.fixedStep || Math.min(MAX_STEP, gap / 1000));
+      this.draw();
+    } catch (e) {
+      // One bad frame must not end the loop: report it (once per kind) and carry on with the next.
+      this.failed++;
+      const kind = String(e);
+      if (!this.reported.has(kind)) { this.reported.add(kind); console.error('forest: a frame failed', e); }
+      return;
+    }
     this.drawn++;
     const work = performance.now() - t0;
     if (work > this.worst) this.worst = work;

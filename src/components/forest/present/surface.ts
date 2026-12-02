@@ -16,3 +16,21 @@ export function surface(w: number, h: number): Surface {
 export function context(s: Surface, options?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D {
   return s.getContext('2d', options) as unknown as CanvasRenderingContext2D;
 }
+
+/**
+ * A surface's WebGL2 context, asked for once and remembered. Every later call
+ * returns the same context without calling getContext again: Firefox re-runs
+ * its context hand-over on each getContext of a canvas transferred to a
+ * worker, which flickers (bugzilla 2004797) and, in some versions, throws
+ * "Cannot update created context to different thread" and stopped the forest.
+ */
+const webgl2Contexts = new WeakMap<Surface, WebGL2RenderingContext>();
+export function webgl2Context(s: Surface, attributes?: WebGLContextAttributes): WebGL2RenderingContext | null {
+  const known = webgl2Contexts.get(s);
+  if (known) return known;
+  const gl = s.getContext('webgl2', attributes) as WebGL2RenderingContext | null;
+  if (gl) webgl2Contexts.set(s, gl);
+  return gl;
+}
+/** The WebGL2 context made on `s` before, if any (never makes one). */
+export const existingWebgl2Context = (s: Surface) => webgl2Contexts.get(s) ?? null;

@@ -21,7 +21,7 @@
 
 import { Layer, type Ask } from './layer';
 import { MAX_SIDE, PIXEL_SLOP, Show, Tile, type Clip, type Rects, type SlotName, type Sync } from './tile';
-import type { Surface } from './surface';
+import { existingWebgl2Context, type Surface } from './surface';
 
 /** Draw the screen px from (x0, y0) on canvas `s` (as big as it is) at `density`, in place; false when it could not. */
 export type RenderSheet = (s: Surface, x0: number, y0: number, density: number, flush: boolean) => boolean;
@@ -45,7 +45,7 @@ export class SheetTile extends Tile {
   /** Nothing on it. (A canvas holds one kind of context: this one's is WebGL.) */
   wipe() {
     if (!this.inked) return;
-    const gl = this.s.getContext('webgl2') as WebGL2RenderingContext | null;
+    const gl = existingWebgl2Context(this.s);
     if (gl && !gl.isContextLost()) gl.clear(gl.COLOR_BUFFER_BIT);
     this.inked = false;
   }

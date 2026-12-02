@@ -211,6 +211,9 @@ These hold on every machine. Every change must keep them.
   another canvas (`transferToImageBitmap`), and it holds at most
   `GL_CONTEXT_BUDGET` contexts (see below).
 
+- **Ask a canvas for its WebGL context once.** Use `webgl2Context()` / `existingWebgl2Context()` in `present/surface.ts`, never `getContext('webgl2')` directly. Firefox re-runs its context hand-over on every `getContext` of a canvas transferred to a worker, which flickers and, in some versions, throws "Cannot update created context to different thread".
+- **A failure never stops the forest.** If the GPU canopy throws, the stage falls back to the Canvas2D canopy. If a whole frame throws, the loop reports it once, counts it in `inspect().failedFrames` and carries on with the next frame.
+
 ## How the GPU canopy reaches the screen
 
 The WebGL canopy draws straight onto page canvases, the canopy's **sheets**
