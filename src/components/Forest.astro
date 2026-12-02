@@ -22,6 +22,7 @@
   <div class="forest-slot" data-slot="moon"></div>
   <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
   <div class="forest-slot" data-slot="canopy"></div>
+  <div class="forest-slot" data-slot="canopygl"></div>
   <div class="forest-slot" data-slot="owl"></div>
   <div class="forest-slot" data-slot="pecker"></div>
   <div class="forest-haze" data-forest-haze></div>
@@ -230,7 +231,7 @@
     document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
     const init = {
       type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage),
-      saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away,
+      saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy,
     };
     if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
       try {
@@ -255,6 +256,9 @@
   // or ?forest=hour:21,weather:rain,season:winter. profile/inspect/quality
   // return promises (the scene may be in a worker).
   const overrides: Overrides = {};
+  // ?forest=canopy:2d draws the canopy with Canvas2D (as before) instead of
+  // WebGL2; tile:<px> sets the GPU canopy's tile side (device px).
+  const canopy = { gl: true, tile: 512 };
   function readQuery() {
     const q = new URLSearchParams(location.search).get('forest');
     if (!q) return;
@@ -263,6 +267,8 @@
       if (k === 'hour') overrides.hour = Number(v);
       else if (k === 'season') overrides.season = v as Season;
       else if (k === 'weather') overrides.weather = v as WeatherKind;
+      else if (k === 'canopy') canopy.gl = v !== '2d';
+      else if (k === 'tile') canopy.tile = Number(v) || 512;
     }
   }
 

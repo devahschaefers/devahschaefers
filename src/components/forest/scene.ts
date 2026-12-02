@@ -21,6 +21,7 @@
 import { Bear } from './bear';
 import { Creatures } from './creatures';
 import { Flora, type Layout } from './flora';
+import { GlCanopy, GlCanopyLayer, GlTile } from './glcanopy';
 import { BoxLayer, CellLayer, MAX_SIDE, PINCH_SIDE, Show, SLOTS, Tile, type Clip, type Layer, type SlotName, type Sync } from './layers';
 import { Light } from './light';
 import type { PageInfo } from './page';
@@ -107,13 +108,22 @@ export interface SceneOut {
 }
 
 type Layers = {
-  sky: CellLayer; soft: BoxLayer; moon: BoxLayer; canopy: CellLayer; owl: BoxLayer; pecker: BoxLayer;
+  sky: CellLayer; soft: BoxLayer; moon: BoxLayer; canopy: CellLayer; canopygl: GlCanopyLayer; owl: BoxLayer; pecker: BoxLayer;
   ground: BoxLayer; deer: BoxLayer; fox: BoxLayer; grass: BoxLayer; bear: BoxLayer; rain: BoxLayer;
   air: CellLayer; bf0: BoxLayer; bf1: BoxLayer; bf2: BoxLayer;
 };
 
+/** How the canopy is drawn: on the GPU (glcanopy.ts) unless asked not to or there is no WebGL2, and its tile side in device px. */
+export interface CanopyOpts { gl: boolean; tile: number }
+
 export class Scene {
   readonly world = new World();
+  /** the GPU canopy, or null for the Canvas2D one (no WebGL2, asked for 2d, or the context was lost) */
+  private gl: GlCanopy | null = null;
+  /** how the GPU canopy is drawn: the pinch as it is now, on every viewport update */
+  private glView: View = WHOLE;
+  private glExact = true;
+  private glMs = 0;
   private Y: Layers;
   private list: Layer[];
   private asks = new Map<SlotName, number>();
@@ -183,18 +193,21 @@ export class Scene {
   private flush = false;
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, private pal: Palette, page: PageInfo,
-    saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut) {
+    saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut,
+    canopy: CanopyOpts = { gl: true, tile: 512 }) {
     const ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
     const sync = this.sync;
     const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, sync, show);
     this.Y = {
       sky: new CellLayer('sky', ask, sync, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
-      canopy: new CellLayer('canopy', ask, sync, true, Infinity, 4), owl: box('owl'), pecker: box('pecker'),
+      canopy: new CellLayer('canopy', ask, sync, true, Infinity, 4),
+      canopygl: new GlCanopyLayer('canopygl', ask, sync, Math.max(64, Math.min(MAX_SIDE / 2, canopy.tile | 0 || 512))), owl: box('owl'), pecker: box('pecker'),
       ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
       grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
       air: new CellLayer('air', ask, sync, false, 1, 2), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
     };
     this.list = SLOTS.map((k) => this.Y[k]);
+    if (canopy.gl) this.gl = GlCanopy.create();
     if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
     if (cpuComposited && !reduce) this.floor = FLOOR_CPU;
     this.tier = Math.max(this.tier, this.floor);
@@ -205,7 +218,7 @@ export class Scene {
 
   /** Canvases the page made for us, in their slots. */
   canvases(got: [SlotName, number, Surface][]) {
-    for (const [slot, id, s] of got) this.Y[slot]?.add(new Tile(id, s));
+    for (const [slot, id, s] of got) this.Y[slot]?.add(slot === 'canopygl' ? new GlTile(id, s) : new Tile(id, s));
     // A still frame (reduced motion, or a window without focus) is drawn again on them now.
     if (!this.running) this.draw();
   }
@@ -229,6 +242,14 @@ export class Scene {
    */
   viewport(v: Viewport) {
     this.vv = v;
+    // The GPU canopy follows the pinch as it goes: every update draws what
+    // is in view at the screen's density times the scale it is at now.
+    if (this.gl) {
+      this.glView = v.s > PINCHED ? this.around(v, v.s) : WHOLE;
+      this.glExact = v.settled || v.s <= PINCHED;
+      this.sizeGl();
+      if (!this.running) this.draw();
+    }
     const cur = this.view, s = Math.round(v.s * 1000) / 1000;
     const zoomed = cur.k > 1, rescaled = Math.abs(s / cur.k - 1) > 0.01;
     let next: View | null = null;
@@ -298,9 +319,10 @@ export class Scene {
     this.bear = new Bear(this.flora, this.pal);
     // The canopy's pose before the wind has moved it, to lay out its cells by.
     this.flora.simulate(this.t, 0, this.world.wind, this.px, this.py);
-    this.Y.canopy.clear();
+    if (this.gl) this.Y.canopygl.clear();
+    else this.Y.canopy.clear();
     this.sizeLayers();
-    this.flora.canopyBoxes('summer', this.Y.canopy.want, SWAY);
+    this.flora.canopyBoxes('summer', this.gl ? this.Y.canopygl.want : this.Y.canopy.want, SWAY);
     this.place();
     this.recolumn();
   }
@@ -324,7 +346,8 @@ export class Scene {
     const hs = 0.8 + 0.4 * u;
     Y.soft.size(W, H, Math.min(this.deviceDpr || 1, 1, MAX_SIDE / W, MAX_SIDE / H));
     Y.sky.size(W, H, d, cellPx(d, 128, 24, 64), clip);
-    if (Y.canopy.size(W, H, d, cellPx(d, 256, 32, 256), clip)) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
+    if (this.gl) this.sizeGl();
+    else if (Y.canopy.size(W, H, d, cellPx(d, 256, 32, 256), clip)) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
     Y.rain.size(W, H, d, clip, side);
     Y.air.size(W, H, d, cellPx(d, 384, 64, 192), clip);
     Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d, clip, side);
@@ -341,6 +364,23 @@ export class Scene {
     Y.moon.size(2 * (4 * r + 4), 2 * (4 * r + 4), d, clip, side);
     const b = this.creatures.butterflyReach + 30 * u;
     Y.bf0.size(2 * b, 2 * b, d, clip, side); Y.bf1.size(2 * b, 2 * b, d, clip, side); Y.bf2.size(2 * b, 2 * b, d, clip, side);
+  }
+
+  /** The GPU canopy's grid, at the pinch as it is now (see viewport). */
+  private sizeGl() {
+    const { W, H } = this;
+    let clip = this.glView.clip;
+    if (clip && (clip.x1 > W || clip.y1 > H)) clip = { x0: Math.min(clip.x0, W), y0: Math.min(clip.y0, H), x1: Math.min(clip.x1, W), y1: Math.min(clip.y1, H) };
+    if (this.Y.canopygl.size(W, H, (this.deviceDpr || 1) * this.glView.k, clip, this.glExact)) this.flora.canopyBoxes('summer', this.Y.canopygl.want, SWAY);
+  }
+
+  /** The GPU canopy is gone (its context was lost): back to the Canvas2D one. */
+  private dropGl() {
+    this.gl = null;
+    this.Y.canopygl.hide();
+    this.Y.canopy.clear();
+    this.sizeLayers();
+    this.flora.canopyBoxes('summer', this.Y.canopy.want, SWAY);
   }
 
   /** The layers that do not follow anything stay where the layout puts them. */
@@ -457,7 +497,7 @@ export class Scene {
     const stages = this.stages;
     for (const k in stages) stages[k] = +(stages[k] / 20).toFixed(2);
     this.stages = null;
-    return { stages, branches: this.flora.n, leaves: this.flora.ln, grass: this.flora.gn, canopyCells: this.Y.canopy.cells };
+    return { stages, branches: this.flora.n, leaves: this.flora.ln, grass: this.flora.gn, canopyCells: this.gl ? this.Y.canopygl.cells : this.Y.canopy.cells, canopyRenderer: this.gl ? 'webgl2' : 'canvas2d' };
   }
 
   private lap(k: string, since: number, l?: Layer) {
@@ -471,18 +511,28 @@ export class Scene {
     this.worst = 0;
     const layers = Object.fromEntries(this.list.map((l) => [l.name, {
       shown: l.shown, scale: (l as BoxLayer | CellLayer).scale, canvases: l.tiles.length, spare: l.all().length - l.tiles.length,
-      bitmaps: l.tiles.map((t) => [t.s.width, t.s.height]), MB: +(l.bytes / 1048576).toFixed(2),
-      ...(l instanceof CellLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
+      bitmaps: l.tiles.map((t) => t instanceof GlTile ? [t.bw, t.bh] : [t.s.width, t.s.height]), MB: +(l.bytes / 1048576).toFixed(2),
+      ...(l instanceof CellLayer || l instanceof GlCanopyLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
     }]));
     const bytes = this.list.reduce((a, l) => a + l.bytes, 0);
     const canvases = this.list.reduce((a, l) => a + l.all().length, 0);
-    const maxSide = Math.max(...this.list.flatMap((l) => l.tiles.map((t) => Math.max(t.s.width, t.s.height))));
+    const maxSide = Math.max(...this.list.flatMap((l) => l.tiles.map((t) => t instanceof GlTile ? t.bw : Math.max(t.s.width, t.s.height))));
     return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py],
       tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, soft: TIERS[this.tier].soft, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
       view: this.view, vv: this.vv, sync: { ...this.sync },
       layers, bitmapMB: +(bytes / 1048576).toFixed(1), canvases, maxSide,
       builds: this.builds, svgPosts: this.svgPosts, worstMs: +worst.toFixed(1),
-      drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread };
+      drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread,
+      canopy: this.canopyInfo() };
+  }
+
+  /** What draws the canopy and what it holds (for benchmarks). */
+  private canopyInfo() {
+    const gl = this.gl, l = this.Y.canopygl;
+    if (!gl) return { renderer: 'canvas2d', ms: +this.glMs.toFixed(2), MB: +(this.Y.canopy.bytes / 1048576).toFixed(2), canvases: this.Y.canopy.tiles.length };
+    return { renderer: 'webgl2', ms: +this.glMs.toFixed(2), tile: l.T, gridPx: +l.G.toFixed(3), density: l.scale, exact: this.glExact,
+      canvases: l.tiles.length, all: l.all().length, cells: l.cells, MB: +(l.bytes / 1048576).toFixed(2), glMB: +(gl.bytes / 1048576).toFixed(2),
+      ...gl.stats };
   }
   /** Dev only: pin a tier (the governor stands down), or read the current one. */
   quality(k?: number) {
@@ -686,11 +736,22 @@ export class Scene {
     // (the trunks are SVG here)
     // The canopy: every branch on its own hinge and every leaf on its twig,
     // drawn in this frame's pose on the cells the boughs cover.
-    flora.canopyBoxes(world.season, Y.canopy.want);
-    Y.canopy.draw((c, x0, y0, x1, y1) => {
-      flora.drawBranches(c, ink, 0.9 * lm, x0, y0, x1, y1);
-      flora.drawLeaves(c, ink, pal.violet, lm, world.season, x0, y0, x1, y1);
-    });
+    if (this.gl?.lost) this.dropGl();
+    const gl = this.gl;
+    if (gl) {
+      Y.canopy.hide();
+      flora.canopyBoxes(world.season, Y.canopygl.want);
+      gl.frame(flora, { ink, violet: pal.violetRGB, paper: pal.bgRGB, lm, season: world.season });
+      Y.canopygl.draw(gl, !!this.stages && this.flush);
+    } else {
+      Y.canopygl.hide();
+      flora.canopyBoxes(world.season, Y.canopy.want);
+      Y.canopy.draw((c, x0, y0, x1, y1) => {
+        flora.drawBranches(c, ink, 0.9 * lm, x0, y0, x1, y1);
+        flora.drawLeaves(c, ink, pal.violet, lm, world.season, x0, y0, x1, y1);
+      });
+    }
+    this.glMs = performance.now() - s;
     this.lap('canopy', s, Y.canopy); s = performance.now();
     // The owl and the woodpecker sit still most of the time: they are
     // redrawn when their pose has moved by a quarter of a device pixel.

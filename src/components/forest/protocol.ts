@@ -5,7 +5,7 @@
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
 import type { SlotName } from './layers';
-import { Scene, type SceneOut, type SvgScene, type Viewport } from './scene';
+import { Scene, type CanopyOpts, type SceneOut, type SvgScene, type Viewport } from './scene';
 import type { Surface } from './surface';
 import type { Overrides } from './world';
 
@@ -14,7 +14,7 @@ export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
   | { type: 'init'; reduce: boolean; offThread: boolean; pal: Palette;
-      page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean }
+      page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean; canopy?: CanopyOpts }
   /** canvases the scene asked for: slot, id, the canvas (transferred, in a worker) */
   | { type: 'canvases'; got: [SlotName, number, Surface][] }
   | { type: 'layout'; page: PageInfo; hop: boolean }
@@ -52,7 +52,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out);
+      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out, m.canopy);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();

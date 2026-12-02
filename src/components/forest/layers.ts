@@ -42,7 +42,7 @@ import { context, type Surface } from './surface';
 export const MAX_SIDE = 4096;
 
 /** The slots, back to front. The ones in FRONT are in front of the page. */
-export const SLOTS = ['sky', 'soft', 'moon', 'canopy', 'owl', 'pecker', 'ground', 'deer', 'fox',
+export const SLOTS = ['sky', 'soft', 'moon', 'canopy', 'canopygl', 'owl', 'pecker', 'ground', 'deer', 'fox',
   'grass', 'bear', 'rain', 'air', 'bf0', 'bf1', 'bf2'] as const;
 export type SlotName = (typeof SLOTS)[number];
 export const FRONT: readonly SlotName[] = ['grass', 'bear', 'rain', 'air', 'bf0', 'bf1', 'bf2'];
@@ -66,7 +66,9 @@ export interface Clip { x0: number; y0: number; x1: number; y1: number }
 
 /** One canvas on the page. */
 export class Tile {
-  readonly ctx: CanvasRenderingContext2D;
+  private ctx2d: CanvasRenderingContext2D | null = null;
+  /** made on first use, so a tile can take another kind of context instead (glcanopy.ts) */
+  get ctx(): CanvasRenderingContext2D { return (this.ctx2d ??= context(this.s, { alpha: true })); }
   /** box in screen px */
   x = 0;
   y = 0;
@@ -85,9 +87,7 @@ export class Tile {
   /** what this canvas stands for in its layer ('' while spare) */
   key = '';
 
-  constructor(readonly id: number, readonly s: Surface) {
-    this.ctx = context(s, { alpha: true });
-  }
+  constructor(readonly id: number, readonly s: Surface) {}
 
   get bytes() { return this.s.width * this.s.height * 4; }
 
@@ -136,7 +136,7 @@ export class Tile {
 export type Painter = (ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) => void;
 
 /** Rectangles a layer wants canvases on, by key: x, y (screen px), bitmap w, h. */
-type Rects = Map<string, [number, number, number, number]>;
+export type Rects = Map<string, [number, number, number, number]>;
 
 /** What layers share: the slot's canvases, in use, going and spare, and asking the page for more. */
 export abstract class Layer {
