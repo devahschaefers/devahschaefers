@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test:visual": "bun tests/visual/run.mjs"
+    "test:visual": "bun tests/visual/run.mjs",
+    "bench": "bun tools/forest-bench/run.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
