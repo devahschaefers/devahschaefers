@@ -270,6 +270,7 @@ export class BoxLayer extends Layer {
       cx0 = Math.max(0, Math.floor((clip.x0 - x) * scale + 1e-6)); cx1 = Math.min(bw, Math.ceil((clip.x1 - x) * scale - 1e-6));
       cy0 = Math.max(0, Math.floor((clip.y0 - y) * scale + 1e-6)); cy1 = Math.min(bh, Math.ceil((clip.y1 - y) * scale - 1e-6));
     }
+    if (cx1 <= cx0 || cy1 <= cy0) return out;
     const at = `${x} ${y} ${scale}|`;
     for (let j = Math.floor(cy0 / side); j * side < cy1; j++) {
       for (let i = Math.floor(cx0 / side); i * side < cx1; i++) {
