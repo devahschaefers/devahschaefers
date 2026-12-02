@@ -4,7 +4,7 @@
 // lg), so a fixed element's bounding rect is in screen px while its CSS size
 // is viewport/zoom. The zoom (rect / offsetWidth) only scales the creatures.
 
-import { clamp } from './rng';
+import { clamp } from '../world/math';
 
 export interface PageInfo {
   /** the forest's size in screen px, the page zoom, and the device pixel ratio */
@@ -32,23 +32,38 @@ export interface PageInfo {
   read: [number, number, number, number] | null;
 }
 
+/** A page less than this many screens tall is not read through (the woodpecker stays home). */
+const SHORT_PAGE = 1.4;
+/** The page zoom is held to this range. */
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2;
+/** Without a <main>, the column is the middle of the page, from this share to 1 minus it. */
+const DEFAULT_COLUMN_EDGE = 0.1;
+/** The column's edges are this share of <main>'s padding in from its sides (the trees keep clear of the text, not of the padding). */
+const COLUMN_PAD_SHARE = 0.45;
+/** The key sunbeam lands on the hero this far across and down it. */
+const HERO_ACROSS = 0.5;
+const HERO_DOWN = 0.45;
+/** A failed try at the tier above is remembered for a day, ms. */
+const LOCK_MS = 86400000;
+
 export function scrollMax(): number {
   const d = document.documentElement;
-  return d.scrollHeight < d.clientHeight * 1.4 ? 0 : Math.max(0, d.scrollHeight - d.clientHeight);
+  return d.scrollHeight < d.clientHeight * SHORT_PAGE ? 0 : Math.max(0, d.scrollHeight - d.clientHeight);
 }
 
 export function measurePage(stage: HTMLElement): PageInfo {
   const rect = stage.getBoundingClientRect();
   const W = Math.round(rect.width), H = Math.round(rect.height);
-  const u = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, 1, 2);
+  const u = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
 
-  let colL = W * 0.1, colR = W * 0.9;
+  let colL = W * DEFAULT_COLUMN_EDGE, colR = W * (1 - DEFAULT_COLUMN_EDGE);
   const main = document.querySelector('main');
   if (main) {
     const r = main.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * u;
-    colL = r.left + pad * 0.45;
-    colR = r.right - pad * 0.45;
+    colL = r.left + pad * COLUMN_PAD_SHARE;
+    colR = r.right - pad * COLUMN_PAD_SHARE;
   }
 
   let trail: PageInfo['trail'] = 'none', postX = -1;
@@ -79,7 +94,7 @@ export function measurePage(stage: HTMLElement): PageInfo {
     W, H, u, dpr: window.devicePixelRatio || 1,
     colL, colR, trail, postX,
     perch: p ? [p.left, p.top] : null,
-    hero: h ? [h.left + h.width * 0.5, h.top + h.height * 0.45] : null,
+    hero: h ? [h.left + h.width * HERO_ACROSS, h.top + h.height * HERO_DOWN] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),
     read,
@@ -87,7 +102,7 @@ export function measurePage(stage: HTMLElement): PageInfo {
 }
 
 // The quality tier the forest settled on in this browser (TIERS in
-// scene.ts), kept per screen density, and whether a try at the tier above
+// governor.ts), kept per screen density, and whether a try at the tier above
 // failed in the last day. Versioned: the tiers changed meaning when the
 // forest stopped trading resolution first, so a visitor remembered on an old
 // low tier starts fresh.
@@ -98,7 +113,7 @@ export function savedTier(): [number, boolean] {
     localStorage.removeItem('forest-quality');
     const q = JSON.parse(localStorage.getItem(QUALITY_KEY) ?? 'null');
     if (q && q.r === (window.devicePixelRatio || 1) && Number.isInteger(q.t)) {
-      return [q.t, Date.now() - (q.lock || 0) < 86400000];
+      return [q.t, Date.now() - (q.lock || 0) < LOCK_MS];
     }
   } catch { /* storage unavailable: start at the top */ }
   return [0, false];

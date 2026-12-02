@@ -1,13 +1,13 @@
-// The messages between the page (Forest.astro) and the scene. The same
+// The messages between the page (host.ts) and the scene. The same
 // handler runs inside the worker and, where a browser cannot hand canvases to
 // a worker, on the page itself, so both paths behave alike.
 
 import type { PageInfo } from './page';
-import type { Palette } from './palette';
-import type { SlotName } from './layers';
-import { Scene, type CanopyOpts, type SceneOut, type SvgScene, type Viewport } from './scene';
+import type { Palette } from '../paint/palette';
+import type { SlotName } from './tile';
+import { Scene, type CanopyOpts, type SceneOut, type SvgScene, type Viewport } from '../scene';
 import type { Surface } from './surface';
-import type { Overrides } from './world';
+import type { Overrides } from '../world/weather';
 
 export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect', 'loseGl'] as const;
 export type CallName = (typeof CALLS)[number];
