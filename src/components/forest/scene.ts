@@ -239,7 +239,7 @@ export class Scene {
     const hs = 0.8 + 0.4 * u;
     Y.soft.size(W, H, Math.min(d, 1, MAX_SIDE / W, MAX_SIDE / H));
     Y.sky.size(W, H, d, cellPx(d, 128, 24, 64));
-    if (Y.canopy.size(W, H, d, cellPx(d, 512, 64, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
+    if (Y.canopy.size(W, H, d, cellPx(d, 256, 64, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
     Y.rain.size(W, H, d);
     Y.air.size(W, H, d, cellPx(d, 384, 64, 192));
     Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d);
