@@ -194,7 +194,7 @@ export class Scene {
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, private pal: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut,
-    canopy: CanopyOpts = { gl: true, tile: 1024 }) {
+    canopy: CanopyOpts = { gl: true, tile: 1024 }, private readonly fixedStep = 0) {
     const ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
     const sync = this.sync;
     const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, sync, show);
@@ -579,7 +579,7 @@ export class Scene {
     if (gap < 1000 / TIERS[this.tier].fps - 4) return;
     this.last = now;
     const t0 = performance.now();
-    this.step(Math.min(0.1, gap / 1000));
+    this.step(this.fixedStep || Math.min(0.1, gap / 1000));
     this.draw();
     this.drawn++;
     const work = performance.now() - t0;

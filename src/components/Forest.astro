@@ -231,7 +231,7 @@
     document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
     const init = {
       type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage),
-      saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy,
+      saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step,
     };
     if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
       try {
@@ -244,10 +244,18 @@
         return;
       } catch { /* no worker here: draw on the page */ }
     }
+    // The driver is set before the scene's module has loaded, with what is
+    // sent meanwhile queued: astro:page-load can arrive during the import, and
+    // without a driver it would start a second scene over this one.
+    const queued: ToScene[] = [];
+    const booting: Driver = { stage, worker: null, send: (m) => queued.push(m), end: () => { queued.length = 0; } };
+    driver = booting;
     const { sceneHandler } = await import('./forest/protocol');
+    if (driver !== booting) return;
     const handle = sceneHandler(receive);
     driver = { stage, worker: null, send: handle, end: () => handle({ type: 'run', on: false }) };
     handle({ ...init, offThread: false });
+    for (const m of queued) handle(m);
     if (window.visualViewport && window.visualViewport.scale !== 1) sendViewport(true);
   }
 
@@ -259,6 +267,9 @@
   // ?forest=canopy:2d draws the canopy with Canvas2D (as before) instead of
   // WebGL2; tile:<px> sets the GPU canopy's tile side (device px).
   const canopy = { gl: true, tile: 1024 };
+  // step:<fps> moves the forest's clock 1/fps s per drawn frame whatever the
+  // time between frames, so a test under a fake clock draws the same frames.
+  let step = 0;
   function readQuery() {
     const q = new URLSearchParams(location.search).get('forest');
     if (!q) return;
@@ -269,6 +280,7 @@
       else if (k === 'weather') overrides.weather = v as WeatherKind;
       else if (k === 'canopy') canopy.gl = v !== '2d';
       else if (k === 'tile') canopy.tile = Number(v) || 1024;
+      else if (k === 'step') step = Number(v) > 0 ? 1 / Number(v) : 0;
     }
   }
 

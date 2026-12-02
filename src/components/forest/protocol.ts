@@ -14,7 +14,9 @@ export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
   | { type: 'init'; reduce: boolean; offThread: boolean; pal: Palette;
-      page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean; canopy?: CanopyOpts }
+      page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean; canopy?: CanopyOpts;
+      /** seconds the forest's clock moves per drawn frame, or 0 for real time (?forest=step:60, for tests) */
+      step?: number }
   /** canvases the scene asked for: slot, id, the canvas (transferred, in a worker) */
   | { type: 'canvases'; got: [SlotName, number, Surface][] }
   | { type: 'layout'; page: PageInfo; hop: boolean }
@@ -52,7 +54,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out, m.canopy);
+      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out, m.canopy, m.step);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();
