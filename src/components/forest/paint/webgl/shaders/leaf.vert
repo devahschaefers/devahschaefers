@@ -13,8 +13,8 @@ layout(location = 2) in vec2 iStyle;
 uniform vec4 uMasterBox[2];
 // each master's outline and vein pen widths (units), and their alphas
 uniform vec4 uMasterInk[2];
-uniform vec2 uTileOrigin;
-uniform float uDensity, uTileSide;
+uniform vec2 uTileOrigin, uTileSize;
+uniform float uDensity;
 // the pen is thickened as a mark is drawn smaller, by 1 / scale, held to this range (paint/style.ts)
 uniform float uStrokeWeightMin, uStrokeWeightMax;
 // the fragment's place in master units, and (master, accent, pen weight, scale)
@@ -31,7 +31,7 @@ void main() {
   vec4 box = uMasterBox[master] + vec4(-margin, -margin, margin, margin);
   vec2 local = mix(box.xy, box.zw, aCorner);
   float c = cos(iLeaf.z) * scale, s = sin(iLeaf.z) * scale;
-  vec2 tile = (iLeaf.xy + vec2(local.x * c - local.y * s, local.x * s + local.y * c) - uTileOrigin) * uDensity / uTileSide;
+  vec2 tile = (iLeaf.xy + vec2(local.x * c - local.y * s, local.x * s + local.y * c) - uTileOrigin) * uDensity / uTileSize;
   gl_Position = vec4(tile.x * 2.0 - 1.0, 1.0 - tile.y * 2.0, 0.0, 1.0);
   vLocal = local;
   vStyle = vec4(iStyle.x, iStyle.y, weight, scale);

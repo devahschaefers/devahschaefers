@@ -229,7 +229,7 @@ async function start(stage: HTMLElement) {
 // return promises (the scene may be in a worker).
 const overrides: Overrides = {};
 // ?forest=canopy:2d draws the canopy with Canvas2D (as before) instead of
-// WebGL2; tile:<px> sets the GPU canopy's tile side (device px).
+// WebGL2; tile:<px> sets the side of the GPU canopy's grid squares (device px).
 const canopy = { gl: true, tile: DEFAULT_GL_TILE };
 // step:<fps> moves the forest's clock 1/fps s per drawn frame whatever the
 // time between frames, so a test under a fake clock draws the same frames.

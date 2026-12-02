@@ -10,9 +10,9 @@ layout(location = 0) in vec2 aStrip;
 layout(location = 1) in vec3 iPose;
 // its length (px), bend (a share of the length) and width (px)
 layout(location = 2) in vec3 iShape;
-// the tile: its top-left (screen px), device px per screen px, and its side (device px)
-uniform vec2 uTileOrigin;
-uniform float uDensity, uTileSide;
+// the sheet: its top-left (screen px), device px per screen px, and its size (device px)
+uniform vec2 uTileOrigin, uTileSize;
+uniform float uDensity;
 // this pass's pen width, px
 uniform float uPenWidth;
 // the fragment's place in bough-local px (x along it from the foot), and its shape
@@ -37,7 +37,7 @@ void main() {
   float halfHeight = OUTLINE_REACH * width + BOW_SLACK * abs(bend) * len + HALF_PIXEL + margin;
   vec2 local = vec2(x, 2.0 * bend * len * along * (1.0 - along) + aStrip.y * halfHeight);
   float c = cos(iPose.z), s = sin(iPose.z);
-  vec2 tile = (iPose.xy + vec2(local.x * c - local.y * s, local.x * s + local.y * c) - uTileOrigin) * uDensity / uTileSide;
+  vec2 tile = (iPose.xy + vec2(local.x * c - local.y * s, local.x * s + local.y * c) - uTileOrigin) * uDensity / uTileSize;
   gl_Position = vec4(tile.x * 2.0 - 1.0, 1.0 - tile.y * 2.0, 0.0, 1.0);
   vLocal = local;
   vShape = iShape;

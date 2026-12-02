@@ -5,8 +5,8 @@
 // numbered, so the page can say when it has placed them (Sync), and the
 // ground haze's opacity when it changed. It knows nothing of what is drawn.
 
-import { BitmapTile } from './bitmap-grid';
 import type { Layer } from './layer';
+import { SheetTile } from './sheet-layer';
 import { Show, Tile, type SlotName, type Sync } from './tile';
 import type { Surface } from './surface';
 
@@ -41,9 +41,9 @@ export class Presenter {
   /** A layer wants `n` more canvases in its slot. */
   readonly ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
 
-  /** Canvases the page made, in their slots: to the layers (`bitmap` names the slots that show handed-over bitmaps). */
-  canvases(got: [SlotName, number, Surface][], layerOf: (slot: SlotName) => Layer | undefined, bitmap: SlotName) {
-    for (const [slot, id, s] of got) layerOf(slot)?.add(slot === bitmap ? new BitmapTile(id, s) : new Tile(id, s));
+  /** Canvases the page made, in their slots: to the layers (`sheets` names the slot whose canvases the GPU canopy draws on). */
+  canvases(got: [SlotName, number, Surface][], layerOf: (slot: SlotName) => Layer | undefined, sheets: SlotName) {
+    for (const [slot, id, s] of got) layerOf(slot)?.add(slot === sheets ? new SheetTile(id, s) : new Tile(id, s));
   }
 
   /** The page has placed the canvases of frame message `seq`: the ones it hid can be used again. */

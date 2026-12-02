@@ -11,13 +11,13 @@
 //
 // Coordinates are screen pixels (see present/page.ts for the site's zoom).
 
-import { BitmapGridLayer, BitmapTile } from './present/bitmap-grid';
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import { Governor, SETTLE_MS, TIERS } from './present/governor';
 import type { PageInfo } from './present/page';
 import { Pinch, type Viewport } from './present/pinch';
 import { Presenter, type PresenterOut } from './present/presenter';
+import { SheetLayer } from './present/sheet-layer';
 import { DEFAULT_GL_TILE, type SlotName } from './present/tile';
 import type { Surface } from './present/surface';
 import type { Palette } from './paint/palette';
@@ -273,12 +273,12 @@ export class Scene {
     const list = this.stage.list, g = this.governor;
     const layers = Object.fromEntries(list.map((l) => [l.name, {
       shown: l.shown, scale: (l as BoxLayer | CellLayer).scale, canvases: l.tiles.length, spare: l.all().length - l.tiles.length,
-      bitmaps: l.tiles.map((t) => t instanceof BitmapTile ? [t.bw, t.bh] : [t.s.width, t.s.height]), MB: +(l.bytes / MB).toFixed(2),
-      ...(l instanceof CellLayer || l instanceof BitmapGridLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
+      bitmaps: l.tiles.map((t) => [t.s.width, t.s.height]), MB: +(l.bytes / MB).toFixed(2),
+      ...(l instanceof CellLayer || l instanceof SheetLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
     }]));
     const bytes = list.reduce((a, l) => a + l.bytes, 0);
     const canvases = list.reduce((a, l) => a + l.all().length, 0);
-    const maxSide = Math.max(...list.flatMap((l) => l.tiles.map((t) => t instanceof BitmapTile ? t.bw : Math.max(t.s.width, t.s.height))));
+    const maxSide = Math.max(...list.flatMap((l) => l.tiles.map((t) => Math.max(t.s.width, t.s.height))));
     const { world } = this;
     return { bear: world.bear.inspect(), creatures: world.creatures.inspect(), running: this.running, time: world.t, pointer: [world.pointerX, world.pointerY],
       tier: g.tier, floor: g.floor, fps: g.fps, soft: g.soft, locked: g.locked, size: [this.W, this.H, this.deviceDpr],
@@ -291,10 +291,10 @@ export class Scene {
 
   /** What draws the canopy and what it holds (for benchmarks). */
   private canopyInfo() {
-    const { stage, pinch } = this, gl = stage.gl, grid = stage.layers.canopygl;
+    const { stage, pinch } = this, gl = stage.gl, sheets = stage.layers.canopygl;
     if (!gl) return { renderer: 'canvas2d', ms: +stage.canopyMs.toFixed(2), MB: +(stage.layers.canopy.bytes / MB).toFixed(2), canvases: stage.layers.canopy.tiles.length };
-    return { renderer: 'webgl2', ms: +stage.canopyMs.toFixed(2), tile: grid.side, gridPx: +grid.square.toFixed(3), density: grid.scale, exact: pinch.gridExact,
-      canvases: grid.tiles.length, all: grid.all().length, cells: grid.cells, MB: +(grid.bytes / MB).toFixed(2), glMB: +(gl.bytes / MB).toFixed(2),
+    return { renderer: 'webgl2', ms: +stage.canopyMs.toFixed(2), square: sheets.side, gridPx: +sheets.square.toFixed(3), density: sheets.scale, exact: pinch.gridExact,
+      canvases: sheets.tiles.length, all: sheets.all().length, cells: sheets.cells, sizes: sheets.tiles.map((t) => [t.s.width, t.s.height]), MB: +(sheets.bytes / MB).toFixed(2),
       ...gl.stats };
   }
 

@@ -68,7 +68,7 @@ export interface Sync { seq: number; acked: number }
 /** A part of the viewport (screen px) a layer is drawn in, when not all of it. */
 export interface Clip { x0: number; y0: number; x1: number; y1: number }
 
-/** The GPU canopy's square side, device px, unless ?forest=tile: says otherwise. */
+/** The GPU canopy's grid square (where it reaches is marked on it), device px, unless ?forest=tile: says otherwise. */
 export const DEFAULT_GL_TILE = 1024;
 
 /** Device px on a side of a canvas in a layer drawn for the pinch (smaller, so a pan swaps less). */
@@ -77,7 +77,7 @@ export const PINCH_SIDE = 1024;
 /** One canvas on the page. */
 export class Tile {
   private ctx2d: CanvasRenderingContext2D | null = null;
-  /** made on first use, so a tile can take another kind of context instead (bitmap-grid.ts) */
+  /** made on first use, so a tile can take another kind of context instead (sheet-layer.ts) */
   get ctx(): CanvasRenderingContext2D { return (this.ctx2d ??= context(this.s, { alpha: true })); }
   /** box in screen px */
   x = 0;

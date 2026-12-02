@@ -7,8 +7,8 @@
 // PINCHED counts.
 //
 // Two views are kept: the layers' (drawn again once a pinch settles, the
-// browser stretching the canvases meanwhile) and the bitmap grid's (the GPU
-// canopy follows the pinch on every update, square by square in place).
+// browser stretching the canvases meanwhile) and the GPU canopy's sheets'
+// (they follow the pinch on every update, in place: present/sheet-layer.ts).
 
 import type { Clip } from './tile';
 
@@ -34,13 +34,13 @@ export function within(clip: Clip | null, W: number, H: number): Clip | null {
 export class Pinch {
   /** how the layers are drawn now */
   view: View = WHOLE;
-  /** how the bitmap grid is drawn now, and whether its density must land on the grid */
+  /** how the GPU canopy's sheets are drawn now, and whether their density must land on whole device px */
   gridView: View = WHOLE;
   gridExact = true;
   /** the last visual viewport */
   last: Viewport | null = null;
 
-  /** A viewport update, for the bitmap grid: it follows the pinch as it goes, at the scale it is at now. */
+  /** A viewport update, for the GPU canopy's sheets: they follow the pinch as it goes, at the scale it is at now. */
   updateGrid(v: Viewport, W: number, H: number) {
     this.last = v;
     this.gridView = v.scale > PINCHED ? around(v, v.scale, W, H) : WHOLE;

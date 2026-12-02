@@ -20,12 +20,12 @@ import type { Palette } from './paint/palette';
 import { dimming, hazeOpacity, nightInkStep } from './paint/style';
 import { trunksSvg } from './paint/svg/trunks';
 import { GlCanopyPainter } from './paint/webgl/canopy';
-import { BitmapGridLayer } from './present/bitmap-grid';
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import type { Layer } from './present/layer';
 import { within, type View } from './present/pinch';
 import type { Presenter } from './present/presenter';
+import { SheetLayer } from './present/sheet-layer';
 import { DEFAULT_GL_TILE, MAX_SIDE, PINCH_SIDE, Show, SLOTS, type SlotName } from './present/tile';
 import { canopyReach } from './world/canopy';
 import { BUTTERFLY_COUNT } from './world/insects';
@@ -51,7 +51,7 @@ const AIR_KEEP = 2;
 /** Spare canvases kept for the canopy's cells and the air's, so a sway or a gust need not wait for the page. */
 const CANOPY_SPARE = 4;
 const AIR_SPARE = 2;
-/** The GPU canopy's square side, device px: 64 at least, at most half of MAX_SIDE (DEFAULT_GL_TILE unless asked). */
+/** The GPU canopy's grid square, device px: 64 at least, at most half of MAX_SIDE (DEFAULT_GL_TILE unless asked). */
 const MIN_GL_TILE = 64;
 /**
  * How far the canopy's cells are laid out for it to sway before it has
@@ -80,7 +80,7 @@ const MOON_PAD = 4;
 /** A butterfly's box reaches it plus BUTTERFLY_PAD px (times the zoom) each way. */
 const BUTTERFLY_PAD = 30;
 
-/** How the canopy is drawn: on the GPU unless asked not to or there is no WebGL2, and its tile side in device px. */
+/** How the canopy is drawn: on the GPU unless asked not to or there is no WebGL2, and the side of its grid's squares in device px. */
 export interface CanopyOpts { gl: boolean; tile: number }
 
 /** What the stage sends the page besides canvases. */
@@ -92,7 +92,7 @@ export interface StageOut {
 }
 
 type Layers = {
-  sky: CellLayer; soft: BoxLayer; moon: BoxLayer; canopy: CellLayer; canopygl: BitmapGridLayer; owl: BoxLayer; pecker: BoxLayer;
+  sky: CellLayer; soft: BoxLayer; moon: BoxLayer; canopy: CellLayer; canopygl: SheetLayer; owl: BoxLayer; pecker: BoxLayer;
   ground: BoxLayer; deer: BoxLayer; fox: BoxLayer; grass: BoxLayer; bear: BoxLayer; rain: BoxLayer;
   air: CellLayer; bf0: BoxLayer; bf1: BoxLayer; bf2: BoxLayer;
 };
@@ -129,7 +129,7 @@ export class Stage {
     this.layers = {
       sky: new CellLayer('sky', ask, sync, false, SKY_KEEP), soft: box('soft', Show.Stretch), moon: box('moon'),
       canopy: new CellLayer('canopy', ask, sync, true, Infinity, CANOPY_SPARE),
-      canopygl: new BitmapGridLayer('canopygl', ask, sync, Math.max(MIN_GL_TILE, Math.min(MAX_SIDE / 2, canopy.tile | 0 || DEFAULT_GL_TILE))),
+      canopygl: new SheetLayer('canopygl', ask, sync, Math.max(MIN_GL_TILE, Math.min(MAX_SIDE / 2, canopy.tile | 0 || DEFAULT_GL_TILE))),
       owl: box('owl'), pecker: box('pecker'),
       ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
       grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
@@ -202,7 +202,7 @@ export class Stage {
     if (this.layers.canopygl.size(W, H, (deviceDpr || 1) * gridView.magnification, within(gridView.clip, W, H), gridExact)) this.layOutCanopy();
   }
 
-  /** The GPU canopy is gone (its context was lost): back to the Canvas2D one. */
+  /** The GPU canopy is gone (a context was lost, or the view needs more sheets than it may have): back to the Canvas2D one. */
   private dropGl(deviceDpr: number, view: View, gridView: View, gridExact: boolean) {
     this.gl = null;
     this.layers.canopygl.hide();
@@ -283,14 +283,14 @@ export class Stage {
     // (the trunks are SVG on the page)
     // The canopy: every bough on its own hinge and every leaf on its twig,
     // in this frame's pose, on the canvases the boughs cover.
-    if (this.gl?.lost) this.dropGl(deviceDpr, view, gridView, gridExact);
+    if (this.gl?.lost || layers.canopygl.overBudget) this.dropGl(deviceDpr, view, gridView, gridExact);
     world.describeCanopy();
     const gl = this.gl;
     if (gl) {
       layers.canopy.hide();
       canopyReach(flora, weather.season, layers.canopygl.want);
       gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
-      layers.canopygl.draw((x0, y0, density, side, flush) => gl.render(x0, y0, density, side, flush), !!this.timing && this.flush);
+      layers.canopygl.draw((s, x0, y0, density, flush) => gl.render(s, x0, y0, density, flush), !!this.timing && this.flush);
     } else {
       layers.canopygl.hide();
       canopyReach(flora, weather.season, layers.canopy.want);
