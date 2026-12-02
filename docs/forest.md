@@ -38,7 +38,9 @@ px in the viewport, and time is seconds.
 - `masters.ts` reads the drawn SVG masters: the botanical parts and each
   animal's parts.
 - `canvas/` holds one Canvas2D painter per layer family.
-- `webgl/` holds the WebGL2 canopy painter. Its shaders are in
+- `webgl/` holds the WebGL2 canopy painter. It draws in place on the
+  canopy's sheets, one WebGL2 context per sheet (see "How the GPU canopy
+  reaches the screen" below). Its shaders are in
   `webgl/shaders/*.vert|frag`, with shared snippets in `*.glsl`, pulled in
   by `#include "name.glsl"` (see `webgl/program.ts`).
 - `svg/` holds the trunks, which are one SVG on the page.
@@ -54,13 +56,14 @@ host script that `Forest.astro` loads.
 - `worker.ts` runs the scene off the main thread when the browser can hand
   canvases to a worker. Otherwise the same `Scene` runs on the main thread,
   with the same messages.
-- `layer.ts`, `box-layer.ts`, `cell-layer.ts` and `bitmap-grid.ts` are the
+- `layer.ts`, `box-layer.ts`, `cell-layer.ts` and `sheet-layer.ts` are the
   three ways a layer can hold canvases:
   - **box:** one canvas round a moving thing, such as the owl, the moon or a
     butterfly;
   - **cells:** small canvases only where something is, such as stars, the
     Canvas2D canopy or what falls;
-  - **bitmap grid:** square tiles that cover the view, for the GPU canopy.
+  - **sheets:** a few large canvases over the part of the view the canopy
+    reaches, each drawn on by its own WebGL2 context, for the GPU canopy.
 - `governor.ts` holds the frame-rate tiers.
 - `pinch.ts` handles pinch zoom.
 - `presenter.ts` and `tile.ts` handle the canvas bookkeeping and the frame
@@ -101,7 +104,8 @@ painter keeps whatever it builds from the bough shapes until `generation`
 changes:
 
 - Canvas2D keeps one `Path2D` per bough.
-- WebGL keeps the shape buffer, so a frame uploads only the poses.
+- WebGL keeps the shape buffer in each context, so a frame uploads only the
+  poses, once per context.
 
 `style` says *what kind* of ink a mark takes. `paint/style.ts` says *what
 that looks like*.
@@ -146,9 +150,10 @@ A plant on the canopy (another leaf form, say):
 2. Add a `Shape` to `world/canopy.ts`. Choose where it appears in
    `CanopyDrawList.describe`, which works like `OAK_EVERY` does.
 3. Canvas2D: map the shape to its master in `paint/canvas/canopy.ts`.
-4. WebGL: in `paint/webgl/canopy.ts`, add the master to `leafMasters`
-   (built by `leafMaster()` in `webgl/shapes.ts`), and map the shape to its
-   index where the leaves are packed (`list.shape[n] === Shape.Oak ? 1 : 0`).
+4. WebGL: in `paint/webgl/canopy.ts`, add the master to `leafMasters` in
+   `masterUniforms()` (built by `leafMaster()` in `webgl/shapes.ts`), and map
+   the shape to its index where the leaves are packed
+   (`list.shape[n] === Shape.Oak ? 1 : 0`).
    If you skip this step, the GPU canopy will not draw the new shape.
 5. Run `bun run test:visual`. Expect the canopy configs to change. Look at
    the diffs, then regenerate the goldens (see below).
@@ -186,7 +191,7 @@ These hold on every machine. Every change must keep them.
   also redraws the soft light less often. It never reduces resolution.
 - **Memory scales with what is drawn.** Canvases cover only what is there:
   the cells round the boughs, stars and drops, the boxes round each animal,
-  and the GPU tiles over the view. No canvas is a full-page buffer at full
+  and the GPU canopy's sheets over the part of the view it reaches. No canvas is a full-page buffer at full
   density. A canvas is at most 4096 px a side (`MAX_SIDE`), and a bigger
   area becomes a grid.
 - **Canvases never move while shown.** A canvas is given a new place or
@@ -202,6 +207,61 @@ These hold on every machine. Every change must keep them.
   It is drawn again when the page scrolls or resizes, and nothing animates.
 - **When WebGL is lost, the canopy falls back** to the Canvas2D painter
   mid-run.
+- **The GPU canopy draws in place.** A WebGL frame is never handed to
+  another canvas (`transferToImageBitmap`), and it holds at most
+  `GL_CONTEXT_BUDGET` contexts (see below).
+
+## How the GPU canopy reaches the screen
+
+The WebGL canopy draws straight onto page canvases, the canopy's **sheets**
+(`present/sheet-layer.ts`), with one WebGL2 context on each. Nothing is
+copied on the way to the screen.
+
+It used to draw one 1024 px square at a time on a canvas of its own and
+hand each square to the page with `transferToImageBitmap()`. Chromium hands
+that over on the GPU, in a small fraction of a millisecond. Firefox reads
+every square back to the CPU, waits for it, and sends it to be uploaded
+again: about 9 ms a square, 47 ms of a 77 ms frame at 1512x864@2 and 126 ms
+at 2560x1540@2. Drawn in place, the canopy costs Firefox about 0.5 ms. A
+canvas drawn in place is presented by Firefox's compositor without the
+forest waiting on it. On macOS that goes through an IOSurface shared with the
+GPU process. On Linux without DMA-BUF (NVIDIA, for one), the parent process
+copies it, on its own thread.
+
+How the sheets are laid out:
+
+- Where the canopy reaches is marked on a grid of squares
+  (`DEFAULT_GL_TILE` device px, `?forest=tile:`), as the other layers mark
+  their cells. The sheets cover the bounding box of the marked squares, held
+  to the viewport (or, pinched, the part in view), on whole device px. So a
+  sheet changes only when the canopy sways into a new square, not every
+  frame.
+- That box is cut into as few sheets as `MAX_SIDE` allows, of even size.
+  At 1512x864@2 it is one sheet, and at 2560x1540@2 it is two.
+- Each sheet is a WebGL context, and **Chromium keeps only 4 contexts alive
+  in a worker** (16 on a page), losing the oldest past that. So the layer
+  never has more than `GL_CONTEXT_BUDGET` (4) canvases, counting those in
+  use, those going and the spares. That is two sheets in use and two spare for
+  a swap, enough for a view up to 8192 x 4096 device px.
+- A context is made the first time a canvas is drawn on, and kept while the
+  canvas waits in the pool. Each context compiles the programs and holds the
+  bough shapes. The painter packs a frame's poses once (`frame()`), and each
+  context uploads them the first time it draws that frame.
+
+The sheets keep the rules like every other layer:
+
+- **A pinch under way** changes the sheets' density in place, on the same
+  screen box (each must stay within `MAX_SIDE`). Once the pinch settles,
+  the density must land on whole device px, or the sheets are laid out
+  again.
+- **A new box** (a pan, a settled pinch, a sway into a new square or a new
+  layout) is drawn on spare canvases, which the page shows in place of the
+  old ones (`Sync`), as for any layer.
+- **Past the budget.** If the sheets in use leave too few spares for a swap
+  (more than two sheets, which is only on a view past 8192 x 4096 device px),
+  they give up their canvases. The canopy is then missing for the two or
+  three frames until the page has hidden them. If a view needs more than four
+  sheets, the canopy goes to the Canvas2D painter, as on a lost context.
 
 ## Debugging
 
@@ -213,7 +273,7 @@ These hold on every machine. Every change must keep them.
 | `season:winter` | the season |
 | `weather:rain` | the weather |
 | `canopy:2d` | draw the canopy with Canvas2D instead of WebGL2 |
-| `tile:512` | the GPU canopy's tile side, in device px |
+| `tile:512` | the side of the GPU canopy's grid squares, in device px (where it reaches is marked on them) |
 | `step:60` | the clock moves 1/60 s per drawn frame (for tests) |
 | `debug` | outline every canvas, and show fps, tier, density, painter and bitmap memory |
 

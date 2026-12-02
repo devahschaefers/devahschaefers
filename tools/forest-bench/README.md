@@ -84,6 +84,11 @@ Both browsers run with their default graphics settings:
   Only `<canvas>` on the page is accelerated. The forest draws in a worker,
   so its Firefox numbers here measure CPU raster. Firefox on macOS may
   differ.
+- **Firefox on Linux has no GPU process.** WebGL runs out of the page's
+  process, on the parent process's `CanvasRenderer` thread. Drawing in place
+  on a canvas the page handed over is fast. `transferToImageBitmap()` of a
+  WebGL canvas is a read back to the CPU (about 9 ms per 1024 px square),
+  which is why the GPU canopy draws in place (`docs/forest.md`).
 - **This is not a Mac GPU path:**
   - Chromium uses ANGLE-on-GL, not Metal.
   - Firefox has no native compositor or partial present.
