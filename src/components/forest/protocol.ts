@@ -5,7 +5,7 @@
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
 import type { SlotName } from './layers';
-import { Scene, type SceneOut, type SvgScene } from './scene';
+import { Scene, type SceneOut, type SvgScene, type Viewport } from './scene';
 import type { Surface } from './surface';
 import type { Overrides } from './world';
 
@@ -19,6 +19,10 @@ export type ToScene =
   | { type: 'canvases'; got: [SlotName, number, Surface][] }
   | { type: 'layout'; page: PageInfo; hop: boolean }
   | { type: 'scroll'; y: number; max: number }
+  /** the page has placed the canvases of frame message `seq` */
+  | { type: 'placed'; seq: number }
+  /** the visual viewport (pinch zoom) */
+  | { type: 'viewport'; v: Viewport }
   | { type: 'pointer'; x: number; y: number }
   | { type: 'gone' }
   | { type: 'click'; x: number; y: number }
@@ -32,7 +36,7 @@ export type FromScene =
   | { type: 'ready' }
   | { type: 'svg'; svg: SvgScene }
   | { type: 'grow'; want: [SlotName, number][] }
-  | { type: 'frame'; boxes: Float32Array | null; haze: number }
+  | { type: 'frame'; boxes: Float32Array | null; seq: number; haze: number }
   | { type: 'reply'; id: number; v: unknown };
 
 export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => void) {
@@ -43,7 +47,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
     ready: () => post({ type: 'ready' }),
     svg: (svg) => post({ type: 'svg', svg }),
     grow: (want) => post({ type: 'grow', want }),
-    frame: (boxes, haze) => post({ type: 'frame', boxes, haze }, boxes ? [boxes.buffer] : []),
+    frame: (boxes, seq, haze) => post({ type: 'frame', boxes, seq, haze }, boxes ? [boxes.buffer] : []),
   };
   return (m: ToScene) => {
     if (m.type === 'init') {
@@ -64,6 +68,8 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
     switch (m.type) {
       case 'layout': scene.layout(m.page, m.hop); break;
       case 'scroll': scene.scroll(m.y, m.max); break;
+      case 'placed': scene.placed(m.seq); break;
+      case 'viewport': scene.viewport(m.v); break;
       case 'pointer': scene.pointer(m.x, m.y); break;
       case 'gone': scene.pointerGone(); break;
       case 'click': scene.click(m.x, m.y); break;

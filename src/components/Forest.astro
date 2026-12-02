@@ -143,6 +143,42 @@
     }
   }
 
+  // The scene only reuses a canvas this page has hidden, and only draws
+  // somewhere new on a canvas this page has hidden: a worker's canvas shows
+  // what it draws at once, while a move made here shows in a later frame. So
+  // say when a frame message's changes are on screen: the next frame paints
+  // them, and by the one after it they are there.
+  let placedSeq = 0, placing = false;
+  function placed(seq: number) {
+    placedSeq = seq;
+    if (placing) return;
+    placing = true;
+    requestAnimationFrame(() => {
+      const s = placedSeq;
+      requestAnimationFrame(() => {
+        placing = false;
+        send({ type: 'placed', seq: s });
+        if (placedSeq > s) placed(placedSeq);
+      });
+    });
+  }
+
+  // ── Pinch zoom magnifies the page without changing devicePixelRatio; it
+  //    shows as the visual viewport's scale. Tell the scene as it moves (at
+  //    most once a frame), and once more when it has settled, which is when
+  //    the scene draws what is in view at the magnification.
+  let viewTimer = 0, viewFrame = 0;
+  function sendViewport(settled: boolean) {
+    const v = window.visualViewport;
+    if (!v) return;
+    send({ type: 'viewport', v: { s: v.scale, x: v.offsetLeft, y: v.offsetTop, w: v.width, h: v.height, settled } });
+  }
+  function onViewport() {
+    if (!viewFrame) viewFrame = requestAnimationFrame(() => { viewFrame = 0; sendViewport(false); });
+    window.clearTimeout(viewTimer);
+    viewTimer = window.setTimeout(() => sendViewport(true), 200);
+  }
+
   // ── What comes back: the night's ink for the DOM wood, the tier to keep,
   //    the first frame, answers to the dev hooks.
   let lastInk = '', lastLm = '';
@@ -158,7 +194,7 @@
       // A density change the media query missed (some emulators change it
       // without telling): catch it here, it costs a compare.
       if (window.devicePixelRatio !== lastDpr) { lastDpr = window.devicePixelRatio; relayout(); }
-      if (m.boxes) placeAll(m.boxes);
+      if (m.boxes) { placeAll(m.boxes); placed(m.seq); }
       if (m.haze >= 0) {
         const el = document.querySelector<HTMLElement>('[data-forest-haze]');
         if (el) el.style.opacity = m.haze.toFixed(3);
@@ -203,6 +239,7 @@
         // The driver first: the scene's first messages (the SVG, canvases wanted) need it.
         driver = { stage, worker, send: (m) => worker.postMessage(m), end: () => worker.terminate() };
         worker.postMessage({ ...init, offThread: true });
+        if (window.visualViewport && window.visualViewport.scale !== 1) sendViewport(true);
         return;
       } catch { /* no worker here: draw on the page */ }
     }
@@ -210,6 +247,7 @@
     const handle = sceneHandler(receive);
     driver = { stage, worker: null, send: handle, end: () => handle({ type: 'run', on: false }) };
     handle({ ...init, offThread: false });
+    if (window.visualViewport && window.visualViewport.scale !== 1) sendViewport(true);
   }
 
   // Dev / screenshot hook, also reachable from the console:
@@ -323,6 +361,8 @@
     document.addEventListener('forest:bear', () => call('summonBear'));
     document.addEventListener('forest:peck', () => call('peck'));
     window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onViewport);
+    window.visualViewport?.addEventListener('scroll', onViewport);
     watchDpr();
     window.addEventListener('scroll', onScroll, { passive: true });
     // The page grew or shrank without the window changing (the Full/TLDR

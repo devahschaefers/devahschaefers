@@ -21,7 +21,7 @@
 import { Bear } from './bear';
 import { Creatures } from './creatures';
 import { Flora, type Layout } from './flora';
-import { BOX, BoxLayer, CellLayer, MAX_SIDE, Show, SLOTS, Tile, type Layer, type SlotName } from './layers';
+import { BoxLayer, CellLayer, MAX_SIDE, PINCH_SIDE, Show, SLOTS, Tile, type Clip, type Layer, type SlotName, type Sync } from './layers';
 import { Light } from './light';
 import type { PageInfo } from './page';
 import type { Palette } from './palette';
@@ -67,6 +67,23 @@ const cellPx = (d: number, device: number, lo: number, hi: number) => clamp(devi
  */
 const SWAY = 0.1;
 
+/**
+ * Pinch zoom. While the page is magnified, what is in view is drawn at the
+ * screen's density times the pinch, with this much of the view's size to
+ * spare on each side for panning; a pan that brings an edge of the view
+ * within half of that draws it again around the view. Only a pinch past
+ * PINCHED counts.
+ */
+const PAN_SPARE = 0.12;
+const PINCHED = 1.02;
+
+/** The visual viewport (the part of the page a pinch shows), from the page. */
+export interface Viewport { s: number; x: number; y: number; w: number; h: number; settled: boolean }
+
+/** How the layers are drawn: at k times the screen's density, inside `clip` (all of the page when null). */
+interface View { k: number; clip: Clip | null }
+const WHOLE: View = { k: 1, clip: null };
+
 /** What the page shows as SVG: the trunks. */
 export interface SvgScene { trunks: string }
 
@@ -83,9 +100,10 @@ export interface SceneOut {
   grow(want: [SlotName, number][]): void;
   /**
    * A frame's changes for the page: the canvases that moved, showed or hid
-   * (BOX floats each), and the ground haze's opacity when it changed (else -1).
+   * (BOX floats each), numbered so the page can say when it has placed
+   * them, and the ground haze's opacity when it changed (else -1).
    */
-  frame(boxes: Float32Array | null, haze: number): void;
+  frame(boxes: Float32Array | null, seq: number, haze: number): void;
 }
 
 type Layers = {
@@ -99,6 +117,11 @@ export class Scene {
   private Y: Layers;
   private list: Layer[];
   private asks = new Map<SlotName, number>();
+  /** frame messages sent, and placed by the page */
+  private sync: Sync = { seq: 0, acked: 0 };
+  /** how the layers are drawn now (a pinch), and the last visual viewport */
+  private view: View = WHOLE;
+  private vv: Viewport | null = null;
   private W = 0;
   private H = 0;
   private u = 1;
@@ -162,13 +185,14 @@ export class Scene {
   constructor(readonly reduce: boolean, private readonly offThread: boolean, private pal: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, private readonly out: SceneOut) {
     const ask = (name: SlotName, n: number) => this.asks.set(name, (this.asks.get(name) ?? 0) + n);
-    const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, show);
+    const sync = this.sync;
+    const box = (name: SlotName, show: Show = Show.Top) => new BoxLayer(name, ask, sync, show);
     this.Y = {
-      sky: new CellLayer('sky', ask, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
-      canopy: new CellLayer('canopy', ask, true, Infinity, 4), owl: box('owl'), pecker: box('pecker'),
+      sky: new CellLayer('sky', ask, sync, false, 1), soft: box('soft', Show.Stretch), moon: box('moon'),
+      canopy: new CellLayer('canopy', ask, sync, true, Infinity, 4), owl: box('owl'), pecker: box('pecker'),
       ground: box('ground', Show.Bottom), deer: box('deer', Show.Bottom), fox: box('fox', Show.Bottom),
       grass: box('grass', Show.Bottom), bear: box('bear', Show.Bottom), rain: box('rain'),
-      air: new CellLayer('air', ask, false, 1, 2), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
+      air: new CellLayer('air', ask, sync, false, 1, 2), bf0: box('bf0'), bf1: box('bf1'), bf2: box('bf2'),
     };
     this.list = SLOTS.map((k) => this.Y[k]);
     if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
@@ -184,6 +208,57 @@ export class Scene {
     for (const [slot, id, s] of got) this.Y[slot]?.add(new Tile(id, s));
     // A still frame (reduced motion, or a window without focus) is drawn again on them now.
     if (!this.running) this.draw();
+  }
+
+  /**
+   * The page has placed the canvases of frame message `seq`: the ones it hid
+   * can be used again. A still frame still waiting on canvases is finished.
+   */
+  placed(seq: number) {
+    if (seq > this.sync.acked) this.sync.acked = seq;
+    if (!this.running && this.list.some((l) => !(l as BoxLayer | CellLayer).ready)) this.draw();
+  }
+
+  /**
+   * The visual viewport moved or scaled (a pinch, a pan of the magnified
+   * page). While a pinch is under way the canvases stay as they are, the
+   * browser stretching them; once it settles, what is in view is drawn again
+   * at the new magnification. A pan near the edge of what was drawn draws
+   * around the view again at once, and a pinch out of a magnified view goes
+   * back to the whole page straight away, so nothing in view is ever blank.
+   */
+  viewport(v: Viewport) {
+    this.vv = v;
+    const cur = this.view, s = Math.round(v.s * 1000) / 1000;
+    const zoomed = cur.k > 1, rescaled = Math.abs(s / cur.k - 1) > 0.01;
+    let next: View | null = null;
+    if (zoomed && rescaled) next = WHOLE;
+    else if (zoomed && this.nearEdge(v, cur.clip!)) next = this.around(v, s);
+    if (v.settled) {
+      if (s <= PINCHED) next = WHOLE;
+      else if (!zoomed || rescaled || this.nearEdge(v, cur.clip!)) next = this.around(v, s);
+    }
+    if (!next || (next === WHOLE && cur === WHOLE)) return;
+    this.view = next;
+    this.sizeLayers();
+    this.place();
+    if (!this.running) this.draw();
+  }
+
+  /** What to draw for a view of the page at pinch `k`: the view and some to spare, clipped to the page. */
+  private around(v: Viewport, k: number): View {
+    const mx = v.w * PAN_SPARE, my = v.h * PAN_SPARE;
+    return { k, clip: {
+      x0: Math.max(0, Math.floor(v.x - mx)), y0: Math.max(0, Math.floor(v.y - my)),
+      x1: Math.min(this.W, Math.ceil(v.x + v.w + mx)), y1: Math.min(this.H, Math.ceil(v.y + v.h + my)),
+    } };
+  }
+
+  /** The view has come within half the spare of an edge of what is drawn (not one at the page's edge). */
+  private nearEdge(v: Viewport, c: Clip) {
+    const mx = v.w * PAN_SPARE / 2, my = v.h * PAN_SPARE / 2;
+    return (c.x0 > 0 && v.x < c.x0 + mx) || (c.y0 > 0 && v.y < c.y0 + my)
+      || (c.x1 < this.W && v.x + v.w > c.x1 - mx) || (c.y1 < this.H && v.y + v.h > c.y1 - my);
   }
 
   set overrides(o: Overrides) {
@@ -230,36 +305,42 @@ export class Scene {
     this.recolumn();
   }
 
+  /** Device px per screen px the layers are drawn at: the screen's density, times a settled pinch. */
+  private get density() { return (this.deviceDpr || 1) * this.view.k; }
+
   /**
-   * Bitmap sizes, all at the screen's density: the strips by what stands on
-   * them, the boxes by the creature they follow, the cells by the viewport.
-   * Only the soft light behind the trees is drawn at most at 1x (and less,
-   * past MAX_SIDE screen px), since it is nothing but sunbeams and glow,
-   * blurred shafts without an edge that look the same scaled up.
+   * Bitmap sizes, all at the screen's density (times a pinch, on the part in
+   * view): the strips by what stands on them, the boxes by the creature they
+   * follow, the cells by the viewport. Only the soft light behind the trees
+   * is drawn at most at 1x (and less, past MAX_SIDE screen px), since it is
+   * nothing but sunbeams and glow, blurred shafts without an edge that look
+   * the same scaled up.
    */
   private sizeLayers() {
     const { W, H, u, Y } = this;
-    const d = this.deviceDpr || 1;
+    let { clip } = this.view;
+    if (clip && (clip.x1 > W || clip.y1 > H)) clip = { x0: Math.min(clip.x0, W), y0: Math.min(clip.y0, H), x1: Math.min(clip.x1, W), y1: Math.min(clip.y1, H) };
+    const d = this.density, side = clip ? PINCH_SIDE : MAX_SIDE;
     const hs = 0.8 + 0.4 * u;
-    Y.soft.size(W, H, Math.min(d, 1, MAX_SIDE / W, MAX_SIDE / H));
-    Y.sky.size(W, H, d, cellPx(d, 128, 24, 64));
-    if (Y.canopy.size(W, H, d, cellPx(d, 256, 32, 256))) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
-    Y.rain.size(W, H, d);
-    Y.air.size(W, H, d, cellPx(d, 384, 64, 192));
-    Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d);
-    Y.grass.size(W, Math.max(26 * hs * 1.05, 14 * u) + 6, d);
+    Y.soft.size(W, H, Math.min(this.deviceDpr || 1, 1, MAX_SIDE / W, MAX_SIDE / H));
+    Y.sky.size(W, H, d, cellPx(d, 128, 24, 64), clip);
+    if (Y.canopy.size(W, H, d, cellPx(d, 256, 32, 256), clip)) this.flora.canopyBoxes('summer', Y.canopy.want, SWAY);
+    Y.rain.size(W, H, d, clip, side);
+    Y.air.size(W, H, d, cellPx(d, 384, 64, 192), clip);
+    Y.ground.size(W, Math.max(6 + 80 * u, 53 * hs * 1.15, 46 + 28 * u) + 4, d, clip, side);
+    Y.grass.size(W, Math.max(26 * hs * 1.05, 14 * u) + 6, d, clip, side);
     const [deer, fox] = this.creatures.actorsMaxTop();
     // A walker's box is twice its own reach wide, so it moves now and then rather than every frame.
-    Y.deer.size(4 * (85 * 8.2 * u / 10 + 10), deer, d);
-    Y.fox.size(4 * this.creatures.foxAt()[1], fox, d);
-    Y.bear.size(4 * this.bear.at[1], this.bear.reach, d);
+    Y.deer.size(4 * (85 * 8.2 * u / 10 + 10), deer, d, clip, side);
+    Y.fox.size(4 * this.creatures.foxAt()[1], fox, d, clip, side);
+    Y.bear.size(4 * this.bear.at[1], this.bear.reach, d, clip, side);
     const o = this.creatures.owl(), os = o ? o[2] : u * .68;
-    Y.owl.size(2 * (105 * os + 20 * u), 2 * (100 * os + 20 * u), d);
-    Y.pecker.size(2 * (75 * u + 16 * u), 2 * (60 * u + 16 * u), d);
+    Y.owl.size(2 * (105 * os + 20 * u), 2 * (100 * os + 20 * u), d, clip, side);
+    Y.pecker.size(2 * (75 * u + 16 * u), 2 * (60 * u + 16 * u), d, clip, side);
     const r = 9 + 6 * u;
-    Y.moon.size(2 * (4 * r + 4), 2 * (4 * r + 4), d);
+    Y.moon.size(2 * (4 * r + 4), 2 * (4 * r + 4), d, clip, side);
     const b = this.creatures.butterflyReach + 30 * u;
-    Y.bf0.size(2 * b, 2 * b, d); Y.bf1.size(2 * b, 2 * b, d); Y.bf2.size(2 * b, 2 * b, d);
+    Y.bf0.size(2 * b, 2 * b, d, clip, side); Y.bf1.size(2 * b, 2 * b, d, clip, side); Y.bf2.size(2 * b, 2 * b, d, clip, side);
   }
 
   /** The layers that do not follow anything stay where the layout puts them. */
@@ -381,7 +462,7 @@ export class Scene {
 
   private lap(k: string, since: number, l?: Layer) {
     if (!this.stages) return;
-    if (this.flush && l) for (const t of l.tiles) if (t.shown) t.ctx.getImageData(0, 0, 1, 1);
+    if (this.flush && l) for (const t of l.tiles) if (t.vis) t.ctx.getImageData(0, 0, 1, 1);
     this.stages[k] = (this.stages[k] ?? 0) + performance.now() - since;
   }
 
@@ -398,6 +479,7 @@ export class Scene {
     const maxSide = Math.max(...this.list.flatMap((l) => l.tiles.map((t) => Math.max(t.s.width, t.s.height))));
     return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py],
       tier: this.tier, floor: this.floor, fps: TIERS[this.tier].fps, soft: TIERS[this.tier].soft, locked: this.tierLocked, size: [this.W, this.H, this.deviceDpr],
+      view: this.view, vv: this.vv, sync: { ...this.sync },
       layers, bitmapMB: +(bytes / 1048576).toFixed(1), canvases, maxSide,
       builds: this.builds, svgPosts: this.svgPosts, worstMs: +worst.toFixed(1),
       drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread };
@@ -564,6 +646,7 @@ export class Scene {
 
   private draw() {
     const { Y, W, world, pal, flora, light, particles, creatures, bear, t, px, py, u } = this;
+    for (const l of this.list) l.settle();
     this.reread();
     if (this.svgDue) {
       this.svgDue = false;
@@ -595,7 +678,7 @@ export class Scene {
     else {
       Y.moon.follow(moon[0], moon[1], moon[2], moon[2]);
       const sig = `${moon[0].toFixed(1)} ${moon[1].toFixed(1)} ${moon[3].toFixed(3)}`;
-      if (sig !== Y.moon.sig || !Y.moon.shown) {
+      if (sig !== Y.moon.sig || !Y.moon.shown || !Y.moon.ready) {
         Y.moon.draw((c) => light.drawMoon(c, world));
         Y.moon.sig = sig;
       }
@@ -611,18 +694,18 @@ export class Scene {
     this.lap('canopy', s, Y.canopy); s = performance.now();
     // The owl and the woodpecker sit still most of the time: they are
     // redrawn when their pose has moved by a quarter of a device pixel.
-    const q = 0.25 / (this.deviceDpr || 1), inked = `${nightIdx} ${lm.toFixed(3)} `;
+    const q = 0.25 / this.density, inked = `${nightIdx} ${lm.toFixed(3)} `;
     const owl = creatures.owl();
     if (!owl) Y.owl.hide();
     else {
       Y.owl.follow(owl[0], owl[1] - 35 * owl[2], 105 * owl[2], 100 * owl[2]);
       const sig = inked + creatures.owlPose(px, py, t, q);
-      if (sig !== Y.owl.sig || !Y.owl.shown) { Y.owl.draw((c) => creatures.drawOwl(c, ink, lm, px, py, t)); Y.owl.sig = sig; }
+      if (sig !== Y.owl.sig || !Y.owl.shown || !Y.owl.ready) { Y.owl.draw((c) => creatures.drawOwl(c, ink, lm, px, py, t)); Y.owl.sig = sig; }
     }
     const pk = creatures.pecker();
     Y.pecker.follow(pk[0], pk[1] + 10 * u, 75 * u, 60 * u);
     const psig = inked + creatures.peckerPose(t, q);
-    if (psig !== Y.pecker.sig || !Y.pecker.shown) { Y.pecker.draw((c) => creatures.drawPecker(c, ink, lm, t)); Y.pecker.sig = psig; }
+    if (psig !== Y.pecker.sig || !Y.pecker.shown || !Y.pecker.ready) { Y.pecker.draw((c) => creatures.drawPecker(c, ink, lm, t)); Y.pecker.sig = psig; }
     this.lap('owl+pecker', s, Y.owl); s = performance.now();
     // (the ground haze is a CSS gradient here)
     Y.ground.draw((c) => {
@@ -687,19 +770,21 @@ export class Scene {
 
     // ── What the page moves: the canvases, the haze; more canvases to make.
     let boxes: number[] | null = null;
-    const H = this.L.H;
+    const H = this.L.H, seq = this.sync.seq + 1;
     for (const l of this.list) {
       for (const tl of l.all()) {
         if (!tl.moved) continue;
         tl.moved = false;
+        tl.sent = seq;
         const y = l.show === Show.Bottom ? Math.round((H - tl.y - tl.h) * tl.scale) / tl.scale : tl.y;
-        (boxes ??= []).push(tl.id, tl.x, y, tl.w, tl.h, tl.shown ? l.show : Show.Hidden, tl.scale);
+        (boxes ??= []).push(tl.id, tl.x, y, tl.w, tl.h, tl.vis ? l.show : Show.Hidden, tl.scale);
       }
     }
+    if (boxes) this.sync.seq = seq;
     let haze = light.haze(world);
     if (Math.abs(haze - this.lastHaze) < 0.004) haze = -1;
     else this.lastHaze = haze;
-    if (boxes || haze >= 0) this.out.frame(boxes ? Float32Array.from(boxes) : null, haze);
+    if (boxes || haze >= 0) this.out.frame(boxes ? Float32Array.from(boxes) : null, boxes ? seq : 0, haze);
     if (this.asks.size) {
       this.out.grow([...this.asks]);
       this.asks.clear();
