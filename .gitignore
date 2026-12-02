@@ -23,3 +23,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# visual test output (diffs, actual images)
+tests/visual/out/
+
+# forest bench logs and results
+tools/forest-bench/run/

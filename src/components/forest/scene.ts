@@ -1,138 +1,133 @@
-// The forest clearing: one fixed canvas behind the page, one rAF loop. It
-// runs in a worker where the browser allows (see worker.ts), so it never
-// touches the DOM: the page is measured on the main thread (page.ts) and
-// arrives as a PageInfo, and what the DOM needs back (the night's ink, the
-// quality tier to remember, the first frame) goes out through SceneOut.
+// The conductor: one rAF loop that steps the world, has the stage draw it,
+// and has the presenter tell the page what moved. It runs in a worker where
+// the browser allows (present/worker.ts), so it never touches the DOM: the
+// page is measured on the main thread (present/page.ts) and arrives as a
+// PageInfo, and what the page needs back goes out through SceneOut.
 //
-// Coordinates are screen pixels. The site zooms <html> (1.35 at md, 1.7 at
-// lg), so a fixed element's CSS size is viewport/zoom while its bounding rect
-// and pointer events are in real screen pixels; the bitmap is sized from the
-// rect. Zoom (rect / offsetWidth) is only used to scale the creatures so they
-// stay in proportion with the type.
+//   world/    what is where: weather, scenery, creatures (no drawing)
+//   paint/    how it looks: the ink (style.ts) and the painters
+//   present/  the canvases on the page: tiles, density, pinch, frame rate
+//   stage.ts  which painter draws on which canvas, in what order
 //
-// SVG artwork is cached as paths and numeric pen commands. The light,
-// weather and creatures share this loop. Two canvases: the forest behind the
-// page, and a near layer in front of it (falling leaves, rain, fireflies,
-// butterflies, the grass under the sheet, the bear), so the world continues
-// across the copy instead of stopping at the edge of the paper.
+// Coordinates are screen pixels (see present/page.ts for the site's zoom).
 
-import { Bear } from './bear';
-import { Creatures } from './creatures';
-import { Flora, type Layout } from './flora';
-import { Light } from './light';
-import type { PageInfo } from './page';
-import type { Palette } from './palette';
-import { Particles } from './particles';
-import { clamp } from './rng';
-import { context, surface, type Surface } from './surface';
-import { World, type Overrides } from './world';
+import { BoxLayer } from './present/box-layer';
+import { CellLayer } from './present/cell-layer';
+import { Governor, SETTLE_MS, TIERS } from './present/governor';
+import type { PageInfo } from './present/page';
+import { Pinch, type Viewport } from './present/pinch';
+import { Presenter, type PresenterOut } from './present/presenter';
+import { SheetLayer } from './present/sheet-layer';
+import { DEFAULT_GL_TILE, type SlotName } from './present/tile';
+import type { Surface } from './present/surface';
+import type { Palette } from './paint/palette';
+import { Stage, type CanopyOpts, type StageOut } from './stage';
+import type { Layout } from './world/layout';
+import { clamp } from './world/math';
+import type { Overrides } from './world/weather';
+import { World } from './world/world';
 
-// Quality tiers, best first. Where canvas is drawn on the GPU (Chrome, Safari)
-// the forest stays on the first. Where it is drawn on the CPU (Firefox on
-// many machines) the cost goes with pixels: about 60 ms a frame for two
-// 1440x900 bitmaps at DPR 2, which leaves the page nothing. So drawn frames
-// are timed, and the forest steps down until a frame costs what the page can
-// spare: the frame rate first, then the bitmap resolution. Below the top tier
-// the canopy (trunks, boughs, leaves: half the frame) is redrawn into a cache
-// every other frame and the cache is copied in between; leaves sway about a
-// pixel per redraw at that rate, while animals, light and rain keep the full
-// rate. Where it settles is remembered for the next visit, and after a few
-// good seconds it tries the tier above once.
-const TIERS = [
-  { dpr: 2, fps: 60, lazy: false },
-  { dpr: 2, fps: 30, lazy: true },
-  { dpr: 1.5, fps: 30, lazy: true },
-  { dpr: 1, fps: 30, lazy: true },
-] as const;
-/** share of a frame's cost left once the canopy is redrawn every other frame */
-const LAZY = 0.65;
-/**
- * Ms a drawn frame may take. On the main thread, about half the interval at
- * 60 and 40% at 30, so the page keeps the rest. In a worker the page is not
- * waiting, but the forest still shouldn't keep a laptop's core busy.
- */
-const budget = (fps: number, offThread: boolean) =>
-  offThread ? (fps >= 60 ? 10 : 17) : (fps >= 60 ? 8 : 13);
+export type { CanopyOpts } from './stage';
+export type { Viewport } from './present/pinch';
 
-export interface SceneOut {
-  /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) */
-  ink(ink: string, lm: string): void;
+/** What the page shows as SVG: the trunks. */
+export interface SvgScene { trunks: string }
+
+export interface SceneOut extends StageOut, PresenterOut {
   /** the tier the governor settled on, and whether a try above failed */
   tier(t: number, lock: boolean): void;
-  /** the first frame is on the canvases */
-  ready(): void;
 }
+
+/** A phone-width layout (fewer, smaller trees) is under this many px wide. */
+const PHONE_WIDTH = 640;
+/** A height change of more than this many px (not a phone's address bar) is a new layout. */
+const NEW_HEIGHT = 90;
+/** The longest step, s: after a stall the world jumps no further. */
+const MAX_STEP = 0.1;
+/** A step for one frame drawn outside the loop. */
+const ONE_FRAME = 1 / 60;
+/** profile(): frames timed. */
+const PROFILE_FRAMES = 20;
+const MB = 1048576;
 
 export class Scene {
   readonly world = new World();
-  private ctx: CanvasRenderingContext2D;
-  private fctx: CanvasRenderingContext2D;
-  private staticLayer = surface(1, 1);
-  /** trunks + boughs + leaves, for the lazy tiers */
-  private canopyLayer = surface(1, 1);
-  private canopyDue = true;
-  private dpr = 1;
+  private stage: Stage;
+  private presenter: Presenter;
+  private governor: Governor;
+  private pinch = new Pinch();
+  private page!: PageInfo;
   private W = 0;
   private H = 0;
-  private u = 1;
-  private L!: Layout;
-  private flora!: Flora;
-  private light!: Light;
-  private particles!: Particles;
-  private creatures!: Creatures;
-  private bear!: Bear;
-  private page!: PageInfo;
-  private scrollY = 0;
+  private zoom = 1;
+  /** device pixels per screen px: devicePixelRatio, browser zoom included */
   private deviceDpr = 1;
-  private readied = false;
-  private lastScrollY = 0;
-  private scrollV = 0;
+  private scrollY = 0;
   // the trail (Nav.astro): fingerpost in the gutter or plank at the top
   private trailMode: 'post' | 'plank' | 'none' = 'none';
   private plankPerchX = 0;
   private plankPerchY = 0;
   private plankScroll = 0;
-  private lastInkIdx = -1;
-  private lastLm = -1;
-
-  private px = -9999;
-  private py = -9999;
-  private t = 0;
   private last = 0;
   private raf = 0;
   private running = false;
-  /** index into TIERS, and the governor's measuring window */
-  private tier = 0;
-  private tierLocked = false;
-  private tierPinned = false;
-  private probing = false;
-  private warm = 3;
-  private winN = 0;
-  private winWork = new Float32Array(12);
-  private winGap = new Float32Array(12);
-  private fastWins = 0;
-  /** for inspect(): frames drawn, and the last window's median ms and gap */
+  /** for inspect(): frames drawn, layouts built, the slowest frame since the last look */
   private drawn = 0;
-  private lastWork = 0;
-  private lastGap = 0;
+  private builds = 0;
+  private worst = 0;
+  /** frames that threw (the loop goes on), and the errors already reported */
+  private failed = 0;
+  private readonly reported = new Set<string>();
 
-  constructor(readonly canvas: Surface, readonly front: Surface, readonly reduce: boolean,
-    private readonly offThread: boolean, private pal: Palette, page: PageInfo,
-    saved: [number, boolean], private readonly out: SceneOut) {
-    this.ctx = context(canvas, { alpha: true });
-    this.fctx = context(front, { alpha: true });
-    if (!reduce && saved[0] >= 0 && saved[0] < TIERS.length) [this.tier, this.tierLocked] = saved;
+  constructor(readonly reduce: boolean, private readonly offThread: boolean, palette: Palette, page: PageInfo,
+    saved: [number, boolean], cpuComposited: boolean, out: SceneOut,
+    canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0) {
+    this.presenter = new Presenter(out);
+    this.stage = new Stage(palette, this.presenter, canopy, out, reduce);
+    this.governor = new Governor(saved, cpuComposited, reduce, (tier, locked) => out.tier(tier, locked));
     this.measure(page);
     this.build();
     this.syncTrail(false);
   }
 
+  /** Canvases the page made for us, in their slots. */
+  canvases(got: [SlotName, number, Surface][]) {
+    this.presenter.canvases(got, (slot) => this.stage.layers[slot], 'canopygl');
+    // A still frame (reduced motion, or a window without focus) is drawn again on them now.
+    if (!this.running) this.draw();
+  }
+
+  /**
+   * The page has placed the canvases of frame message `seq`: the ones it hid
+   * can be used again. A still frame still waiting on canvases is finished.
+   */
+  placed(seq: number) {
+    this.presenter.placed(seq);
+    if (!this.running && !this.presenter.ready) this.draw();
+  }
+
+  /** The visual viewport moved or scaled (a pinch, a pan of the magnified page): see present/pinch.ts. */
+  viewport(v: Viewport) {
+    const { pinch, stage } = this;
+    if (stage.gl) {
+      pinch.updateGrid(v, this.W, this.H);
+      stage.sizeGrid(this.deviceDpr, pinch.gridView, pinch.gridExact);
+      if (!this.running) this.draw();
+    }
+    if (!pinch.updateLayers(v, this.W, this.H)) return;
+    this.size();
+    stage.place();
+    if (!this.running) this.draw();
+  }
+
   set overrides(o: Overrides) {
-    this.world.overrides = o;
+    this.world.weather.overrides = o;
     if (this.reduce) this.still();
   }
 
   // ── layout ───────────────────────────────────────────────────────────────
+
+  private size() { this.stage.size(this.deviceDpr, this.pinch.view, this.pinch.gridView, this.pinch.gridExact); }
 
   private measure(p: PageInfo): boolean {
     this.page = p;
@@ -140,53 +135,38 @@ export class Scene {
     const dprChanged = p.dpr !== this.deviceDpr;
     this.deviceDpr = p.dpr;
     if (p.W === 0 || p.H === 0) return false;
-    const changed = p.W !== this.W || Math.abs(p.H - this.H) > 90 || (dprChanged && this.tierDpr(this.tier) !== this.dpr);
+    const changed = p.W !== this.W || Math.abs(p.H - this.H) > NEW_HEIGHT;
     this.W = p.W; this.H = p.H;
-    this.u = p.u;
+    this.zoom = p.zoom;
+    // A new density (browser zoom, another screen) only resizes the bitmaps;
+    // the vectors take care of themselves.
+    if (!changed && dprChanged && this.world.flora) { this.size(); this.stage.place(); }
     return changed;
   }
 
   private build() {
-    const { W, H, ctx } = this;
-    this.sizeBitmaps();
-
+    this.builds++;
+    const { W, H } = this;
     const { colL, colR, trail: mode, postX } = this.page;
     this.trailMode = mode;
-    this.L = { W, H, colL, colR, u: this.u, mobile: W < 640, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
-    this.flora = new Flora(this.L, 7331);
-    this.light = new Light(this.L, this.pal, ctx);
-    this.particles = new Particles(this.flora);
-    this.creatures = new Creatures(this.flora, this.pal, this.light.fireflyGlow, this.particles);
-    this.bear = new Bear(this.flora, this.pal);
-
-    this.paintStatic();
+    const layout: Layout = { W, H, colL, colR, zoom: this.zoom, mobile: W < PHONE_WIDTH, postX: mode === 'post' ? postX : -1, readL: Infinity, readT: 0, readR: -Infinity, readB: 0 };
+    this.world.build(layout);
+    this.stage.build(this.world);
+    this.size();
+    this.stage.layOutCanopy();
+    this.stage.place();
     this.recolumn();
-  }
-
-  private sizeBitmaps() {
-    const { canvas, ctx, front, fctx, W, H } = this;
-    this.dpr = this.tierDpr(this.tier);
-    canvas.width = Math.round(W * this.dpr);
-    canvas.height = Math.round(H * this.dpr);
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    front.width = canvas.width;
-    front.height = canvas.height;
-    fctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-  }
-
-  private paintStatic() {
-    this.canopyDue = true;
-    this.canopyLayer.width = 1; // sized on first use, so the top tier never pays for it
-    this.staticLayer.width = this.canvas.width;
-    this.staticLayer.height = this.canvas.height;
-    const sctx = context(this.staticLayer);
-    sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.flora.drawStatic(sctx, this.pal);
   }
 
   /** The column may move between pages (note vs. sheet); creatures home by it. */
   private recolumn() {
-    this.L.colL = this.page.colL; this.L.colR = this.page.colR;
+    const layout = this.world.layout;
+    layout.colL = this.page.colL; layout.colR = this.page.colR;
+  }
+
+  /** Where the owl's plank is now, when it rides one: it scrolls with the page. */
+  private plankPerch(): [number, number] | null {
+    return this.trailMode === 'plank' ? [this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY] : null;
   }
 
   /**
@@ -197,23 +177,23 @@ export class Scene {
   private syncTrail(hop: boolean) {
     let mode = this.page.trail;
     if (mode !== this.trailMode) { this.build(); mode = this.trailMode; }
-    const r = this.page.perch;
-    if (!r || mode === 'none') {
-      this.creatures.clearPerch();
+    const perch = this.page.perch, owl = this.world.creatures.owl;
+    if (!perch || mode === 'none') {
+      owl.clearPerch();
     } else if (mode === 'post') {
-      this.creatures.setPerch(r[0], r[1], hop);
+      owl.setPerch(perch[0], perch[1], hop);
     } else {
-      this.plankPerchX = r[0]; this.plankPerchY = r[1]; this.plankScroll = this.scrollY;
-      this.creatures.setPerch(r[0], r[1], hop);
+      this.plankPerchX = perch[0]; this.plankPerchY = perch[1]; this.plankScroll = this.scrollY;
+      owl.setPerch(perch[0], perch[1], hop);
     }
-    const h = this.page.hero;
-    if (h) this.light.focus(h[0], h[1]);
-    else this.light.focus(NaN, 0);
-    this.creatures.climb(this.scrollProgress());
+    const hero = this.page.hero;
+    if (hero) this.world.sky.focus(hero[0], hero[1]);
+    else this.world.sky.focus(NaN, 0);
+    this.world.creatures.pecker.climb(this.reading());
   }
 
-  /** 0..1 through a page that is long enough to be read, else 0. */
-  private scrollProgress(): number {
+  /** 0-1 through a page that is long enough to be read, else 0. */
+  private reading(): number {
     const max = this.page.scrollMax;
     return max > 0 ? clamp(this.scrollY / max, 0, 1) : 0;
   }
@@ -225,7 +205,7 @@ export class Scene {
   layout(p: PageInfo, hop = false) {
     if (this.measure(p)) this.build();
     else this.recolumn();
-    this.lastScrollY = this.scrollY;
+    this.world.scrolledTo(this.scrollY);
     this.syncTrail(hop);
     if (this.reduce) this.still();
   }
@@ -237,79 +217,99 @@ export class Scene {
   }
 
   /** Board hover: the woodpecker answers with a few taps. */
-  peck() { this.creatures.peck(); }
+  peck() { this.world.creatures.pecker.peck(); }
 
   /**
    * Reduced motion on a phone: the still frame has the owl on the plank, and
    * the plank scrolls, so repaint (no simulation step) as the page moves.
    */
   private scrolled() {
-    if (!this.reduce || this.trailMode !== 'plank') return;
-    this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY, false);
-    this.creatures.update(0, this.t, this.world, this.px, this.py);
+    const perch = this.plankPerch();
+    if (!this.reduce || !perch) return;
+    const { world } = this;
+    world.creatures.owl.setPerch(perch[0], perch[1], false);
+    world.creatures.update(0, world.t, world.weather, world.pointerX, world.pointerY);
     this.draw();
   }
 
   // ── input ────────────────────────────────────────────────────────────────
 
-  pointer(x: number, y: number) { this.px = x; this.py = y; }
-  pointerGone() { this.px = -9999; this.py = -9999; }
-
-  /** Clicks on empty page: shake a trunk, wake the owl, ripple a puddle. */
-  click(x: number, y: number) {
-    const F = this.flora;
-    if (this.creatures.click(x, y, this.t)) return;
-    for (const tr of F.trunks) {
-      const tx = F.trunkXAt(tr, y), w = F.trunkWAt(tr, y);
-      if (Math.abs(x - tx) < w * 0.5 + 8) {
-        F.shakeTree(tr.tree, 0.9);
-        this.particles.shower(tx, Math.min(y, this.H * 0.4), 4, this.world.season === 'spring' ? 1 : 0);
-        return;
-      }
-    }
-    if (y > this.H - 40 * this.u && this.world.wet > 0.1) this.particles.ripple(x, this.H - 3);
-  }
+  pointer(x: number, y: number) { this.world.pointer(x, y); }
+  pointerGone() { this.world.pointerGone(); }
+  /** Clicks on the empty page: shake a trunk, wake the owl, ring a puddle. */
+  click(x: number, y: number) { this.world.click(x, y); }
 
   summonBear() {
-    if (this.reduce) { this.bear.rest(); this.draw(); }
-    else this.bear.trigger();
+    if (this.reduce) { this.world.bear.rest(); this.draw(); }
+    else this.world.bear.trigger();
   }
+  summonFox() { this.world.creatures.fox.summon(); }
+  summonDeer() { this.world.creatures.deer.summon(); }
+
+  // ── dev hooks ────────────────────────────────────────────────────────────
 
   /**
    * Dev only: ms per stage over 20 frames, plus object counts. With `flush`
-   * each stage is forced through the rasteriser (a 1px readback) so the cost
+   * each layer is forced through the rasteriser (a 1px readback) so the cost
    * includes painting, not just recording the commands.
    */
   profile(flush = false) {
-    const stages: Record<string, number> = {};
-    const sync = () => { if (flush) { this.ctx.getImageData(0, 0, 1, 1); this.fctx.getImageData(0, 0, 1, 1); } };
-    const time = (k: string, fn: () => void) => { sync(); const s = performance.now(); fn(); sync(); stages[k] = (stages[k] ?? 0) + (performance.now() - s) / 20; };
-    const { ctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
-    for (let i = 0; i < 20; i++) {
-      const ink = pal.nightInk[0];
-      time('step', () => this.step(1 / 60));
-      time('clear', () => ctx.clearRect(0, 0, W, H));
-      time('sky+beams', () => { light.drawSky(ctx, world, t); light.drawBeams(ctx, world, t); });
-      time('static', () => ctx.drawImage(this.staticLayer, 0, 0, W, H));
-      time('branches', () => flora.drawBranches(ctx, ink, 0.9));
-      time('leaves', () => flora.drawLeaves(ctx, ink, pal.violet, 1, world.season));
-      time('dapples', () => light.drawDapples(ctx, world, t));
-      time('particles', () => { particles.drawDripsAndRipples(ctx, pal, this.u); particles.drawFalling(this.fctx, pal, ink, 1); particles.drawRain(this.fctx, pal, world, t); });
-      time('creatures', () => { creatures.drawMid(ctx, ink, 1, world, t, px, py); creatures.drawAir(this.fctx, ink, 1, world, t); });
-      time('mist', () => light.drawMist(ctx, world, t));
-      time('ground', () => { flora.drawGround(ctx, ink, 1); flora.drawGround(this.fctx, ink, 1, true); });
-      time('actors', () => { creatures.drawActors(ctx, ink, 1, px, py, t); bear.draw(this.fctx, pal.inkSoft, px, py, t, 1 / 60); });
+    const stage = this.stage;
+    stage.timing = {}; stage.flush = flush;
+    for (let i = 0; i < PROFILE_FRAMES; i++) {
+      const s = performance.now();
+      this.step(ONE_FRAME);
+      stage.lap('step', s);
+      this.draw();
     }
-    return { stages, branches: flora.n, leaves: flora.ln, grass: flora.gn, dpr: this.dpr, W, H };
+    const stages = stage.timing;
+    for (const k in stages) stages[k] = +(stages[k] / PROFILE_FRAMES).toFixed(2);
+    stage.timing = null;
+    const { flora } = this.world;
+    return { stages, branches: flora.boughCount, leaves: flora.leafCount, grass: flora.tuftCount,
+      canopyCells: stage.gl ? stage.layers.canopygl.cells : stage.layers.canopy.cells, canopyRenderer: stage.gl ? 'webgl2' : 'canvas2d' };
   }
-  inspect() { return { bear: this.bear.inspect(), creatures: this.creatures.inspect(), running: this.running, time: this.t, pointer: [this.px, this.py], tier: this.tier, fps: TIERS[this.tier].fps, locked: this.tierLocked, size: [this.W, this.H, this.dpr], drawn: this.drawn, frameMs: +this.lastWork.toFixed(2), gapMs: +this.lastGap.toFixed(1), offThread: this.offThread }; }
+
+  inspect() {
+    const worst = this.worst;
+    this.worst = 0;
+    const list = this.stage.list, g = this.governor;
+    const layers = Object.fromEntries(list.map((l) => [l.name, {
+      shown: l.shown, scale: (l as BoxLayer | CellLayer).scale, canvases: l.tiles.length, spare: l.all().length - l.tiles.length,
+      bitmaps: l.tiles.map((t) => [t.s.width, t.s.height]), MB: +(l.bytes / MB).toFixed(2),
+      ...(l instanceof CellLayer || l instanceof SheetLayer ? { cells: l.cells } : { box: [+(l as BoxLayer).x.toFixed(2), +(l as BoxLayer).y.toFixed(2), +(l as BoxLayer).w.toFixed(2), +(l as BoxLayer).h.toFixed(2)] }),
+    }]));
+    const bytes = list.reduce((a, l) => a + l.bytes, 0);
+    const canvases = list.reduce((a, l) => a + l.all().length, 0);
+    const maxSide = Math.max(...list.flatMap((l) => l.tiles.map((t) => Math.max(t.s.width, t.s.height))));
+    const { world } = this;
+    return { bear: world.bear.inspect(), creatures: world.creatures.inspect(), running: this.running, time: world.t, pointer: [world.pointerX, world.pointerY],
+      tier: g.tier, floor: g.floor, fps: g.fps, soft: g.soft, locked: g.locked, size: [this.W, this.H, this.deviceDpr],
+      view: this.pinch.view, vv: this.pinch.last, sync: { ...this.presenter.sync },
+      layers, bitmapMB: +(bytes / MB).toFixed(1), canvases, maxSide,
+      builds: this.builds, svgPosts: this.stage.svgPosts, worstMs: +worst.toFixed(1), failedFrames: this.failed,
+      drawn: this.drawn, frameMs: +g.lastWork.toFixed(2), gapMs: +g.lastGap.toFixed(1), offThread: this.offThread,
+      canopy: this.canopyInfo() };
+  }
+
+  /** What draws the canopy and what it holds (for benchmarks). */
+  private canopyInfo() {
+    const { stage, pinch } = this, gl = stage.gl, sheets = stage.layers.canopygl;
+    if (!gl) return { renderer: 'canvas2d', ms: +stage.canopyMs.toFixed(2), MB: +(stage.layers.canopy.bytes / MB).toFixed(2), canvases: stage.layers.canopy.tiles.length };
+    return { renderer: 'webgl2', ms: +stage.canopyMs.toFixed(2), square: sheets.side, gridPx: +sheets.square.toFixed(3), density: sheets.scale, exact: pinch.gridExact,
+      canvases: sheets.tiles.length, all: sheets.all().length, cells: sheets.cells, sizes: sheets.tiles.map((t) => [t.s.width, t.s.height]), MB: +(sheets.bytes / MB).toFixed(2),
+      ...gl.stats };
+  }
+
   /** Dev only: pin a tier (the governor stands down), or read the current one. */
   quality(k?: number) {
-    if (k !== undefined) { this.tierPinned = true; this.setTier(clamp(Math.round(k), 0, TIERS.length - 1)); }
-    return { tier: this.tier, ...TIERS[this.tier], dpr: this.dpr };
+    if (k !== undefined) this.governor.pin(k);
+    const g = this.governor;
+    return { tier: g.tier, ...TIERS[g.tier], dpr: this.deviceDpr };
   }
-  summonFox() { this.creatures.summonFox(); }
-  summonDeer() { this.creatures.summonDeer(); }
+
+  /** Dev: lose the GPU canopy's context, to see the Canvas2D one take over. */
+  loseGl() { this.stage.gl?.loseForTest(); return !!this.stage.gl; }
 
   // ── loop ─────────────────────────────────────────────────────────────────
 
@@ -318,7 +318,10 @@ export class Scene {
     if (this.running) return;
     this.running = true;
     this.last = performance.now();
-    this.warm = 3; this.winN = 0;
+    // The first seconds share the CPU with the page loading (fonts, the
+    // SVG going in): they say nothing about the tier.
+    if (this.drawn === 0) this.governor.settleAt = this.last + SETTLE_MS;
+    this.governor.restart();
     this.raf = requestAnimationFrame(this.tick);
   }
 
@@ -330,145 +333,41 @@ export class Scene {
   /** One frame without starting the loop: the page opened in a window without focus. */
   paint() {
     if (this.reduce) { this.still(); return; }
-    this.step(1 / 60);
+    this.step(ONE_FRAME);
     this.draw();
   }
 
   private tick = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.tick);
-    // Never faster than ~60 (a 120 Hz panel would double the cost for
-    // nothing); on a 30 tier, every other frame.
+    // On a slower tier, every second or third frame.
     const gap = now - this.last;
-    if (gap < 1000 / TIERS[this.tier].fps - 4) return;
+    if (!this.governor.due(gap)) return;
     this.last = now;
     const t0 = performance.now();
-    this.step(Math.min(0.1, gap / 1000));
-    this.draw();
-    this.drawn++;
-    this.govern(performance.now() - t0, gap);
-  };
-
-  /**
-   * Judge a window of a dozen drawn frames. Too slow means the frame took more
-   * than its budget on the main thread, or frames arrived under ~25 fps (a
-   * GPU process falling behind shows up there; a browser capped at 30 for
-   * energy saving does not trip it). Since cost goes with pixels, a slow
-   * window jumps straight to the first tier the measured frame would fit.
-   */
-  private govern(work: number, gap: number) {
-    // The first frames on a tier, or after a pause, carry the resize and warm-up.
-    if (this.tierPinned) return;
-    if (this.warm > 0) { this.warm--; return; }
-    this.winWork[this.winN] = work;
-    this.winGap[this.winN] = gap;
-    if (++this.winN < 12) return;
-    this.winN = 0;
-    // Medians: one long frame (a page swap, a GC) says nothing about the tier.
-    const w = median(this.winWork), g = median(this.winGap);
-    this.lastWork = w; this.lastGap = g;
-    const cur = TIERS[this.tier], d = this.tierDpr(this.tier), off = this.offThread;
-    const cost = (k: number) => w * (this.tierDpr(k) / d) ** 2 * (TIERS[k].lazy ? LAZY : 1) / (cur.lazy ? LAZY : 1);
-    const heavy = w > budget(cur.fps, off);
-    if (heavy || g > (cur.fps >= 60 ? 40 : 55)) {
-      this.fastWins = 0;
-      if (this.probing) this.tierLocked = true;
-      this.probing = false;
-      let k = this.tier + 1;
-      if (heavy) while (k < TIERS.length - 1 && cost(k) > budget(TIERS[k].fps, off)) k++;
-      this.setTier(Math.min(k, TIERS.length - 1));
+    try {
+      this.step(this.fixedStep || Math.min(MAX_STEP, gap / 1000));
+      this.draw();
+    } catch (e) {
+      // One bad frame must not end the loop: report it (once per kind) and carry on with the next.
+      this.failed++;
+      const kind = String(e);
+      if (!this.reported.has(kind)) { this.reported.add(kind); console.error('forest: a frame failed', e); }
       return;
     }
-    this.probing = false;
-    if (this.tier === 0 || this.tierLocked) return;
-    if (cost(this.tier - 1) < budget(TIERS[this.tier - 1].fps, off) * 0.6) {
-      if (++this.fastWins >= 8) {
-        this.fastWins = 0;
-        this.probing = true;
-        this.setTier(this.tier - 1);
-      }
-    } else this.fastWins = 0;
-  }
+    this.drawn++;
+    const work = performance.now() - t0;
+    if (work > this.worst) this.worst = work;
+    this.governor.judge(work, gap, this.offThread);
+  };
 
-  private tierDpr(k: number) {
-    return Math.min(TIERS[k].dpr, this.deviceDpr || 1);
-  }
-
-  private setTier(k: number) {
-    if (k === this.tier) return;
-    const resize = this.tierDpr(k) !== this.dpr;
-    this.tier = k;
-    this.warm = 3; this.winN = 0; this.canopyDue = true;
-    if (!this.tierPinned) this.out.tier(k, this.tierLocked);
-    if (!resize) return;
-    // Resizing clears both bitmaps; paint this frame again so nothing blinks.
-    this.sizeBitmaps();
-    this.paintStatic();
-    this.draw();
-  }
-
-  private lastDt = 1 / 60;
-
-  private step(dt: number) {
-    this.t += dt;
-    this.lastDt = dt;
-    const { t, world } = this;
-    // Scrolling is moving through the clearing: fast scrolls stir the wind.
-    const sy = this.scrollY;
-    const v = Math.abs(sy - this.lastScrollY) / Math.max(dt, 1 / 120);
-    this.lastScrollY = sy;
-    this.scrollV += (v - this.scrollV) * Math.min(1, dt * 6);
-    if (this.scrollV > 700) world.wind.stir(t, clamp(this.scrollV / 2200, 0.5, 1.5));
-    world.update(dt, t);
-    this.flora.simulate(t, dt, world.wind, this.px, this.py);
-    let shake = 0;
-    for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
-    this.particles.update(dt, t, world, shake);
-    if (this.trailMode === 'plank') {
-      // The plank scrolls with the page; the owl rides it.
-      this.creatures.setPerch(this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY, false);
-    }
-    this.creatures.climb(this.scrollProgress());
-    this.creatures.update(dt, t, world, this.px, this.py);
-    this.bear.update(dt, t);
-  }
-
-  /** Let the DOM wood (Nav.astro) share the night's ink and dimming. */
-  private shareInk(nightIdx: number, lm: number) {
-    let changed = false;
-    if (nightIdx !== this.lastInkIdx) { this.lastInkIdx = nightIdx; changed = true; }
-    if (Math.abs(lm - this.lastLm) > 0.03) { this.lastLm = lm; changed = true; }
-    if (changed) this.out.ink(this.pal.nightInk[this.lastInkIdx], this.lastLm.toFixed(2));
-  }
+  private step(dt: number) { this.world.step(dt, this.scrollY, this.reading(), this.plankPerch()); }
 
   /** Reduced motion: settle the scene and paint a single frame. */
   private still() {
-    this.t = 4;
-    this.lastScrollY = this.scrollY;
-    for (let i = 0; i < 12; i++) this.step(1 / 30);
-    for (let i = 0; i < 8; i++) this.particles.shower(Math.random() * this.W, Math.random() * this.H * 0.7, 1, this.world.season === 'winter' ? 2 : 0);
+    this.world.still(this.scrollY, this.reading(), this.plankPerch());
+    this.stage.softNow();
     this.draw();
-  }
-
-  private drawCanopy(c: CanvasRenderingContext2D, ink: string, lm: number) {
-    const { W, H, world, pal, flora } = this;
-    if (c !== this.ctx) c.clearRect(0, 0, W, H);
-    c.globalAlpha = lm;
-    c.drawImage(this.staticLayer, 0, 0, W, H);
-    c.globalAlpha = 1;
-    flora.drawBranches(c, ink, 0.9 * lm);
-    flora.drawLeaves(c, ink, pal.violet, lm, world.season);
-  }
-
-  private canopyContext(): CanvasRenderingContext2D {
-    const layer = this.canopyLayer;
-    if (layer.width !== this.canvas.width || layer.height !== this.canvas.height) {
-      layer.width = this.canvas.width;
-      layer.height = this.canvas.height;
-    }
-    const c = context(layer);
-    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    return c;
   }
 
   /**
@@ -477,51 +376,20 @@ export class Scene {
    * page scrolls under it, so there the whole height of the column counts.
    */
   private reread() {
-    const L = this.L, r = this.page.read;
-    if (!r) { L.readL = Infinity; L.readR = -Infinity; return; }
+    const layout = this.world.layout, r = this.page.read;
+    if (!r) { layout.readL = Infinity; layout.readR = -Infinity; return; }
     const dy = this.scrollY - this.page.scrollY;
-    L.readL = r[0]; L.readR = r[2];
-    L.readT = this.reduce ? -Infinity : r[1] - dy;
-    L.readB = this.reduce ? Infinity : r[3] - dy;
+    layout.readL = r[0]; layout.readR = r[2];
+    layout.readT = this.reduce ? -Infinity : r[1] - dy;
+    layout.readB = this.reduce ? Infinity : r[3] - dy;
   }
 
   private draw() {
-    const { ctx, fctx, W, H, world, pal, flora, light, particles, creatures, bear, t, px, py } = this;
+    const { presenter, pinch } = this;
+    presenter.settle();
     this.reread();
-    ctx.clearRect(0, 0, W, H);
-    fctx.clearRect(0, 0, W, H);
-    const nightIdx = Math.round((1 - world.daylight) * 8);
-    const ink = pal.nightInk[nightIdx];
-    const lm = 0.72 + 0.28 * world.daylight;
-    this.shareInk(nightIdx, lm);
-
-    light.drawSky(ctx, world, t);
-    light.drawBeams(ctx, world, t);
-    if (TIERS[this.tier].lazy && !this.reduce) {
-      if (this.canopyDue) this.drawCanopy(this.canopyContext(), ink, lm);
-      this.canopyDue = !this.canopyDue;
-      ctx.drawImage(this.canopyLayer, 0, 0, W, H);
-    } else this.drawCanopy(ctx, ink, lm);
-    light.drawDapples(ctx, world, t);
-    flora.drawPuddles(ctx, ink, world.wet * lm);
-    particles.drawDripsAndRipples(ctx, pal, this.u);
-    creatures.drawMid(ctx, ink, lm, world, t, px, py);
-    light.drawMist(ctx, world, t);
-    flora.drawGround(ctx, ink, lm);
-    creatures.drawActors(ctx, ink, lm, px, py, t);
-
-    // In front of the page: the grass under the sheet, the bear, what falls
-    // and what flies.
-    flora.drawGround(fctx, ink, lm, true);
-    bear.draw(fctx, pal.ink, px, py, t, this.lastDt);
-    particles.drawFalling(fctx, pal, ink, lm);
-    particles.drawRain(fctx, pal, world, t);
-    creatures.drawAir(fctx, ink, lm, world, t);
-    if (!this.readied) { this.readied = true; this.out.ready(); }
+    const haze = this.stage.draw(this.governor.soft, this.deviceDpr, pinch.view, pinch.gridView, pinch.gridExact);
+    presenter.post(haze, this.world.layout.H);
+    this.stage.lap('post', this.stage.postFrom);
   }
-}
-
-function median(a: Float32Array) {
-  const s = Float32Array.from(a).sort();
-  return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
 }

@@ -12,221 +12,40 @@
 ---
 
 <div class="forest" data-forest transition:persist="forest" aria-hidden="true">
-  <canvas class="forest-canvas" data-forest-canvas></canvas>
+  {/* Back to front. The trunks are one SVG the scene hands over; everything
+      else is canvases the scene draws each frame from the vector masters at
+      the screen's own density, each only as big as what is on it. It asks
+      for them as it needs them, and they go in these slots
+      (forest/present/tile.ts). */}
+  <div class="forest-slot" data-slot="sky"></div>
+  <div class="forest-slot" data-slot="soft"></div>
+  <div class="forest-slot" data-slot="moon"></div>
+  <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
+  <div class="forest-slot" data-slot="canopy"></div>
+  <div class="forest-slot" data-slot="canopygl"></div>
+  <div class="forest-slot" data-slot="owl"></div>
+  <div class="forest-slot" data-slot="pecker"></div>
+  <div class="forest-haze" data-forest-haze></div>
+  <div class="forest-slot" data-slot="ground"></div>
+  <div class="forest-slot" data-slot="deer"></div>
+  <div class="forest-slot" data-slot="fox"></div>
 </div>
 {/* The near layer: what passes in front of the page (falling leaves, rain,
     fireflies, butterflies, the grass under the sheet, the bear). Same loop,
     same clock; it is what lets the world continue across the copy instead
     of stopping at its edge. */}
 <div class="forest forest--front" data-forest-front transition:persist="forest-front" aria-hidden="true">
-  <canvas class="forest-canvas" data-forest-front-canvas></canvas>
+  <div class="forest-slot" data-slot="grass"></div>
+  <div class="forest-slot" data-slot="bear"></div>
+  <div class="forest-slot" data-slot="rain"></div>
+  <div class="forest-slot" data-slot="air"></div>
+  <div class="forest-slot" data-slot="bf0"></div>
+  <div class="forest-slot" data-slot="bf1"></div>
+  <div class="forest-slot" data-slot="bf2"></div>
 </div>
 
 <script>
-  import { measurePage, saveTier, savedTier, scrollMax } from './forest/page';
-  import { readPalette } from './forest/palette';
-  import type { CallName, FromScene, ToScene } from './forest/protocol';
-  import type { Overrides, Season, WeatherKind } from './forest/world';
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // The scene draws in a worker wherever the browser can hand it the two
-  // canvases, so a slow frame (Firefox often rasterises canvas on the CPU)
-  // never holds up scrolling, links or text. Otherwise it runs here, through
-  // the same messages.
-  interface Driver { canvas: HTMLCanvasElement; front: HTMLCanvasElement; send(m: ToScene): void; end(): void }
-  let driver: Driver | null = null;
-
-  // ── What comes back: the night's ink for the DOM wood, the tier to keep,
-  //    the first frame, answers to the dev hooks.
-  let lastInk = '', lastLm = '';
-  const replies = new Map<number, (v: unknown) => void>();
-  let nextId = 0;
-  function receive(m: FromScene) {
-    if (m.type === 'ink') {
-      const root = document.documentElement.style;
-      if (m.ink !== lastInk) root.setProperty('--forest-ink', (lastInk = m.ink));
-      if (m.lm !== lastLm) root.setProperty('--forest-lm', (lastLm = m.lm));
-    } else if (m.type === 'tier') saveTier(m.t, m.lock);
-    else if (m.type === 'ready') {
-      // The first frame is on the canvases; let them come up out of the dark
-      // rather than pop in over a page that is already there.
-      for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
-    } else if (m.type === 'reply') {
-      replies.get(m.id)?.(m.v);
-      replies.delete(m.id);
-    }
-  }
-
-  function call(name: CallName, ...args: unknown[]): Promise<unknown> {
-    if (!driver) return Promise.resolve(undefined);
-    const id = ++nextId;
-    return new Promise((resolve) => {
-      replies.set(id, resolve);
-      driver!.send({ type: 'call', id, name, args });
-    });
-  }
-
-  function send(m: ToScene) { driver?.send(m); }
-
-  async function start(canvas: HTMLCanvasElement, front: HTMLCanvasElement) {
-    const init = {
-      type: 'init' as const, reduce: reduceMotion, pal: readPalette(), page: measurePage(canvas),
-      saved: savedTier(), overrides: { ...overrides }, run: !away,
-    };
-    if ('transferControlToOffscreen' in canvas) {
-      try {
-        const worker = new Worker(new URL('./forest/worker.ts', import.meta.url), { type: 'module' });
-        worker.onmessage = (e: MessageEvent<FromScene>) => receive(e.data);
-        const c = canvas.transferControlToOffscreen(), f = front.transferControlToOffscreen();
-        worker.postMessage({ ...init, canvas: c, front: f, offThread: true }, [c, f]);
-        driver = { canvas, front, send: (m) => worker.postMessage(m), end: () => worker.terminate() };
-        return;
-      } catch { /* no worker here: draw on the page */ }
-    }
-    const { sceneHandler } = await import('./forest/protocol');
-    const handle = sceneHandler(receive);
-    handle({ ...init, canvas, front, offThread: false });
-    driver = { canvas, front, send: handle, end: () => handle({ type: 'run', on: false }) };
-  }
-
-  // Dev / screenshot hook, also reachable from the console:
-  //   forest.hour(21); forest.weather('rain'); forest.season('autumn'); forest.bear()
-  // or ?forest=hour:21,weather:rain,season:winter. profile/inspect/quality
-  // return promises (the scene may be in a worker).
-  const overrides: Overrides = {};
-  function readQuery() {
-    const q = new URLSearchParams(location.search).get('forest');
-    if (!q) return;
-    for (const part of q.split(',')) {
-      const [k, v] = part.split(':');
-      if (k === 'hour') overrides.hour = Number(v);
-      else if (k === 'season') overrides.season = v as Season;
-      else if (k === 'weather') overrides.weather = v as WeatherKind;
-    }
-  }
-
-  function installHooks() {
-    const apply = () => send({ type: 'overrides', o: { ...overrides } });
-    (window as any).forest = {
-      hour: (h?: number) => { if (h === undefined) delete overrides.hour; else overrides.hour = h; apply(); },
-      season: (s?: Season) => { if (s === undefined) delete overrides.season; else overrides.season = s; apply(); },
-      weather: (w?: WeatherKind) => { if (w === undefined) delete overrides.weather; else overrides.weather = w; apply(); },
-      bear: () => call('summonBear'),
-      fox: () => call('summonFox'),
-      deer: () => call('summonDeer'),
-      profile: (flush?: boolean) => call('profile', flush),
-      quality: (tier?: number) => call('quality', tier),
-      inspect: () => call('inspect'),
-    };
-  }
-
-  // ── Pointer: grass parts, fireflies gather, the owl and bear look over
-  function onMove(e: PointerEvent) { send({ type: 'pointer', x: e.clientX, y: e.clientY }); }
-  function onLeave() { send({ type: 'gone' }); }
-
-  // ── Click on empty page: shake a tree, hoot the owl
-  function onClick(e: MouseEvent) {
-    const t = e.target as HTMLElement | null;
-    if (t && t.closest('a, button, input, textarea, select, label, [role="button"]')) return;
-    send({ type: 'click', x: e.clientX, y: e.clientY });
-  }
-
-  // ── "bears": the bear ambles through. Typing into a field never triggers it.
-  const SECRET = 'bears';
-  let typed = '';
-  function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (e.key.length !== 1) return;
-    typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
-    if (typed !== SECRET) return;
-    typed = '';
-    call('summonBear');
-  }
-
-  // ── Away: the tab is hidden, or another window or app has the focus. The
-  //    loop stops (the last frame stays up) and CSS animations pause
-  //    (html.is-away in global.css), so a page left open costs nothing.
-  const isAway = () => document.hidden || !document.hasFocus();
-  let away = isAway();
-  document.documentElement.classList.toggle('is-away', away);
-  function onAway() {
-    if (isAway() === away) return;
-    away = !away;
-    document.documentElement.classList.toggle('is-away', away);
-    send({ type: 'run', on: !away });
-  }
-
-  // The page moved under the scene: re-measure (debounced for resizes).
-  let relayoutTimer = 0;
-  function relayout(hop = false) {
-    if (driver) send({ type: 'layout', page: measurePage(driver.canvas), hop });
-  }
-  function onResize() {
-    window.clearTimeout(relayoutTimer);
-    relayoutTimer = window.setTimeout(relayout, 160);
-  }
-
-  // Scrolling is walking through the clearing (wind, the woodpecker's climb,
-  // the owl on the phone plank). Scroll events come at most once a frame.
-  function onScroll() { send({ type: 'scroll', y: window.scrollY, max: scrollMax() }); }
-
-  function bindOnce() {
-    document.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerleave', onLeave);
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('visibilitychange', onAway);
-    window.addEventListener('blur', onAway);
-    window.addEventListener('focus', onAway);
-    document.addEventListener('forest:bear', () => call('summonBear'));
-    document.addEventListener('forest:peck', () => call('peck'));
-    window.addEventListener('resize', onResize);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    // The page grew or shrank without the window changing (the Full/TLDR
-    // switch, a late image): measure again so the scene knows where the
-    // words are now.
-    if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(document.documentElement);
-  }
-
-  let firstLoad = true;
-
-  function init() {
-    const canvas = document.querySelector<HTMLCanvasElement>('[data-forest-canvas]');
-    const front = document.querySelector<HTMLCanvasElement>('[data-forest-front-canvas]');
-    if (!canvas || !front) return;
-    if (driver && driver.canvas === canvas && driver.front === front) {
-      // Persisted across the swap: the loop never stopped, just re-measure
-      // the column for the new page. The first page-load only confirms the
-      // layout the scene was built on, so the owl stays put instead of hopping.
-      relayout(!firstLoad);
-      return;
-    }
-    if (!driver) { bindOnce(); readQuery(); installHooks(); }
-    driver?.end();
-    driver = null;
-    start(canvas, front);
-  }
-
-  // Module scripts run once the document is parsed and its stylesheets are
-  // in, which is as early as the scene can measure the page. Waiting for
-  // astro:page-load (the window load event) left the fingerpost and the
-  // sheet's strings standing in an empty void until every font had arrived.
-  init();
-  document.addEventListener('astro:page-load', () => { init(); firstLoad = false; });
-  // A client-side navigation replaces <html>'s attributes with the new
-  // page's, which drops the night's ink and the away flag set here; put them
-  // back before the new page paints.
-  document.addEventListener('astro:after-swap', () => {
-    const root = document.documentElement;
-    if (lastInk) root.style.setProperty('--forest-ink', lastInk);
-    if (lastLm) root.style.setProperty('--forest-lm', lastLm);
-    root.classList.toggle('is-away', away);
-  });
-  // The plank's words are laid out by their glyph widths, so the owl's perch
-  // moves when the webfont swaps in.
-  document.fonts?.ready.then(() => onResize());
+  import './forest/present/host';
 </script>
 
 <style>
@@ -256,11 +75,38 @@
     z-index: 20;
   }
 
-  .forest-canvas {
+  .forest-slot,
+  .forest-trunks,
+  .forest-haze,
+  .forest :global(.forest-tile) {
     position: absolute;
-    inset: 0;
+    left: 0;
+    top: 0;
+    display: block;
+  }
+
+  .forest-slot,
+  .forest-trunks {
     width: 100%;
     height: 100%;
-    display: block;
+  }
+  .forest :global(.forest-tile) { visibility: hidden; transform-origin: 0 0; }
+
+  .forest-trunks { opacity: var(--forest-lm, 1); }
+  .forest svg,
+  .forest :global(svg) {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: hidden;
+  }
+
+  /* The ground haze under low mist (the scene sets its opacity). */
+  .forest-haze {
+    top: 60%;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    opacity: 0;
+    background: linear-gradient(rgba(var(--haze, 0,0,0), 0), rgba(var(--haze, 0,0,0), 0.16));
   }
 </style>

@@ -1,0 +1,49 @@
+Section "ServerFlags"
+    Option "AutoAddDevices" "false"
+    Option "AutoAddGPU" "false"
+    Option "AutoBindGPU" "false"
+    Option "AllowEmptyInput" "true"
+    Option "DontVTSwitch" "true"
+EndSection
+
+Section "ServerLayout"
+    Identifier "Layout0"
+    Screen 0 "Screen0" 0 0
+EndSection
+
+Section "Files"
+    ModulePath "/usr/lib/x86_64-linux-gnu/nvidia/xorg"
+    ModulePath "/usr/lib/xorg/modules"
+EndSection
+
+Section "Module"
+    Load "glx"
+EndSection
+
+Section "Device"
+    Identifier "Device0"
+    Driver "nvidia"
+    BusID "@BUSID@"
+    Option "AllowEmptyInitialConfiguration" "true"
+    Option "UseDisplayDevice" "None"
+    Option "ProbeAllGpus" "false"
+    Option "HardDPMS" "false"
+EndSection
+
+Section "Monitor"
+    Identifier "Monitor0"
+    HorizSync 5.0 - 1000.0
+    VertRefresh 5.0 - 200.0
+    Option "DPMS" "false"
+EndSection
+
+Section "Screen"
+    Identifier "Screen0"
+    Device "Device0"
+    Monitor "Monitor0"
+    DefaultDepth 24
+    SubSection "Display"
+        Depth 24
+        Virtual 3840 2160
+    EndSubSection
+EndSection
