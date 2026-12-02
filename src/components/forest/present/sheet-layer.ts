@@ -23,8 +23,8 @@ import { Layer, type Ask } from './layer';
 import { MAX_SIDE, PIXEL_SLOP, Show, Tile, type Clip, type Rects, type SlotName, type Sync } from './tile';
 import type { Surface } from './surface';
 
-/** Draw the screen px from (x0, y0) on canvas `s` (as big as it is) at `density`, in place. */
-export type RenderSheet = (s: Surface, x0: number, y0: number, density: number, flush: boolean) => void;
+/** Draw the screen px from (x0, y0) on canvas `s` (as big as it is) at `density`, in place; false when it could not. */
+export type RenderSheet = (s: Surface, x0: number, y0: number, density: number, flush: boolean) => boolean;
 
 /**
  * WebGL contexts the canopy may hold at once, one per sheet canvas. Chromium
@@ -217,8 +217,7 @@ export class SheetLayer extends Layer {
     if (!this.dirty && this.tiles.some((t) => t.scale !== this.scale) && !this.rescale()) this.dirty = true;
     if (this.dirty) this.assign();
     for (const t of this.tiles) {
-      render(t.s, t.x, t.y, t.scale, flush);
-      t.inked = true;
+      if (render(t.s, t.x, t.y, t.scale, flush)) t.inked = true;
       t.show(true);
     }
   }

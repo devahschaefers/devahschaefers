@@ -256,10 +256,10 @@ export class GlCanopyPainter {
     }
   }
 
-  /** Draw the screen px from (x0, y0) on sheet canvas `s`, as big as it is, at `density`. */
-  render(s: Surface, x0: number, y0: number, density: number, flush = false) {
+  /** Draw the screen px from (x0, y0) on sheet canvas `s`, as big as it is, at `density`; false when there is no context to draw with. */
+  render(s: Surface, x0: number, y0: number, density: number, flush = false): boolean {
     const sheet = this.sheetFor(s);
-    if (!sheet || sheet.gl.isContextLost()) { this.lost = true; return; }
+    if (!sheet || sheet.gl.isContextLost()) { this.lost = true; return false; }
     const gl = sheet.gl, look = this.look!, list = this.list!;
     if (sheet.generation !== this.generation) {
       sheet.generation = this.generation;
@@ -316,5 +316,6 @@ export class GlCanopyPainter {
     // (profile: a read back waits for the GPU to finish the sheet)
     if (flush) { const pixel = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }
     this.stats.sheets++;
+    return true;
   }
 }
