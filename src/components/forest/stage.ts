@@ -18,7 +18,9 @@ import { ParticlePainter } from './paint/canvas/particles';
 import { WalkerPainter } from './paint/canvas/walkers';
 import type { Palette } from './paint/palette';
 import { dimming, hazeOpacity, nightInkStep } from './paint/style';
+import { belongingsSvg } from './paint/svg/belongings';
 import { trunksSvg } from './paint/svg/trunks';
+import { woodSvg, type WoodSvg } from './paint/svg/wood';
 import { GlCanopyPainter } from './paint/webgl/canopy';
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
@@ -27,6 +29,7 @@ import { within, type View } from './present/pinch';
 import type { Presenter } from './present/presenter';
 import { SheetLayer } from './present/sheet-layer';
 import { DEFAULT_GL_TILE, MAX_SIDE, PINCH_SIDE, Show, SLOTS, type SlotName } from './present/tile';
+import { placeBelongings } from './world/belongings';
 import { canopyReach } from './world/canopy';
 import { BUTTERFLY_COUNT } from './world/insects';
 import { clamp } from './world/math';
@@ -83,12 +86,15 @@ const BUTTERFLY_PAD = 30;
 /** How the canopy is drawn: on the GPU unless asked not to or there is no WebGL2, and the side of its grid's squares in device px. */
 export interface CanopyOpts { gl: boolean; tile: number }
 
+/** The scenery that never moves, which the page shows as SVG: the clearing's trunks, the deep wood behind them by depth, and the book and backpack among them. */
+export interface StillScenery { trunks: string; wood: WoodSvg; belongings: string }
+
 /** What the stage sends the page besides canvases. */
 export interface StageOut {
   /** the night's ink and the dimming, shared with the DOM wood (Nav, Sheet...) and the SVG */
   ink(ink: string, dimming: string): void;
-  /** the trunks' SVG for this layout */
-  svg(s: { trunks: string }): void;
+  /** the still scenery for this layout, as SVG */
+  svg(s: StillScenery): void;
 }
 
 type Layers = {
@@ -248,7 +254,7 @@ export class Stage {
     if (this.svgDue) {
       this.svgDue = false;
       this.svgPosts++;
-      this.out.svg({ trunks: trunksSvg(flora.trunks, palette) });
+      this.out.svg({ trunks: trunksSvg(flora.trunks, palette), wood: woodSvg(world.wood, layout, palette), belongings: belongingsSvg(placeBelongings(flora, layout)) });
     }
     const inkStep = nightInkStep(weather.daylight);
     const ink = palette.nightInk[inkStep];

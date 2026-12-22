@@ -68,6 +68,25 @@ export const ACCENT_LEAF_ALPHA = 0.9;
 /** The trunks' SVG is painted at this opacity of the day ink (the whole layer then dims with --forest-lm). */
 export const TRUNK_ALPHA = '.88';
 
+// ── The deep wood (paint/svg/wood.ts): still, and fainter the further back ─
+
+/** Each ring, and each depth of the fringe overhead, is painted whole at this opacity. */
+export const WOOD_FAR_ALPHA = 0.3;
+export const WOOD_MID_ALPHA = 0.5;
+export const FRINGE_FAR_ALPHA = 0.34;
+export const FRINGE_NEAR_ALPHA = 0.56;
+/** Pen widths (screen px): bough and leaf outlines, whether veins and bark grain are drawn, and what the trunk masters' pens are multiplied by. */
+export const WOOD_FAR_PENS = { bough: 0.8, leaf: 0.8, veins: false, trunk: '1' };
+export const WOOD_MID_PENS = { bough: 0.85, leaf: 0.75, veins: false, trunk: '1' };
+export const FRINGE_PENS = { bough: 0.85, leaf: 0.75, veins: false, trunk: '1' };
+/** A leaf's veins are this share of its outline's width. */
+export const WOOD_VEIN_SHARE = 0.6;
+/** The Work tree from the clearing: one more trunk, as strong as its neighbours and no stronger. */
+export const WORK_TREE_ALPHA = 0.8;
+export const WORK_TREE_OUTLINE = 0.95;
+export const WORK_TREE_GRAIN = 0.5;
+export const WORK_TREE_PENS = { bough: 0.9, leaf: 0.8, veins: true, trunk: '1' };
+
 // ── The ground (paint/canvas/ground.ts) ────────────────────────────────────
 
 /** Grass tufts. */

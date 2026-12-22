@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ink.css";
 @import "./work.css";
 
 /* global.css holds only design tokens, base element styles, and patterns

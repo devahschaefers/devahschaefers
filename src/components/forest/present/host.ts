@@ -8,7 +8,7 @@ import { BOX, DEFAULT_GL_TILE, Show, type SlotName } from './tile';
 import { cpuComposited, measurePage, saveTier, savedTier, scrollMax } from './page';
 import { readPalette } from '../paint/palette';
 import type { CallName, FromScene, ToScene } from './protocol';
-import type { SvgScene } from '../scene';
+import type { StillScenery } from '../scene';
 import type { Overrides, Season, WeatherKind } from '../world/weather';
 
 /** A pinch has settled once the visual viewport has been still this long, ms. */
@@ -40,13 +40,18 @@ function measureZoom() {
   stageH = r ? r.height : 0;
 }
 
-function showSvg(s: SvgScene) {
+function showSvg(scenery: StillScenery) {
   measureZoom();
-  const trunks = document.querySelector<SVGSVGElement>('[data-forest-trunks]');
-  if (!trunks || !driver) return;
-  const r = driver.stage.getBoundingClientRect();
-  trunks.setAttribute('viewBox', `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`);
-  trunks.innerHTML = s.trunks;
+  if (!driver) return;
+  const r = driver.stage.getBoundingClientRect(), viewBox = `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`;
+  const show = (selector: string, markup: string) => {
+    const svg = document.querySelector<SVGSVGElement>(selector);
+    svg?.setAttribute('viewBox', viewBox);
+    if (svg) svg.innerHTML = markup;
+  };
+  show('[data-forest-trunks]', scenery.trunks);
+  show('[data-forest-belongings]', scenery.belongings);
+  for (const [layer, markup] of Object.entries(scenery.wood)) show(`[data-wood="${layer}"]`, markup);
 }
 
 /** The canvases, by the id the scene knows them by, and where each was last put. */

@@ -77,10 +77,11 @@ export function measurePage(stage: HTMLElement): PageInfo {
     }
   }
 
-  // The sheet's padding is its margin; inside it are the words. Without a
-  // sheet, the clearing's content box.
+  // The sheet's padding is its margin; inside it are the words. Words written
+  // straight on the dark (home) are their own box; failing both, the
+  // clearing's content box.
   let read: PageInfo['read'] = null;
-  const body = document.querySelector('[data-sheet] .sheet-body') ?? main;
+  const body = document.querySelector('[data-sheet] .sheet-body, [data-words]') ?? main;
   if (body) {
     const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
     const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * zoom;

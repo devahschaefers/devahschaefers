@@ -27,11 +27,8 @@ import { clamp } from './world/math';
 import type { Overrides } from './world/weather';
 import { World } from './world/world';
 
-export type { CanopyOpts } from './stage';
+export type { CanopyOpts, StillScenery } from './stage';
 export type { Viewport } from './present/pinch';
-
-/** What the page shows as SVG: the trunks. */
-export interface SvgScene { trunks: string }
 
 export interface SceneOut extends StageOut, PresenterOut {
   /** the tier the governor settled on, and whether a try above failed */

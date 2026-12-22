@@ -112,7 +112,7 @@ const pl = plank();
       class:list={['board', `board--${b.dir}`, b.active && 'is-active']}
       style={`--w:${b.em}em;--i:${i}`}
       aria-current={b.active ? 'page' : undefined}
-      data-board
+      data-board={b.label.toLowerCase()}
     >
       <svg class="board-wood" viewBox={`0 0 ${b.W} ${H}`} aria-hidden="true">
         <path class="wood" d={b.d} />
@@ -131,6 +131,12 @@ const pl = plank();
   function initTrail() {
     for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-board]')) {
       a.addEventListener('pointerenter', () => document.dispatchEvent(new CustomEvent('forest:peck')));
+      // What the board leads to answers where it stands (Forest.astro).
+      const root = document.documentElement, point = () => { root.dataset.pointed = a.dataset.board; }, rest = () => { delete root.dataset.pointed; };
+      a.addEventListener('pointerenter', point);
+      a.addEventListener('focus', point);
+      a.addEventListener('pointerleave', rest);
+      a.addEventListener('blur', rest);
     }
   }
   document.addEventListener('astro:page-load', initTrail);

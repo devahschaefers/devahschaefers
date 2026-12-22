@@ -36,11 +36,11 @@ const LEAVES_MIN = 2;
 const LEAF_START = 0.2;
 const LEAF_SPAN = 0.8;
 /** ...each at LEAF_ANGLE_MIN plus up to LEAF_ANGLE_SPREAD radians off the twig... */
-const LEAF_ANGLE_MIN = 0.7;
-const LEAF_ANGLE_SPREAD = 0.6;
+export const LEAF_ANGLE_MIN = 0.7;
+export const LEAF_ANGLE_SPREAD = 0.6;
 /** ...LEAF_SIZE_MIN plus up to LEAF_SIZE_SPREAD long (before the leaf scale)... */
-const LEAF_SIZE_MIN = 5.5;
-const LEAF_SIZE_SPREAD = 4;
+export const LEAF_SIZE_MIN = 5.5;
+export const LEAF_SIZE_SPREAD = 4;
 /** ...and one leaf at the tip, within half TIP_ANGLE_RANGE of straight on, TIP_SIZE_MIN plus up to TIP_SIZE_SPREAD long. */
 const TIP_ANGLE_RANGE = 0.5;
 const TIP_SIZE_MIN = 6.5;
@@ -52,7 +52,7 @@ const LEAF_SCALE_PER_ZOOM = 0.4;
 const VIOLET_CHANCE = 0.3;
 
 /** A root bough has 2 limbs, or 3 with this chance; a limb has 2 twigs with this chance, else 1. */
-const THIRD_LIMB_CHANCE = 0.6;
+export const THIRD_LIMB_CHANCE = 0.6;
 const SECOND_TWIG_CHANCE = 0.78;
 /** Limbs grow from ROOT_ATTACH_MIN plus up to ROOT_ATTACH_SPREAD along a root bough; twigs from CHILD_ATTACH_MIN plus up to CHILD_ATTACH_SPREAD. */
 const ROOT_ATTACH_MIN = 0.42;
@@ -60,13 +60,13 @@ const ROOT_ATTACH_SPREAD = 0.55;
 const CHILD_ATTACH_MIN = 0.55;
 const CHILD_ATTACH_SPREAD = 0.45;
 /** A child leaves its parent at FORK_MIN plus up to FORK_SPREAD radians, alternating sides... */
-const FORK_MIN = 0.28;
-const FORK_SPREAD = 0.5;
+export const FORK_MIN = 0.28;
+export const FORK_SPREAD = 0.5;
 /** ...turned this share of the way toward its tropism (up for tree limbs, down for the drooping canopy)... */
 const TROPISM_PULL = 0.14;
 /** ...and is CHILD_LENGTH_MIN plus up to CHILD_LENGTH_SPREAD of its parent's length. */
-const CHILD_LENGTH_MIN = 0.56;
-const CHILD_LENGTH_SPREAD = 0.2;
+export const CHILD_LENGTH_MIN = 0.56;
+export const CHILD_LENGTH_SPREAD = 0.2;
 
 /** With the fingerpost in the left gutter, its boards reach this far (times the zoom) left of the post; trees keep outside that band when there is room. */
 const POST_BOARD_REACH = 70;
@@ -410,7 +410,7 @@ export function growFlora(flora: Flora, layout: Layout, seed: number) {
 }
 
 /** The signed turn (radians, -π..π) from one angle to another. */
-function angleBetween(from: number, to: number): number {
+export function angleBetween(from: number, to: number): number {
   let d = to - from;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;

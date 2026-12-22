@@ -36,6 +36,13 @@ export function svgPart(part: Part, c: SvgInk, alpha: string, weight = '1'): str
   return out;
 }
 
+/** The transform that stretches a trunk master onto a trunk's foot, lean and height. */
+export function trunkMatrix(trunk: Trunk): string {
+  const height = trunk.footY - trunk.topY;
+  const matrix = [trunk.footWidth / TRUNK_MASTER_WIDTH, 0, -(trunk.topX - trunk.footX) / TRUNK_MASTER_HEIGHT, height / TRUNK_MASTER_HEIGHT, trunk.footX, trunk.footY];
+  return `matrix(${matrix.map((v) => +v.toFixed(MATRIX_DECIMALS)).join(' ')})`;
+}
+
 /**
  * The trunks as SVG markup in screen px, in the day ink at TRUNK_ALPHA, like
  * the canvas they replaced; the page dims the whole layer with --forest-lm.
@@ -44,10 +51,7 @@ export function trunksSvg(trunks: readonly Trunk[], palette: Palette): string {
   const c: SvgInk = { ink: palette.ink, paper: palette.bg, violet: palette.violet };
   let out = '';
   for (let i = 0; i < trunks.length; i++) {
-    const trunk = trunks[i], height = trunk.footY - trunk.topY;
-    const matrix = [trunk.footWidth / TRUNK_MASTER_WIDTH, 0, -(trunk.topX - trunk.footX) / TRUNK_MASTER_HEIGHT, height / TRUNK_MASTER_HEIGHT, trunk.footX, trunk.footY]
-      .map((v) => +v.toFixed(MATRIX_DECIMALS));
-    out += `<g transform="matrix(${matrix.join(' ')})">${svgPart(masters.trunks[i % masters.trunks.length].part('trunk'), c, TRUNK_ALPHA)}</g>`;
+    out += `<g transform="${trunkMatrix(trunks[i])}">${svgPart(masters.trunks[i % masters.trunks.length].part('trunk'), c, TRUNK_ALPHA)}</g>`;
   }
   return out;
 }

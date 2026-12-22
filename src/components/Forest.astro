@@ -20,11 +20,17 @@
   <div class="forest-slot" data-slot="sky"></div>
   <div class="forest-slot" data-slot="soft"></div>
   <div class="forest-slot" data-slot="moon"></div>
+  {/* The deep wood, still, furthest ring first; the last is the Work tree. */}
+  <svg class="forest-trunks forest-wood" data-wood="far" preserveAspectRatio="none"></svg>
+  <svg class="forest-trunks forest-wood" data-wood="mid" preserveAspectRatio="none"></svg>
+  <svg class="forest-trunks forest-wood" data-wood="work" preserveAspectRatio="none"></svg>
   <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
   <div class="forest-slot" data-slot="canopy"></div>
   <div class="forest-slot" data-slot="canopygl"></div>
   <div class="forest-slot" data-slot="owl"></div>
   <div class="forest-slot" data-slot="pecker"></div>
+  {/* The book against the nearest trunk and the backpack hung on the next. */}
+  <svg class="ink forest-trunks forest-belongings" data-forest-belongings preserveAspectRatio="none"></svg>
   <div class="forest-haze" data-forest-haze></div>
   <div class="forest-slot" data-slot="ground"></div>
   <div class="forest-slot" data-slot="deer"></div>
@@ -98,6 +104,22 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     overflow: hidden;
+  }
+  /* The wood goes on above and beside the page: a trip shows more of it. */
+  .forest .forest-wood { overflow: visible; }
+
+  /* Pointed at from the signpost (Nav.astro says which), a thing answers
+     quietly: it stirs where it stands and its ink comes up a shade. */
+  .forest :global(.belonging) {
+    transform-origin: 0 0;
+    transition: transform 0.9s cubic-bezier(0.34, 1.3, 0.5, 1), color 0.5s ease;
+  }
+  :global(html[data-pointed="blogs"]) .forest :global([data-belonging="book"]) { transform: rotate(-3.5deg); color: var(--color-text-secondary); }
+  :global(html[data-pointed="classes"]) .forest :global([data-belonging="backpack"]) { transform: rotate(3deg); color: var(--color-text-secondary); }
+  .forest-wood[data-wood="work"] { transition: filter 0.6s ease; }
+  :global(html[data-pointed="work"]) .forest-wood[data-wood="work"] { filter: brightness(1.16); }
+  @media (prefers-reduced-motion: reduce) {
+    .forest :global(.belonging) { transform: none !important; transition: none; }
   }
 
   /* The ground haze under low mist (the scene sets its opacity). */

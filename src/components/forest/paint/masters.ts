@@ -62,13 +62,16 @@ export function scanSvg(source: string): { parts: Record<string, Attributes[]>; 
   return { parts, paths };
 }
 
+/** The Path2D, where there is a canvas to draw it on (the Work page is drawn from the same masters at build time, as path data). */
+const canvasPath = (d: string) => (typeof Path2D === 'undefined' ? undefined : new Path2D(d)) as Path2D;
+
 /** One master file, by part. */
 class Drawing {
   private parts: Record<string, Part> = {};
   constructor(source: string) {
     for (const [name, paths] of Object.entries(scanSvg(source).parts)) {
       this.parts[name] = paths.map((p) => ({
-        path: new Path2D(p.d),
+        path: canvasPath(p.d),
         d: p.d,
         fill: p['data-fill'] as InkRole,
         stroke: p['data-stroke'] as InkRole,

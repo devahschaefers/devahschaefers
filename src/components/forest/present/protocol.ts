@@ -5,7 +5,7 @@
 import type { PageInfo } from './page';
 import type { Palette } from '../paint/palette';
 import type { SlotName } from './tile';
-import { Scene, type CanopyOpts, type SceneOut, type SvgScene, type Viewport } from '../scene';
+import { Scene, type CanopyOpts, type SceneOut, type StillScenery, type Viewport } from '../scene';
 import type { Surface } from './surface';
 import type { Overrides } from '../world/weather';
 
@@ -36,7 +36,7 @@ export type FromScene =
   | { type: 'ink'; ink: string; dimming: string }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
-  | { type: 'svg'; svg: SvgScene }
+  | { type: 'svg'; svg: StillScenery }
   | { type: 'grow'; want: [SlotName, number][] }
   | { type: 'frame'; boxes: Float32Array | null; seq: number; haze: number }
   | { type: 'reply'; id: number; v: unknown };

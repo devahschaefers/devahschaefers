@@ -17,6 +17,7 @@ import { NO_POINTER } from './owl';
 import { Falling, GROUND_LINE, Particles } from './particles';
 import { Sky } from './sky';
 import { Weather } from './weather';
+import { growWood, type Wood } from './wood';
 
 /** The scenery's seed: the same trees in the same places on every visit. */
 const FLORA_SEED = 7331;
@@ -56,6 +57,8 @@ export class World {
   pointerY = NOWHERE;
   layout!: Layout;
   flora!: Flora;
+  /** the still trees that stand back from the clearing */
+  wood!: Wood;
   sky!: Sky;
   particles!: Particles;
   creatures!: Creatures;
@@ -69,6 +72,7 @@ export class World {
   build(layout: Layout) {
     this.layout = layout;
     this.flora = new Flora(layout, FLORA_SEED);
+    this.wood = growWood(layout, this.flora.innerTrunk(1).footX);
     this.sky = new Sky(layout);
     this.particles = new Particles(this.flora);
     this.creatures = new Creatures(this.flora);

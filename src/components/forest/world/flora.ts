@@ -203,6 +203,11 @@ export class Flora {
     return m * m * t.footX + 2 * m * f * t.bendX + f * f * t.topX;
   }
 
+  /** The trunk nearest the clearing on a side (the last one grown there). */
+  innerTrunk(side: number): Trunk {
+    return this.trunks.filter((trunk) => trunk.side === side).reduce((a, b) => (b.footX * side < a.footX * side ? b : a));
+  }
+
   /** The trunk's width at screen y. */
   trunkWidthAt(t: Trunk, y: number): number {
     return lerp(t.footWidth, t.topWidth, clamp((t.footY - y) / (t.footY - t.topY), 0, 1));

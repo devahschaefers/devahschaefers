@@ -1,0 +1,38 @@
+/* ── Ink ───────────────────────────────────────────────
+   The pen the drawn things share (components/ink/pen.ts): one screen pixel of
+   the forest's ink whatever the zoom, filled with the night. */
+
+:root {
+  /* The one warm thing in the forest. */
+  --firelight: oklch(80% 0.085 72);
+  --paper: oklch(26.6% 0.0105 285.6);
+}
+
+.ink {
+  display: block;
+  overflow: visible;
+  color: var(--forest-ink, var(--color-text-muted));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  --ink-w: calc(1px / var(--zoom));
+}
+
+.ink path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--ink-w);
+  vector-effect: non-scaling-stroke;
+}
+
+.ink .ink-shape { fill: var(--color-bg); }
+.ink .ink-paper { fill: var(--paper); }
+.ink .ink-fine { stroke-width: calc(var(--ink-w) * 0.7); opacity: 0.62; }
+.ink .ink-accent { stroke: var(--color-pop); stroke-width: calc(var(--ink-w) * 0.95); }
+
+/* Firelight mixes into the night in oklab: in oklch the hue would swing from
+   amber round through magenta to the violet-grey charcoal. */
+.ink .ink-flame { fill: color-mix(in oklab, var(--firelight) 20%, var(--color-bg)); stroke: color-mix(in oklab, var(--firelight) 62%, currentColor); }
+.ink .ink-flame-inner { fill: color-mix(in oklab, var(--firelight) 38%, var(--color-bg)); stroke: color-mix(in oklab, var(--firelight) 82%, var(--color-bg)); }
+.ink .ink-flame-heart { fill: color-mix(in oklab, var(--firelight) 70%, var(--color-bg)); stroke: none; }
+/* An edge that faces the flames. */
+.ink .ink-lit { stroke: color-mix(in oklab, var(--firelight) 72%, currentColor); opacity: 0.85; }

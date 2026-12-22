@@ -9,7 +9,7 @@
 import { masterSources, scanSvg } from '../masters';
 
 /** Path commands, as numbers in the built outlines. */
-const MOVE = 0, LINE = 1, QUAD = 2, CLOSE = 3;
+export const MOVE = 0, LINE = 1, QUAD = 2, CLOSE = 3;
 /** Master x runs 0-100 along the bough. */
 const MASTER_LENGTH = 100;
 /** Master y is in thirds of the bough's width. */

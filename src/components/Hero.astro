@@ -119,11 +119,16 @@ const name = 'Devah';
 </script>
 
 <style>
+  /* Written straight on the dark, in the open middle of the clearing. */
   #hero .leading-relaxed {
     max-width: 42rem;
     color: var(--color-text-secondary);
-    font-size: 1rem;
-    line-height: 1.82;
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+
+  @media (min-width: 1024px) {
+    #hero .leading-relaxed { font-size: 0.76rem; line-height: 1.82; }
   }
 
   @keyframes fadeInUp {
@@ -138,7 +143,7 @@ const name = 'Devah';
   .hero-heading {
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 1rem;
+    font-size: 1em;
     font-weight: 600;
     line-height: 1.82;
     letter-spacing: 0;

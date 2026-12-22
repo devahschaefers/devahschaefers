@@ -2,17 +2,57 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import Contact from '../components/Contact.astro';
-import Sheet from '../components/Sheet.astro';
+import Campfire from '../components/camp/Campfire.astro';
 ---
 
 <Layout current="home" centered>
-  {/* display: contents keeps Hero/Contact as direct flex children of <main>
-      for the centered layout while letting .reveal stagger the footer in
-      just after the hero's own fade. */}
-  <div class="reveal contents">
-    <Sheet note>
-      <Hero />
-    </Sheet>
-    <Contact />
+  {/* The words stand in the open middle of the clearing, with nothing behind
+      them (the wood keeps out of there: openMiddle in forest/world/wood.ts),
+      above the campfire and the log beside it. */}
+  <div class="words" data-words><Hero /></div>
+  <div class="camp reveal">
+    <div class="fire"><Campfire /></div>
+    <div class="log-seat"><Contact /></div>
   </div>
 </Layout>
+
+<style>
+  .words {
+    width: 100%;
+    max-width: 21rem;
+    margin: 2.4rem auto 0;
+    /* Clear of the leaves that reach in from either edge of a phone. */
+    padding-inline: 1.35rem;
+  }
+  @media (min-width: 640px) { .words { padding-inline: 0; } }
+
+  .camp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+
+  /* --floor: how far the firelight may run below the fire, to the page's foot. */
+  .fire { --floor: 4.5rem; width: 8.6rem; }
+  .log-seat { width: min(100%, 17rem); margin-top: -0.35rem; }
+
+  @media (min-width: 1024px) {
+    .words {
+      max-width: 17rem;
+      margin-top: calc(31dvh / var(--zoom) - 1rem);
+    }
+
+    /* The fire a little left of the middle, the log drawn up on its right. */
+    .camp {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding: 1rem 0 0;
+      margin-inline: calc(50% - 6.4rem) -4rem;
+    }
+    .fire { --floor: 2.1rem; flex: none; width: min(8.4rem, 26dvh / var(--zoom)); margin-bottom: 1.35rem; }
+    .log-seat { flex: none; width: 16.5rem; margin: 0 0 0 -0.35rem; }
+  }
+</style>
