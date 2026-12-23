@@ -5,6 +5,7 @@
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import type { Point, Strengths, Target } from './camera';
 import type { Plane } from './planes';
+import { classes } from './places/classes';
 import { work } from './places/work';
 
 /** What the camera heads for: a point of the target as it is seen from the clearing, and where on screen that point is once there. */
@@ -55,7 +56,7 @@ export interface TripPlace {
   escape?(): boolean;
 }
 
-export const PLACES: readonly TripPlace[] = [work];
+export const PLACES: readonly TripPlace[] = [work, classes];
 
 export const placeNamed = (name: string | undefined) => PLACES.find((place) => place.name === name) ?? null;
 /** The place a path is in, or null for the clearing. */

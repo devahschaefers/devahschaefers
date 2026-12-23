@@ -1,4 +1,5 @@
 ---
+import '../components/classes/stand.css';
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ClientRouter } from 'astro:transitions';
@@ -73,10 +74,11 @@ const faviconVersion = Math.trunc(
       <div class="clearing" data-ruler-column></div>
       <i class="ruler-post" data-ruler-post></i>
       <div class="trunk-rule" data-ruler-tree><i data-trunk></i></div>
+      <div class="bag-stand" data-ruler-bag><i></i></div>
     </div>
     <Touches />
     <Nav current={current} corner={place !== 'clearing'} />
-    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={(place === 'work' && !piece) || place === 'classes' ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
     <script>

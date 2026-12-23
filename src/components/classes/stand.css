@@ -1,0 +1,33 @@
+/* Where the backpack hangs on the Classes page, and how large. Apart from the
+   page (BagPlace.astro) it is used by a ruler on every page (Layout.astro),
+   so that the trip knows where it is going before the page is there. */
+
+.bag-stand {
+  --window: calc(100svh / var(--zoom));
+  /* A unit of the bag's drawing, how far across the page its trunk stands, and how far down its peg is. */
+  --unit: 0.29px;
+  --trunk: 66%;
+  --peg: 1.7rem;
+  /* 1 if it scrolls with the page, 0 if it stays in the window */
+  --bag-scrolls: 1;
+}
+
+@media (min-width: 1024px) {
+  /* Beside one another: the notebook at the left, the bag in the middle of what is left. */
+  .bag-stand {
+    --unit: min(0.59px, var(--window) * 0.00068, (100vw / var(--zoom)) * 0.0005);
+    --book-left: max(1.6rem, 50% - 22rem);
+    --book-wide: 29.25rem;
+    /* no nearer the edge than its bottle needs; the notebook may cover the strap on its side */
+    --trunk: min(calc((var(--book-left) + var(--book-wide) + 100%) / 2 + 6px), calc(100% - 345 * var(--unit)));
+    --peg: calc((var(--window) - 830 * var(--unit)) / 2);
+    --bag-scrolls: 0;
+  }
+}
+@media (min-width: 1400px) { .bag-stand { --book-left: max(8.6rem, 50% - 22rem); } }
+/* Everything at once: two pages, on the limb, and all of it part of the page. */
+@media (min-width: 2330px) { .bag-stand { --trunk: calc(50% + 499px); --bag-scrolls: 1; } }
+
+/* The ruler: a peg, a hundred units wide. */
+.ruler > .bag-stand { position: fixed; inset: 0; }
+.ruler > .bag-stand > i { position: absolute; left: var(--trunk); top: var(--peg); width: calc(100 * var(--unit)); }

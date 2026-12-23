@@ -13,9 +13,9 @@ import type { Point, WorkPlan } from '../work/plan';
 import { foliage } from '../work/scenery';
 import { TRUNK_WIDE } from './backpack';
 
-/** The trunk reaches this far above the peg and below it: past the edges of any window. */
-export const TRUNK_ABOVE = 1700;
-export const TRUNK_BELOW = 3600;
+/** The trunk reaches this far above the peg and below it: past the edges of any window, also from some way off, on a trip. */
+export const TRUNK_ABOVE = 4200;
+export const TRUNK_BELOW = 6000;
 /** The gap between strokes of shade, and between those along the limb. */
 const BARK_GAP = 13;
 const LIMB_GAP = 4.4;
