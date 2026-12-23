@@ -45,7 +45,10 @@ import Campfire from '../components/camp/Campfire.astro';
   @media (min-width: 1024px) {
     .words {
       max-width: 17rem;
-      margin-top: calc(31dvh / var(--zoom) - 1rem);
+      /* Under the canopy; in a low window as high as the words, the fire and
+         the log need to stand in it together (--below: words, gap and foot). */
+      --below: 14.9rem;
+      margin-top: max(3.4rem, min(31dvh / var(--zoom), 75dvh / var(--zoom) - var(--below)) - 1rem);
     }
 
     /* The fire a little left of the middle, the log drawn up on its right. */
@@ -56,7 +59,7 @@ import Campfire from '../components/camp/Campfire.astro';
       padding: 1rem 0 0;
       margin-inline: calc(50% - 6.4rem) -4rem;
     }
-    .fire { --floor: 2.1rem; flex: none; width: min(8.4rem, 26dvh / var(--zoom)); margin-bottom: 1.35rem; }
+    .fire { --floor: 2.1rem; flex: none; width: min(8.4rem, 23dvh / var(--zoom)); margin-bottom: 1.35rem; }
     .log-seat { flex: none; width: 16.5rem; margin: 0 0 0 -0.35rem; }
   }
   /* A smaller window has its nearest trunk closer in: the log stops short of

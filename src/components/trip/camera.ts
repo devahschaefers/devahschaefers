@@ -69,8 +69,8 @@ export function poseAt(camera: Camera, depth: Depth): Pose {
 
 /** How strong each drawing is on the way: what passes the camera thins out as it does, and the tree's own things come out of the dark as you near them. */
 export const STRENGTH = {
-  far: (u: number) => 1 - 0.45 * smoothstep(0.25, 1, u),
-  mid: (u: number) => 1 - 0.66 * smoothstep(0.2, 1, u),
+  far: (u: number) => 1 - 0.52 * smoothstep(0.25, 1, u),
+  mid: (u: number) => 1 - 0.75 * smoothstep(0.2, 1, u),
   /** the tree seen from afar gives way to the one you can read, once that is there */
   farTree: (u: number) => 1 - smoothstep(0.4, 0.6, u),
   words: (u: number) => 1 - smoothstep(0, 0.17, u),

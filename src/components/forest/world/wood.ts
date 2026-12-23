@@ -108,14 +108,22 @@ const MID_WIDTH = 19;
 const MID_WIDTH_SPREAD = 5;
 
 /**
- * The words on the home page (.words in pages/index.astro), with a margin
- * round them: half their width and their height, px at DRAWN_ZOOM, and where
- * they begin, as a share of the page's height. On a phone they have the whole
- * width down to PHONE_WORDS_BOTTOM.
+ * The words on the home page, as pages/index.astro places them (.words), px at
+ * DRAWN_ZOOM: half their width and their height, with a margin of
+ * WORDS_MARGIN round them. They begin at WORDS_TOP of the page's height, or in
+ * a low window higher, WORDS_BELOW short of WORDS_LOW of it. Without a
+ * signpost they are a little wider and stand under the plank, ending at
+ * PLANK_WORDS_BOTTOM; on a phone they have the whole width down to
+ * PHONE_WORDS_BOTTOM of the height.
  */
-const WORDS_HALF_WIDTH = 262;
-const WORDS_HEIGHT = 335;
-const WORDS_TOP = 0.29;
+const WORDS_HALF_WIDTH = 238;
+const WORDS_HEIGHT = 311;
+const WORDS_MARGIN = 24;
+const WORDS_TOP = 0.31;
+const WORDS_LOW = 0.75;
+const WORDS_BELOW = 405;
+const PLANK_WORDS_HALF_WIDTH = 294;
+const PLANK_WORDS_BOTTOM = 584;
 const PHONE_WORDS_BOTTOM = 0.62;
 /** The signpost's boards: their reach either side of the post, and the shares of the height they lie between. */
 const BOARDS_REACH = 142;
@@ -215,12 +223,12 @@ function places(rng: Rng, from: number, to: number, count: number, postX: number
   });
 }
 
-function hangFringe(seed: number, layout: Layout, kind: typeof FRINGE_FAR): StillTree[] {
+function hangFringe(seed: number, layout: Layout, kind: typeof FRINGE_FAR, words: Box): StillTree[] {
   const rng = mulberry32(seed), scale = layout.zoom / DRAWN_ZOOM, out: StillTree[] = [];
   const from = layout.W * FRINGE_EDGE, to = layout.W * (1 - FRINGE_EDGE);
   for (let x = from; x < to; x += kind.spacing * scale * (0.7 + rng() * 0.6)) {
     const tree: StillTree = { trunk: null, boughs: [], leaves: [] };
-    growBough(tree, rng, x, FRINGE_TOP * scale, Math.PI / 2 + (rng() - 0.5) * 2 * FRINGE_SWING, kind.length * scale * (LENGTH_MIN + rng() * LENGTH_SPREAD), kind.width, kind.leafScale * scale, Math.PI / 2, []);
+    growBough(tree, rng, x, FRINGE_TOP * scale, Math.PI / 2 + (rng() - 0.5) * 2 * FRINGE_SWING, kind.length * scale * (LENGTH_MIN + rng() * LENGTH_SPREAD), kind.width, kind.leafScale * scale, Math.PI / 2, [words]);
     if (tree.boughs.length) tree.boughs.unshift({ x, y: FRINGE_TOP * scale, angle: -Math.PI / 2 + (rng() - 0.5) * 0.2, length: layout.H * FRINGE_ABOVE, bend: (rng() - 0.5) * 0.12, width: kind.width });
     out.push(tree);
   }
@@ -240,7 +248,10 @@ export function undergrowth(seed: number, layout: Layout, y: number, size: numbe
 export function openMiddle(layout: Layout): Box {
   const centre = (layout.colL + layout.colR) / 2, scale = layout.zoom / DRAWN_ZOOM;
   if (layout.mobile) return { left: 0, right: layout.W, top: 0, bottom: layout.H * PHONE_WORDS_BOTTOM };
-  return { left: centre - WORDS_HALF_WIDTH * scale, right: centre + WORDS_HALF_WIDTH * scale, top: layout.H * WORDS_TOP, bottom: layout.H * WORDS_TOP + WORDS_HEIGHT * scale };
+  const box = (halfWidth: number, top: number, bottom: number) => ({ left: centre - (halfWidth + WORDS_MARGIN) * scale, right: centre + (halfWidth + WORDS_MARGIN) * scale, top, bottom: bottom + WORDS_MARGIN * scale });
+  if (layout.postX <= 0) return box(PLANK_WORDS_HALF_WIDTH, 0, PLANK_WORDS_BOTTOM * scale);
+  const top = Math.min(layout.H * WORDS_TOP, layout.H * WORDS_LOW - WORDS_BELOW * scale);
+  return box(WORDS_HALF_WIDTH, top - WORDS_MARGIN * scale, top + WORDS_HEIGHT * scale);
 }
 
 /** `innerRight` is the live trunk nearest the clearing on the right; the Work tree and the rings stand short of it. */
@@ -266,8 +277,8 @@ export function growWood(layout: Layout, innerRight: number): Wood {
   return {
     far, farMiddle, mid, words,
     workTree: growWorkTree(layout, workTreeStand(layout, innerRight), keepClear),
-    fringeFar: layout.mobile ? [] : hangFringe(61, layout, FRINGE_FAR),
-    fringeNear: layout.mobile ? [] : hangFringe(62, layout, FRINGE_NEAR),
+    fringeFar: layout.mobile ? [] : hangFringe(61, layout, FRINGE_FAR, words),
+    fringeNear: layout.mobile ? [] : hangFringe(62, layout, FRINGE_NEAR, words),
     farGround: undergrowth(3, layout, H * FAR_FOOT + FOOT_JITTER, 0.42, W * WOOD_EDGE, W * (1 - WOOD_EDGE), []),
     midGround: undergrowth(4, layout, H * MID_FOOT + FOOT_JITTER, 0.5, W * WOOD_EDGE, W * (1 - WOOD_EDGE), [[centre - 250 * scale, centre + 300 * scale]]),
   };
