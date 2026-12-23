@@ -8,13 +8,14 @@
 // window.
 
 import { mulberry32 } from '../forest/world/math';
+import type { Depth } from '../trip/camera';
 import { trunkWood } from '../work/trunk';
 import { knot } from '../work/trunk';
 import type { WorkPlan } from '../work/plan';
 import { fern, growthSvg, tuft, type FrondSpec, type Growth } from './undergrowth';
 
 /** How far the trunks go on above the foot of the window: past the top of the tallest, and what the way in shows above that. */
-export const TRUNK_UP = 1500;
+export const TRUNK_UP = 1900;
 /** How far below the foot of the window the drawings go on. */
 export const BELOW = 60;
 /** Half the width of the ground, from the middle of the window, and of a trunk's drawing. */
@@ -71,3 +72,13 @@ export function leftFern(): string {
   ];
   return growthSvg(fern(61, 0, -30, fronds));
 }
+
+/** The drawings, back to front: how deep in the wood each stands (trip/camera.ts), and the part of its page's box that is inked. Its anchor on the page is in BookPlace.astro. */
+export interface Stand { name: string; depth: Depth; half: number; up: number; draw: () => string }
+export const BEHIND: readonly Stand[] = [
+  { name: 'young', depth: 'camp', half: 70, up: TRUNK_UP, draw: youngTree },
+  { name: 'ground', depth: 'clearing', half: GROUND_HALF, up: 230, draw: groundBehind },
+  { name: 'trunk', depth: 'clearing', half: TRUNK_HALF, up: TRUNK_UP, draw: nearestTrunk },
+  { name: 'fern', depth: 'grass', half: TRUNK_HALF, up: 400, draw: leftFern },
+];
+export const BEFORE: readonly Stand[] = [{ name: 'grass', depth: 'grass', half: GROUND_HALF, up: 160, draw: groundInFront }];

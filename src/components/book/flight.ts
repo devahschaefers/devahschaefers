@@ -1,0 +1,153 @@
+// The book on its way between the clearing and the reader: picked up from
+// where it leans or lies, turned over and opened as it comes nearer; and,
+// going home, closed part of the way, turned and set down on its face. One
+// movement either way, and a function of where the camera is (`u`, 0 in the
+// clearing and 1 at the page), so it can be turned round at any moment. The
+// last of the way down is the clearing's own (settling.ts): from the moment
+// the covers touch the grass, its small book is shown instead.
+//
+// Drawn on one canvas that is only in the picture during a trip. Its number of
+// pixels never changes: a book that is far off is drawn finer, a near one
+// coarser, and either costs the same.
+
+import { clamp, smoothstep } from '../forest/world/math';
+import { poseAt, type Camera } from '../trip/camera';
+import { isTravelling } from '../trip/planes';
+import { between, drawLarge, foldedBy, heldAs, HELD, mix, mixHalf, opened, type BookInks, type LargeBook, type Reach } from './large';
+import { FOLD, PAGE_HEIGHT, PAGE_WIDTH } from './open-book';
+import { between as posedBetween, leaning, type Pose } from './poses';
+import { BOOK } from './shape';
+import { add, seen, times } from './space';
+import { settling, TOUCHES } from './settling';
+
+/** The canvas, px. */
+const CANVAS = { width: 1800, height: 1400 } as const;
+/** Air round the book on it, px of the screen. */
+const AIR = 6;
+
+/** The covers touch the grass here on the way, and up here the book is held as it is read. */
+const TOUCHES_AT = 0.06;
+const HELD_FROM = 0.9;
+/** It opens over this part of being turned to the reader. */
+const OPENS = [0.12, 0.96] as const;
+/** On the way it is lifted by this share of the window's height. */
+const LIFT = 0.05;
+/** Turned back before it was ever read, it is held to lie down instead of lean within this time, ms. */
+const CHANGES_MIND_MS = 420;
+/** The board of the large book is a little wider than that of the small one. */
+const SMALLER = BOOK.width / PAGE_WIDTH;
+
+/** Where the small book is in the clearing, screen px as if from home, and px to one of its own. */
+export interface OnGround { scale: number; leaning: { x: number; y: number }; faceDown: { x: number; y: number } }
+
+const touching = settling(TOUCHES);
+/** How far it has settled when the camera is at `u`, from touching the grass to lying still. The camera comes to rest as the cube of the time left. */
+export const settledAt = (u: number) => (u >= TOUCHES_AT ? null : 1 - (1 - TOUCHES) * Math.cbrt(Math.max(0, u) / TOUCHES_AT));
+
+/** How the open book of the page lies on screen. */
+function heldOnPage(book: HTMLElement): LargeBook {
+  const rect = book.getBoundingClientRect(), size = rect.width / PAGE_WIDTH, isFlat = getComputedStyle(book.querySelector('[data-words-too]')!).display !== 'none';
+  return { left: isFlat ? opened(1) : foldedBy(FOLD.up, FOLD.up), right: opened(1), turn: HELD, at: [rect.left, rect.top + (PAGE_HEIGHT / 2) * size], size, nearness: 1 };
+}
+
+interface Flight {
+  canvas: HTMLCanvasElement;
+  way: Element;
+  page: LargeBook;
+  ground: OnGround;
+  inks: BookInks;
+  zoom: number;
+  camera: Camera;
+  /** 0 it leans there, 1 it lies; and since when it has been changing from the one to the other */
+  lies: number;
+  changed: number;
+  /** told how far the book has settled, or null while it is in the air */
+  settle: (settled: number | null) => void;
+}
+let flight: Flight | null = null;
+
+/** The way the small book is held where it leaves the ground, part leaning and part lying. */
+function onGround({ ground, lies }: Flight): Pose & { spot: { x: number; y: number } } {
+  const spot = { x: mix(ground.leaning.x, ground.faceDown.x, lies), y: mix(ground.leaning.y, ground.faceDown.y, lies) };
+  return { ...(lies <= 0 ? leaning : lies >= 1 ? touching : posedBetween(leaning, touching, lies)), spot };
+}
+
+function bookAt(f: Flight, u: number): LargeBook {
+  const { page, ground, camera } = f, from = onGround(f), small = heldAs(from), { scale, shift } = poseAt({ ...camera, u }, 'clearing');
+  const picked = Math.sin((Math.PI / 2) * clamp((u - TOUCHES_AT) / (HELD_FROM - TOUCHES_AT), 0, 1)), opens = smoothstep(OPENS[0], OPENS[1], picked);
+  const [mx, my] = seen(add(from.foot, times(from.up, BOOK.height / 2)));
+  const at = [(from.spot.x + mx * ground.scale) * scale + shift[0], (from.spot.y + my * ground.scale) * scale + shift[1]] as const;
+  return {
+    left: mixHalf(small.left, page.left, opens), right: mixHalf(small.right, page.right, opens),
+    turn: between(small.turn, page.turn, smoothstep(0, 1, picked) * 0.5 + picked * 0.5),
+    at: [mix(at[0], page.at[0], picked), mix(at[1], page.at[1], picked) - LIFT * camera.H * Math.sin(Math.PI * picked)],
+    size: Math.exp(mix(Math.log(ground.scale * SMALLER * scale), Math.log(page.size), picked)),
+    nearness: picked,
+  };
+}
+
+function draw(f: Flight, u: number) {
+  const { canvas, zoom, inks } = f, ctx = canvas.getContext('2d')!, settled = settledAt(u);
+  f.settle(f.lies >= 1 ? settled : null);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
+  if (settled !== null && f.lies >= 1) return;
+  const book = bookAt(f, u), whole = drawLarge(null, book, 1, inks);
+  // Only what of it is in the window.
+  const [left, top, right, bottom]: Reach = [Math.max(whole[0], 0) - AIR, Math.max(whole[1], 0) - AIR, Math.min(whole[2], f.camera.W) + AIR, Math.min(whole[3], f.camera.H) + AIR];
+  if (right <= left || bottom <= top) return;
+  const fine = Math.min(window.devicePixelRatio || 1, CANVAS.width / (right - left), CANVAS.height / (bottom - top));
+  ctx.setTransform(fine, 0, 0, fine, -left * fine, -top * fine);
+  drawLarge(ctx, book, 1, inks);
+  canvas.style.transform = `translate(${left / zoom}px, ${top / zoom}px) scale(${1 / (fine * zoom)})`;
+}
+
+/** Where the camera is now: a trip moves `[data-way]` along with it (wayTransform). */
+const FULL_WAY = 1000;
+export const wayTransform = ({ u }: Camera) => `translate(${(u * FULL_WAY).toFixed(3)}px)`;
+const uNow = (way: Element) => new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY;
+
+let goesHome = false;
+function frame(now: number) {
+  const f = flight;
+  if (!f) return;
+  if (!isTravelling() || !f.canvas.isConnected) { land(); return; }
+  if (goesHome && f.lies < 1) {
+    f.changed ||= now;
+    f.lies = smoothstep(0, 1, (now - f.changed) / CHANGES_MIND_MS);
+  }
+  draw(f, uNow(f.way));
+  requestAnimationFrame(frame);
+}
+
+function inksOf(book: HTMLElement): BookInks {
+  const style = getComputedStyle(book), read = (name: string) => style.getPropertyValue(name).trim();
+  return { ink: read('--forest-ink') || read('--color-text-muted'), night: read('--color-bg'), paper: read('--paper'), board: read('--board'), ribbon: read('--ribbon'), violet: read('--color-pop') };
+}
+
+/**
+ * The book is in the air from now on (or still is: called at every turn of the
+ * trip). `place`: the Blogs page, up or left behind; `u`: where the camera is;
+ * `lies`: how the small book was in the clearing.
+ */
+export function fly(place: HTMLElement, { camera, zoom, ground, lies, home, settle }: { camera: Camera; zoom: number; ground: OnGround; lies: boolean; home: boolean; settle: Flight['settle'] }) {
+  const book = place.querySelector<HTMLElement>('[data-book]')!, way = place.querySelector('[data-way]')!, isNew = !flight;
+  goesHome = home;
+  let canvas = flight?.canvas;
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.className = 'flying';
+    canvas.width = CANVAS.width; canvas.height = CANVAS.height;
+  }
+  if (canvas.nextElementSibling !== book) book.before(canvas);
+  flight = { canvas, way, page: heldOnPage(book), ground, inks: inksOf(book), zoom, camera, lies: flight?.lies ?? Number(lies), changed: flight?.changed ?? 0, settle };
+  draw(flight, camera.u);
+  if (isNew) requestAnimationFrame(frame);
+}
+
+/** The trip is over: the page's own drawing, or the clearing's, is there. */
+export function land() {
+  if (!flight) return;
+  flight.canvas.remove();
+  flight = null;
+}

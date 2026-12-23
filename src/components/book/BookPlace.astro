@@ -7,38 +7,37 @@
 // Where it has not, the left half of the book is folded up out of the way,
 // and on a phone the page is as long as what is written on it.
 import { BOOK_BOX, FOLD, INK_UNITS, bookViewBox, openBook, type Fold } from './open-book';
-import { BELOW, GROUND_HALF, TRUNK_HALF, TRUNK_UP, groundBehind, groundInFront, leftFern, nearestTrunk, youngTree } from './scenery';
+import { BEFORE, BEHIND, BELOW, type Stand } from './scenery';
 import sceneryInk from './scenery.css?raw';
 
 const folds = Object.keys(FOLD) as Fold[];
 /** On a phone the page grows with what is written on it: the drawing in three pieces, of which the middle one stretches. From the foot of the pages up, in the book's units. */
 const PIECES = { head: [54, BOOK_BOX.up], middle: [6, 54], foot: [-BOOK_BOX.down, 6] } as const;
 const pieceBox = ([low, high]: readonly [number, number]) => [BOOK_BOX.left, -high, BOOK_BOX.right - BOOK_BOX.left, high - low].map((n) => n * INK_UNITS).join(' ');
-const box = (half: number, up: number) => ({ viewBox: `${-half} ${-up} ${half * 2} ${up + BELOW}`, width: half * 2, height: up + BELOW });
 const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide:${BOOK_BOX.right - BOOK_BOX.left};--box-high:${BOOK_BOX.up + BOOK_BOX.down}`;
+/** Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */
+const standing = ({ name, depth, half, up, draw }: Stand) => (
+  <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
+    <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
+  </div>
+);
 ---
 
 <div class="place" data-book-place>
+  <i data-way hidden></i>
   <style is:inline set:html={sceneryInk}></style>
-  <div class="scene behind" data-layer="foot" aria-hidden="true">
-    <svg class="book-wood young" {...box(TRUNK_HALF, TRUNK_UP)} set:html={youngTree()} />
-    <svg class="book-wood ground" {...box(GROUND_HALF, 400)} set:html={groundBehind()} />
-    <svg class="book-wood trunk" {...box(TRUNK_HALF, TRUNK_UP)} set:html={nearestTrunk()} />
-    <svg class="book-wood fern" {...box(TRUNK_HALF, 420)} set:html={leftFern()} />
-  </div>
+  <div class="scene behind" aria-hidden="true">{BEHIND.map(standing)}</div>
 
   <div class="book" data-book style={bookSize}>
-    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} viewBox={bookViewBox} aria-hidden="true"><g id={`book-${fold}`} class="ink" set:html={openBook(FOLD[fold])} /></svg>)}
-    {Object.entries(PIECES).map(([piece, part]) => <svg class={`ink grown grown--${piece}`} viewBox={pieceBox(part)} preserveAspectRatio="none" aria-hidden="true"><use href="#book-up" /></svg>)}
-    <div class="left-page"><slot name="left" /></div>
+    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} data-drawn viewBox={bookViewBox} aria-hidden="true"><g id={`book-${fold}`} class="ink" set:html={openBook(FOLD[fold])} /></svg>)}
+    {Object.entries(PIECES).map(([piece, part]) => <svg class={`ink grown grown--${piece}`} data-drawn viewBox={pieceBox(part)} preserveAspectRatio="none" aria-hidden="true"><use href="#book-up" /></svg>)}
+    <div class="left-page" data-words-too><slot name="left" /></div>
     <div class="right-page" data-page data-words>
       <div class="reading" data-reading tabindex="-1"><slot name="page" /></div>
     </div>
   </div>
 
-  <div class="scene front" data-layer="front" aria-hidden="true">
-    <svg class="book-wood ground" {...box(GROUND_HALF, 400)} set:html={groundInFront()} />
-  </div>
+  <div class="scene front" aria-hidden="true">{BEFORE.map(standing)}</div>
 </div>
 
 <style>
@@ -52,20 +51,23 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
     --color-text-muted: oklch(67.5% 0.0105 78.2);
   }
   .scene { color: var(--forest-ink, var(--color-text-muted)); overflow: clip; pointer-events: none; }
-  .scene svg {
+  .stand { position: absolute; bottom: 0; width: 0; height: 0; }
+  .stand--ground, .stand--grass { left: 50%; }
+  .stand--trunk { right: var(--trunk-in); }
+  .stand--young { left: 58px; }
+  .stand--fern { left: var(--fern-in); }
+  .stand svg {
     position: absolute;
-    bottom: -60px; /* BELOW */
     display: block;
     max-width: none;
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: var(--forest-lm, 1);
   }
-  /* Each drawing's middle, from the edge of the window it belongs to. */
-  .scene .ground { left: calc(50% - 1300px); }
-  .scene .trunk { right: calc(var(--trunk-in) - 330px); }
-  .scene .young { left: calc(58px - 330px); }
-  .scene .fern { left: calc(var(--fern-in) - 330px); }
+  /* The stand-ins for them while the camera moves (plates.ts), and the book on its way (flight.ts). */
+  .stand :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
+  :global(html[data-trip]) .stand.has-plate :global(.plate) { visibility: visible; }
+  :global(html[data-trip]) .stand.has-plate > svg { visibility: hidden; }
 
   .drawn, .grown {
     position: absolute;
@@ -99,7 +101,7 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
       --fern-in: 60px;
     }
     .scene { position: absolute; inset: auto 0 0; height: 30rem; }
-    .scene .young { display: none; }
+    .stand--young { display: none; }
     .book { position: relative; margin: 0 1rem 0 1.15rem; min-height: calc(62 * var(--unit)); }
     .drawn { visibility: hidden; height: 0; }
     .grown--head { top: calc((62 - var(--box-up)) * var(--unit)); height: calc((var(--box-up) - 54) * var(--unit)); }

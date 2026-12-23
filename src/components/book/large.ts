@@ -1,17 +1,22 @@
-// The book as a solid thing that can be held any way up and opened any amount:
-// what is seen while it is picked up, turned to the reader and opened, or put
-// down again. Drawn on a canvas, in the pen of the still drawings, so that a
-// frame of it can stand in for either end: the small book in the clearing,
-// and the open one of the Blogs page (open-book.ts, whose measures it has).
+// The book from close by, held any way up and opened any amount: what is seen
+// while it is picked up, turned to the reader and opened, or put down again.
+// It is the book of shape.ts and draw.ts, which are for its size in the
+// clearing; grown to fill the window it needs its single leaves, the fold and
+// some perspective. Drawn on a canvas, in the pen of the still drawings, so
+// that a frame of it can stand in for either end: the small book in the
+// clearing (heldAs() takes any pose of poses.ts), and the open one of the
+// Blogs page (open-book.ts, whose measures it has).
 //
 // The book's own axes: x across the open book, y up from the foot of the pages,
 // z out of the pages towards the reader; shut, its boards stand along z. In the
 // eye's axes x goes right, y up and z towards the eye. Units: the book's.
 
+import { TO_EYE, type Vec } from './space';
+import { sideOf, type Pose } from './poses';
 import { BOARD_PROUD, BOARD_THICK, EYE_AWAY, LEANS_BACK, LEAVES_DEEP, PAGE_HEIGHT, PAGE_WIDTH, PRESSED, RIBBON, RIBBON_HALF, SHEETS, SPINE_DEEP, SPINE_HALF, surface } from './open-book';
 
 type V2 = [number, number];
-export type V3 = readonly [number, number, number];
+export type V3 = Vec;
 /** A turn in space, as a unit quaternion. */
 export type Turn = readonly [x: number, y: number, z: number, w: number];
 type Side = -1 | 1;
@@ -27,7 +32,7 @@ export interface Half {
   /** how much they dip into the fold, 0 shut to 1 open */
   dip: number;
 }
-export interface BookPose {
+export interface LargeBook {
   left: Half;
   right: Half;
   /** from the book's axes to the eye's */
@@ -74,6 +79,12 @@ function matrixOf([x, y, z, w]: Turn) {
 /** As the open book of the page is held: leaning back a little. */
 export const HELD: Turn = [-Math.sin(LEANS_BACK / 2), 0, 0, Math.cos(LEANS_BACK / 2)];
 
+/** What a pose of the clearing's book is, held here: which way it is turned and how far it is open. */
+export function heldAs(pose: Pose): Pick<LargeBook, 'left' | 'right' | 'turn'> {
+  const [, down, level] = TO_EYE, seen = ([x, y, z]: Vec): V3 => [x, y * level - z * down, y * down + z * level], half = opened(pose.open / (Math.PI / 2));
+  return { left: half, right: half, turn: turnTo(seen(sideOf(pose)), seen(pose.up), seen(pose.out)) };
+}
+
 // ── Drawing ────────────────────────────────────────────────────────────────
 
 export interface BookInks { ink: string; night: string; paper: string; board: string; ribbon: string; violet: string }
@@ -97,7 +108,7 @@ const FOOT = -BOARD_PROUD, HEAD = PAGE_HEIGHT + BOARD_PROUD, FORE = PAGE_WIDTH +
 export type Reach = [number, number, number, number];
 
 /** Draws the book, `pen` px wide. With `ctx` null it only says how far it reaches. */
-export function drawBook(ctx: CanvasRenderingContext2D | null, pose: BookPose, pen: number, inks: BookInks): Reach {
+export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook, pen: number, inks: BookInks): Reach {
   const m = matrixOf(pose.turn), halves = { [-1]: pose.left, 1: pose.right } as Record<Side, Half>, reach: Reach = [Infinity, Infinity, -Infinity, -Infinity];
   const seen = (x: number, y: number, z: number): V2 => {
     const up = y - PAGE_HEIGHT / 2, k = pose.size / (1 - (pose.nearness * (m[2][0] * x + m[2][1] * up + m[2][2] * z)) / EYE_AWAY);
@@ -165,7 +176,8 @@ export function drawBook(ctx: CanvasRenderingContext2D | null, pose: BookPose, p
     line([at([HINGE_LINE, FOOT + 0.4]), at([HINGE_LINE, HEAD - 0.4])], false);
     const left = BORDER.from, right = PAGE_WIDTH - BORDER.side, low = BORDER.in, high = PAGE_HEIGHT - BORDER.in;
     line([at([left, low]), at([right, low]), at([right, high]), at([left, high])], true, true);
-    // The leaf: two bows from its stalk to its tip.
+    if (side < 0) return;
+    // Only one of the two has the leaf (the right one, open towards the reader): two bows from its stalk to its tip.
     const bow = (way: number) => run(0, 1, (t) => at([cx + way * 5.2 * Math.sin(Math.PI * t ** 0.85), cy + mix(-9, 12, t)]));
     line([...bow(-1), ...bow(1).reverse()], false, true);
     for (const vein of [[[0, -14], [0, 9]], [[-4, 1.5], [0, -3], [4, 1.5]], [[-3, 6], [0, 2.5], [3, 6]]] as V2[][]) line(vein.map(([x, y]) => at([cx + x, cy + y])));
@@ -224,22 +236,3 @@ export function drawBook(ctx: CanvasRenderingContext2D | null, pose: BookPose, p
   if (eye[2] > 0) ribbon();
   return reach;
 }
-
-/** The book of the clearing leaning shut against its trunk, as the eye there sees it: a little from above, the leaf on its board turned to the clearing. */
-const degrees = (n: number) => (n * Math.PI) / 180;
-/** `[right, up, near]` directions in the wood, for an eye looking down by `pitch` and a thing leaning over to the right by `lean`. */
-function asSeen(axes: readonly V3[], pitch: number, lean: number): Turn {
-  const cos = Math.cos(lean), sin = Math.sin(lean), down = Math.sin(pitch), level = Math.cos(pitch);
-  const [x, y, z] = axes.map(([a, b, c]): V3 => { const over = a * cos + b * sin, up = -a * sin + b * cos; return [over, up * level - c * down, up * down + c * level]; });
-  return turnTo(x, y, z);
-}
-const LEANING_BY = degrees(38), LYING_BY = degrees(27);
-export const LEANING: Pick<BookPose, 'left' | 'right' | 'turn'> = {
-  left: SHUT, right: SHUT,
-  turn: asSeen([[-Math.cos(LEANING_BY), 0, Math.sin(LEANING_BY)], [0, 1, 0], [-Math.sin(LEANING_BY), 0, -Math.cos(LEANING_BY)]], degrees(17), degrees(15)),
-};
-/** Put down open on its face, its spine for a ridge. */
-export const FACE_DOWN: Pick<BookPose, 'left' | 'right' | 'turn'> = {
-  left: opened(0.43), right: opened(0.43),
-  turn: asSeen([[Math.sin(LYING_BY), 0, -Math.cos(LYING_BY)], [Math.cos(LYING_BY), 0, Math.sin(LYING_BY)], [0, -1, 0]], degrees(20), 0),
-};
