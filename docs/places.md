@@ -16,6 +16,7 @@ completely still.
 src/
   data/work.ts            the pieces of work, and the months each one spans
   components/
+    classes/              the backpack, its notebook, the page of Classes
     camp/                 the campfire on the home page
     work/                 the Work tree: plan, wood, objects, write-up
     book/                 the book: the small one in the clearing, the large
@@ -311,6 +312,33 @@ page down at once.
 its content file. For its drawing on the left page it uses the object of the
 piece of work it belongs to.
 
+## Classes
+
+The page is the trunk the backpack hangs on, seen from close by, with the
+spiral notebook out of it: two pages side by side where the window has room
+for everything at once (from 2520 px), else one long page with the bag beside
+it, or on a phone above it.
+
+- **One bag** (`classes/backpack.ts`). The small one in the clearing and the
+  large one are the same outlines; `near` adds what only shows from close by.
+  Change an outline and both change. It is in pieces, because it opens.
+- **Where it hangs** is in `classes/stand.css`, in one place: the page uses it,
+  and so does a ruler in `Layout.astro`, from which the trip knows where it is
+  going before the page is there. In the clearing the bag is sized to its trunk
+  (`forest/world/belongings.ts`), so the trunk is right at both ends too.
+- **The notebook** (`classes/Notebook.astro`) is ordinary text on drawn paper.
+  The ruling and the line height are one number, `--pitch`. The list itself is
+  `src/data/classes.ts`, the same as before.
+- **The trip** (`trip/places/classes.ts`). `classes/opening.ts` says what the
+  flap, the notebook and its cover do at any point of the way; the times at its
+  top are shares of the trip. `classes/plates.ts` paints the bag at four sizes
+  with the same pen, and one gives way to the next, so that its lines stay as
+  thin as all others while it grows ten times.
+
+On a trip, a page longer than the window is only as long as what is seen of it
+(`--shut-from`, `--shut-to`), so that it can be shut and put in the bag from
+wherever it was being read.
+
 ## Old addresses
 
 `/experience/ml`, `/swe`, `/agents`, `/data` lead to `/experience`, and
@@ -331,5 +359,6 @@ same trips as the links.
   come back.
 - Go to Blogs and back twice: the book leans the first time and lies on its
   face the second. Open a post, scroll, go Back and Forward.
+- Go to Classes and back, also from half way down a long page.
 - Look at 2560x1540, 1440x900, a low window (1280x720) and a phone. The words
   at home have nothing behind them, and no tag touches another.

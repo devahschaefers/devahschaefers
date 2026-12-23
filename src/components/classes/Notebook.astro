@@ -1,0 +1,172 @@
+---
+// The open notebook: the classes, semester by semester. Where the window has
+// room it lies open at two pages with everything on them; else it is one long
+// page, its cover folded round behind, and the window scrolls down it.
+import LeafRule from '../LeafRule.astro';
+import SeasonMark from '../SeasonMark.astro';
+import { coil, COIL_WIDE, coilRound, COVER, cover } from './notebook';
+import { datedSemesters } from './semesters';
+
+const semesters = datedSemesters();
+/** The first page holds the heading and the newest two. */
+const ON_FIRST_PAGE = 2;
+const pages = [semesters.slice(0, ON_FIRST_PAGE), semesters.slice(ON_FIRST_PAGE)];
+/** The wire is drawn longer than any page and cut off at its foot. */
+const LONGEST = 1900;
+---
+
+<article class="notebook ink-words" data-notebook>
+  <div class="leaves">
+  {pages.map((page, i) => (
+    <section class:list={['leaf', i ? 'leaf--right' : 'leaf--left']} data-leaf={i ? 'right' : 'left'}>
+      <div class="paper" aria-hidden="true">
+        <i class="card"></i><i class="sheet-below"></i><i class="sheet-below sheet-below--near"></i><i class="sheet-top"></i>
+      </div>
+      <div class="page">
+        {i === 0 && (
+          <header>
+            <h1 class="section-heading section-heading--accent">Classes</h1>
+            <LeafRule />
+          </header>
+        )}
+        {page.map((semester) => (
+          <div class:list={['semester', { 'semester--future': semester.isFuture, 'semester--highschool': semester.id === 'highschool' }]}>
+            <SeasonMark season={semester.season} class:list={['mark', { 'mark--active': semester.isActive, 'mark--future': semester.isFuture }]} />
+            <h2 class="label">{semester.label}</h2>
+            <div class="courses">
+              {semester.courses.map(({ code, title, taughtAt }) => (
+                <div class="course">
+                  <span class="code">{code}</span>
+                  <span class="title">{title}</span>
+                  {taughtAt && <a class="at" href={taughtAt.url} target="_blank" rel="noopener noreferrer">@ {taughtAt.name}</a>}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  ))}
+  </div>
+  <div class="coil coil--open" aria-hidden="true"><svg class="ink" viewBox={`${-COIL_WIDE / 2} 0 ${COIL_WIDE} ${LONGEST}`} width={COIL_WIDE} height={LONGEST} set:html={coil(LONGEST)} /></div>
+  <div class="coil coil--round" aria-hidden="true"><svg class="ink" viewBox={`${-COIL_WIDE / 2} 0 ${COIL_WIDE} ${LONGEST}`} width={COIL_WIDE} height={LONGEST} set:html={coilRound(LONGEST)} /></div>
+  {/* Its front cover: only seen on a trip, shut and turning. */}
+  <div class="cover" data-cover aria-hidden="true"><svg class="ink" viewBox={`0 0 ${COVER.width} ${COVER.height}`} preserveAspectRatio="none" set:html={cover()} /></div>
+</article>
+
+<style>
+  .notebook {
+    /* A line of the ruling: whole screen px, so that every one is as sharp. */
+    --pitch: calc(var(--pitch-px) / var(--zoom));
+    --pitch-px: 28px;
+    --line: calc(1px / var(--zoom));
+    --drawn: var(--forest-ink, var(--color-text-muted));
+    /* muted ink lifted so it clears 4.5:1 on the paper, as on the sheets */
+    --color-text-muted: oklch(67.5% 0.0105 78.2);
+    --head: 1.55rem;
+    --foot: 1.5rem;
+    position: relative;
+    color: var(--color-text);
+  }
+  @media (min-width: 768px) { .notebook { --pitch-px: 37px; } }
+  @media (min-width: 1024px) { .notebook { --pitch-px: 46px; } }
+
+  .leaf { position: relative; }
+  .page { position: relative; padding: 0 0.9rem 0 3.9rem; }
+
+  /* ── The paper: a few leaves of it on a card, each a hair off the one above ── */
+  .paper, .paper i { position: absolute; inset: 0; pointer-events: none; }
+  .paper i { border: var(--line) solid var(--drawn); background: var(--paper); }
+  .paper .sheet-top { background-image: linear-gradient(to bottom, color-mix(in oklab, var(--drawn) 15%, transparent) var(--line), transparent var(--line)); background-size: 100% var(--pitch); background-position: 0 var(--rule-from, 0px); }
+  .paper .card { background: var(--color-bg); }
+
+  /* ── The words ── */
+  .section-heading--accent { margin: 0; line-height: var(--pitch); }
+  header :global(.leaf-rule) { height: var(--pitch); margin: 0; }
+  .semester { position: relative; }
+  .semester:not(:last-child) { padding-bottom: var(--pitch); }
+
+  /* The trail down the margin from one semester's leaf to the next. */
+  .semester:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: -1.32rem;
+    top: 1.3rem;
+    bottom: 0.1rem;
+    width: 1px;
+    background: var(--color-border);
+  }
+  .semester--future:not(:last-child)::before {
+    background: repeating-linear-gradient(to bottom, var(--color-text-muted) 0, var(--color-text-muted) 3px, transparent 3px, transparent 7px);
+  }
+  .semester :global(.mark) { position: absolute; left: -1.95rem; top: 0.24rem; width: 1.3rem; height: 1.15rem; }
+  .semester :global(.mark--future) { opacity: 0.45; }
+  /* The semester that is on: its leaf takes a few breaths when you arrive. */
+  .semester :global(.mark--active) { animation: breathe 2.6s ease-in-out 4; transform-origin: 30% 70%; }
+
+  .label { font-size: 1rem; font-weight: 400; line-height: var(--pitch); color: var(--color-text); }
+  .semester--future .label { color: var(--color-text-muted); }
+  .course { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; line-height: var(--pitch); }
+  .code { font-size: 0.78rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
+  .title { font-size: 0.88rem; color: var(--color-text-secondary); min-width: 0; }
+  .semester--future .code { color: color-mix(in oklch, var(--color-text-muted) 60%, transparent); }
+  .semester--future .title { color: color-mix(in oklch, var(--color-text-secondary) 50%, transparent); }
+  /* High school: before Berkeley, in italics. */
+  .semester--highschool .label { font-style: italic; font-weight: 500; color: white; }
+  .semester--highschool :is(.code, .title) { font-style: italic; }
+  .at { font-size: 0.82rem; font-style: italic; color: var(--color-text-muted); text-decoration: none; }
+  .at:hover { color: var(--color-text-secondary); text-decoration: none; }
+  .at:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.12) rotate(-4deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .semester :global(.mark--active) { animation: none; } }
+
+  /* ── The wire ── */
+  .coil { position: absolute; z-index: 1; top: 0; bottom: 0; width: 44px; overflow: hidden; pointer-events: none; }
+
+  /* ── The cover ── */
+  /* On a trip only so much of a long page is there as the window shows
+     (--shut-from and --shut-to: trip/places/classes.ts); the cover lies over
+     that, and its foot gets an edge. */
+  .cover { position: absolute; z-index: 1; left: -3px; right: -7px; top: calc(var(--shut-from, 0px) - 5px); bottom: calc(var(--shut-to, 0px) - 10px); visibility: hidden; pointer-events: none; }
+  .cover > svg { width: 100%; height: 100%; }
+  :global(html[data-trip]) .cover { visibility: visible; }
+  :global(html[data-trip]) .coil--round { top: var(--shut-from, 0px); bottom: var(--shut-to, 0px); }
+  :global(html[data-trip]) .leaves { clip-path: inset(calc(var(--shut-from, 0px) - 6px) -20px calc(var(--shut-to, 0px) - 6px) -30px); }
+  :global(html[data-trip]) .leaves::after { content: ""; position: absolute; inset: auto -7px calc(var(--shut-to, 0px) - 5px) -3px; height: 15px; border: solid var(--drawn); border-width: 0 var(--line) var(--line) 0; border-radius: 0 0 15px 0; background: linear-gradient(to top, var(--color-bg) 5px, transparent 5px); }
+
+  /* One long page: the leaves run on into one another on one piece of paper. */
+  .leaf--left .page { padding-top: var(--head); padding-bottom: var(--pitch); }
+  .leaf--right .page { padding-bottom: var(--foot); }
+  .leaf--right .paper { display: none; }
+  .leaf--left { position: static; }
+  .coil--open { display: none; }
+  .coil--round { left: -22px; }
+  .paper .sheet-top { --rule-from: calc(var(--head) + var(--pitch) - 0.32rem); border-radius: 0 12px 9px 0 / 0 9px 12px 0; }
+  .paper .sheet-below { inset: 2px -3px -5px 1px; border-radius: 0 9px 12px 0; }
+  .paper .sheet-below--near { inset: 1px -1.5px -2.5px 0.5px; }
+  .paper .card { inset: -5px -7px -10px -3px; border-radius: 3px 14px 15px 4px; }
+
+  /* Room for both pages (BagPlace.astro says from where). */
+  @media (min-width: 2520px) {
+    .leaves { display: grid; grid-template-columns: 1fr 1fr; }
+    .leaf--left { position: relative; }
+    .cover { left: 50%; }
+    :global(html[data-trip]) .leaves { clip-path: none; }
+    :global(html[data-trip]) .leaves::after { content: none; }
+    .leaf .page { padding-block: var(--head) var(--foot); }
+    .leaf--left .page { padding-inline: 2.7rem 1.9rem; }
+    .leaf--right .page { padding-inline: 3.7rem 0.9rem; }
+    .leaf--right .paper { display: block; }
+    .coil--round { display: none; }
+    .coil--open { display: block; left: calc(50% - 22px); }
+    .leaf--left .sheet-top { border-radius: 11px 0 0 9px / 9px 0 0 12px; }
+    .leaf--left .sheet-below { inset: 2px 1px -5px -3px; border-radius: 9px 0 0 12px; }
+    .leaf--left .sheet-below--near { inset: 1px 0.5px -2.5px -1.5px; }
+    .leaf--left .card { inset: -5px 0 -10px -7px; border-radius: 14px 0 0 15px; }
+    .leaf--right .card { inset: -5px -7px -10px 0; border-radius: 0 14px 15px 0; }
+  }
+</style>

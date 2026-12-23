@@ -1,0 +1,8 @@
+/* Marks of the backpack and the notebook that only show from close by, beside
+   the inks of styles/ink.css. In its own file because it is used twice: by the
+   page, and by the bitmaps a trip carries. */
+
+.ink .stitch { stroke-width: calc(var(--ink-w) * 0.75); stroke-dasharray: calc(var(--ink-w) * 4.5) calc(var(--ink-w) * 3.5); opacity: 0.6; }
+.ink .bag-inside { fill: oklch(17% 0.005 285.6); }
+.ink .bag-peg { fill: var(--color-bg); stroke: none; }
+.ink .bag-buckle { fill: oklch(29% 0.03 274); fill-rule: evenodd; stroke: var(--color-pop); stroke-width: calc(var(--ink-w) * 0.95); }

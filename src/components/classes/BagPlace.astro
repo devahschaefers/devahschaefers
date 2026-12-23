@@ -1,0 +1,119 @@
+---
+// Classes: at the trunk the backpack hangs on, near enough to look in. The
+// bag is open, and the notebook out of it stands beside it on a limb of the
+// same tree, open at the classes.
+//
+// Layers, back to front: the trees round about, the trunk, the limb, the bag
+// in its pieces (backpack.ts), the notebook. Two more are only there on a trip
+// (trip/places/classes.ts), which opens the bag: the bag as it looks from far
+// off, and its front once more, for the notebook to come out behind.
+import { sideSvg, SIDE_REACH } from '../work/scenery';
+import woodInk from '../work/wood.css?raw';
+import bagInk from './bag.css?raw';
+import './stand.css';
+import { BAG_BOX, backpackNear } from './backpack';
+import { TRUNK_ABOVE, TRUNK_BELOW, limbSvg, trunkSvg } from './bark';
+import Notebook from './Notebook.astro';
+
+const bag = backpackNear();
+const bagBox = `${BAG_BOX.left} ${BAG_BOX.top} ${BAG_BOX.width} ${BAG_BOX.height}`;
+const pieces = [
+  { name: 'back', drawing: bag.back },
+  { name: 'flap-open', drawing: bag.flapOpen },
+  { name: 'contents', drawing: bag.contents },
+  { name: 'front', drawing: bag.front },
+  { name: 'flap-closed', drawing: bag.flapClosed },
+];
+/** Half the trunk's drawing, in its own units. */
+const TRUNK_HALF = 200;
+/** The limb's drawing reaches this far from the trunk's middle to either side, and above and below the notebook's foot, px. */
+const LIMB_BOX = { left: 1240, right: 60, above: 260, below: 160 };
+/** The trees at the left edge stand on ground this far down, below any window, px. */
+const SIDE_FOOT = 1900;
+const SIDE_ABOVE = 460;
+---
+
+<div class="place bag-stand" data-bag-place>
+  <style is:inline set:html={woodInk + bagInk}></style>
+  <div class="scene woods" aria-hidden="true">
+    <div class="side" data-bag-part="side"><svg data-shown="1024" viewBox={`0 ${-SIDE_ABOVE} ${SIDE_REACH} ${SIDE_FOOT + SIDE_ABOVE}`} set:html={sideSvg(-1, SIDE_FOOT)} /></div>
+    <div class="trunk" data-bag-part="trunk"><svg viewBox={`${-TRUNK_HALF} ${-TRUNK_ABOVE} ${TRUNK_HALF * 2} ${TRUNK_ABOVE + TRUNK_BELOW}`} set:html={trunkSvg()} /></div>
+    <div class="bag bag--far" data-bag-part="far"></div>
+  </div>
+  <div class="bag" data-bag aria-hidden="true">
+    {pieces.map(({ name, drawing }) => <div class={`bag-piece bag-piece--${name}`} data-bag-piece={name}><svg class="ink" viewBox={bagBox} set:html={drawing} /></div>)}
+  </div>
+  <div class="book">
+    <div class="limb woods" data-bag-part="limb" aria-hidden="true"><svg data-shown="2520" viewBox={`${-LIMB_BOX.left} ${-LIMB_BOX.above} ${LIMB_BOX.left + LIMB_BOX.right} ${LIMB_BOX.above + LIMB_BOX.below}`} set:html={limbSvg()} /></div>
+    <Notebook />
+  </div>
+  <div class="bag bag--rim" data-bag-part="rim" aria-hidden="true"></div>
+</div>
+
+<style>
+  .place {
+    --line: calc(1px / var(--zoom));
+    position: relative;
+    isolation: isolate;
+    min-height: var(--window);
+    /* Firefox would scroll after the notebook as it is put away, and lose where it was read. */
+    overflow-anchor: none;
+    color: var(--forest-ink, var(--color-text-muted));
+  }
+  .scene, .bag { position: absolute; pointer-events: none; }
+  /* On a phone the trunk goes on up behind the plank, past the top of the page. */
+  .scene { inset: 0; overflow-x: clip; }
+  .place svg { display: block; width: 100%; height: 100%; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
+  .place :global(.woods path) { vector-effect: non-scaling-stroke; }
+
+  .trunk {
+    position: absolute;
+    left: calc(var(--trunk) - 200 * var(--unit)); /* TRUNK_HALF */
+    top: calc(var(--peg) - 4200 * var(--unit)); /* TRUNK_ABOVE */
+    width: calc(400 * var(--unit));
+    height: calc(11800 * var(--unit)); /* and TRUNK_BELOW */
+  }
+  .side { position: absolute; left: 0; top: -460px; width: 480px; height: 2360px; display: none; } /* SIDE_REACH, SIDE_ABOVE, SIDE_FOOT */
+  .side :global([data-from]) { display: none; }
+
+  .bag {
+    z-index: 2;
+    left: calc(var(--trunk) - 330 * var(--unit)); /* BAG_BOX */
+    top: calc(var(--peg) - 110 * var(--unit));
+    width: calc(700 * var(--unit));
+    height: calc(1040 * var(--unit));
+  }
+  .bag--rim { z-index: 4; }
+  .bag-piece { position: absolute; inset: 0; }
+
+  /* The limb belongs to the notebook, whose foot is on it, but leaves the trunk behind the bag. */
+  .limb { display: none; position: absolute; z-index: 1; width: 1300px; height: 420px; pointer-events: none; } /* LIMB_BOX */
+  .book :global(.notebook) { z-index: 3; }
+  .book { position: relative; padding: calc(var(--peg) + 640 * var(--unit)) 14px 3rem 18px; }
+
+  /* What a trip shows instead (classes/plates.ts), and what only a trip shows. */
+  .place :global(.plate) { position: absolute; max-width: none; visibility: hidden; }
+  .bag--far, .bag--rim, .bag-piece--flap-closed { visibility: hidden; }
+  :global(html[data-trip]) :is(.bag--far, .bag--rim, .bag-piece--flap-closed) { visibility: visible; }
+  :global(html[data-trip]) .place :global(.plate) { visibility: visible; }
+  :global(html[data-trip]) .place :global(.has-plate > svg) { visibility: hidden; }
+
+  @media (min-width: 1024px) {
+    .side { display: block; }
+    .scene, .bag { position: fixed; }
+    .scene { overflow: clip; }
+    .book { width: var(--book-wide); margin-left: var(--book-left); padding: 6rem 0 3rem; }
+  }
+  @media (min-width: 1400px) { .book { padding-top: 3.2rem; } }
+  @media (min-width: 1550px) { .side :global([data-from="1550"]) { display: inline; } }
+  @media (min-width: 1800px) { .side :global([data-from="1800"]) { display: inline; } }
+
+  @media (min-width: 2520px) {
+    /* cut at its foot: the limb's drawing would reach below a low window */
+    .place { display: flex; align-items: center; overflow: clip; }
+    .scene, .bag { position: absolute; }
+    .book { width: 932px; margin: 0 0 0 calc(50% - 635px); padding: 2.4rem 0 4.2rem; flex: none; }
+    /* LIMB_BOX, from the trunk's middle and the notebook's foot */
+    .limb { display: block; left: calc(499px + 635px - 1240px); bottom: calc(4.2rem - 160px); }
+  }
+</style>

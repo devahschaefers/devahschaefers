@@ -141,7 +141,7 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   /* Face down it lifts one end, as if about to be picked up: it turns on its near right corner (book/poses.ts). */
   .forest :global([data-pose="face-down"]) { transform-origin: -11px 10px; }
   :global(html[data-pointed="blogs"]) .forest :global([data-pose="face-down"]) { transform: rotate(3deg); }
-  :global(html[data-pointed="classes"]) .forest :global([data-belonging="backpack"]) { transform: rotate(3deg); color: var(--color-text-secondary); }
+  :global(html[data-pointed="classes"]:not([data-trip])) .forest :global([data-belonging="backpack"]) { transform: rotate(3deg); color: var(--color-text-secondary); }
   .forest-wood[data-wood="work"] { transition: filter 0.6s ease; }
   :global(html[data-pointed="work"]) .forest-wood[data-wood="work"] { filter: brightness(1.16); }
   @media (prefers-reduced-motion: reduce) {
