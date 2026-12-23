@@ -89,11 +89,15 @@ function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
 }
 
 /** When what is on the page now has been painted. */
-const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+export const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
 let finish: (() => void) | null = null;
-/** Whatever is still turning lies where it was going to. */
-export const endTurn = () => finish?.();
+/** Whatever is still turning lies where it was going to. Whether there was anything. */
+export function endTurn(): boolean {
+  const wasTurning = finish !== null;
+  finish?.();
+  return wasTurning;
+}
 
 async function play(way: 'over' | 'back') {
   const here = place(document), left = leftBehind(), there = place(left);
