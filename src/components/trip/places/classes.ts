@@ -106,6 +106,7 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   book.style.setProperty('--shut-from', `${from / zoom}px`);
   book.style.setProperty('--shut-to', `${(whole.height - to) / zoom}px`);
   add(book, 'notebook', (camera) => then(carried(camera.u, shut, mouth), seen(camera)));
+  found[found.length - 1].isCovered = true;
   add(book.querySelector('[data-cover]'), null, (camera) => coverOver(camera.u, left));
   if (isSpread) add(book.querySelector('[data-leaf="left"]'), null, (camera) => pageOver(camera.u, left));
   add(part('rim'), 'rim', seen);

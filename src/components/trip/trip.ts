@@ -55,7 +55,7 @@ function prepare() { if (!still.matches && !trip) for (const place of PLACES) pl
 const strengthsOf = (place: TripPlace): Strengths => ({ ...STRENGTH, ...place.strength });
 
 /** How a plane looks `t` s into the route. */
-function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
+function keyframeOf({ place, strength, transform, depth, isCovered, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
   // What is part of a place goes by how near the camera is to that place; the clearing and the wood have a say from each.
   const own = place ? places.indexOf(place) : -1, about = place ? (own < 0 ? [] : [own]) : places.map((_, i) => i);
   if (!about.length) return { opacity: '0' };
@@ -70,7 +70,8 @@ function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t:
   const passed = () => {
     if (place) {
       const { depth, zoom } = place.target;
-      return transform || strength ? notTooNear(camera, depth, zoom * OF_A_PLACE.whole, zoom * OF_A_PLACE.gone) : 1;
+      const left = transform || strength ? notTooNear(camera, depth, zoom * OF_A_PLACE.whole, zoom * OF_A_PLACE.gone) : 1;
+      return isCovered ? left ** 6 : left;
     }
     const up = strength && SEEN_UP_TO[strength];
     if (!up || !depth) return 1;

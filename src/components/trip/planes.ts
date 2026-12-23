@@ -23,6 +23,8 @@ export interface Plane {
   place: TripPlace | null;
   /** how deep in the wood it stands, if it is not the place's own: that is where its place is */
   depth?: Depth;
+  /** something else of its place covers it, in part or now and then: as long as that is faint, this is not to show through */
+  isCovered?: boolean;
   /** How strong it is when nothing moves, if that is less than fully: the boards are dimmed with the trunks. */
   atRest?: number;
 }
