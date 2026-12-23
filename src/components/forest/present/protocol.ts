@@ -2,7 +2,7 @@
 // handler runs inside the worker and, where a browser cannot hand canvases to
 // a worker, on the page itself, so both paths behave alike.
 
-import type { PageInfo, Place } from './page';
+import type { PageInfo } from './page';
 import type { Palette } from '../paint/palette';
 import type { SlotName } from './tile';
 import { Scene, type CanopyOpts, type SceneOut, type StillScenery, type Viewport } from '../scene';
@@ -16,12 +16,12 @@ export type ToScene =
   | { type: 'init'; reduce: boolean; offThread: boolean; pal: Palette;
       page: PageInfo; saved: [number, boolean]; cpu: boolean; overrides: Overrides; run: boolean; canopy?: CanopyOpts;
       /** seconds the forest's clock moves per drawn frame, or 0 for real time (?forest=step:60, for tests) */
-      step?: number; place?: Place }
+      step?: number; clearing?: boolean }
   /** canvases the scene asked for: slot, id, the canvas (transferred, in a worker) */
   | { type: 'canvases'; got: [SlotName, number, Surface][] }
   | { type: 'layout'; page: PageInfo; hop: boolean }
   /** the visitor is on the way to, or at, another part of the wood */
-  | { type: 'place'; place: Place }
+  | { type: 'clearing'; seen: boolean }
   | { type: 'scroll'; y: number; max: number }
   /** the page has placed the canvases of frame message `seq` */
   | { type: 'placed'; seq: number }
@@ -56,7 +56,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
   return (m: ToScene) => {
     if (m.type === 'init') {
       scene?.stop();
-      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out, m.canopy, m.step, m.place);
+      scene = new Scene(m.reduce, m.offThread, m.pal, m.page, m.saved, m.cpu, out, m.canopy, m.step, m.clearing);
       scene.overrides = m.overrides;
       if (m.run) scene.start();
       else scene.paint();
@@ -71,7 +71,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
     if (!scene) return;
     switch (m.type) {
       case 'layout': scene.layout(m.page, m.hop); break;
-      case 'place': scene.goTo(m.place); break;
+      case 'clearing': scene.showClearing(m.seen); break;
       case 'scroll': scene.scroll(m.y, m.max); break;
       case 'placed': scene.placed(m.seq); break;
       case 'viewport': scene.viewport(m.v); break;

@@ -14,7 +14,7 @@
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import { Governor, SETTLE_MS, TIERS } from './present/governor';
-import type { PageInfo, Place } from './present/page';
+import type { PageInfo } from './present/page';
 import { Pinch, type Viewport } from './present/pinch';
 import { Presenter, type PresenterOut } from './present/presenter';
 import { SheetLayer } from './present/sheet-layer';
@@ -78,10 +78,10 @@ export class Scene {
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, palette: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, out: SceneOut,
-    canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0, place: Place = 'clearing') {
+    canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0, clearing = true) {
     this.presenter = new Presenter(out);
     this.stage = new Stage(palette, this.presenter, canopy, out, reduce);
-    this.stage.place = place;
+    this.stage.clearingSeen = clearing;
     this.governor = new Governor(saved, cpuComposited, reduce, (tier, locked) => out.tier(tier, locked));
     this.measure(page);
     this.build();
@@ -123,9 +123,9 @@ export class Scene {
    * loop as it stood while they are on the way (host.ts stops it), so what
    * can be seen from there is drawn once now.
    */
-  goTo(place: Place) {
-    if (place === this.stage.place) return;
-    this.stage.place = place;
+  showClearing(seen: boolean) {
+    if (seen === this.stage.clearingSeen) return;
+    this.stage.clearingSeen = seen;
     if (this.reduce) this.still();
     else if (!this.running) this.draw();
   }
