@@ -82,7 +82,7 @@ const tenth = (n: number) => String(Math.round(n * 10) / 10);
 const path = (cls: string, d: string) => (d ? `<path class="${cls}" d="${d}"/>` : '');
 
 /** Boughs, then their leaves, each colour in one path. `near`: with the grain and the veins. */
-function foliage(tree: StillTree, near = true): string {
+export function foliage(tree: StillTree, near = true): string {
   let out = '', barks = '';
   // Each limb hides the foot of the ones before it, so the outlines stay apart.
   for (const bough of tree.boughs) { const { outline, grain } = boughData(bough); out += path('bough', outline); barks += grain; }

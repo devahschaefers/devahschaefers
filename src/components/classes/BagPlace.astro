@@ -1,0 +1,127 @@
+---
+// Classes: at the trunk the backpack hangs on, near enough to look in. The
+// bag is open, and the notebook out of it stands beside it on a limb of the
+// same tree, open at the classes.
+//
+// Layers, back to front: the trees round about, the trunk, the limb, the bag
+// in its pieces (backpack.ts), the notebook. The trip (components/trip) brings
+// them out of the dark and opens the bag.
+import { sideSvg, SIDE_REACH } from '../work/scenery';
+import woodInk from '../work/wood.css?raw';
+import bagInk from './bag.css?raw';
+import { BAG_BOX, backpackNear } from './backpack';
+import { TRUNK_ABOVE, TRUNK_BELOW, limbSvg, trunkSvg } from './bark';
+import Notebook from './Notebook.astro';
+
+const bag = backpackNear();
+const bagBox = `${BAG_BOX.left} ${BAG_BOX.top} ${BAG_BOX.width} ${BAG_BOX.height}`;
+const pieces = [
+  { name: 'back', drawing: bag.back },
+  { name: 'flap-open', drawing: bag.flapOpen },
+  { name: 'contents', drawing: bag.contents },
+  { name: 'front', drawing: bag.front },
+  { name: 'flap-closed', drawing: bag.flapClosed },
+];
+/** Half the trunk's drawing, in its own units. */
+const TRUNK_HALF = 200;
+/** The limb's drawing reaches this far from the trunk's middle to either side, and above and below the notebook's foot, px. */
+const LIMB_BOX = { left: 1240, right: 60, above: 260, below: 160 };
+/** The trees at the left edge stand on ground this far down, below any window, px. */
+const SIDE_FOOT = 1900;
+const SIDE_ABOVE = 460;
+---
+
+<div class="place" data-bag-place>
+  <style is:inline set:html={woodInk + bagInk}></style>
+  <div class="scene woods" data-layer="wood" aria-hidden="true">
+    <svg class="side" viewBox={`0 ${-SIDE_ABOVE} ${SIDE_REACH} ${SIDE_FOOT + SIDE_ABOVE}`} width={SIDE_REACH} height={SIDE_FOOT + SIDE_ABOVE} set:html={sideSvg(-1, SIDE_FOOT)} />
+    <svg class="trunk" data-trunk-drawing viewBox={`${-TRUNK_HALF} ${-TRUNK_ABOVE} ${TRUNK_HALF * 2} ${TRUNK_ABOVE + TRUNK_BELOW}`} set:html={trunkSvg()} />
+  </div>
+  <div class="bag" data-bag aria-hidden="true">
+    {pieces.map(({ name, drawing }) => <svg class={`ink bag-piece bag-piece--${name}`} data-bag-piece={name} viewBox={bagBox} set:html={drawing} />)}
+  </div>
+  <div class="book">
+    <svg class="limb woods" aria-hidden="true" viewBox={`${-LIMB_BOX.left} ${-LIMB_BOX.above} ${LIMB_BOX.left + LIMB_BOX.right} ${LIMB_BOX.above + LIMB_BOX.below}`} width={LIMB_BOX.left + LIMB_BOX.right} height={LIMB_BOX.above + LIMB_BOX.below} set:html={limbSvg()} />
+    <Notebook />
+  </div>
+</div>
+
+<style>
+  .place {
+    --line: calc(1px / var(--zoom));
+    --window: calc(100svh / var(--zoom));
+    position: relative;
+    isolation: isolate;
+    min-height: var(--window);
+    color: var(--forest-ink, var(--color-text-muted));
+
+    /* A unit of the bag, how far across the page its trunk stands, and how far down its peg is. */
+    --unit: 0.29px;
+    --trunk: 66%;
+    --peg: 1.7rem;
+  }
+  .scene, .bag { position: absolute; pointer-events: none; }
+  .scene { inset: 0; overflow: clip; overflow-clip-margin: 0px; }
+  .place svg { stroke-linecap: round; stroke-linejoin: round; }
+  .place :global(.woods path) { vector-effect: non-scaling-stroke; }
+
+  .trunk {
+    position: absolute;
+    left: calc(var(--trunk) - 200 * var(--unit));
+    top: calc(var(--peg) - 1700 * var(--unit)); /* TRUNK_ABOVE */
+    width: calc(400 * var(--unit));
+    height: calc(5300 * var(--unit));
+    max-width: none;
+    overflow: visible;
+  }
+  .side { position: absolute; left: 0; top: -460px; max-width: none; display: none; }
+  .side :global([data-from]) { display: none; }
+
+  .bag {
+    left: calc(var(--trunk) - 330 * var(--unit)); /* BAG_BOX */
+    top: calc(var(--peg) - 110 * var(--unit));
+    width: calc(700 * var(--unit));
+    height: calc(1040 * var(--unit));
+  }
+  .bag-piece { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bag-piece--flap-closed { visibility: hidden; }
+
+  /* The limb belongs to the notebook, whose foot is on it, but leaves the trunk behind the bag. */
+  .limb { display: none; position: absolute; z-index: 1; max-width: none; overflow: visible; pointer-events: none; }
+  .bag { z-index: 2; }
+  .book :global(.notebook) { z-index: 3; }
+  .book { position: relative; padding: calc(var(--peg) + 640 * var(--unit)) 14px 3rem 18px; }
+
+  @media (min-width: 1024px) {
+    /* Beside one another: the notebook at the left, the bag in the middle of what is left. */
+    .place {
+      --unit: min(0.59px, var(--window) * 0.00068);
+      --book-left: max(1.6rem, 50% - 22rem);
+      --book-wide: 29.25rem;
+      --trunk: calc((var(--book-left) + var(--book-wide) + 100%) / 2 + 6px);
+      --peg: calc((var(--window) - 830 * var(--unit)) / 2);
+    }
+    .side { display: block; }
+    .scene, .bag { position: fixed; }
+    .book { width: var(--book-wide); margin-left: var(--book-left); padding: 6rem 0 3rem; }
+  }
+  @media (min-width: 1400px) {
+    .place { --book-left: max(8.6rem, 50% - 22rem); }
+    .book { padding-top: 3.2rem; }
+  }
+  @media (min-width: 1550px) { .side :global([data-from="1550"]) { display: inline; } }
+  @media (min-width: 1800px) { .side :global([data-from="1800"]) { display: inline; } }
+
+  /* Everything at once: two pages, on the limb, and all of it stands still. */
+  @media (min-width: 2330px) {
+    .place {
+      --trunk: calc(50% + 499px);
+      display: flex;
+      align-items: center;
+    }
+    .scene, .bag { position: absolute; }
+    .book { width: 932px; margin: 0 0 0 calc(50% - 635px); padding: 2.4rem 0 4.2rem; flex: none; }
+    /* LIMB_BOX, from the trunk's middle and the notebook's foot */
+    .limb { display: block; left: calc(499px + 635px - 1240px); bottom: calc(4.2rem - 160px); }
+  }
+</style>
