@@ -159,6 +159,8 @@ textarea {
    there is only room for limbs on one side (components/work/plan.ts), left. */
 .trunk-rule { --trunk-x: max(2.6rem, 50% - 11rem); }
 @media (min-width: 1190px) { .trunk-rule { --trunk-x: 50%; } }
+/* Far enough from the left that no tag passes under the small boards in the corner, where there is room for that. */
+@media (min-width: 1240px) { .trunk-rule { --trunk-x: max(50%, 412px); } }
 .trunk-rule > [data-trunk] { position: absolute; left: var(--trunk-x); top: 0; width: 0; }
 
 .ruler, .ruler > .trunk-rule {
