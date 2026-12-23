@@ -56,6 +56,27 @@ touched by any of this. Added round them:
   turn that into CSS animations, not even stepped ones: while any of them
   runs, Firefox composites the whole page 60 times a second.
 
+### The book
+
+`src/components/book/` is the one book there is. `shape.ts` is the solid (two
+boards on hinges, a rounded spine, the pages between them), `poses.ts` how it
+is held, `draw.ts` draws it in ink:
+
+```ts
+drawBook(leaning)       // closed, leaning to the right
+drawBook(reading)       // open towards the reader
+drawBook(faceDown)      // put down open on its face
+drawBook(between(leaning, reading, 0.4))   // on the way: turned, carried and opened evenly
+pageCorners(reading, 1) // where a page is in the picture; -1 the other one
+```
+
+Each gives SVG markup (or points) in the book's own px, y down, with 0 0 where
+the pose stands on the ground; put it in a `<g transform>` inside an
+`svg.ink`. A pose is plain numbers, so any other can be made of the same
+parts, and `moved(pose, [x, y, z])` is the same one elsewhere. Every mark
+keeps its waver from one pose to the next, so the book may be drawn again on
+every frame of a movement.
+
 ## The Work tree
 
 `work/plan.ts` is the single plan of the tree: how tall each year is, where
