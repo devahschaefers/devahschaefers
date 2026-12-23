@@ -11,17 +11,18 @@
 // turned round, or given a third place to go to, at any moment.
 //
 // The picture moves as transforms and opacity played by the compositor
-// (planes.ts); the forest's own canvases stand still until it is over.
+// (planes.ts, look.ts); the forest's own canvases stand still until it is over.
 
 import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
-import { DEPTH, nearForTheWood, notTooNear, OF_A_PLACE, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
+import { onTheWayTo, wayTo } from './camera';
 import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
+import { keyframeOf, strengthsOf } from './look';
 import { chosenManner } from './manner';
-import { forestPlanes, frame, pagePlanes, type Plane } from './planes';
-import { aimAt, along, cameraAt, motionAt, planRoute, RESTS, type Bound, type Motion } from './route';
+import { forestPlanes, frame, pagePlanes } from './planes';
+import { aimAt, along, motionAt, planRoute, RESTS, type Bound, type Motion } from './route';
 import { setTrip, timeOnRoute, trip, type Trip } from './underway';
 
 /** The way is written out as this many keyframes a second; the compositor draws the frames between. */
@@ -51,39 +52,6 @@ function layStill() {
 function prepare() { if (!still.matches && !trip) for (const place of PLACES) place.prepare?.(); }
 
 // ── Moving ─────────────────────────────────────────────────────────────────
-
-const strengthsOf = (place: TripPlace): Strengths => ({ ...STRENGTH, ...place.strength });
-
-/** How a plane looks `t` s into the route. */
-function keyframeOf({ place, strength, transform, depth, isCovered, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
-  // What is part of a place goes by how near the camera is to that place; the clearing and the wood have a say from each.
-  const own = place ? places.indexOf(place) : -1, about = place ? (own < 0 ? [] : [own]) : places.map((_, i) => i);
-  if (!about.length) return { opacity: '0' };
-  const cameras = about.map((i) => cameraAt(route, route.stops[i], t)), [camera] = cameras;
-  const seen = (name: string) => about.reduce((shown, i, k) => {
-    const { u } = cameras[k], isStoodFor = name === places[i].standsFor;
-    const near = isStoodFor && !arrived.has(places[i]) ? 0 : route.line && !place && !isStoodFor ? nearForTheWood(u) : u;
-    const { strengthFromAnother } = places[i], strengths = strengthsOf(places[i]);
-    return shown * ((route.line && strengthFromAnother?.[name]) || strengths[name])(near);
-  }, atRest);
-  /** Straight through the wood the camera also walks past things; on the way from the clearing the strengths alone see to that. */
-  const passed = () => {
-    if (place) {
-      const { depth, zoom } = place.target;
-      const left = transform || strength ? notTooNear(camera, depth, zoom * OF_A_PLACE.whole, zoom * OF_A_PLACE.gone) : 1;
-      return isCovered ? left ** 6 : left;
-    }
-    const up = strength && SEEN_UP_TO[strength];
-    if (!up || !depth) return 1;
-    // A place that keeps some of it in its picture has it as near as it is there.
-    return notTooNear(camera, depth, Math.max(up, ...places.filter((any) => strengthsOf(any)[strength](1) > 0).map((any) => DEPTH[depth] / (DEPTH[any.target.depth] / any.target.zoom + DEPTH[depth] - DEPTH[any.target.depth]))));
-  };
-  const left = route.line ? passed() : 1;
-  return {
-    ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),
-    ...((strength || route.line) && { opacity: String(+((strength ? seen(strength) : 1) * left).toFixed(3)) }),
-  };
-}
 
 /** Play (or, after the page changed under it, play on) the rest of the route from now. */
 function play(t: Trip) {

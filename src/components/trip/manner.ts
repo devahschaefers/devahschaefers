@@ -66,11 +66,18 @@ export const MANNERS = {
 } satisfies Record<string, Manner>;
 
 const REMEMBERED_AS = 'trip';
+type Name = keyof typeof MANNERS;
+const isOne = (name: string | null): name is Name => name !== null && Object.hasOwn(MANNERS, name);
+
+let name: Name = 'straight';
 /** The one the address asks for, or asked for earlier in this tab. */
 export function chosenManner(): Manner {
-  const isOne = (name: string | null): name is keyof typeof MANNERS => name !== null && name in MANNERS;
   const asked = new URLSearchParams(location.search).get('trip');
-  if (isOne(asked)) sessionStorage.setItem(REMEMBERED_AS, asked);
-  const name = isOne(asked) ? asked : sessionStorage.getItem(REMEMBERED_AS);
-  return MANNERS[isOne(name) ? name : 'straight'];
+  if (isOne(asked)) name = asked;
+  try {
+    if (isOne(asked)) sessionStorage.setItem(REMEMBERED_AS, asked);
+    const kept = sessionStorage.getItem(REMEMBERED_AS);
+    if (isOne(kept)) name = kept;
+  } catch { /* until the page is loaded anew */ }
+  return MANNERS[name];
 }
