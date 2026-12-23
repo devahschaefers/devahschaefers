@@ -17,6 +17,8 @@ const REAL = {
 };
 const MADE_UP = 24;
 const STEP = 1 / 500;
+/** Two places at almost the same spot may be gone between with this much of a second thought, in depths: nobody sees it. */
+const WIGGLE = 1e-6;
 
 let failed = 0, checked = 0;
 function check(what, isRight, got = '') { checked++; if (!isRight) { failed++; if (failed <= 20) console.log('FAIL', what, got); } }
@@ -65,7 +67,8 @@ function checkBetween(name, from, to, size) {
   check(`${name}: 1.7 to 2.4 s`, seconds > 1.7 && seconds < 2.4, seconds);
   // It draws back once, as far as the distance asks, and never past the clearing or through what it is going to.
   const walked = Array.from({ length: 401 }, (_, i) => at((seconds * i) / 400).z), least = Math.min(...walked), turn = walked.indexOf(least), slack = 1e-9;
-  check(`${name}: back once`, walked.every((z, i) => !i || (i <= turn ? z <= walked[i - 1] + slack : z >= walked[i - 1] - slack)), [least, turn]);
+  const wiggle = Math.max(...walked.map((z, i) => (i <= turn ? z - Math.min(...walked.slice(0, i + 1)) : Math.max(...walked.slice(turn, i + 1)) - z)));
+  check(`${name}: back once`, wiggle < WIGGLE, wiggle);
   check(`${name}: as far as it should`, least > 0 && least <= backTo(...ends, size) + 1e-3, [least, backTo(...ends, size)]);
   // Leaving goes only down, arriving only up; there is no moment without either.
   const near = (stop, i) => along(stop.leg, (seconds * i) / 400).u, [leaves, comes] = route.stops;

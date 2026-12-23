@@ -69,14 +69,16 @@ export interface Route { stops: Stop[]; seconds: number; size: Size }
 
 // ── How far back ───────────────────────────────────────────────────────────
 
-/** Two places one window apart are gone between by drawing back this share of the way or so; ever more the further apart they are, but never past the clearing. */
-const BACK = 0.42;
+/** Between two places one window apart the camera draws back about this share of the way to the clearing; more the further apart they are, but never all of it. */
+const BACK = 0.3;
+/** However close they are, it steps back as if they were this far apart: any less, and it would waver between the two. */
+const APART_LEAST = 0.8;
 
 /** How far into the wood the camera still is where it has drawn back furthest between two spots. */
 export function backTo(a: Spot, b: Spot, { W, H }: Size): number {
   // In windows, to the side and up; into the wood, in the depths the wood is measured in.
   const apart = Math.hypot((a.x - b.x) / W, (a.y - b.y) / H, a.z - b.z);
-  return Math.min(a.z, b.z) / (1 + BACK * apart);
+  return Math.min(a.z, b.z) / (1 + BACK * Math.max(APART_LEAST, apart));
 }
 
 const between = (a: number, b: number, isBefore: (t: number) => boolean) => {

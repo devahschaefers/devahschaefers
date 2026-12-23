@@ -21,8 +21,9 @@ src/
     work/                 the Work tree: plan, wood, objects, write-up
     book/                 the book: the small one in the clearing, the large
                           one that is read, and its way between them
-    trip/                 the trip: camera.ts, planes.ts (what it moves),
-                          trip.ts (with the router), places.ts and places/
+    trip/                 the trip: camera.ts (what is where), route.ts (the way),
+                          planes.ts (what it moves), trip.ts (with the router),
+                          underway.ts (the trip now), places.ts and places/
                           (what is particular to each place)
     forest/world/wood.ts, work-tree.ts, belongings.ts
                           the still wood round the clearing, the Work tree
@@ -146,16 +147,41 @@ The router still changes the page. The trip is laid over it:
    played with it in the picture.
 4. **Arrival**: every animation is removed. The page is an ordinary page.
 
-`camera.ts` is numbers only. The way is told by `u`, 0 in the clearing and 1
-at the place. Each drawing has a depth (`DEPTH`), from which follow its size
-and place at any `u`, and a strength (`STRENGTH`). `planes.ts` finds the
-elements and their depths. Because everything is a function of `u`, a trip can
-be turned round anywhere: the new leg begins at the old one's place and
-speed, and never runs past its end.
+`camera.ts` and `route.ts` are numbers only. There is one camera in one space:
+it looks straight ahead and is somewhere before the drawings, so far into the
+wood (`z`) and so far to the side and up (`x`, `y`). Each drawing has a depth
+(`DEPTH`), from which its size and place on screen follow for any camera
+(`poseAt()`), and a strength (`STRENGTH`). `planes.ts` finds the elements and
+their depths. How near the camera is to a place is told by `u`, 0 in the
+clearing and 1 there.
 
-From one place to another (the small boards in the corner) the way leads back
-through the clearing, in one movement: the place ahead is at 1, the clearing
-at 0 and the place left behind at -1.
+### Between two places
+
+From the clearing to every place leads a way of its own (`wayTo()`), which is
+the trip from Home. The one rule for everything else is in `route.ts`: **the
+camera is at the sum of these ways, each as far along as the camera is near to
+that place.** To go somewhere, that place's `u` goes softly to 1 and all others
+go softly to 0. So:
+
+- Home to a place is just that place's way.
+- From one place to another the second way begins before the first is over. The
+  camera draws back part of the way, is carried across meanwhile, and goes in
+  again, in one curve without a corner or a stop. How far it draws back follows
+  from how far apart the two are (`backTo()`): a short step for neighbours, more
+  for Work. There is no table, and no code for any pair.
+- It can be told to go elsewhere at any moment. Every `u` goes on from where it
+  is, at the speed it has.
+- What a place does (the book opening, the flap, the words) goes by its own `u`
+  only. It cannot know which other place is involved, and need not. The wood and
+  the clearing are as strong as both places let them be.
+- No edge of a drawing shows that did not on the way from Home. The rule for
+  that is linear in the camera's spot, so what holds for each way holds for
+  their sum.
+
+`BACK` (how far back) and `BETWEEN` (how quick) are the two numbers to turn if
+it should feel different, for all pairs at once. `bun run test:trip` checks the
+curve in numbers, between the real places and with many made-up ones: that
+place and speed never jump, also when told to go elsewhere half way.
 
 The browser's own view transition is skipped during a trip, because it would
 hold a photograph of the old page over it. With reduced motion there is no
@@ -201,8 +227,18 @@ as they always did, without a trip.
 3. Give its pages `place="<name>"` on `<Layout>`. They then have the small
    boards in the corner instead of the signpost.
 
-That is a working trip, there and back, from Work and to it. What to know for
-a good one:
+That is a working trip, there and back, and to and from every other place:
+those need nothing (see "Between two places"). What to know for a good one:
+
+- Everything on the page that is a thing in the wood takes its transform from
+  `poseAt(camera, depth)`, never from `u`: the camera also comes by from the
+  side, on its way to or from another place. `camera.there` is where it is once
+  at the place, for a drawing that has to end up exactly as the page has it.
+  What the thing *does* goes by `camera.u`.
+- A place that draws something itself while the camera moves (the book in
+  flight) asks `cameraNow(place)` in `underway.ts` on every frame. It is null, or
+  its `u` is 0, while the camera has nothing to do with the place: draw nothing
+  then, the clearing shows its own.
 
 - `aim()` has two points. `from` is a point of the target as the clearing
   shows it, in screen px **as if the camera were at home**; `to` is where that
@@ -216,7 +252,7 @@ a good one:
   has to be the same drawing `zoom` times larger, and its plane gives its
   transform from `poseAt(camera, depth)`. `standsFor` names the strength of the
   far one, which then waits until the page is there.
-- `strength` also overrides what the forest does on this way (`far`, `mid`,
+- `strength` goes by `u`, and also overrides what the forest does on this way (`far`, `mid`,
   `clearing`, ...). What is left of it at `u` = 1 stays in the picture behind
   the page. `seesClearing: true` keeps the live trees and creatures drawn
   there: give `clearing` and `grass` a strength that leaves something of them.
@@ -353,6 +389,9 @@ same trips as the links.
 ## Before you merge a change here
 
 - `bun run test:visual` for the clearing. The live forest must not move.
+- `bun run test:trip` for the camera.
+- Go round the places by the small boards, both ways, and change your mind on
+  the way.
 - Go to Work and back in Firefox, on the largest window you have, and turn
   round half way (click Home while the camera is moving).
 - Open and close a write-up from the middle of the page: the scroll must
