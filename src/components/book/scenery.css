@@ -1,0 +1,15 @@
+/* How the place where the book is read is inked. In its own file because it is
+   used twice: by the page (BookPlace.astro), and by the bitmaps of it that a
+   trip carries. `--line` is one screen px of pen, in the drawing's own px. */
+
+.book-wood path { fill: none; stroke: currentColor; }
+.book-wood .wood { fill: var(--color-bg); stroke-width: calc(var(--line) * 1.05); stroke-opacity: 0.95; }
+.book-wood .shade { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.62; }
+.book-wood .grain { stroke-width: calc(var(--line) * 0.65); stroke-opacity: 0.5; }
+.book-wood .knot { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.6; }
+.book-wood .blade, .book-wood .frond { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.9); stroke-opacity: 0.9; }
+.book-wood .stem { stroke-width: var(--line); }
+.book-wood .vein { stroke-width: calc(var(--line) * 0.6); stroke-opacity: 0.55; }
+.book-wood .violet { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.1); }
+.book-wood .dim { opacity: 0.62; }
+.book-wood .far { opacity: 0.34; }

@@ -29,6 +29,13 @@ function remember() {
 
 /** How far it has settled, 0 to 1, while it is being put down. */
 let settled: number | null = null;
+/** On a trip the book is carried there and back (flight.ts), which says how far it has been put down: null while it is in the air, undefined when it has nothing to say. */
+let brought: number | null | undefined;
+export function bring(down: number | null | undefined) {
+  if (down === brought) return;
+  brought = down;
+  show();
+}
 
 /** How it was last seen in the clearing. */
 let last: 'leaning' | 'faceDown' = wasRead || isRead(location.pathname) ? 'faceDown' : 'leaning';
@@ -41,12 +48,13 @@ function show() {
   const el = place(), book = el?.querySelector<SVGGElement>('[data-belonging="book"]');
   if (!el || !book) return;
   // On the way to where it is read it stays as it was: the camera is walking up to it.
-  const isAway = isRead(location.pathname) && !isTravelling();
+  const isAway = brought === null || (isRead(location.pathname) && !isTravelling()), down = brought ?? settled;
   if (!isRead(location.pathname)) last = wasRead ? 'faceDown' : 'leaning';
+  if (down !== null) last = 'faceDown';
   const { scale, [last]: spot } = onGround(el);
   el.setAttribute('transform', `translate(${spot.x} ${spot.y}) scale(${scale})`);
   book.dataset.pose = isAway ? 'away' : last === 'leaning' ? 'leaning' : 'face-down';
-  book.innerHTML = isAway ? '' : settled !== null ? drawSettling(settled) : last === 'leaning' ? drawBook(leaning) : drawLying();
+  book.innerHTML = isAway ? '' : down !== null ? drawSettling(down) : last === 'leaning' ? drawBook(leaning) : drawLying();
 }
 
 /** Where the middle of it is in the window, seen from the clearing, screen px; while it is away, where it was. For a camera that goes to it. */
@@ -92,9 +100,9 @@ document.addEventListener('astro:before-swap', (event) => { changed = (event as 
 document.addEventListener('astro:after-swap', () => {
   if (isRead(location.pathname)) remember();
   const isHome = location.pathname === '/';
-  if (!isRead(cameFrom) || !isHome || still.matches) { if (settled === null) show(); return; }
-  // On a trip the clearing is there when the camera is.
-  void putDown(isTravelling() ? new Promise((done) => document.addEventListener('forest:arrive', done, { once: true })) : changed);
+  // On a trip it is put down on the way, in one movement with it.
+  if (!isRead(cameFrom) || !isHome || still.matches || isTravelling()) { if (settled === null) show(); return; }
+  void putDown(changed);
 });
 document.addEventListener('forest:drawn', show);
 document.addEventListener('forest:arrive', () => { if (isRead(location.pathname)) show(); });

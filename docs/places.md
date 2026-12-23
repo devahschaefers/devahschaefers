@@ -2,8 +2,8 @@
 
 The site is one wood. Home is the clearing; Work is a tree at its edge, read
 from the newest work at the top down to the roots; a write-up is read
-standing at that tree. Following the Work board walks there. This note
-explains how that is built. The forest itself (the live trees, the creatures,
+standing at that tree. Blogs is the book at the foot of the trunk on the
+right. Following a board goes there. This note explains how that is built. The forest itself (the live trees, the creatures,
 the weather) is in [forest.md](forest.md).
 
 The one rule for how it all looks: as light and calm as the clearing was
@@ -18,6 +18,8 @@ src/
   components/
     camp/                 the campfire on the home page
     work/                 the Work tree: plan, wood, objects, write-up
+    book/                 the book: the small one in the clearing, the large
+                          one that is read, and its way between them
     trip/                 the trip: camera.ts, planes.ts (what it moves),
                           trip.ts (with the router), places.ts and places/
                           (what is particular to each place)
@@ -32,6 +34,8 @@ src/
     experience/index.astro           the tree
     experience/[piece].astro         a write-up, or an old category address
     experience/[category]/[post].astro   old write-up addresses
+    blogs/index.astro                the book, open at the list
+    blogs/[post].astro               the book, open at a post
 ```
 
 `Layout.astro` writes on `<main>` where a page is (`data-place`, `clearing`
@@ -82,11 +86,12 @@ closed against the nearest trunk. Once a page that is read in it has been open
 (`isRead()`, the one place that says which: Blogs and its posts) it lies face
 down there for the rest of the visit (`sessionStorage`). While such a page is
 up it is not in the clearing: it is in the visitor's hands (on a trip there it
-stays in the picture until the camera has arrived). `bookInClearing()` tells
-where it is or was, for a camera that goes to it. Coming home from one, by
-whatever way, it is put down (`settling.ts`): once, only then, and only when
-the clearing is really to be seen, after the page's own transition or at the
-end of a trip. With reduced motion it simply lies there.
+stays in the picture until it is picked up). `bookInClearing()` tells
+where it is or was, for a camera that goes to it. Coming home from one
+without a trip it is put down (`settling.ts`): once, only then, and only when
+the clearing is really to be seen, after the page's own transition. On a trip
+home it is put down on the way, by `flight.ts` through `bring()`, with the
+same end to the movement. With reduced motion it simply lies there.
 
 `ground.ts` finds both places: leaning, its head touches the trunk; lying, it
 is moved along until no fern stands in front of it. The forest engine only
@@ -261,6 +266,51 @@ closing scrolls the tree to that piece. All this is Work's own, and is in
 
 Full and TLDR are one page; the switch is `WriteUp.astro`'s.
 
+## Blogs, the book
+
+The page (`BookPlace.astro`) is the foot of the nearest trunk on the right,
+large and quiet, with the open book in front of it. There are three layouts,
+and they differ in how much of the book there is room for:
+
+- a large window (at least 2128 x 1286 screen px): both pages. The left one has
+  a pressed twig, or beside a post the thing it is about;
+- any other window: the right page, with the left half folded up at the side;
+- a phone: the right page, as long as what is on it. The page scrolls.
+
+Except on a phone nothing moves but the words: the right page is a scroller of
+its own, and `reading.ts` makes it behave as a page does (the wheel and the
+keys work anywhere, Back and Forward find a post where it was left).
+
+| file | what it is |
+| --- | --- |
+| `open-book.ts` | the open book of the page, SVG, in a fixed view |
+| `large.ts` | the same book on a canvas, in any pose, for the trip |
+| `flight.ts` | the way between the clearing and the page |
+| `turn.ts` | a page turned, for a post opened or put back |
+| `scenery.ts`, `undergrowth.ts`, `pressed.ts` | trunk, ferns and grass; the twig |
+| `plates.ts` | their bitmaps while the camera moves |
+| `trip/places/blogs.ts` | the place as the trip knows it |
+
+**The way there.** The camera goes to the foot of the trunk: the page's trunk
+is lined up with the live one and comes in as that one goes. The book has a
+way of its own. `bookAt(u)` in `flight.ts` is where it is and how it is held:
+at 0 as the small one was left (leaning or face down), at 1 exactly as the
+page's drawing. In between it is one movement, so it can be turned round
+anywhere. Going home the same way ends lying down; below `TOUCHES_AT` the
+clearing's own small book is shown, still settling. The canvas has a fixed
+number of pixels, however large the book is on the screen, and is in the
+picture only during a trip. If you change the look of one book, look at the
+other two (`draw.ts` in the clearing, `large.ts` in the air).
+
+**A page turned.** The leaf is made of upright strips, each hinged on the one
+before, with copies of the two pages on its sides. The old page is held in
+front of the new one until the leaf has covered it. A key that scrolls lays the
+page down at once.
+
+**A new post** needs nothing here: it is on the list and gets its page from
+its content file. For its drawing on the left page it uses the object of the
+piece of work it belongs to.
+
 ## Old addresses
 
 `/experience/ml`, `/swe`, `/agents`, `/data` lead to `/experience`, and
@@ -269,7 +319,7 @@ have been shared; keep them.
 
 ## Keys
 
-Esc closes a write-up, or goes home from the tree. Back and Forward make the
+Esc closes a write-up or puts a post back, and goes home from the tree or the list. Back and Forward make the
 same trips as the links.
 
 ## Before you merge a change here
@@ -279,5 +329,7 @@ same trips as the links.
   round half way (click Home while the camera is moving).
 - Open and close a write-up from the middle of the page: the scroll must
   come back.
+- Go to Blogs and back twice: the book leans the first time and lies on its
+  face the second. Open a post, scroll, go Back and Forward.
 - Look at 2560x1540, 1440x900, a low window (1280x720) and a phone. The words
   at home have nothing behind them, and no tag touches another.

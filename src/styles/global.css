@@ -145,13 +145,15 @@ textarea {
 
 /* At the Work tree the page is the wood itself, from edge to edge. */
 /* Its edge cuts off what runs past the sides, never what stands above it. */
-.at-tree {
+.at-tree, .at-book {
   flex: 1;
   overflow-x: clip;
   margin-inline: -1rem;
 }
-@media (min-width: 640px) { .at-tree { margin-inline: -1.5rem; } }
-@media (min-width: 1024px) { .at-tree { margin: -1rem 0 0; } }
+/* The book's page is as long as what is on it; the ground goes on to the foot of the window. */
+.at-book { display: flex; flex-direction: column; }
+@media (min-width: 640px) { .at-tree, .at-book { margin-inline: -1.5rem; } }
+@media (min-width: 1024px) { .at-tree, .at-book { margin: -1rem 0 0; } }
 
 /* The trunk's centre line, from the left of the page: in the middle, or where
    there is only room for limbs on one side (components/work/plan.ts), left. */
@@ -426,3 +428,15 @@ html[data-trip] .parked { animation: none; }
 /* The page is as wide with a short write-up as with the tree it stands at. */
 html:has([data-place="work"]) { overflow-y: scroll; }
 .left-behind--in-front { z-index: 1; }
+
+/* A page of the book turning (components/book/turn.ts): of the old page only one side is still seen, and over it the leaf. */
+.left-behind.is-turning { visibility: hidden; }
+.page-leaf { position: fixed; z-index: 2; visibility: visible; perspective-origin: 0 50%; pointer-events: none; }
+.page-leaf-ribbon { z-index: 3; visibility: visible !important; pointer-events: none; }
+.page-leaf-hinge, .page-leaf-strip { transform-style: preserve-3d; }
+.page-leaf-hinge { width: 0; height: 100%; transform-origin: 0 50%; }
+.page-leaf-strip { position: absolute; top: 0; transform-origin: 0 50%; }
+.page-leaf-side { position: absolute; inset: 0; overflow: hidden; background: var(--paper); border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); backface-visibility: hidden; }
+.page-leaf-side--back { transform: rotateY(180deg); }
+.page-leaf-strip--edge > .page-leaf-side { border-right: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
+.page-leaf-strip--edge > .page-leaf-side--back { border-right: 0; border-left: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }

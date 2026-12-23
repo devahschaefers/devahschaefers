@@ -21,6 +21,8 @@ export interface Plane {
   transform: ((camera: Camera) => string) | null;
   /** the place it is part of: seen only from the way there. Null: it is in the clearing, seen from every way. */
   place: TripPlace | null;
+  /** How strong it is when nothing moves, if that is less than fully: the boards are dimmed with the trunks. */
+  atRest?: number;
 }
 
 /** Whether the camera is under way. */
@@ -86,9 +88,10 @@ export function pagePlanes(root: Element, zoom: number): Plane[] {
   const trail = root.querySelector<HTMLElement>(':scope > [data-trail]');
   // The phone's plank is on every page, and stays.
   if (trail && hangsFixed(trail)) {
+    const atRest = Number(getComputedStyle(trail).opacity);
     planes.push('corner' in trail.dataset
-      ? { el: trail, strength: 'corner', transform: null, place }
-      : { el: trail, strength: 'signpost', transform: standing('clearing', corner(trail), zoom), place: null });
+      ? { el: trail, strength: 'corner', transform: null, place, atRest }
+      : { el: trail, strength: 'signpost', transform: standing('clearing', corner(trail), zoom), place: null, atRest });
   }
   return planes;
 }
