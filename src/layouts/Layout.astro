@@ -14,6 +14,8 @@ interface Props {
   centered?: boolean;
   /** Which part of the wood the page is in: the clearing, or at the Work tree. */
   place?: 'clearing' | 'work';
+  /** The piece of work whose write-up this page is: a sheet in front of the Work tree. */
+  piece?: string;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
   current = 'home',
   centered = false,
   place = 'clearing',
+  piece,
 } = Astro.props;
 
 // The page is a clearing. Below lg the body is the whole clearing with the
@@ -73,7 +76,7 @@ const faviconVersion = Math.trunc(
     </div>
     <Touches />
     <Nav current={current} corner={place === 'work'} />
-    <main id="main" tabindex="-1" data-place={place} class:list={place === 'work' ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
     <script>

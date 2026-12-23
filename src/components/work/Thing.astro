@@ -1,0 +1,30 @@
+---
+// The drawing that stands for a piece of work: on its limb of the tree, and
+// at the head of its write-up when it has been picked up (trip/piece.ts).
+import { drawingOf } from './objects';
+import { Easel } from './objects/easel';
+import { OBJECT_UNIT } from './scenery';
+
+interface Props { slug: string }
+const { slug } = Astro.props;
+const easel = new Easel(OBJECT_UNIT);
+drawingOf(slug)(easel);
+---
+
+<svg class="drawing" viewBox="-62 -98 124 100" width="124" height="100" aria-hidden="true" set:html={easel.svg()} />
+
+<style>
+  .drawing {
+    --line: calc(1px / var(--zoom));
+    display: block;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .drawing :global(path) { fill: none; stroke: none; }
+  .drawing :global(.p) { fill: oklch(25.4% 0.0095 285.6); }
+  .drawing :global(.ph) { fill: oklch(20.4% 0.005 285.6); }
+  .drawing :global(.pv) { fill: oklch(31% 0.036 274); }
+  .drawing :global(.l) { stroke: currentColor; stroke-width: calc(var(--line) * var(--pen)); }
+  .drawing :global(.v) { stroke: var(--color-pop); stroke-width: calc(var(--line) * var(--pen)); }
+</style>

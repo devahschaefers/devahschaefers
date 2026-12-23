@@ -29,3 +29,6 @@ export const WORK_PIECES: readonly WorkPiece[] = [
   { slug: 'disinfo-detection', kind: 'project', from: [2023, 6], to: [2023, 6] },
   { slug: 'raycast-calendar', kind: 'project', from: [2022, 8], to: [2022, 8] },
 ];
+
+/** The pages Work was once sorted into; their addresses still answer (pages/experience). */
+export const OLD_CATEGORIES = ['ml', 'swe', 'agents', 'data'] as const;

@@ -1,0 +1,118 @@
+---
+// One piece of work, written up on a sheet in front of the tree. The thing it
+// is about stands at its head. Some have only their short version yet; where
+// there are two, the switch is remembered.
+import LeafRule from '../LeafRule.astro';
+import BackToTop from '../BackToTop.astro';
+import ProseTable from '../ProseTable.astro';
+import Sheet from '../Sheet.astro';
+import Thing from './Thing.astro';
+import { FULL_POSTS } from '../../data/workContent';
+import type { PieceOfWork } from './pieces';
+import { render } from 'astro:content';
+
+interface Props { piece: PieceOfWork }
+const { slug, title, post, tldr } = Astro.props.piece;
+/** "Open Project @ Berkeley · Lead Developer · Jan 2025 — May 2025": the dates get a line of their own. */
+const context = (post.data.context ?? '').split(' · '), dates = context.pop();
+
+const canReadFull = FULL_POSTS.has(slug);
+const Short = tldr && (await render(tldr)).Content;
+const Full = canReadFull || !Short ? (await render(post)).Content : undefined;
+const mode = Full ? 'full' : 'tldr';
+const copies = [{ name: 'full', Copy: Full }, { name: 'tldr', Copy: Short }] as const;
+const buttons = [{ name: 'full', label: 'Full', open: canReadFull }, { name: 'tldr', label: 'TLDR', open: true }] as const;
+---
+
+<Sheet long={canReadFull}>
+  <article class="work-page" data-work-reader data-work-mode={mode} data-work-full-available={String(canReadFull)}>
+    <header class="work-page-header">
+      <div class="work-page-topline">
+        <a href="/experience" class="link-internal">← Back to work</a>
+        {Short && (
+          <div class="tldr-toggle" role="group" aria-label="Reading mode">
+            {buttons.map(({ name, label, open }, i) => (
+              <>
+                {i > 0 && <span class="tldr-toggle__sep" aria-hidden="true">/</span>}
+                <button type="button" class:list={['tldr-toggle__button', { 'is-active': mode === name, 'is-disabled': !open }]} data-work-mode-button={name} aria-pressed={String(mode === name)} disabled={!open}>{label}</button>
+              </>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div class="head">
+        <div>
+          {context.length > 0 && <div class="work-page-meta">{context.join(' · ')}</div>}
+          <div class="work-page-meta">{dates}</div>
+          <h1 class="section-heading work-page-title mb-0!">{title}</h1>
+        </div>
+        <span class="picked-up" data-picked-up><Thing slug={slug} /></span>
+      </div>
+      <LeafRule />
+    </header>
+
+    {copies.map(({ name, Copy }) => Copy && (
+      <div class:list={['work-post', 'work-copy', name === 'tldr' && 'work-copy--tldr']} data-work-copy={name} hidden={mode !== name} aria-hidden={String(mode !== name)}>
+        <Copy components={{ table: ProseTable }} />
+      </div>
+    ))}
+
+    <div class="foot">
+      <BackToTop />
+      <a href="/experience" class="link-internal">← Back to work</a>
+    </div>
+  </article>
+</Sheet>
+
+<script>
+  const KEPT_AS = 'work-reading-mode';
+  const kept = () => { try { return localStorage.getItem(KEPT_AS); } catch { return null; } };
+  const keep = (mode: string) => { try { localStorage.setItem(KEPT_AS, mode); } catch { /* the switch still works for this page */ } };
+
+  function setUpReader() {
+    const reader = document.querySelector<HTMLElement>('body > main [data-work-reader]');
+    if (!reader || reader.dataset.ready) return;
+    reader.dataset.ready = 'true';
+    const buttons = [...reader.querySelectorAll<HTMLButtonElement>('[data-work-mode-button]')];
+    const show = (mode: string) => {
+      reader.dataset.workMode = mode;
+      for (const button of buttons) {
+        const on = button.dataset.workModeButton === mode;
+        button.classList.toggle('is-active', on);
+        button.ariaPressed = String(on);
+      }
+      for (const copy of reader.querySelectorAll<HTMLElement>('[data-work-copy]')) {
+        copy.hidden = copy.dataset.workCopy !== mode;
+        copy.ariaHidden = String(copy.hidden);
+      }
+    };
+    if (buttons.length && reader.dataset.workFullAvailable === 'true') show(kept() === 'tldr' ? 'tldr' : 'full');
+    for (const button of buttons) button.addEventListener('click', () => { const mode = button.dataset.workModeButton!; show(mode); keep(mode); });
+  }
+  setUpReader();
+  // As soon as the page is in, so that a sheet never unfolds with one text and settles on the other.
+  document.addEventListener('astro:after-swap', setUpReader);
+</script>
+
+<style>
+  .head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .picked-up {
+    flex: none;
+    width: 5.6rem;
+    margin: -0.4rem 0.4rem 0.1rem 0;
+    color: var(--forest-ink, var(--color-text-muted));
+  }
+  .picked-up :global(.drawing) { width: 100%; height: auto; }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+</style>

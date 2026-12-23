@@ -17,7 +17,7 @@ export interface Belongings { book: Belonging; backpack: Belonging }
 const DRAWN_ZOOM = 1.7;
 /** The book's lower corner stands this far from the trunk's edge and above the page's foot, px at DRAWN_ZOOM, leaning by BOOK_LEAN. */
 const BOOK_FROM_TRUNK = 18;
-const BOOK_UP = 36;
+const BOOK_UP = 20;
 const BOOK_LEAN = 0.2;
 /** The backpack hangs this far down the page: on the second trunk, or higher up the only one, clear of the woodpecker. */
 const BACKPACK_DOWN = 0.445;

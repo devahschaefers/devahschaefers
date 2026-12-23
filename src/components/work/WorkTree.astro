@@ -10,9 +10,8 @@
 
 import { piecesOfWork } from './pieces';
 import { ABOVE_PAGE, planWork, type PlanKind } from './plan';
-import { drawingOf } from './objects';
-import { Easel } from './objects/easel';
-import { OBJECT_UNIT, SIDE_REACH, TREE_REACH, groundSvg, sideSvg, treeSvg } from './scenery';
+import Thing from './Thing.astro';
+import { SIDE_REACH, TREE_REACH, groundSvg, sideSvg, treeSvg } from './scenery';
 import { board } from './boards';
 import woodInk from './wood.css?raw';
 
@@ -27,7 +26,6 @@ const GROUND_SHOWN = { wide: GROUND_HALF, narrow: 640 };
 const px = (n: number) => `${Math.round(n * 10) / 10}px`;
 /** Where something stands in each plan, as the custom properties the layout reads. */
 const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind) => `--${kind}-${name}:${px(at(kind))}`).join(';');
-const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); drawingOf(slug)(easel); return easel.svg(); };
 ---
 
 <div class="timeline trunk-rule" data-work-tree style={stand('height', (kind) => plans[kind].height)}>
@@ -50,7 +48,7 @@ const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); draw
   <div class="layer things" data-layer="things" aria-hidden="true">
     {pieces.map(({ slug }, i) => (
       <a class="thing" href={`/experience/${slug}`} tabindex="-1" data-piece={slug} style={`${stand('x', (kind) => plans[kind].pieces[i].standX)};${stand('y', (kind) => plans[kind].pieces[i].standY)}`}>
-        <svg viewBox="-62 -98 124 100" width="124" height="100" set:html={objectSvg(slug)} />
+        <Thing slug={slug} />
       </a>
     ))}
   </div>
@@ -141,21 +139,14 @@ const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); draw
     margin: -98px 0 0 -62px;
     -webkit-tap-highlight-color: transparent;
   }
-  .thing svg {
-    display: block;
-    overflow: visible;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .thing :global(.drawing) {
     transform-origin: 50% 98%;
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
   }
-  .thing :global(path) { fill: none; stroke: none; }
-  .thing :global(.p) { fill: oklch(25.4% 0.0095 285.6); }
-  .thing :global(.ph) { fill: oklch(20.4% 0.005 285.6); }
-  .thing :global(.pv) { fill: oklch(31% 0.036 274); }
-  .thing :global(.l) { stroke: currentColor; stroke-width: calc(var(--line) * var(--pen)); }
-  .thing :global(.v) { stroke: var(--color-pop); stroke-width: calc(var(--line) * var(--pen)); }
-  .thing.is-near svg { color: var(--color-text-secondary); transform: translateY(-1px) scale(1.035); }
+  .thing.is-near :global(.drawing) { color: var(--color-text-secondary); transform: translateY(-1px) scale(1.035); }
+
+  /* Picked up: it is at the head of its write-up. */
+  .thing:global(.is-away) :global(.drawing) { visibility: hidden; }
 
   /* ── The words ── */
   .hanging, .year, .tag {
@@ -246,6 +237,6 @@ const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); draw
 
   @media (prefers-reduced-motion: reduce) {
     .thing svg { transition: none; }
-    .thing.is-near svg { transform: none; }
+    .thing.is-near :global(.drawing) { transform: none; }
   }
 </style>

@@ -1,9 +1,6 @@
 ---
 // The campfire in the middle of the clearing: warm but small. The drawing is
-// fire.ts; this is what moves in it. Every moving part is an element of its
-// own, animated with opacity and transform only, and all of them step on one
-// 0.23 s beat like a hand-drawn film, so the browser has a new picture to
-// composite about four times a second, not sixty.
+// fire.ts; what moves in it, and how, is flicker.ts.
 import { drawFire, SMOKE } from './fire';
 
 const fire = drawFire();
@@ -17,16 +14,20 @@ const SPARKS = [
   <span class="glow glow--far"></span>
   <span class="glow glow--near"></span>
   <svg class="ink part" viewBox={fire.viewBox} set:html={fire.back} />
-  {fire.flames.map((frame, i) => <svg class="ink part flame" style={`--i:${i}`} viewBox={fire.viewBox} set:html={frame} />)}
+  {fire.flames.map((frame) => <svg class="ink part flame" viewBox={fire.viewBox} set:html={frame} />)}
   <svg class="ink part" viewBox={fire.viewBox} set:html={fire.front} />
   <svg class="ink part steam" viewBox={fire.viewBox} set:html={fire.steam} />
-  {SPARKS.map(({ from, drift }, i) => <span class="spark" style={`--i:${i};--from:${from}rem;--drift:${drift}rem`}></span>)}
-  {SMOKE.map((d, i) => <svg class="ink wisp" style={`--i:${i}`} viewBox="-20 -92 40 94"><path class="ink-fine" d={d} /></svg>)}
+  {SPARKS.map(({ from, drift }) => <span class="spark" data-from={from} data-drift={drift}></span>)}
+  {SMOKE.map((d) => <svg class="ink wisp" viewBox="-20 -92 40 94"><path class="ink-fine" d={d} /></svg>)}
 </div>
+
+<script>
+  import { keepBurning } from './flicker';
+  keepBurning();
+</script>
 
 <style>
   .campfire {
-    --beat: 0.23s;
     position: relative;
     width: 100%;
     aspect-ratio: 220 / 240;
@@ -41,7 +42,6 @@ const SPARKS = [
   .glow--near {
     inset: 50% 7% -14%;
     background: radial-gradient(closest-side, color-mix(in oklab, var(--firelight) 26%, transparent), color-mix(in oklab, var(--firelight) 9%, transparent) 48%, transparent);
-    animation: glow calc(var(--beat) * 9) steps(1, end) infinite;
   }
   /* Cut off at the page's foot and, on a phone, at its sides, so that it never
      makes the page any larger. */
@@ -52,21 +52,10 @@ const SPARKS = [
   @media (min-width: 1024px) {
     .glow--far { inset-inline: -125%; }
   }
-  @keyframes glow {
-    0%, 100% { opacity: 0.94; }
-    23% { opacity: 0.86; }
-    45% { opacity: 1; }
-    67% { opacity: 0.9; }
-    84% { opacity: 0.97; }
-  }
 
-  /* Three drawn frames, shown in turn. */
-  .flame { opacity: 0; animation: flame calc(var(--beat) * 3) steps(1, end) calc(var(--beat) * (var(--i) - 3)) infinite; }
-  @keyframes flame {
-    0% { opacity: 1; }
-    /* (held a moment past its third, so that the fire is never without a flame) */
-    40%, 100% { opacity: 0; }
-  }
+  /* One of them at a time; the second is also the one a still fire shows. */
+  .flame { opacity: 0; }
+  .flame:nth-child(2 of .flame) { opacity: 1; }
 
   .spark {
     position: absolute;
@@ -77,21 +66,9 @@ const SPARKS = [
     border-radius: 50%;
     background: var(--firelight);
     opacity: 0;
-    animation: spark calc(var(--beat) * 17) steps(17, end) calc(var(--beat) * var(--i) * -5) infinite;
-  }
-  @keyframes spark {
-    0% { transform: translate(var(--from), 0); opacity: 0; }
-    12% { opacity: 0.9; }
-    60% { opacity: 0.4; }
-    82%, 100% { transform: translate(calc(var(--from) + var(--drift)), -4.6rem); opacity: 0; }
   }
 
-  .steam { opacity: 0; animation: steam calc(var(--beat) * 16) steps(16, end) infinite; }
-  @keyframes steam {
-    0% { transform: translateY(2%); opacity: 0; }
-    30% { opacity: 0.7; }
-    100% { transform: translateY(-4%); opacity: 0; }
-  }
+  .steam { opacity: 0.5; }
 
   /* Smoke finds its way out past the tripod's head. */
   .wisp {
@@ -101,19 +78,7 @@ const SPARKS = [
     width: 17%;
     opacity: 0;
     transform-origin: 50% 100%;
-    animation: wisp calc(var(--beat) * 42) steps(42, end) calc(var(--beat) * var(--i) * -14) infinite;
-  }
-  @keyframes wisp {
-    0% { transform: translate(0, 30%) scale(0.7); opacity: 0; }
-    22% { opacity: 0.42; }
-    60% { opacity: 0.2; }
-    100% { transform: translate(38%, -55%) scale(1.15); opacity: 0; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .campfire :is(.flame, .spark, .steam, .wisp, .glow) { animation: none; }
-    .flame:nth-of-type(2) { opacity: 1; }
-    .wisp:nth-last-of-type(2) { opacity: 0.25; }
-    .steam { opacity: 0.5; }
-  }
+  .wisp:nth-last-of-type(2) { opacity: 0.25; }
 </style>

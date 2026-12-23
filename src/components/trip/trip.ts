@@ -16,6 +16,7 @@ import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from
 import { along, planLeg, STRENGTH, type Leg } from './camera';
 import { aimAt, distantStand, forestPlanes, frame, pagePlanes, stretchSeen, type Aim, type Plane } from './planes';
 import type { Place } from '../forest/present/page';
+import { fetchBackdrop, openPiece, park, pickUp, putBack, scrollFor, treeHere } from './piece';
 import { covers, layPlate, paintPlate, type TreePlate } from '../work/plate';
 
 /** The way is written out as this many keyframes a second; the compositor draws the frames between. */
@@ -27,9 +28,9 @@ const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** The page that is up (not one left behind). */
 const main = () => document.querySelector<HTMLElement>('body > main');
 const placeOfPage = (): Place => (main()?.dataset.place === 'work' ? 'work' : 'clearing');
-const placeOfPath = (path: string): Place => (/^\/experience\/?$/.test(path) ? 'work' : 'clearing');
-/** Pages at the Work tree that are not the tree itself (an open write-up) are no end of a trip. */
-const isOpenPiece = (path: string) => /^\/experience\/./.test(path);
+const placeOfPath = (path: string): Place => (/^\/experience(\/|$)/.test(path) ? 'work' : 'clearing');
+/** The piece whose write-up is at this address, if one is. */
+const pieceAt = (path: string) => path.match(/^\/experience\/([^/]+)\/?$/)?.[1];
 
 interface Trip {
   leg: Leg;
@@ -59,7 +60,7 @@ function between(a: Aim, b: Aim, share: number): Aim {
 const aimNow = (t: Trip) => between(t.before, t.aim, Math.min(1, (now() - t.began) / SECOND / t.leg.seconds));
 
 function planesNow(zoom: number): Plane[] {
-  const stand = distantStand()!, treeIsUp = !!document.querySelector('main [data-work-tree]');
+  const stand = distantStand()!, treeIsUp = !!document.querySelector('main [data-work-tree], .parked [data-work-tree]');
   return [...forestPlanes(zoom, treeIsUp), ...pagePlanes(document.body, zoom, stand), ...(left ? pagePlanes(left, zoom, stand) : [])];
 }
 
@@ -70,12 +71,12 @@ const WORK_PAGE = '/experience';
 const SETTLED_MS = 1200;
 let plate: TreePlate | null = null;
 let painting = false;
-/** The Work page's wood, fetched ahead while the visitor is in the clearing. */
+/** The Work page's tree, fetched ahead while the visitor is in the clearing or reading a write-up. */
 let fetched: Promise<Element | null> | null = null;
 
-const fetchWoods = async () => {
+const fetchTree = async () => {
   const page = await fetch(WORK_PAGE).then((answer) => (answer.ok ? answer.text() : '')).catch(() => '');
-  return new DOMParser().parseFromString(page, 'text/html').querySelector('[data-layer="wood"]');
+  return new DOMParser().parseFromString(page, 'text/html').querySelector('[data-work-tree]');
 };
 
 /** The tree comes out of the dark at PAINTED_FROM on the way, and by SEEN_FROM it is strong enough that a missing piece would show. */
@@ -95,23 +96,24 @@ function whenIdle(run: () => void) {
   else setTimeout(run, SETTLED_MS);
 }
 
+const isSaving = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
 /** Have the bitmaps ready for the next trip, whichever way it goes. */
 function prepare() {
   if (still.matches || trip || painting) return;
-  const tree = document.querySelector('body > main [data-work-tree]');
-  const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (!distantStand() || (!tree && saving) || isPainted(tree, SEEN_FROM)) return;
+  const tree = treeHere();
+  if (!distantStand() || (!tree && isSaving()) || isPainted(tree, SEEN_FROM)) return;
   painting = true;
   whenIdle(async () => {
     try {
-      const woods = tree ? tree.querySelector('[data-layer="wood"]') : await (fetched ??= fetchWoods());
+      const woods = (tree ?? (await (fetched ??= fetchTree())))?.querySelector('[data-layer="wood"]');
       if (woods && !trip && (!tree || tree.isConnected)) {
         const { view, seen, trunk } = lookAhead(tree, PAINTED_FROM);
         plate = await paintPlate(woods, trunk, view, seen);
       }
     } catch { /* the trip goes without: the drawing itself moves */ }
     painting = false;
-    if (!trip && !document.hidden && document.querySelector('body > main [data-work-tree]') !== tree) prepare();
+    if (!trip && !document.hidden && treeHere() !== tree) prepare();
   });
 }
 
@@ -120,7 +122,7 @@ function play(t: Trip) {
   // Everything is measured lying still.
   for (const animation of t.playing) animation.cancel();
   const { W, H, zoom } = frame(), start = now(), done = (start - t.began) / SECOND, rest = Math.max(0, t.leg.seconds - done);
-  for (const tree of document.querySelectorAll('main [data-work-tree]')) if (isPainted(tree, SEEN_FROM)) layPlate(plate!, tree.querySelector('[data-layer="wood"]')!);
+  for (const tree of document.querySelectorAll('main [data-work-tree], .parked [data-work-tree]')) if (isPainted(tree, SEEN_FROM)) layPlate(plate!, tree.querySelector('[data-layer="wood"]')!);
   const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND));
   const cameras = Array.from({ length: steps + 1 }, (_, i) => {
     const share = Math.min(1, (done + (rest * i) / steps) / t.leg.seconds);
@@ -189,7 +191,7 @@ function setAside() {
   aside.inert = true;
   aside.ariaHidden = 'true';
   const { zoom } = frame();
-  const things = [main(), document.querySelector<HTMLElement>('body > [data-trail]')].filter((el) => el !== null);
+  const things = [document.querySelector<HTMLElement>('body > .parked'), main(), document.querySelector<HTMLElement>('body > [data-trail]')].filter((el) => el !== null);
   const spots = things.map((el) => { const r = el.getBoundingClientRect(); return { r, fixed: getComputedStyle(el).position === 'fixed', shown: el.tagName === 'MAIN' || getComputedStyle(el).position === 'fixed' }; });
   things.forEach((el, i) => {
     const { r, fixed, shown } = spots[i];
@@ -220,22 +222,64 @@ function keepStyles(newHead: HTMLElement): (() => Element[]) {
 
 // ── With the router ───────────────────────────────────────────────────────
 
+/** What a change of page is, when it is no trip: a piece picked up, or put back. */
+let turning: { way: 'open' | 'close'; slug: string; scrolls: boolean } | null = null;
+/** Which entry of the history (the router counts them) is the tree this write-up was opened from. */
+let treeEntry: number | null = null;
+const entryNow = () => (history.state as { index?: number } | null)?.index ?? null;
+
 function onDeparture(event: TransitionBeforePreparationEvent) {
+  const opens = pieceAt(event.to.pathname), closes = openPiece();
+  // Picked up while the camera is still moving: it is there now.
+  if (trip && opens) { at = placeOfPage(); arrive(); }
   const from = trip ? at : placeOfPage(), to = placeOfPath(event.to.pathname), stand = distantStand();
-  if (from === to && !trip) return;
-  if (still.matches || !stand || isOpenPiece(event.to.pathname) || isOpenPiece(event.from.pathname)) return;
-  const { H, zoom } = frame(), tree = document.querySelector('body > main [data-work-tree]') ?? left?.querySelector('[data-work-tree]');
+  turning = null;
+  if (opens && opens !== closes) {
+    // Going Forward the history is there already; following a link it is not.
+    const entry = entryNow(), fromTree = event.direction === 'forward' && document.querySelector('body > main [data-work-tree]');
+    treeEntry = !fromTree || entry === null ? null : event.navigationType === 'traverse' ? entry - 1 : entry;
+  }
+  if (from === to && !trip) {
+    if (to === 'work' && (opens || closes) && opens !== closes) turning = { way: opens ? 'open' : 'close', slug: opens ?? closes!, scrolls: event.navigationType !== 'traverse' };
+    return;
+  }
+  if (still.matches || !stand || opens || (closes && !trip && !treeHere())) return;
+  const { H, zoom } = frame(), tree = treeHere() ?? left?.querySelector('[data-work-tree]');
   let aim: Aim;
   if (to === 'work' && !tree) {
     const read = event.navigationType === 'traverse' ? Number(history.state?.scrollY) || 0 : 0;
     aim = aimAt(document.querySelector('[data-ruler-tree]')!, pageTop(read), { H, zoom }, stand);
   } else if (trip || !tree) aim = trip!.aim;
   else aim = aimAt(tree, tree.getBoundingClientRect().top, { H, zoom }, stand);
+  if (closes) tree?.querySelector('.is-away')?.classList.remove('is-away');
   setOff(to, aim);
 }
 
 let stylesLeft: (() => Element[]) | null = null;
+/** The router puts the write-up up, or takes it down: the tree goes behind it, or the sheet is held in front. */
+function turnPage(event: TransitionBeforeSwapEvent, { way }: { way: 'open' | 'close' }) {
+  const swap = event.swap;
+  event.swap = () => {
+    const tree = treeHere();
+    if (way === 'open') {
+      const parked = tree && park(tree, tree.getBoundingClientRect().top);
+      swap();
+      if (parked) document.body.prepend(parked);
+    } else {
+      stylesLeft = keepStyles(event.newDocument.head);
+      document.querySelector('body > .parked')?.remove();
+      document.querySelector('body > [data-trail]')?.remove();
+      left = setAside();
+      left.classList.add('left-behind--in-front');
+      swap();
+      document.body.append(left);
+      leftStyles = stylesLeft();
+    }
+  };
+}
+
 function onSwap(event: TransitionBeforeSwapEvent) {
+  if (turning) { turnPage(event, turning); return; }
   if (!trip) return;
   const swap = event.swap;
   event.swap = () => {
@@ -253,8 +297,19 @@ function onSwap(event: TransitionBeforeSwapEvent) {
 }
 
 function onSwapped() {
+  if (turning) {
+    const { way, slug, scrolls } = turning;
+    turning = null;
+    if (way === 'open') pickUp();
+    else {
+      if (scrolls) window.scrollTo({ top: scrollFor(slug), behavior: 'instant' });
+      putBack(slug, left);
+      left = null;
+    }
+    return;
+  }
   if (!trip) {
-    // A page change without a trip (reduced motion, an open write-up).
+    // A page change without a trip (reduced motion, a write-up opened from its address).
     if (placeOfPage() !== at) {
       at = placeOfPage();
       document.dispatchEvent(new CustomEvent('forest:depart', { detail: at }));
@@ -264,7 +319,7 @@ function onSwapped() {
     return;
   }
   if (placeOfPage() !== at) return;
-  const tree = document.querySelector('body > main [data-work-tree]'), stand = distantStand();
+  const tree = treeHere(), stand = distantStand();
   // Now that the page is here, head for exactly where its trunk is.
   if (tree && stand) {
     const { H, zoom } = frame(), aim = aimAt(tree, tree.getBoundingClientRect().top, { H, zoom }, stand);
@@ -281,7 +336,7 @@ function onSwapped() {
 const photograph = document.startViewTransition?.bind(document);
 if (photograph) {
   document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
-    if (!trip) return photograph(update);
+    if (!trip && !turning) return photograph(update);
     const done = Promise.resolve().then(() => (typeof update === 'function' ? update() : undefined)).then(() => undefined);
     return { updateCallbackDone: done, ready: done, finished: done, skipTransition() {}, types: new Set() };
   }) as typeof document.startViewTransition;
@@ -289,13 +344,40 @@ if (photograph) {
 
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
-  if (at === 'work' && placeOfPath(location.pathname) === 'work') navigate('/');
+  if (openPiece()) close();
+  else if (at === 'work' && placeOfPath(location.pathname) === 'work') navigate('/');
+}
+
+/** Puts the piece back: Back, if that is where it came from, so that the way home stays short. */
+function close() {
+  const entry = entryNow();
+  if (treeEntry !== null && entry !== null && treeEntry < entry) history.go(treeEntry - entry);
+  else navigate(WORK_PAGE);
+}
+
+/** With a write-up open, a link to Work puts it back, and so does a click beside the sheet. */
+function onClick(event: MouseEvent) {
+  if (!openPiece() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const on = event.target as Element, link = on.closest('a');
+  if (link ? link.pathname.replace(/\/$/, '') !== WORK_PAGE || link.origin !== location.origin : on.closest('[data-sheet], [data-trail], button') || !on.closest('main, body')) return;
+  // Someone marking text who ends beside the sheet is not done with it.
+  if (!link && !window.getSelection()?.isCollapsed) return;
+  event.preventDefault();
+  close();
+}
+
+/** A write-up opened from its address gets its tree once everything else is there. */
+function fillBackdrop() {
+  if (openPiece() && !treeHere() && !isSaving()) whenIdle(() => { void fetchBackdrop((fetched ??= fetchTree())).then(prepare); });
 }
 
 document.addEventListener('astro:before-preparation', onDeparture);
 document.addEventListener('astro:before-swap', onSwap);
 document.addEventListener('astro:after-swap', onSwapped);
 document.addEventListener('keydown', onKey);
+// Before the router, which takes every click on a link for a new page.
+document.addEventListener('click', onClick, { capture: true });
+document.addEventListener('astro:page-load', fillBackdrop);
 document.addEventListener('forest:drawn', () => { if (!trip) rest(); prepare(); });
 document.addEventListener('scrollend', prepare);
 window.addEventListener('resize', () => { if (!trip) rest(); });

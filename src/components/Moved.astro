@@ -1,0 +1,24 @@
+---
+// A page for an address that is somewhere else now: it goes there at once,
+// and says so to anything that does not follow.
+interface Props { to: string }
+const { to } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(to, Astro.site ?? Astro.url).href} />
+    <title>Moved</title>
+    <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash);</script>
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <style is:inline>
+      body { margin: 0; padding: 2rem; background: #1e1d22; color: #cfccc8; font-family: monospace; }
+      a { color: #97a4f2; }
+    </style>
+  </head>
+  <body><p>This page is at <a href={to}>{to}</a> now.</p></body>
+</html>

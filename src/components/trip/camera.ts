@@ -84,6 +84,9 @@ export const STRENGTH = {
   things: (u: number) => smoothstep(0.42, 0.8, u),
   names: (u: number) => smoothstep(0.62, 0.96, u),
   corner: (u: number) => smoothstep(0.75, 1, u),
+  /** an open write-up, and the tree dimmed behind it (.parked in global.css) */
+  sheet: (u: number) => smoothstep(0.93, 1, u),
+  parked: (u: number) => 1 - 0.7 * smoothstep(0.93, 1, u),
 } satisfies Record<string, (u: number) => number>;
 export type Strength = keyof typeof STRENGTH;
 

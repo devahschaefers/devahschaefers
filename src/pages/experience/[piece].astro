@@ -1,0 +1,26 @@
+---
+// The write-up of one piece of work, in front of the tree it stands on. The
+// four old category pages answer here too: they are the tree now.
+import Layout from '../../layouts/Layout.astro';
+import Moved from '../../components/Moved.astro';
+import WriteUp from '../../components/work/WriteUp.astro';
+// Not shown here: its styles come along for the tree behind the sheet (trip/piece.ts).
+import WorkTree from '../../components/work/WorkTree.astro';
+import { piecesOfWork, type PieceOfWork } from '../../components/work/pieces';
+import { OLD_CATEGORIES } from '../../data/work';
+
+export async function getStaticPaths() {
+  return [
+    ...(await piecesOfWork()).map((piece) => ({ params: { piece: piece.slug }, props: { piece } })),
+    ...OLD_CATEGORIES.map((category) => ({ params: { piece: category }, props: {} })),
+  ];
+}
+const { piece } = Astro.props as { piece?: PieceOfWork };
+void WorkTree;
+---
+
+{piece ? (
+  <Layout title={`Devah Schaefers — ${piece.title}`} description={piece.post.data.blurb} current="experience" place="work" piece={piece.slug}>
+    <WriteUp piece={piece} />
+  </Layout>
+) : <Moved to="/experience" />}

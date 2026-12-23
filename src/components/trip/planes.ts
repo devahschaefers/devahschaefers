@@ -80,7 +80,11 @@ export function pagePlanes(root: Element, zoom: number, stand: Stand): Plane[] {
   const planes: Plane[] = [];
   const corner = (el: Element): Point => { const r = el.getBoundingClientRect(); return [r.left, r.top]; };
   const main = root.querySelector<HTMLElement>(':scope > main');
-  const tree = main?.querySelector<HTMLElement>('[data-work-tree]');
+  const tree = root.querySelector<HTMLElement>(':scope > main [data-work-tree], :scope > .parked [data-work-tree]');
+  // A write-up that is open is put down as the camera sets off.
+  if (main?.dataset.openPiece) planes.push({ el: main, strength: 'sheet', transform: null });
+  const parked = root.querySelector(':scope > .parked');
+  if (parked) planes.push({ el: parked, strength: 'parked', transform: null });
   if (tree) {
     planes.push({ el: tree, strength: null, transform: treeTransform(tree, zoom, stand) });
     for (const layer of tree.querySelectorAll<HTMLElement>('[data-layer]')) planes.push({ el: layer, strength: layer.dataset.layer as Strength, transform: null });
