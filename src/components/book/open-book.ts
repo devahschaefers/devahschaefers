@@ -14,24 +14,24 @@ import { curveThrough } from '../work/trunk';
 export const PAGE_WIDTH = 44;
 export const PAGE_HEIGHT = 62;
 /** The boards stand this far out all round the pages, and are this thick. */
-const BOARD_PROUD = 1.35;
-const BOARD_THICK = 1.1;
+export const BOARD_PROUD = 1.35;
+export const BOARD_THICK = 1.1;
 /** The leaves on either side, laid flat: this deep in all, drawn as so many sheets, each sticking out a little more than the one above. */
-const LEAVES_DEEP = 5.4;
-const SHEETS = 6;
+export const LEAVES_DEEP = 5.4;
+export const SHEETS = 6;
 const SHEET_STAGGER = 0.17;
 /** Folded up, the left half's leaves are pressed together: this share of their depth, or they would stand over the other page. */
-const PRESSED = 0.38;
+export const PRESSED = 0.38;
 /** The pages dip into the gutter over this width, and arch by this much on their way out. */
 const GUTTER = 9;
 const ARCH = 0.75;
 /** Between the boards runs the spine. */
-const SPINE_HALF = 2.4;
-const SPINE_DEEP = 2.2;
+export const SPINE_HALF = 2.4;
+export const SPINE_DEEP = 2.2;
 
 /** The eye is this far off, level with the middle of the page; the book leans back from it by this angle. */
-const EYE_AWAY = 620;
-const LEANS_BACK = 0.22;
+export const EYE_AWAY = 620;
+export const LEANS_BACK = 0.22;
 /** How far the left half is folded up towards the reader, radians: flat, or nearly on edge. */
 export const FOLD = { flat: 0, up: 1.36 } as const;
 export type Fold = keyof typeof FOLD;
@@ -43,6 +43,10 @@ export const BOOK_BOX = { left: -52, right: 52, up: 70, down: 9 } as const;
 /** The strokes along the fold: how far from it, and how much of the way each is drawn. */
 const FOLD_SHADE = [{ across: 0.28, drawn: 0.95 }, { across: 0.62, drawn: 0.85 }, { across: 1.08, drawn: 0.7 }, { across: 1.7, drawn: 0.5 }, { across: 2.55, drawn: 0.3 }];
 
+/** The ribbon's way down the right-hand page and out over the foot of the book, and half its width. */
+export const RIBBON: readonly (readonly [across: number, up: number])[] = [[0.25, 62.1], [0.35, 57], [0.9, 48], [1.5, 38], [1.5, 28], [0.9, 18], [1, 9], [1.9, 2.5], [2.6, -0.4], [3.1, -2.6], [3.3, -4.6]];
+export const RIBBON_HALF = 0.4;
+
 const SEED = 611;
 /** A curve is drawn through this many points. */
 const STEPS = 16;
@@ -51,10 +55,10 @@ const TOWARDS_FOLD = 1.9;
 
 type Side = -1 | 1;
 
-/** How high above the board the pages' surface is, `across` from the spine. */
-function surface(across: number, deep: number): number {
-  const out = Math.min(1, Math.max(0, across) / GUTTER), rise = 1 - (1 - out) ** 2.4;
-  return deep * rise + ARCH * Math.sin(Math.PI * Math.min(1, across / PAGE_WIDTH)) * rise;
+/** How high above the board the pages' surface is, `across` from the spine; `dip`: 1 lying open, 0 shut, when the leaves are as thick at the fold as anywhere. */
+export function surface(across: number, deep: number, dip = 1): number {
+  const out = Math.min(1, Math.max(0, across) / GUTTER), rise = 1 - dip * (1 - out) ** 2.4;
+  return deep * rise + dip * ARCH * Math.sin(Math.PI * Math.min(1, across / PAGE_WIDTH)) * rise;
 }
 
 export function openBook(foldLeft: number): string {
@@ -121,8 +125,7 @@ export function openBook(foldLeft: number): string {
 
   /** The ribbon lies in the fold and comes out over the foot of the book, cut to two points. */
   const ribbon = () => {
-    const way: [across: number, up: number][] = [[0.25, 62.1], [0.35, 57], [0.9, 48], [1.5, 38], [1.5, 28], [0.9, 18], [1, 9], [1.9, 2.5], [2.6, -0.4], [3.1, -2.6], [3.3, -4.6]];
-    const half = 0.4;
+    const way = RIBBON, half = RIBBON_HALF;
     const edge = (off: number) => way.map(([across, up]) => up > 0 ? at(1, Math.max(0.05, across + off), up, surface(across, LEAVES_DEEP) + 0.12) : at(1, across + off, up, 2.2 + up * 0.4));
     const [left, right] = [edge(-half), edge(half)], [lx, ly] = left.at(-1)!, [rx, ry] = right.at(-1)!;
     const tail = `L${lx + 1} ${ly + 15}L${(lx + rx) / 2 + 1} ${(ly + ry) / 2 + 9}L${rx + 1} ${ry + 14}`;
