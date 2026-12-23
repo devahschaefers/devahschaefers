@@ -44,7 +44,7 @@ const SIDE_ABOVE = 460;
     {pieces.map(({ name, drawing }) => <div class={`bag-piece bag-piece--${name}`} data-bag-piece={name}><svg class="ink" viewBox={bagBox} set:html={drawing} /></div>)}
   </div>
   <div class="book">
-    <div class="limb woods" data-bag-part="limb" aria-hidden="true"><svg data-shown="2330" viewBox={`${-LIMB_BOX.left} ${-LIMB_BOX.above} ${LIMB_BOX.left + LIMB_BOX.right} ${LIMB_BOX.above + LIMB_BOX.below}`} set:html={limbSvg()} /></div>
+    <div class="limb woods" data-bag-part="limb" aria-hidden="true"><svg data-shown="2520" viewBox={`${-LIMB_BOX.left} ${-LIMB_BOX.above} ${LIMB_BOX.left + LIMB_BOX.right} ${LIMB_BOX.above + LIMB_BOX.below}`} set:html={limbSvg()} /></div>
     <Notebook />
   </div>
   <div class="bag bag--rim" data-bag-part="rim" aria-hidden="true"></div>
@@ -56,6 +56,8 @@ const SIDE_ABOVE = 460;
     position: relative;
     isolation: isolate;
     min-height: var(--window);
+    /* Firefox would scroll after the notebook as it is put away, and lose where it was read. */
+    overflow-anchor: none;
     color: var(--forest-ink, var(--color-text-muted));
   }
   .scene, .bag { position: absolute; pointer-events: none; }
@@ -106,8 +108,9 @@ const SIDE_ABOVE = 460;
   @media (min-width: 1550px) { .side :global([data-from="1550"]) { display: inline; } }
   @media (min-width: 1800px) { .side :global([data-from="1800"]) { display: inline; } }
 
-  @media (min-width: 2330px) {
-    .place { display: flex; align-items: center; }
+  @media (min-width: 2520px) {
+    /* cut at its foot: the limb's drawing would reach below a low window */
+    .place { display: flex; align-items: center; overflow: clip; }
     .scene, .bag { position: absolute; }
     .book { width: 932px; margin: 0 0 0 calc(50% - 635px); padding: 2.4rem 0 4.2rem; flex: none; }
     /* LIMB_BOX, from the trunk's middle and the notebook's foot */

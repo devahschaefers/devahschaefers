@@ -26,7 +26,7 @@
 }
 @media (min-width: 1400px) { .bag-stand { --book-left: max(8.6rem, 50% - 22rem); } }
 /* Everything at once: two pages, on the limb, and all of it part of the page. */
-@media (min-width: 2330px) { .bag-stand { --trunk: calc(50% + 499px); --bag-scrolls: 1; } }
+@media (min-width: 2520px) { .bag-stand { --trunk: calc(50% + 499px); --bag-scrolls: 1; } }
 
 /* The ruler: a peg, a hundred units wide. */
 .ruler > .bag-stand { position: fixed; inset: 0; }

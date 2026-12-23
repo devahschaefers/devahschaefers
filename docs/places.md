@@ -264,7 +264,7 @@ Full and TLDR are one page; the switch is `WriteUp.astro`'s.
 
 The page is the trunk the backpack hangs on, seen from close by, with the
 spiral notebook out of it: two pages side by side where the window has room
-for everything at once (from 2330 px), else one long page with the bag beside
+for everything at once (from 2520 px), else one long page with the bag beside
 it, or on a phone above it.
 
 - **One bag** (`classes/backpack.ts`). The small one in the clearing and the
