@@ -157,31 +157,40 @@ clearing and 1 there.
 
 ### Between two places
 
-From the clearing to every place leads a way of its own (`wayTo()`), which is
-the trip from Home. The one rule for everything else is in `route.ts`: **the
-camera is at the sum of these ways, each as far along as the camera is near to
-that place.** To go somewhere, that place's `u` goes softly to 1 and all others
-go softly to 0. So:
+From the clearing to every place leads a way of its own (`wayTo()` in
+`camera.ts`), which is the trip from Home, there and back. The one rule for
+everything else is in `route.ts`: **from wherever the camera is, as fast as it
+is going, it goes to where it is told in one line, begun and ended softly.** So:
 
-- Home to a place is just that place's way.
-- From one place to another the second way begins before the first is over. The
-  camera draws back part of the way, is carried across meanwhile, and goes in
-  again, in one curve without a corner or a stop. How far it draws back follows
-  from how far apart the two are (`backTo()`): a short step for neighbours, more
-  for Work. There is no table, and no code for any pair.
-- It can be told to go elsewhere at any moment. Every `u` goes on from where it
-  is, at the speed it has.
+- From Blogs or Classes to Work is one walk forward, past the trunk and into
+  the tree, and back is one walk back. There is no table, and no code for any
+  pair.
+- Only when a straight line would sweep too fast across the window, as between
+  two places next to each other at the same depth, the camera eases back a
+  little on the way, by just so much that it does not. `CALM` says how fast is
+  too fast, in windows a second; where the line is calm enough the easing is 0.
+  It eases back towards the clearing, so the wood always reaches the edges.
+- It can be told to go elsewhere, or home, at any moment. The line then begins
+  with the speed it has, and every `u` goes on from where it is.
 - What a place does (the book opening, the flap, the words) goes by its own `u`
-  only. It cannot know which other place is involved, and need not. The wood and
-  the clearing are as strong as both places let them be.
-- No edge of a drawing shows that did not on the way from Home. The rule for
-  that is linear in the camera's spot, so what holds for each way holds for
-  their sum.
+  only. It cannot know which other place is involved, and need not. What is
+  left is put away sooner than on the way home, and what is ahead comes out a
+  little later, so that the two do not meet.
+- Half way the wood is all there is to see. It gives way to a place only when
+  that is in the picture (`nearForTheWood()`), and what the camera walks
+  through or past is gone before it would fill the window (`notTooNear()`,
+  `SEEN_UP_TO`, `OF_A_PLACE`).
 
-`BACK` (how far back) and `BETWEEN` (how quick) are the two numbers to turn if
-it should feel different, for all pairs at once. `bun run test:trip` checks the
-curve in numbers, between the real places and with many made-up ones: that
-place and speed never jump, also when told to go elsewhere half way.
+There are for now **two manners**, to compare, both in `trip/manner.ts` and
+nowhere else: `?trip=straight` is the above, and what everyone gets;
+`?trip=arc` draws back until the two places are seen together, drifts across
+and goes in. They are the same line with other numbers, and an address with one
+of them is remembered until the tab is closed. How to delete the one that is
+not chosen is said at the top of that file.
+
+`bun run test:trip` checks the line in numbers, in both manners, between the
+real places and with many made-up ones: that place and speed never jump, also
+when told to go elsewhere half way, and that it is no less direct than it says.
 
 The browser's own view transition is skipped during a trip, because it would
 hold a photograph of the old page over it. With reduced motion there is no
@@ -235,11 +244,14 @@ those need nothing (see "Between two places"). What to know for a good one:
   side, on its way to or from another place. `camera.there` is where it is once
   at the place, for a drawing that has to end up exactly as the page has it.
   What the thing *does* goes by `camera.u`.
+- What the clearing holds up on the way from Home (the bag's tree) is not in the
+  picture on the way from another place. If the page draws its own a little
+  later, `strengthFromAnother` has it there sooner. `isCovered` on a plane is for
+  what must not show through something that is still faint.
 - A place that draws something itself while the camera moves (the book in
   flight) asks `cameraNow(place)` in `underway.ts` on every frame. It is null, or
   its `u` is 0, while the camera has nothing to do with the place: draw nothing
   then, the clearing shows its own.
-
 - `aim()` has two points. `from` is a point of the target as the clearing
   shows it, in screen px **as if the camera were at home**; `to` is where that
   same point is once the camera is there. Whenever `aim()` is called the
