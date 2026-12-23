@@ -1,0 +1,81 @@
+// Reading in the book. In a large window the place stands still and only the
+// words move, inside the right-hand page: that page is a scroller of its own.
+// This makes it behave as a page does: the wheel and the keys move it wherever
+// the pointer is, "back to top" goes to its top, and Back, Forward and Reload
+// find it where it was left. On a phone the whole page scrolls, and none of
+// this has anything to do.
+
+import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
+
+const KEPT_AS = 'book-read-to:';
+/** One press of an arrow key, and how much of the page stays in sight when leafing by the space bar, CSS px. */
+const LINE_STEP = 40;
+const KEPT_IN_SIGHT = 56;
+/** What a wheel that counts in lines means by one, CSS px. */
+const WHEEL_LINE = 24;
+
+const page = () => {
+  const el = document.querySelector<HTMLElement>('body > main [data-reading]');
+  return el && getComputedStyle(el).overflowY === 'auto' ? el : null;
+};
+
+const kept = () => {
+  const entry = (history.state as { index?: number } | null)?.index;
+  return entry === undefined ? null : `${KEPT_AS}${entry}:${location.pathname}`;
+};
+function remember() {
+  const el = page(), key = kept();
+  if (!el || !key) return;
+  try { sessionStorage.setItem(key, String(Math.round(el.scrollTop))); } catch { /* starts at the top next time */ }
+}
+function recall() {
+  const el = page(), key = kept();
+  if (!el || !key) return;
+  try { el.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch { /* at the top */ }
+}
+function forget() {
+  const key = kept();
+  if (key) try { sessionStorage.removeItem(key); } catch { /* nothing to forget */ }
+}
+
+/** The wheel over the wood or the other page turns this one. */
+function onWheel(event: WheelEvent) {
+  const el = page();
+  if (!el || event.ctrlKey || event.defaultPrevented || el.contains(event.target as Node)) return;
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientHeight : 1;
+  el.scrollTop += event.deltaY * unit;
+}
+
+/** With nothing else in focus, the keys that scroll a page scroll this one, and from then on the browser does it itself. */
+function onKey(event: KeyboardEvent) {
+  const el = page(), on = document.activeElement;
+  if (!el || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || (on && on !== document.body && on.id !== 'main')) return;
+  const leaf = el.clientHeight - KEPT_IN_SIGHT;
+  const by = { ArrowDown: LINE_STEP, ArrowUp: -LINE_STEP, PageDown: leaf, PageUp: -leaf, ' ': event.shiftKey ? -leaf : leaf, End: el.scrollHeight, Home: -el.scrollHeight }[event.key];
+  if (by === undefined) return;
+  event.preventDefault();
+  el.focus({ preventScroll: true });
+  el.scrollBy({ top: by, behavior: calm() ? 'instant' : 'smooth' });
+}
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function onClick(event: MouseEvent) {
+  const el = page();
+  if (!el || !(event.target as Element).closest?.('[data-back-to-top]')) return;
+  event.preventDefault();
+  el.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' });
+}
+
+let returning = false;
+document.addEventListener('astro:before-preparation', (event) => {
+  remember();
+  returning = (event as TransitionBeforePreparationEvent).navigationType === 'traverse';
+});
+document.addEventListener('astro:after-swap', () => { if (returning) recall(); else forget(); });
+document.addEventListener('scrollend', remember, { capture: true, passive: true });
+window.addEventListener('pagehide', remember);
+document.addEventListener('wheel', onWheel, { passive: true });
+document.addEventListener('keydown', onKey);
+// Before the router, which would take the link for a new address.
+document.addEventListener('click', onClick, { capture: true });
+recall();

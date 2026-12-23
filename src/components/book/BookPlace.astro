@@ -27,7 +27,9 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
   <div class="book" data-book style={bookSize}>
     {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} viewBox={bookViewBox} aria-hidden="true" set:html={openBook(FOLD[fold])} />)}
     <div class="left-page"><slot name="left" /></div>
-    <div class="right-page" data-page data-words><slot name="page" /></div>
+    <div class="right-page" data-page data-words>
+      <div class="reading" data-reading><slot name="page" /></div>
+    </div>
   </div>
 
   <div class="scene front" data-layer="front" aria-hidden="true">
@@ -88,6 +90,33 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
 
   .left-page :global(.pressed) { position: absolute; left: 24%; top: 15%; width: 52%; height: 62%; }
   .left-page, .right-page { position: absolute; top: 0; height: 100%; width: 100%; }
-  .left-page { right: 100%; padding: calc(5 * var(--unit)) calc(5.5 * var(--unit)) calc(4.5 * var(--unit)) calc(4 * var(--unit)); }
-  .right-page { left: 0; padding: calc(5 * var(--unit)) calc(3 * var(--unit)) calc(4.5 * var(--unit)) calc(4.8 * var(--unit)); }
+  .left-page { right: 100%; }
+  .right-page { left: 0; }
+
+  /* The words move inside the page and fade into the paper at its edges. */
+  .reading {
+    --fade: calc(3.4 * var(--unit));
+    position: absolute;
+    inset: calc(1.2 * var(--unit)) calc(0.9 * var(--unit)) calc(0.8 * var(--unit)) calc(3.4 * var(--unit));
+    padding: calc(4 * var(--unit)) calc(2 * var(--unit)) calc(4.5 * var(--unit)) calc(1.4 * var(--unit));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--color-text-muted) 32%, transparent) transparent;
+  }
+  .right-page::before, .right-page::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: calc(3.4 * var(--unit));
+    right: calc(2.2 * var(--unit));
+    height: calc(3.6 * var(--unit));
+    pointer-events: none;
+  }
+  .right-page::before { top: calc(1.2 * var(--unit)); background: linear-gradient(var(--paper), transparent); }
+  .right-page::after { bottom: calc(0.8 * var(--unit)); background: linear-gradient(transparent, var(--paper)); }
 </style>
+
+<script>
+  import './reading';
+</script>
