@@ -16,6 +16,7 @@ const LONGEST = 1900;
 ---
 
 <article class="notebook ink-words" data-notebook>
+  <div class="leaves">
   {pages.map((page, i) => (
     <section class:list={['leaf', i ? 'leaf--right' : 'leaf--left']} data-leaf={i ? 'right' : 'left'}>
       <div class="paper" aria-hidden="true">
@@ -46,6 +47,7 @@ const LONGEST = 1900;
       </div>
     </section>
   ))}
+  </div>
   <div class="coil coil--open" aria-hidden="true"><svg class="ink" viewBox={`${-COIL_WIDE / 2} 0 ${COIL_WIDE} ${LONGEST}`} width={COIL_WIDE} height={LONGEST} set:html={coil(LONGEST)} /></div>
   <div class="coil coil--round" aria-hidden="true"><svg class="ink" viewBox={`${-COIL_WIDE / 2} 0 ${COIL_WIDE} ${LONGEST}`} width={COIL_WIDE} height={LONGEST} set:html={coilRound(LONGEST)} /></div>
   {/* Its front cover: only seen on a trip, shut and turning. */}
@@ -126,12 +128,15 @@ const LONGEST = 1900;
   .coil { position: absolute; z-index: 1; top: 0; bottom: 0; width: 44px; overflow: hidden; pointer-events: none; }
 
   /* ── The cover ── */
-  /* It lies over the part of the page that is taken for the shut notebook (trip/places/classes.ts). */
-  .cover { position: absolute; left: -3px; right: -7px; top: calc(var(--shut-from, 0px) - 5px); bottom: calc(var(--shut-to, 0px) - 10px); visibility: hidden; pointer-events: none; }
-  :global(html[data-trip]) .cover { visibility: visible; }
+  /* On a trip only so much of a long page is there as the window shows
+     (--shut-from and --shut-to: trip/places/classes.ts); the cover lies over
+     that, and its foot gets an edge. */
+  .cover { position: absolute; z-index: 1; left: -3px; right: -7px; top: calc(var(--shut-from, 0px) - 5px); bottom: calc(var(--shut-to, 0px) - 10px); visibility: hidden; pointer-events: none; }
   .cover > svg { width: 100%; height: 100%; }
-  /* What is outside the window has no part in the trip. */
-  :global(html[data-trip]) .notebook { clip-path: inset(calc(var(--shut-from, 0px) - 14px) -20px calc(var(--shut-to, 0px) - 14px) -30px); }
+  :global(html[data-trip]) .cover { visibility: visible; }
+  :global(html[data-trip]) .coil--round { top: var(--shut-from, 0px); bottom: var(--shut-to, 0px); }
+  :global(html[data-trip]) .leaves { clip-path: inset(calc(var(--shut-from, 0px) - 6px) -20px calc(var(--shut-to, 0px) - 6px) -30px); }
+  :global(html[data-trip]) .leaves::after { content: ""; position: absolute; inset: auto -7px calc(var(--shut-to, 0px) - 5px) -3px; height: 15px; border: solid var(--drawn); border-width: 0 var(--line) var(--line) 0; border-radius: 0 0 15px 0; background: linear-gradient(to top, var(--color-bg) 5px, transparent 5px); }
 
   /* One long page: the leaves run on into one another on one piece of paper. */
   .leaf--left .page { padding-top: var(--head); padding-bottom: var(--pitch); }
@@ -147,10 +152,11 @@ const LONGEST = 1900;
 
   /* Room for both pages (BagPlace.astro says from where). */
   @media (min-width: 2330px) {
-    .notebook { display: grid; grid-template-columns: 1fr 1fr; }
+    .leaves { display: grid; grid-template-columns: 1fr 1fr; }
     .leaf--left { position: relative; }
     .cover { left: 50%; }
-    :global(html[data-trip]) .notebook { clip-path: none; }
+    :global(html[data-trip]) .leaves { clip-path: none; }
+    :global(html[data-trip]) .leaves::after { content: none; }
     .leaf .page { padding-block: var(--head) var(--foot); }
     .leaf--left .page { padding-inline: 2.7rem 1.9rem; }
     .leaf--right .page { padding-inline: 3.7rem 0.9rem; }

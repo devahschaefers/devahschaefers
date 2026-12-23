@@ -107,7 +107,7 @@ export async function paintBag(page: Element, smallBag: string, sight: Sight): P
 
   const trunkSvg = page.querySelector('[data-bag-part="trunk"] > svg')!, whole = boxOf(trunkSvg), bark = inked(trunkSvg), trunk: HTMLCanvasElement[] = [];
   for (const { level, from } of TRUNK_LEVELS) {
-    const seen = H / (near.unit * nearer ** (from - 1)), top = Math.max(whole.top, -seen * 0.6), bottom = Math.min(whole.top + whole.height, seen * 0.85);
+    const seen = H / (near.unit * nearer ** (from - 1)), top = Math.max(whole.top, -seen * 0.6), bottom = Math.min(whole.top + whole.height, seen * 0.95);
     const box = { left: whole.left, width: whole.width, top, height: bottom - top };
     trunk.push(lay(await paint(bark, 'woods', box, sizeAt(level), WOOD_DENSITY), box, whole));
   }
