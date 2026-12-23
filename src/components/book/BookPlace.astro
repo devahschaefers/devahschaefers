@@ -18,7 +18,6 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
 ---
 
 <div class="place" data-book-place>
-  <i class="way" data-way></i>
   <style is:inline set:html={sceneryInk}></style>
   <div class="scene behind" aria-hidden="true">
   {/* Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */}
@@ -60,7 +59,6 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
     --color-text-muted: oklch(67.5% 0.0105 78.2);
   }
   .scene { color: var(--forest-ink, var(--color-text-muted)); overflow: clip; pointer-events: none; }
-  .way { position: fixed; visibility: hidden; }
   .stand { position: absolute; bottom: 0; width: 0; height: 0; }
   .stand--ground, .stand--grassHere { left: 50%; }
   .stand--trunk { right: var(--trunk-in); }

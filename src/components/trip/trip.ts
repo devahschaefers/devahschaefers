@@ -6,12 +6,9 @@
 // navigation begins, lets the swap happen while the camera is moving, keeps
 // what was on the old page in the picture until the camera has left it
 // behind, and hands over to the new page at rest. Everything on the way is a
-// function of where the camera is (camera.ts), so a trip can be turned round
-// at any moment: the next leg starts from the place and the speed of the last.
-//
-// Where the camera is, is one number: 0 in the clearing, 1 at the place ahead.
-// From one place to another the way leads back through the clearing, and the
-// one it comes from is at -1.
+// function of where the camera is (camera.ts), and that is one smooth curve
+// from wherever it is now to wherever it is to go (route.ts), so a trip can be
+// turned round, or given a third place to go to, at any moment.
 //
 // The picture moves as transforms and opacity played by the compositor
 // (planes.ts); the forest's own canvases stand still until it is over.
@@ -19,10 +16,12 @@
 import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
-import { along, planLeg, STRENGTH, type Camera, type Leg, type Strengths } from './camera';
+import { onTheWayTo, STRENGTH, type Aim, type Strengths } from './camera';
 import { dropLeft, leftBehind, setAside } from './aside';
-import { placeAt, placeNamed, PLACES, type Aim, type Turn, type TripPlace } from './places';
-import { forestPlanes, frame, pagePlanes, type Frame, type Plane } from './planes';
+import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
+import { forestPlanes, frame, pagePlanes, type Plane } from './planes';
+import { aimAt, along, cameraAt, planRoute, type Bound } from './route';
+import { setTrip, timeOnRoute, trip, type Trip } from './underway';
 
 /** The way is written out as this many keyframes a second; the compositor draws the frames between. */
 const KEYFRAMES_PER_SECOND = 40;
@@ -31,23 +30,6 @@ const SECOND = 1000;
 const root = document.documentElement;
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** An end of the way: a place, and where the camera has to go for it. */
-interface End {
-  place: TripPlace;
-  aim: Aim;
-  /** the aim the leg set off with: a new one is taken up on the way */
-  before: Aim;
-}
-interface Trip {
-  leg: Leg;
-  /** when the leg began, on the animations' clock, ms */
-  began: number;
-  /** the place at 1, and the one at -1 if it goes between two */
-  ahead: End;
-  behind: End | null;
-  playing: Animation[];
-}
-let trip: Trip | null = null;
 /** Where the forest is shown from when nothing moves. */
 let at: Place = placeOf();
 /** What a change of page is, when it is no trip. */
@@ -57,14 +39,6 @@ const now = () => Number(document.timeline.currentTime ?? performance.now());
 const goalOf = (path: string): Place => placeAt(path)?.name ?? CLEARING;
 /** What the camera looks at in a place: on the page, or on the one left behind. */
 const pageOf = (place: TripPlace) => { const left = leftBehind(); return place.page(document.body) ?? (left && place.page(left)); };
-
-/** Part way from one aim to another. */
-function between(a: Aim, b: Aim, share: number): Aim {
-  const mix = (p: readonly [number, number], q: readonly [number, number]) => [p[0] + (q[0] - p[0]) * share, p[1] + (q[1] - p[1]) * share] as const;
-  return { from: mix(a.from, b.from), to: mix(a.to, b.to) };
-}
-/** What an end is aimed at now, on the way or not. */
-const aimNow = ({ before, aim }: End) => (trip ? between(before, aim, Math.min(1, (now() - trip.began) / SECOND / trip.leg.seconds)) : aim);
 
 /** Everything where it lies when the camera is at home, so that it can be measured; what is played next moves it again, before anything is painted. */
 function layStill() {
@@ -77,41 +51,37 @@ function prepare() { if (!still.matches && !trip) for (const place of PLACES) pl
 
 // ── Moving ─────────────────────────────────────────────────────────────────
 
-/** Where the camera is at some moment: `s` along the way, and what it is headed for at either end. */
-interface Moment { s: number; ahead: Aim; behind: Aim | null }
-
-/** How a plane looks at a moment. */
-function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, moment: Moment, { ahead, behind }: Trip, { W, H }: Frame, arrived: ReadonlySet<TripPlace>): Keyframe {
-  // What is part of a place is seen on the way to it, and lies as it would from the clearing beyond that.
-  const isBehind = place ? place === behind?.place : moment.s < 0, end = isBehind && behind ? behind.place : ahead.place;
-  if (place && place !== end) return { opacity: '0' };
-  const way = place ? (isBehind ? -moment.s : moment.s) : Math.abs(moment.s), u = Math.max(0, way);
-  const camera: Camera = { ...(isBehind && moment.behind ? moment.behind : moment.ahead), target: end.target, u, W, H, beyond: Math.max(0, -way) };
-  const waits = strength === end.standsFor && !arrived.has(end), strengths: Strengths = { ...STRENGTH, ...end.strength };
+/** How a plane looks `t` s into the route. */
+function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
+  // What is part of a place goes by how near the camera is to that place; the clearing and the wood have a say from each.
+  const own = place ? places.indexOf(place) : -1, about = place ? (own < 0 ? [] : [own]) : places.map((_, i) => i);
+  if (!about.length) return { opacity: '0' };
+  const cameras = about.map((i) => cameraAt(route, route.stops[i], t));
+  const seen = (name: string) => about.reduce((shown, i, k) => {
+    const { strength: strengths, standsFor } = places[i], waits = name === standsFor && !arrived.has(places[i]);
+    return shown * ({ ...STRENGTH, ...strengths } as Strengths)[name](waits ? 0 : cameras[k].u);
+  }, atRest);
   return {
-    ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),
-    ...(strength && { opacity: String(+(atRest * strengths[strength](waits ? 0 : u)).toFixed(3)) }),
+    ...(transform && { transform: transform(cameras[0]), transformOrigin: '0 0' }),
+    ...(strength && { opacity: String(+seen(strength).toFixed(3)) }),
   };
 }
 
-/** Play (or, after the page changed under it, play on) the rest of the leg from now. */
+/** Play (or, after the page changed under it, play on) the rest of the route from now. */
 function play(t: Trip) {
   layStill();
-  const size = frame(), start = now(), done = (start - t.began) / SECOND, rest = Math.max(0, t.leg.seconds - done), left = leftBehind();
+  const { seconds } = t.route, start = now(), done = Math.min(seconds, (start - t.began) / SECOND), rest = seconds - done, left = leftBehind(), { zoom } = frame();
   for (const place of PLACES) place.beforeMoving?.();
-  const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND));
-  const moments = Array.from({ length: steps + 1 }, (_, i): Moment => {
-    const share = Math.min(1, (done + (rest * i) / steps) / t.leg.seconds), aim = (end: End) => between(end.before, end.aim, share);
-    return { s: along(t.leg, share * t.leg.seconds).s, ahead: aim(t.ahead), behind: t.behind && aim(t.behind) };
-  });
-  const arrived = new Set([t.ahead, t.behind].flatMap((end) => (end && pageOf(end.place) ? [end.place] : [])));
-  const planes = [...forestPlanes(size.zoom), ...pagePlanes(document.body, size.zoom), ...(left ? pagePlanes(left, size.zoom) : [])];
+  const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND)), moments = Array.from({ length: steps + 1 }, (_, i) => done + (rest * i) / steps);
+  const arrived = new Set(t.places.filter((place) => pageOf(place)));
+  const planes = [...forestPlanes(zoom), ...pagePlanes(document.body, zoom), ...(left ? pagePlanes(left, zoom) : [])];
   t.playing = planes.map((plane) => {
-    const animation = plane.el.animate(moments.map((moment) => keyframeOf(plane, moment, t, size, arrived)), { duration: rest * SECOND, fill: 'both', easing: 'linear' });
+    const animation = plane.el.animate(moments.map((moment) => keyframeOf(plane, moment, t, arrived)), { duration: rest * SECOND, fill: 'both', easing: 'linear' });
     // Not when the browser gets round to it: every piece on the one clock.
     animation.startTime = start;
     return animation;
   });
+  t.playedFrom = done;
   t.playing[0].finished.then(() => { if (trip === t) arrive(); }, () => {});
 }
 
@@ -121,7 +91,7 @@ const seesClearing = (place: Place) => placeNamed(place)?.seesClearing ?? true;
 
 function endTrip() {
   layStill();
-  trip = null;
+  setTrip(null);
   dropLeft();
   delete root.dataset.trip;
 }
@@ -145,7 +115,7 @@ function rest() {
   for (const { el, strength, transform } of forestPlanes(size.zoom)) {
     const { style } = el as HTMLElement, shown = strengths[strength!](1);
     style.opacity = String(shown);
-    if (shown && transform && aim) Object.assign(style, { transformOrigin: '0 0', transform: transform({ ...aim, target: place.target, u: 1, W: size.W, H: size.H }) });
+    if (shown && transform && aim) Object.assign(style, { transformOrigin: '0 0', transform: transform(onTheWayTo(place.target, aim, 1, size)) });
   }
 }
 
@@ -153,35 +123,28 @@ function rest() {
 
 /** Sets off for `goal` from wherever the camera is; `read`: how far down its page will be read. False if there is no way to go. */
 function setOff(goal: Place, read: number): boolean {
-  const known = (place: TripPlace | null) => (trip ? [trip.ahead, trip.behind].find((end) => end?.place === place) : undefined) ?? null;
-  /** An end of the way: aimed as it was, unless it is where the camera goes and its page has yet to come. */
-  const endAt = (place: TripPlace): End | null => {
-    const end = known(place), page = pageOf(place), aim = end && (page || place !== to) ? end.aim : place.aim(page, read);
-    return aim && { place, aim, before: end ? aimNow(end) : aim };
-  };
-  const here = placeNamed(at), to = placeNamed(goal);
-  let { s, speed } = trip ? along(trip.leg, (now() - trip.began) / SECOND) : { s: here ? 1 : 0, speed: 0 };
+  const here = placeNamed(at), to = placeNamed(goal), t = timeOnRoute(), size = frame();
   layStill();
-  let ahead = trip ? endAt(trip.ahead.place) : here && pageOf(here) && endAt(here), behind = trip?.behind ? endAt(trip.behind.place) : null, end = 0;
-  if (!ahead && s) return false;
-  if (to && to === behind?.place) end = -1;
-  else if (to) {
-    if (to !== ahead?.place) {
-      // Another place: the one it is nearer to is now behind, and the way leads through the clearing.
-      if (s > 0) { behind = ahead; s = -s; speed = -speed; }
-      else if (!s) behind = null;
-      ahead = endAt(to);
-    }
-    end = 1;
+  /** What the camera is near now, on the way or at rest, and what it is to go to. */
+  const near = trip ? trip.places : here ? [here] : [], places = to && !near.includes(to) ? [...near, to] : near;
+  const bounds: Bound[] = [];
+  for (const place of places) {
+    const stop = trip?.route.stops[trip.places.indexOf(place)], page = pageOf(place);
+    // Aimed as it was, unless it is where the camera goes and its page has yet to come.
+    const aim = stop && (page || place !== to) ? stop.aim : place.aim(page, read);
+    if (!aim || (!trip && place === here && !page)) return false;
+    bounds.push({ target: place.target, aim, before: stop ? aimAt(stop, trip!.route, t) : aim, ...(stop ? along(stop.leg, t) : { u: place === here ? 1 : 0, speed: 0 }), isGoal: place === to });
   }
-  if (!ahead) return false;
-  const leaves = !trip && here;
-  if (leaves) leaves.leave?.(pageOf(leaves));
+  // What the camera has left, and is not going to, is no longer part of the way.
+  const isPart = ({ u, isGoal }: Bound) => isGoal || u > 0, stops = bounds.filter(isPart);
+  if (!stops.length) return false;
+  if (!trip) here?.leave?.(pageOf(here));
   at = goal;
-  trip = { leg: planLeg(s, speed, end), began: now(), ahead, behind, playing: trip?.playing ?? [] };
+  const next: Trip = { route: planRoute(stops, size), places: places.filter((_, i) => isPart(bounds[i])), began: now(), playedFrom: 0, playing: trip?.playing ?? [] };
+  setTrip(next);
   root.dataset.trip = goal;
-  tellForest('depart', seesClearing(goal) || s * end < 0);
-  play(trip);
+  tellForest('depart', seesClearing(goal) || next.places.some((place) => place !== to));
+  play(next);
   return true;
 }
 
@@ -235,10 +198,10 @@ function onSwapped() {
   if (placeOf() !== at) return;
   // Now that the page is here, head for exactly where it is.
   layStill();
-  for (const end of [trip.ahead, trip.behind]) {
-    const page = end?.place.name === at && end.place.page(document.body), aim = page && end.place.aim(page, 0);
-    if (aim) { end.aim = aim; end.before = aim; }
-  }
+  trip.places.forEach((place, i) => {
+    const page = place.name === at && place.page(document.body), aim = page && place.aim(page, 0), stop = trip!.route.stops[i];
+    if (aim) { stop.aim = aim; stop.before = aim; }
+  });
   play(trip);
 }
 

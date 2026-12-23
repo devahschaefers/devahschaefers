@@ -3,14 +3,11 @@
 // none of them by name. How to add one is in docs/places.md.
 
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
-import type { Point, Strengths, Target } from './camera';
+import type { Aim, Strengths, Target } from './camera';
 import type { Plane } from './planes';
 import { blogs } from './places/blogs';
 import { classes } from './places/classes';
 import { work } from './places/work';
-
-/** What the camera heads for: a point of the target as it is seen from the clearing, and where on screen that point is once there. */
-export interface Aim { from: Point; to: Point }
 
 /** A page changing for another of the same place without a trip, played by the place itself (a write-up picked up, or put back). */
 export interface Turn {
@@ -27,7 +24,7 @@ export interface TripPlace {
   holds(path: string): boolean;
   /** what the camera ends up looking at */
   target: Target;
-  /** how strong things are on the way there, where that differs from STRENGTH in camera.ts, and its own planes' */
+  /** how strong things are by how near the camera is to it, 0 in the clearing and 1 there: where that differs from STRENGTH in camera.ts, and its own planes' */
   strength: Strengths;
   /** whether what lives in the clearing is still in the picture there; if not it is not drawn */
   seesClearing: boolean;

@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "test:visual": "bun tests/visual/run.mjs",
+    "test:trip": "bun tests/trip/run.mjs",
     "bench": "bun tools/forest-bench/run.mjs"
   },
   "dependencies": {

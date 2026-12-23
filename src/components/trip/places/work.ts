@@ -14,10 +14,10 @@ import { WORK_ZOOM } from '../../forest/world/work-tree';
 import { ABOVE_PAGE, planWork, type PlanKind } from '../../work/plan';
 import { covers, layPlate, paintPlate, type Stretch, type TreePlate } from '../../work/plate';
 import { handOver, setAside } from '../aside';
-import { poseAt, type Camera, type Point } from '../camera';
+import { onTheWayTo, poseAt, type Aim, type Camera, type Point } from '../camera';
 import { fetchBackdrop, openPiece, park, pickUp, putBack, scrollFor, treeHere } from '../piece';
 import { frame, isTravelling, pageTop, transformOf, type Frame, type Plane } from '../planes';
-import type { Aim, TripPlace, Turn } from '../places';
+import type { TripPlace, Turn } from '../places';
 
 const WORK_PAGE = '/experience';
 const TREE = ':scope > main [data-work-tree], :scope > .parked [data-work-tree]';
@@ -97,7 +97,7 @@ const isSaving = () => !!(navigator as { connection?: { saveData?: boolean } }).
 function stretchSeen(aim: Aim, { W, H, zoom }: Frame, stand: Stand, u: number): Stretch {
   const { footY, height } = planWork(stand.kind), seen: Stretch = { top: Infinity, bottom: -Infinity };
   for (const at of [u, (u + 1) / 2, 1]) {
-    const { scale, shift } = poseAt({ ...aim, target: TARGET, W, H, u: at }, 'tree');
+    const { scale, shift } = poseAt(onTheWayTo(TARGET, aim, at, { W, H }), 'tree');
     const onPage = (screenY: number) => footY - (stand.footY - (screenY - shift[1]) / scale) / stand.scale;
     seen.top = Math.min(seen.top, onPage(0)); seen.bottom = Math.max(seen.bottom, onPage(H));
   }

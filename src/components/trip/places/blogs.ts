@@ -4,13 +4,14 @@
 
 import { smoothstep } from '../../forest/world/math';
 import { navigate } from 'astro:transitions/client';
-import { fly, wayTransform } from '../../book/flight';
+import { fly } from '../../book/flight';
 import type { BookOnGround } from '../../book/ground';
 import { layPlates, paintAhead } from '../../book/plates';
 import { endTurn, turnPage } from '../../book/turn';
 import { poseAt, type Camera, type Depth, type Point } from '../camera';
 import { frame, isTravelling, transformOf, type Plane } from '../planes';
 import type { TripPlace } from '../places';
+import { cameraNow } from '../underway';
 
 const BLOGS_PAGE = '/blogs';
 /** So many times nearer to the trunk. */
@@ -61,7 +62,7 @@ function trunkFoot(page: HTMLElement | null, { W, H, zoom }: ReturnType<typeof f
 /** A drawing of the page hung on a point of the window at `anchor`, standing at `depth`: at the page it lies as it is. `own`: how much larger the clearing's has it, for the trunk that is in both. */
 function closeBy(depth: Depth, anchor: Point, zoom: number, own = 1) {
   return (camera: Camera) => {
-    const there = poseAt({ ...camera, u: 1 }, depth), now = poseAt(camera, depth), larger = now.scale / there.scale;
+    const there = poseAt({ ...camera, ...camera.there }, depth), now = poseAt(camera, depth), larger = now.scale / there.scale;
     const at = (axis: 0 | 1) => larger * (anchor[axis] - there.shift[axis]) + now.shift[axis] - anchor[axis];
     return transformOf(larger * own ** (1 - camera.u), at(0) / zoom, at(1) / zoom);
   };
@@ -78,8 +79,7 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   }
   for (const el of place.querySelectorAll('[data-drawn]')) found.push({ el, strength: 'openBook', transform: null });
   for (const el of place.querySelectorAll('[data-words], [data-words-too]')) found.push({ el, strength: 'pageWords', transform: null });
-  found.push({ el: place.querySelector('[data-way]')!, strength: null, transform: wayTransform });
-  fly(place, { zoom, ground: bookOnGround(), lies: lay, home: document.documentElement.dataset.trip !== blogs.name });
+  fly(place, { zoom, ground: bookOnGround(), lies: lay, camera: () => cameraNow(blogs), home: document.documentElement.dataset.trip !== blogs.name });
   return found;
 }
 

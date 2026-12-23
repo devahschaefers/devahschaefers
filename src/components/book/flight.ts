@@ -53,7 +53,8 @@ function heldOnPage(book: HTMLElement): LargeBook {
 
 interface Flight {
   canvas: HTMLCanvasElement;
-  way: Element;
+  /** where the camera is now */
+  camera: () => Camera | null;
   page: LargeBook;
   ground: BookOnGround;
   inks: BookInks;
@@ -100,20 +101,6 @@ function draw(f: Flight, camera: Camera) {
   canvas.style.transform = `translate(${left / zoom}px, ${top / zoom}px) scale(${1 / (fine * zoom)})`;
 }
 
-// The trip moves `[data-way]`, which nobody sees, along with the camera: that is
-// how a frame knows where the camera is: to the right the way to the page, and
-// to the left the way from the clearing to the other place of this trip.
-const FULL_WAY = 1000;
-let heading: Camera | null = null;
-export function wayTransform(camera: Camera): string {
-  heading = camera;
-  return `translate(${((camera.u - (camera.beyond ?? 0)) * FULL_WAY).toFixed(3)}px)`;
-}
-function cameraNow(way: Element): Camera {
-  const along = new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY;
-  return { ...heading!, u: clamp(along, 0, 1), beyond: Math.max(0, -along) };
-}
-
 let goesHome = false;
 function frame(now: number) {
   const f = flight;
@@ -123,10 +110,10 @@ function frame(now: number) {
     f.changed ||= now;
     f.lies = smoothstep(0, 1, (now - f.changed) / CHANGES_MIND_MS);
   }
-  const camera = cameraNow(f.way);
-  f.canvas.hidden = camera.beyond! > 0;
-  if (f.canvas.hidden) {
-    // It leans or lies in the clearing, which the camera has yet to reach or has already crossed.
+  const camera = f.camera();
+  f.canvas.hidden = !camera?.u;
+  if (!camera?.u) {
+    // The camera has yet to come near, or has left: it leans or lies in the clearing, a part of that.
     bring(undefined);
     requestAnimationFrame(frame);
     return;
@@ -146,8 +133,8 @@ function inksOf(book: HTMLElement): BookInks {
  * played anew, with everything lying still. `place`: the Blogs page, up or left
  * behind; `lies`: how the small book was in the clearing.
  */
-export function fly(place: HTMLElement, { zoom, ground, lies, home }: { zoom: number; ground: BookOnGround; lies: boolean; home: boolean }) {
-  const book = place.querySelector<HTMLElement>('[data-open-book]')!, way = place.querySelector('[data-way]')!, isNew = !flight;
+export function fly(place: HTMLElement, { zoom, camera, ground, lies, home }: { zoom: number; camera: () => Camera | null; ground: BookOnGround; lies: boolean; home: boolean }) {
+  const book = place.querySelector<HTMLElement>('[data-open-book]')!, isNew = !flight;
   goesHome = home;
   let canvas = flight?.canvas;
   if (!canvas) {
@@ -156,7 +143,7 @@ export function fly(place: HTMLElement, { zoom, ground, lies, home }: { zoom: nu
     canvas.width = CANVAS.width; canvas.height = CANVAS.height;
   }
   if (canvas.nextElementSibling !== book) book.before(canvas);
-  flight = { canvas, way, page: heldOnPage(book), ground, inks: inksOf(book), zoom, lies: flight?.lies ?? Number(lies), changed: 0 };
+  flight = { canvas, camera, page: heldOnPage(book), ground, inks: inksOf(book), zoom, lies: flight?.lies ?? Number(lies), changed: 0 };
   if (isNew) requestAnimationFrame(frame);
 }
 
