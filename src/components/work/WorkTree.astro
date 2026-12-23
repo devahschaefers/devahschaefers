@@ -122,12 +122,13 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     stroke-linejoin: round;
     opacity: var(--forest-lm, 1);
   }
-  /* Its stand-in while the camera moves (plate.ts). */
+  /* Its stand-in (plate.ts) while the camera moves, and while the tree is
+     behind a write-up or just coming back from there. */
   .woods :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
-  :global(html[data-trip]) .has-plate :global(.plate) { visibility: visible; }
-  :global(html[data-trip]) .has-plate > svg { visibility: hidden; }
   .thing :global(.plate) { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
-  :global(html[data-trip]) .thing.has-plate :global(.drawing) { visibility: hidden; }
+  :global(:is(html[data-trip], .parked, .is-coming-back)) .has-plate :global(.plate) { visibility: visible; }
+  :global(:is(html[data-trip], .parked, .is-coming-back)) .has-plate > svg,
+  :global(:is(html[data-trip], .parked, .is-coming-back)) .thing.has-plate :global(.drawing) { visibility: hidden; }
   .tree { left: calc(var(--trunk-x) - 1200px); /* half its width */ }
   .woods .side { display: none; }
   .side--left { left: 0; }
@@ -149,7 +150,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
   .thing.is-near :global(.drawing) { color: var(--color-text-secondary); transform: translateY(-1px) scale(1.035); }
 
   /* Picked up: it is at the head of its write-up. */
-  .thing:global(.is-away) :global(.drawing) { visibility: hidden; }
+  .timeline .thing:global(.is-away) :global(:is(.drawing, .plate)) { visibility: hidden; }
 
   /* ── The words ── */
   .hanging, .year, .tag {

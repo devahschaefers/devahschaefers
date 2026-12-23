@@ -15,14 +15,18 @@ const SECOND = 1000;
 const EASE = { open: 'cubic-bezier(0.3, 0.7, 0.15, 1)', close: 'cubic-bezier(0.5, 0, 0.35, 1)' };
 /** The words come up once the paper is most of its size; going back they are gone at once. */
 const WORDS = { open: { delay: 0.42, share: 0.58 }, close: { delay: 0, share: 0.3 } };
-/** The stand-in gives way to the sheet over the last of the way. */
-const PAPER_GIVES_WAY = 0.84;
+/** Over the last of the way the sheet comes up on top of the stand-in, and only once it is solid does that go: nothing behind may show through the words. */
+const SHEET_COMES_UP = 0.74;
+const SHEET_SOLID = 0.9;
 /** The paper begins no larger than this share of the thing it comes out of. */
 const PAPER_FROM = 0.7;
 /** How far below the window's foot the stand-in goes on, screen px. */
 const PAPER_BELOW = 80;
 /** Where a thing is put in the window when the tree was not there before, as a share of its height. */
 const THING_DOWN = 0.42;
+
+/** How strong the tree is behind an open write-up (.parked in global.css says the same). */
+const BEHIND = 0.3;
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 type Way = 'open' | 'close';
@@ -57,6 +61,21 @@ function settle() {
   last?.();
 }
 
+/**
+ * The first picture of a page just changed takes a large window a moment to
+ * draw. Everything is held at its first frame until that is up, so that the
+ * moment comes before the movement and not out of the middle of it.
+ */
+function startOnceDrawn(animations: Animation[]) {
+  for (const animation of animations) animation.pause();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (playing !== animations) return;
+    const start = document.timeline.currentTime;
+    // One clock for all of them.
+    for (const animation of animations) animation.startTime = start;
+  }));
+}
+
 const boxTo = (box: DOMRect, to: DOMRect, zoom: number, share = 1) => {
   const w = (to.width * share) / box.width, h = (to.height * share) / box.height;
   const x = to.left + (to.width * (1 - share)) / 2 - box.left, y = to.top + (to.height * (1 - share)) / 2 - box.top;
@@ -88,15 +107,19 @@ function play(way: Way, thing: HTMLElement, sheet: HTMLElement, holder: HTMLElem
     playing.push(el.animate(keyframes, { duration, fill: 'both', easing: EASE[way], direction, ...options }));
   const words = WORDS[way], wordsTime = { duration: duration * words.share, delay: duration * words.delay, easing: 'ease' };
 
+  // The tree behind goes dim, or comes out of the dark again.
+  const tree = treeHere()!;
+  animate(tree.closest('.parked') ?? tree, [{ opacity: 1 }, { opacity: BEHIND }], { easing: 'ease' });
   thing.classList.add('is-away');
   picked.style.transformOrigin = '0 0';
   picked.style.position = 'relative';
   animate(leaf, [{ transform: small }, { transform: 'none' }]);
-  animate(leaf, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: PAPER_GIVES_WAY }, { opacity: 0 }], { easing: 'linear' });
+  animate(leaf, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: SHEET_SOLID }, { opacity: 0 }], { easing: 'linear' });
   animate(picked, [{ transform: boxTo(atHead, onLimb, zoom) }, { transform: 'none' }]);
-  for (const part of sheet.querySelectorAll('.sheet-paper, .sheet-string')) animate(part, [{ opacity: 0 }, { opacity: 0, offset: PAPER_GIVES_WAY - 0.1 }, { opacity: 1 }], { easing: 'linear' });
+  for (const part of sheet.querySelectorAll('.sheet-paper, .sheet-string')) animate(part, [{ opacity: 0 }, { opacity: 0, offset: SHEET_COMES_UP }, { opacity: 1, offset: SHEET_SOLID }, { opacity: 1 }], { easing: 'linear' });
   for (const part of sheet.querySelectorAll('.work-page-topline, .head > div, .leaf-rule, .work-copy:not([hidden]), .foot')) animate(part, [{ opacity: 0 }, { opacity: 1 }], wordsTime);
   finish = () => { leaf.remove(); picked.style.transformOrigin = ''; picked.style.position = ''; done(); };
+  startOnceDrawn(playing);
   playing[0].finished.then(settle, () => {});
 }
 
@@ -106,7 +129,6 @@ export function pickUp() {
   const main = document.querySelector<HTMLElement>('body > main')!, slug = openPiece()!, thing = thingOf(slug), sheet = main.querySelector<HTMLElement>('[data-sheet]')!;
   if (!thing) return;
   if (still.matches) { thing.classList.add('is-away'); return; }
-  document.querySelector('.parked')?.classList.add('is-dimming');
   play('open', thing, sheet, main, () => {});
 }
 

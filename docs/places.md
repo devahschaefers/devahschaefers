@@ -136,6 +136,12 @@ object or its tag. `trip/piece.ts` plays it: the tree is set aside, dimmed,
 behind the page (`.parked`), the object goes from its limb to the head of the
 sheet, and the paper opens out from it. Closing is the same way round.
 
+The plates serve here too: behind an open write-up, and on the way back from
+one, the tree is shown as its bitmap, or the browser would redraw all of the
+wood in the middle of the movement. The first picture of the new page still
+takes a large window a moment, so the movement is held at its first frame
+until that is up (`startOnceDrawn()`).
+
 Closing goes back in the history to the tree it was opened from
 (`treeEntry`), so its scroll is kept and Home stays one step away. Opened
 straight from its address, a write-up has the tree fetched in behind it, and

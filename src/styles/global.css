@@ -412,15 +412,11 @@ html.is-away *::after {
   pointer-events: none;
   opacity: 0.3;
 }
-.parked.is-dimming { animation: dim 0.45s ease backwards; }
 .parked.is-late { animation: come-up 0.9s ease backwards; }
-.is-coming-back { animation: undim 0.4s ease backwards; }
 html[data-trip] .parked { animation: none; }
-@keyframes dim { from { opacity: 1; } }
-@keyframes undim { from { opacity: 0.3; } }
 @keyframes come-up { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .parked, .is-coming-back { animation: none; }
+  .parked { animation: none; }
 }
 /* The page is as wide with a short write-up as with the tree it stands at. */
 html:has([data-place="work"]) { overflow-y: scroll; }

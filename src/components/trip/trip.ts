@@ -90,6 +90,9 @@ function lookAhead(tree: Element | null, from: number) {
 }
 const isPainted = (tree: Element | null, from: number) => { const { view, seen } = lookAhead(tree, from); return covers(plate, view, seen); };
 
+/** Lay the bitmaps over the tree, if they are of what is seen of it now. */
+function coverTree(tree: Element | null) { if (tree && distantStand() && isPainted(tree, SEEN_FROM)) layPlate(plate!, tree); }
+
 const isSaving = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /** Have the bitmaps ready for the next trip, whichever way it goes. */
@@ -116,7 +119,7 @@ function play(t: Trip) {
   // Everything is measured lying still.
   for (const animation of t.playing) animation.cancel();
   const { W, H, zoom } = frame(), start = now(), done = (start - t.began) / SECOND, rest = Math.max(0, t.leg.seconds - done);
-  for (const tree of document.querySelectorAll('main [data-work-tree], .parked [data-work-tree]')) if (isPainted(tree, SEEN_FROM)) layPlate(plate!, tree);
+  coverTree(treeHere());
   const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND));
   const cameras = Array.from({ length: steps + 1 }, (_, i) => {
     const share = Math.min(1, (done + (rest * i) / steps) / t.leg.seconds);
@@ -256,6 +259,7 @@ function turnPage(event: TransitionBeforeSwapEvent, { way }: { way: 'open' | 'cl
   event.swap = () => {
     const tree = treeHere();
     if (way === 'open') {
+      coverTree(tree);
       const parked = tree && park(tree, tree.getBoundingClientRect().top);
       swap();
       if (parked) document.body.prepend(parked);
@@ -297,6 +301,7 @@ function onSwapped() {
     if (way === 'open') pickUp();
     else {
       if (scrolls) window.scrollTo({ top: scrollFor(slug), behavior: 'instant' });
+      coverTree(treeHere());
       putBack(slug, left);
       left = null;
     }
@@ -374,5 +379,10 @@ document.addEventListener('click', onClick, { capture: true });
 document.addEventListener('astro:page-load', fillBackdrop);
 document.addEventListener('forest:drawn', () => { if (!trip) rest(); prepare(); });
 document.addEventListener('scrollend', prepare);
-window.addEventListener('resize', () => { if (!trip) rest(); });
+window.addEventListener('resize', () => {
+  if (trip) return;
+  // The bitmaps behind an open write-up were of the window as it was.
+  for (const el of document.querySelectorAll('.parked .has-plate')) el.classList.remove('has-plate');
+  rest();
+});
 rest();
