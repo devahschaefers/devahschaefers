@@ -7,7 +7,6 @@
 .woods .shade { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.62; }
 .woods .grain { stroke-width: calc(var(--line) * 0.65); stroke-opacity: 0.5; }
 .woods .knot { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.6; }
-.woods .ring { stroke-width: calc(var(--line) * 0.9); stroke-opacity: 0.85; }
 .woods .bough { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.85); stroke-opacity: 0.9; }
 .woods .leaf { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.8); stroke-opacity: 0.85; }
 .woods .vein { stroke-width: calc(var(--line) * 0.5); stroke-opacity: 0.6; }
@@ -15,5 +14,10 @@
 .woods .fringe { opacity: 0.6; }
 .woods .ground { opacity: 0.8; }
 .woods .ground.far { opacity: 0.4; }
-.woods .span { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.7); stroke-opacity: 0.95; }
-.woods .dots { fill: var(--color-pop); }
+
+/* The years (carving.ts): a groove in shade, its lit wall, and its two edges. */
+.woods .bare { fill: var(--color-bg); stroke: none; }
+.woods .groove { fill: oklch(14.5% 0.004 285.6); stroke: none; }
+.woods .groove-lit { fill: oklch(47% 0.008 285.6); stroke: none; }
+.woods .groove-near { stroke-width: calc(var(--line) * 0.6); stroke-opacity: 0.55; }
+.woods .groove-far { stroke: oklch(86% 0.006 285.6); stroke-width: calc(var(--line) * 1.15); }

@@ -57,10 +57,17 @@ touched by any of this. Added round them:
 ## The Work tree
 
 `work/plan.ts` is the single plan of the tree: how tall each year is, where
-each limb leaves the trunk, where each object stands, where each span is
-marked. Two drawings are made from it, the page (`WorkTree.astro`,
+each limb leaves the trunk, where each object stands. Two drawings are made from it, the page (`WorkTree.astro`,
 `scenery.ts`) and the tree in the clearing. That is why the camera lands on
 the trunk it flew to.
+
+The years are cut into the bark (`work/carving.ts`). They are drawings, not
+type: each digit is a few V-shaped knife cuts with a dark wall towards the
+light and a lit one across from it, made anew every time so that no two are
+alike. A year begins at the notch in the trunk's edge; its date is right below,
+or below the limb that is in the way there. On a phone the date is cut in two
+rows. For screen readers the years are a line of text in `WorkTree.astro`. How
+long a job lasted is told only by the dates on its tag.
 
 There are two layouts: `wide` (work on the left limbs, projects on the
 right) and `narrow` (a phone: all on the right, in date order).
@@ -78,7 +85,8 @@ right) and `narrow` (a phone: all on the right, in date order).
    Without one it is a parcel.
 5. Look at the page at 2560, 1440 and phone width: tags and objects need
    clear air round them. If a year is too crowded, give it more height
-   (`yearHeights`). In a new year, raise `LATEST_YEAR` and give it a height.
+   (`yearHeights`). In a new year, raise `LATEST_YEAR` and give it a height;
+   the carving can already cut 0 to 6, a 7 needs its cuts in `DIGITS`.
 
 ## The trip
 

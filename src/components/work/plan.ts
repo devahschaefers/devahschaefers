@@ -1,9 +1,8 @@
 // The Work tree, planned: how tall each year stands on the trunk, where each
-// piece's limb leaves it, how the limb wanders, and which lane its span is
-// marked in. One plan, two drawings: the Work page draws it at full size
-// (tree.ts), and the clearing shows the same tree from afar, WORK_ZOOM times
-// smaller (forest/paint/svg/work-tree.ts), which is why the trip can fly to
-// the very trunk it lands on.
+// piece's limb leaves it, and how the limb wanders. One plan, two drawings:
+// the Work page draws it at full size (scenery.ts), and the clearing shows the
+// same tree from afar, WORK_ZOOM times smaller (forest/world/work-tree.ts),
+// which is why the trip can fly to the very trunk it lands on.
 //
 // Pure numbers, no DOM: it runs at build time and in the forest's worker.
 //
@@ -37,11 +36,6 @@ export interface PlannedPiece extends WorkPiece {
   standY: number;
   /** the top of the name tag under the limb */
   tagY: number;
-  /** the span on the trunk, latest month to first */
-  spanTop: number;
-  spanBottom: number;
-  /** work: which of the lines up the trunk marks its span, from the outside in */
-  lane: number;
 }
 export interface PlannedYear { year: number; top: number; bottom: number }
 export interface WorkPlan {
@@ -54,9 +48,6 @@ export interface WorkPlan {
   /** half the trunk's width at the foot and at the top of the page */
   footHalf: number;
   topHalf: number;
-  /** the line the job spans start from (lane 0), px from the centre line, and how far apart the lanes are */
-  laneX: number;
-  laneGap: number;
 }
 
 /** 'present' is the end of this year (the site is built with the year it is). */
@@ -71,8 +62,6 @@ interface Shape {
   ground: number;
   footHalf: number;
   topHalf: number;
-  laneX: number;
-  laneGap: number;
   standX: number;
   limbLength: number;
   limbFootWidth: number;
@@ -84,13 +73,13 @@ interface Shape {
 const SHAPES: Record<PlanKind, Shape> = {
   wide: {
     yearHeights: { 2026: 240, 2025: 620, 2024: 300, 2023: 250, 2022: 235, 2021: 150 },
-    top: 150, ground: 110, footHalf: 64, topHalf: 52, laneX: -45, laneGap: 7.5, standX: 186,
+    top: 150, ground: 110, footHalf: 64, topHalf: 52, standX: 186,
     limbLength: 268, limbFootWidth: 25, limbTipWidth: 3.6,
     limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1122, cubesat: 1350 },
   },
   narrow: {
     yearHeights: { 2026: 420, 2025: 1200, 2024: 440, 2023: 250, 2022: 250, 2021: 160 },
-    top: 60, ground: 90, footHalf: 25, topHalf: 20, laneX: -14, laneGap: 6, standX: 172,
+    top: 60, ground: 90, footHalf: 25, topHalf: 20, standX: 172,
     limbLength: 268, limbFootWidth: 15, limbTipWidth: 2.8,
     limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 655, 'open-project-platform': 880, 'chess-rag': 1330, 'classroom-scraper': 1815, cubesat: 2030 },
   },
@@ -136,17 +125,6 @@ function growLimb(seed: number, side: -1 | 1, y: number, shape: Shape): PlannedL
   return { points, footWidth: shape.limbFootWidth * (0.9 + rng() * 0.2), tipWidth: shape.limbTipWidth };
 }
 
-/** Lines for spans that overlap stand side by side: each takes the outermost lane that is free. */
-function lanes(spans: readonly { top: number; bottom: number }[]): number[] {
-  const busy: { top: number; bottom: number }[][] = [];
-  return spans.map((span) => {
-    let lane = 0;
-    while (busy[lane]?.some((other) => span.top < other.bottom && other.top < span.bottom)) lane++;
-    (busy[lane] ??= []).push(span);
-    return lane;
-  });
-}
-
 export function planWork(kind: PlanKind): WorkPlan {
   const shape = SHAPES[kind];
   const years: PlannedYear[] = [];
@@ -163,9 +141,7 @@ export function planWork(kind: PlanKind): WorkPlan {
     return bottom - (bottom - top) * (month - 1 + share) / MONTHS;
   };
   const spans = WORK_PIECES.map(({ from, to }) => ({ top: at(to === 'present' ? [LATEST_YEAR, MONTHS] : to, 1), bottom: at(from, 0) }));
-  const work = WORK_PIECES.flatMap((piece, i) => piece.kind === 'work' ? [i] : []);
-  const laneOf = new Map(lanes(work.map((i) => spans[i])).map((lane, k) => [work[k], lane]));
-  const base = { kind, years, footY, height: footY + 24, footHalf: shape.footHalf, topHalf: shape.topHalf, laneX: shape.laneX, laneGap: shape.laneGap };
+  const base = { kind, years, footY, height: footY + 24, footHalf: shape.footHalf, topHalf: shape.topHalf };
   const pieces = WORK_PIECES.map((piece, i): PlannedPiece => {
     const side = kind === 'wide' && piece.kind === 'work' ? -1 : 1;
     const { top, bottom } = spans[i], limbY = piece.kind === 'work' ? shape.limbAt[piece.slug] : (top + bottom) / 2;
@@ -174,7 +150,7 @@ export function planWork(kind: PlanKind): WorkPlan {
     let near = 0;
     limb.points.forEach(([x], k) => { if (Math.abs(Math.abs(x) - shape.standX) < Math.abs(Math.abs(limb.points[near][0]) - shape.standX)) near = k; });
     const half = limbWidthAt(limb, near / LIMB_STEPS) / 2, [, standCentre] = limb.points[near];
-    return { ...piece, side, y: limbY, limb, standX: side * shape.standX, standY: standCentre - half + 0.8, tagY: standCentre + half + TAG_DROP, spanTop: top, spanBottom: bottom, lane: laneOf.get(i) ?? -1 };
+    return { ...piece, side, y: limbY, limb, standX: side * shape.standX, standY: standCentre - half + 0.8, tagY: standCentre + half + TAG_DROP };
   });
   return { ...base, pieces };
 }

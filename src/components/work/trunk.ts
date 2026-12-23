@@ -8,7 +8,7 @@
 // is on the right of the trunk and on the underside of the limbs.
 
 import { mulberry32 } from '../forest/world/math';
-import { limbWidthAt, trunkHalfAt, type PlannedLimb, type Point, type WorkPlan } from './plan';
+import { ABOVE_PAGE, limbWidthAt, trunkHalfAt, type PlannedLimb, type Point, type WorkPlan } from './plan';
 
 export interface Wood { outline: string; hatch: string; grain: string }
 
@@ -64,6 +64,13 @@ function edges(plan: WorkPlan, above: number): { left: Point[]; right: Point[] }
     edge.push(at(2, root.up * 0.72), at(9, root.up * 0.42), at(26, root.up * 0.17), at(root.out * 0.66, 3), at(root.out, -root.down));
   }
   return { left, right };
+}
+
+/** Where the trunk's drawn edge is at `y`, plan px from the centre line. */
+export function trunkEdgeAt(plan: WorkPlan, side: -1 | 1, y: number): number {
+  const { left, right } = edges(plan, ABOVE_PAGE), edge = side < 0 ? left : right;
+  const below = Math.max(1, edge.findIndex((point) => point[1] >= y)), [ax, ay] = edge[below - 1], [bx, by] = edge[below];
+  return ax + ((bx - ax) * (y - ay)) / (by - ay);
 }
 
 export function trunkWood(plan: WorkPlan, view: TrunkView): Wood {

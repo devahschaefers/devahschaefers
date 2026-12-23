@@ -1,5 +1,5 @@
 ---
-// Work, as one tree: the newest at the top, the years marked on the trunk,
+// Work, as one tree: the newest at the top, the years cut into the trunk,
 // work on the left limbs and projects on the right. Each piece is an object
 // standing on its limb with its name on a tag hung under it; either opens the
 // write-up. Where there is no room for two sides (a phone, a small window)
@@ -60,12 +60,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
         <b>{name}</b>
       </span>
     ))}
-    {plans.wide.years.map(({ year, top }, i) => (
-      <span class="year" style={`--wide-y:${px(top)};--narrow-y:${px(plans.narrow.years[i].top)}`} aria-hidden="true">
-        <svg viewBox="0 0 40 20" preserveAspectRatio="none" set:html={board(String(year), 40, 20)} />
-        <b>{year}</b>
-      </span>
-    ))}
+    <p class="sr-only">Newest first, down the trunk: {plans.wide.years.map(({ year }) => year).join(', ')}.</p>
     <ul>
       {pieces.map(({ slug, kind, title, role, dates }, i) => (
         <li>
@@ -153,7 +148,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
   .timeline .thing:global(.is-away) :global(:is(.drawing, .plate)) { visibility: hidden; }
 
   /* ── The words ── */
-  .hanging, .year, .tag {
+  .hanging, .tag {
     position: absolute;
     left: calc(var(--trunk-x) + var(--narrow-x, 0px));
     transform: translateX(-50%);
@@ -161,7 +156,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     text-align: center;
     text-decoration: none;
   }
-  .hanging svg, .year svg, .tag svg {
+  .hanging svg, .tag svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -171,7 +166,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     stroke: currentColor;
   }
   .words-on :global(.plank) { fill: oklch(26.6% 0.0105 285.6); stroke-width: var(--line); vector-effect: non-scaling-stroke; }
-  .hanging b, .year b { position: relative; font-weight: 600; color: var(--color-text); }
+  .hanging b { position: relative; font-weight: 600; color: var(--color-text); }
 
   .hanging { top: 34px; padding: 3px 16px 4px; }
   .hanging b { font-size: 0.8rem; line-height: 1.35; }
@@ -186,9 +181,6 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     border-inline: var(--line) solid currentColor;
     opacity: 0.8;
   }
-
-  .year { top: calc(var(--narrow-y) + 7px); padding: 1px 5px 2px; }
-  .year b { font-size: 0.62rem; line-height: 1.4; }
 
   .tag { top: var(--narrow-y); padding: 5px 11px 6px; color: inherit; border-radius: 3px; }
   .tag::before {
@@ -229,7 +221,6 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     .thing, .tag, .hanging { left: calc(var(--trunk-x) + var(--wide-x)); }
     .thing { top: var(--wide-y); }
     .tag { top: var(--wide-y); }
-    .year { left: var(--trunk-x); top: calc(var(--wide-y) + 7px); }
     .title { font-size: 0.64rem; }
     .role, .dates { font-size: 0.52rem; }
   }

@@ -1,5 +1,5 @@
 // Everything on the Work page that is wood: the tree itself with the years
-// and the spans marked on its bark, the grass at its foot, and the trees that
+// cut into its bark, the grass at its foot, and the trees that
 // stand either side of the page. Built once, as SVG markup; grown with the
 // live forest's own generator (forest/world/wood.ts) and masters, so it is in
 // the same hand.
@@ -14,6 +14,7 @@ import { masters } from '../forest/paint/masters';
 import { boughData, leafData } from '../forest/paint/svg/marks';
 import { svgPart, trunkMatrix, type SvgInk } from '../forest/paint/svg/trunks';
 import { ABOVE_PAGE, trunkHalfAt, type PlannedPiece, type WorkPlan } from './plan';
+import { carvedYears } from './carving';
 import { knot, limbWood, trunkWood } from './trunk';
 
 /** Half the width of the tree's drawing: it reaches past every leaf. */
@@ -114,34 +115,6 @@ function twigs({ limb, side }: PlannedPiece, seed: number, clear: readonly Box[]
   return foliage(tree);
 }
 
-/** Round the bark where a year begins, a line that sags as a ring round a trunk does. */
-function yearRing(plan: WorkPlan, y: number, seed: number): string {
-  const rng = mulberry32(seed), half = trunkHalfAt(plan, y), sag = half * 0.09;
-  const at = (t: number) => `${tenth(-half + 2 * half * t)} ${tenth(y + sag * 4 * t * (1 - t) + (rng() - 0.5) * 1.6)}`;
-  return `M${at(0)}Q${at(0.2)} ${at(0.4)}M${at(0.63)}Q${at(0.82)} ${at(1)}`;
-}
-
-/** The spans on the bark: a line with a tick at each end for a job, a dot for a project, each led to its limb. */
-function spans(plan: WorkPlan): string {
-  let lines = '', dots = '';
-  const dot = (x: number, y: number) => `<circle cx="${tenth(x)}" cy="${tenth(y)}" r="2.3"/>`;
-  for (const { kind, lane, side, y, spanTop, spanBottom } of plan.pieces) {
-    const edge = side * trunkHalfAt(plan, y);
-    if (kind === 'project') {
-      const x = edge - side * 7;
-      lines += `M${tenth(x)} ${tenth(y)}H${tenth(edge + side * 4)}`;
-      dots += dot(x, y);
-      continue;
-    }
-    const x = plan.laneX + lane * plan.laneGap, tick = 2;
-    // Neighbours in a lane do not touch.
-    const top = spanTop + 1.5, bottom = spanBottom - 1.5;
-    lines += `M${tenth(x)} ${tenth(top)}V${tenth(bottom)}M${tenth(x - tick)} ${tenth(top)}h${tick * 2}M${tenth(x - tick)} ${tenth(bottom)}h${tick * 2}M${tenth(x)} ${tenth(y)}H${tenth(edge + side * 4)}`;
-    dots += dot(x, y);
-  }
-  return `${path('span', lines)}<g class="dots">${dots}</g>`;
-}
-
 /** Grass and ferns along the ground, from one x to another; `gap` left bare for the roots. */
 function growth(seed: number, y: number, from: number, to: number, gap: number): string {
   const rng = mulberry32(seed);
@@ -164,12 +137,11 @@ export function treeSvg(plan: WorkPlan): string {
   out += plan.pieces.map((piece, i) => twigs(piece, 500 + i * 7, clear)).join('');
   out += path('wood', bark.outline) + path('shade', bark.hatch) + path('grain', bark.grain);
   if (plan.kind === 'wide') for (const { across, y, size } of KNOTS) out += path('knot', knot(across * trunkHalfAt(plan, y), y, size));
-  out += path('ring', plan.years.map(({ top }, i) => yearRing(plan, top, 21 + i)).join(''));
+  out += carvedYears(plan);
   plan.pieces.forEach(({ limb }, i) => {
     const wood = limbWood(limb, LIMB_GAP, 300 + i);
     out += path('wood', wood.outline) + path('shade', wood.hatch) + path('grain', wood.grain);
   });
-  out += spans(plan);
   return out;
 }
 
