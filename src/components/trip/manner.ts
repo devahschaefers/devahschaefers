@@ -1,16 +1,11 @@
-// ┌───────────────────────────────────────────────────────────────────────────┐
-// │ TWO WAYS OF GOING FROM PLACE TO PLACE, KEPT TO COMPARE                     │
-// │                                                                           │
-// │   ?trip=straight   heads straight for the new place (what everyone gets)  │
-// │   ?trip=arc        draws back until the two places are seen together,     │
-// │                    drifts across, and goes in                             │
-// │                                                                           │
-// │ On any address; remembered until the tab is closed. Both are the same     │
-// │ line in route.ts and differ in the numbers below only.                    │
-// │                                                                           │
-// │ Once one is chosen: delete the other from MANNERS with its constants, and │
-// │ `chosenManner`; trip.ts then passes MANNERS.<the one that stays>.          │
-// └───────────────────────────────────────────────────────────────────────────┘
+// The manners of going from place to place. Both are the same line in route.ts
+// and differ in the numbers below only.
+//
+//   straight   heads straight for the new place: chosen, what everyone gets
+//   arc        draws back until the two places are seen together, drifts
+//              across, and goes in: kept as a second choice
+//
+// `?trip=arc` on any address shows the other one, until the tab is closed.
 
 import { SOFT_PEAK } from './soft';
 
@@ -65,6 +60,8 @@ export const MANNERS = {
   },
 } satisfies Record<string, Manner>;
 
+/** What everyone gets who does not ask for another. */
+const USUAL: keyof typeof MANNERS = 'straight';
 const REMEMBERED_AS = 'trip';
 type Name = keyof typeof MANNERS;
 const isOne = (name: string | null): name is Name => name !== null && Object.hasOwn(MANNERS, name);
