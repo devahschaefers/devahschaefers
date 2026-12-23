@@ -1,0 +1,259 @@
+---
+// Work, as one tree: the newest at the top, the years marked on the trunk,
+// work on the left limbs and projects on the right. Each piece is an object
+// standing on its limb with its name on a tag hung under it; either opens the
+// write-up. Where there is no room for two sides (a phone, a small window)
+// every limb grows to the right, in the order of the dates.
+//
+// Three layers, so that walking up to the tree (components/trip) can bring
+// the wood out of the dark first, then the things, then the words.
+
+import { piecesOfWork } from './pieces';
+import { planWork, type PlanKind } from './plan';
+import { drawingOf } from './objects';
+import { Easel } from './objects/easel';
+import { ABOVE_PAGE, OBJECT_UNIT, SIDE_REACH, TREE_REACH, groundSvg, sideSvg, treeSvg } from './scenery';
+import { board } from './boards';
+
+const pieces = await piecesOfWork();
+const plans = { wide: planWork('wide'), narrow: planWork('narrow') };
+const kinds: PlanKind[] = ['wide', 'narrow'];
+/** The ground reaches this far either side of the middle of the page. */
+const GROUND_HALF = 1200;
+
+const px = (n: number) => `${Math.round(n * 10) / 10}px`;
+/** Where something stands in each plan, as the custom properties the layout reads. */
+const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind) => `--${kind}-${name}:${px(at(kind))}`).join(';');
+const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); drawingOf(slug)(easel); return easel.svg(); };
+---
+
+<div class="timeline trunk-rule" data-work-tree style={stand('height', (kind) => plans[kind].height)}>
+  <h1 class="sr-only">Work</h1>
+  <i data-trunk></i>
+
+  <div class="layer woods" data-layer="wood" aria-hidden="true">
+    {([-1, 1] as const).map((side) => (
+      <svg class:list={['side', side < 0 ? 'side--left' : 'side--right']} viewBox={`${side < 0 ? 0 : -SIDE_REACH} ${-ABOVE_PAGE} ${SIDE_REACH} ${plans.wide.height + ABOVE_PAGE}`} width={SIDE_REACH} height={plans.wide.height + ABOVE_PAGE} set:html={sideSvg(side, plans.wide.footY)} />
+    ))}
+    {kinds.map((kind) => {
+      const { height, footY } = plans[kind];
+      return (
+        <svg class={`tree only-${kind}`} viewBox={`${-GROUND_HALF} ${-ABOVE_PAGE} ${GROUND_HALF * 2} ${height + ABOVE_PAGE}`} width={GROUND_HALF * 2} height={height + ABOVE_PAGE} set:html={treeSvg(plans[kind]) + groundSvg(footY, GROUND_HALF)} />
+      );
+    })}
+  </div>
+
+  <div class="layer things" data-layer="things" aria-hidden="true">
+    {pieces.map(({ slug }, i) => (
+      <a class="thing" href={`/experience/${slug}`} tabindex="-1" data-piece={slug} style={`${stand('x', (kind) => plans[kind].pieces[i].standX)};${stand('y', (kind) => plans[kind].pieces[i].standY)}`}>
+        <svg viewBox="-62 -98 124 100" width="124" height="100" set:html={objectSvg(slug)} />
+      </a>
+    ))}
+  </div>
+
+  <div class="layer words-on" data-layer="names">
+    {[{ name: 'Work', x: -1 }, { name: 'Projects', x: 1 }].map(({ name, x }) => (
+      <span class:list={['hanging', x > 0 && 'only-wide']} style={`--wide-x:${px(x * Math.abs(plans.wide.pieces[0].standX))};--narrow-x:${px(plans.narrow.pieces[0].standX)}`} aria-hidden="true">
+        <svg viewBox="0 0 100 30" preserveAspectRatio="none" set:html={board(name, 100, 30)} />
+        <b>{name}</b>
+      </span>
+    ))}
+    {plans.wide.years.map(({ year, top }, i) => (
+      <span class="year" style={`--wide-y:${px(top)};--narrow-y:${px(plans.narrow.years[i].top)}`} aria-hidden="true">
+        <svg viewBox="0 0 40 20" preserveAspectRatio="none" set:html={board(String(year), 40, 20)} />
+        <b>{year}</b>
+      </span>
+    ))}
+    <ul>
+      {pieces.map(({ slug, kind, title, role, dates }, i) => (
+        <li>
+          <a class="tag" href={`/experience/${slug}`} data-piece={slug} style={`${stand('x', (plan) => plans[plan].pieces[i].standX)};${stand('y', (plan) => plans[plan].pieces[i].tagY)}`}>
+            <svg viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true" set:html={board(slug, 160, 44)} />
+            <span class="title">{title}</span>
+            {role && <span class="role">{role}</span>}
+            <span class="dates"><span class="kind">{kind === 'work' ? 'Work' : 'Project'} · </span>{dates}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<script>
+  // A thing and its tag are one: pointing at either lifts both.
+  function pairUp() {
+    const tree = document.querySelector<HTMLElement>('[data-work-tree]');
+    if (!tree) return;
+    for (const link of tree.querySelectorAll<HTMLElement>('[data-piece]')) {
+      const both = tree.querySelectorAll(`[data-piece="${link.dataset.piece}"]`);
+      const point = (on: boolean) => () => both.forEach((el) => el.classList.toggle('is-near', on));
+      link.addEventListener('pointerenter', point(true));
+      link.addEventListener('pointerleave', point(false));
+      link.addEventListener('focus', point(true));
+      link.addEventListener('blur', point(false));
+    }
+  }
+  document.addEventListener('astro:page-load', pairUp);
+</script>
+
+<style>
+  .timeline {
+    --line: calc(1px / var(--zoom));
+    position: relative;
+    height: var(--narrow-height);
+    color: var(--forest-ink, var(--color-text-muted));
+  }
+  .layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .layer a { pointer-events: auto; }
+
+  /* ── The wood ── */
+  .woods svg {
+    position: absolute;
+    top: -460px; /* ABOVE_PAGE */
+    display: block;
+    max-width: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: var(--forest-lm, 1);
+  }
+  .tree { left: calc(var(--trunk-x) - 1200px); /* half its width */ }
+  .woods .side { display: none; }
+  .side--left { left: 0; }
+  .side--right { right: 0; }
+  .woods :global(path) { fill: none; stroke: currentColor; }
+  .woods :global(.wood) { fill: var(--color-bg); stroke-width: calc(var(--line) * 1.05); stroke-opacity: 0.95; }
+  .woods :global(.shade) { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.62; }
+  .woods :global(.grain) { stroke-width: calc(var(--line) * 0.65); stroke-opacity: 0.5; }
+  .woods :global(.knot) { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.6; }
+  .woods :global(.ring) { stroke-width: calc(var(--line) * 0.9); stroke-opacity: 0.85; }
+  .woods :global(.bough) { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.85); stroke-opacity: 0.9; }
+  .woods :global(.leaf) { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.8); stroke-opacity: 0.85; }
+  .woods :global(.vein) { stroke-width: calc(var(--line) * 0.5); stroke-opacity: 0.6; }
+  .woods :global(.violet) { stroke: var(--color-pop); }
+  .woods :global(.fringe) { opacity: 0.6; }
+  .woods :global(.ground) { opacity: 0.8; }
+  .woods :global(.ground.far) { opacity: 0.4; }
+  .woods :global(.span) { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.7); stroke-opacity: 0.95; }
+  .woods :global(.dots) { fill: var(--color-pop); }
+
+  /* ── The things ── */
+  .thing {
+    position: absolute;
+    left: calc(var(--trunk-x) + var(--narrow-x));
+    top: var(--narrow-y);
+    width: 124px;
+    margin: -98px 0 0 -62px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .thing svg {
+    display: block;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-origin: 50% 98%;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+  }
+  .thing :global(path) { fill: none; stroke: none; }
+  .thing :global(.p) { fill: oklch(25.4% 0.0095 285.6); }
+  .thing :global(.ph) { fill: oklch(20.4% 0.005 285.6); }
+  .thing :global(.pv) { fill: oklch(31% 0.036 274); }
+  .thing :global(.l) { stroke: currentColor; stroke-width: calc(var(--line) * var(--pen)); }
+  .thing :global(.v) { stroke: var(--color-pop); stroke-width: calc(var(--line) * var(--pen)); }
+  .thing.is-near svg { color: var(--color-text-secondary); transform: translateY(-1px) scale(1.035); }
+
+  /* ── The words ── */
+  .hanging, .year, .tag {
+    position: absolute;
+    left: calc(var(--trunk-x) + var(--narrow-x, 0px));
+    transform: translateX(-50%);
+    white-space: nowrap;
+    text-align: center;
+    text-decoration: none;
+  }
+  .hanging svg, .year svg, .tag svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+  }
+  .words-on :global(.plank) { fill: oklch(26.6% 0.0105 285.6); stroke-width: var(--line); vector-effect: non-scaling-stroke; }
+  .hanging b, .year b { position: relative; font-weight: 600; color: var(--color-text); }
+
+  .hanging { top: 34px; padding: 3px 16px 4px; }
+  .hanging b { font-size: 0.8rem; line-height: 1.35; }
+  /* Two strings, up past the top of the page. */
+  .hanging::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% - 1px);
+    height: 460px;
+    border-inline: var(--line) solid currentColor;
+    opacity: 0.8;
+  }
+
+  .year { top: calc(var(--narrow-y) + 7px); padding: 1px 5px 2px; }
+  .year b { font-size: 0.62rem; line-height: 1.4; }
+
+  .tag { top: var(--narrow-y); padding: 5px 11px 6px; color: inherit; border-radius: 3px; }
+  .tag::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: calc(100% - 1px);
+    height: 13px;
+    border-inline: var(--line) solid currentColor;
+    opacity: 0.8;
+  }
+  .tag > span { position: relative; display: block; transition: color 0.15s ease; }
+  .title { font-size: 0.86rem; font-weight: 600; line-height: 1.4; color: var(--color-text); }
+  .role { font-size: 0.75rem; line-height: 1.45; color: var(--color-text-secondary); }
+  .dates { font-size: 0.75rem; line-height: 1.45; color: oklch(74% 0.09 270); }
+  .tag svg { transition: color 0.2s ease; }
+  .tag.is-near { text-decoration: none; }
+  .tag.is-near svg { color: var(--color-text-secondary); }
+  .tag.is-near .title { color: var(--color-pop); }
+  .tag:focus { outline: none; }
+  .tag:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+
+  @media (min-width: 768px) {
+    .title { font-size: 0.72rem; }
+    .role, .dates { font-size: 0.6rem; }
+    .hanging b { font-size: 0.72rem; }
+  }
+
+  .timeline .only-wide { display: none; }
+
+  /* Room for both sides of the trunk. */
+  @media (min-width: 1190px) {
+    .timeline .only-wide { display: block; }
+    .timeline .only-narrow, .kind { display: none; }
+    .timeline { height: var(--wide-height); }
+    .woods .side { display: block; }
+    .thing, .tag, .hanging { left: calc(var(--trunk-x) + var(--wide-x)); }
+    .thing { top: var(--wide-y); }
+    .tag { top: var(--wide-y); }
+    .year { left: var(--trunk-x); top: calc(var(--wide-y) + 7px); }
+    .title { font-size: 0.64rem; }
+    .role, .dates { font-size: 0.52rem; }
+  }
+  .side :global([data-from]) { display: none; }
+  @media (min-width: 1550px) { .side :global([data-from="1550"]) { display: inline; } }
+  @media (min-width: 1800px) { .side :global([data-from="1800"]), .side :global([data-from="1780"]) { display: inline; } }
+  @media (min-width: 2090px) { .side :global([data-from="2090"]), .side :global([data-from="2040"]) { display: inline; } }
+  @media (min-width: 2420px) { .side :global([data-from="2380"]), .side :global([data-from="2420"]) { display: inline; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thing svg { transition: none; }
+    .thing.is-near svg { transform: none; }
+  }
+</style>

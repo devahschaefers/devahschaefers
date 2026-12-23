@@ -5,7 +5,7 @@
 // scrolling, pinch zoom, the tab going away, and the dev hooks.
 
 import { BOX, DEFAULT_GL_TILE, Show, type SlotName } from './tile';
-import { cpuComposited, measurePage, saveTier, savedTier, scrollMax } from './page';
+import { cpuComposited, measurePage, placeOf, saveTier, savedTier, scrollMax, type Place } from './page';
 import { readPalette } from '../paint/palette';
 import type { CallName, FromScene, ToScene } from './protocol';
 import type { StillScenery } from '../scene';
@@ -52,6 +52,7 @@ function showSvg(scenery: StillScenery) {
   show('[data-forest-trunks]', scenery.trunks);
   show('[data-forest-belongings]', scenery.belongings);
   for (const [layer, markup] of Object.entries(scenery.wood)) show(`[data-wood="${layer}"]`, markup);
+  document.dispatchEvent(new CustomEvent('forest:drawn'));
 }
 
 /** The canvases, by the id the scene knows them by, and where each was last put. */
@@ -200,7 +201,7 @@ async function start(stage: HTMLElement) {
   document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
   const init = {
     type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage),
-    saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step,
+    saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step, place: placeOf(),
   };
   if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
     try {
@@ -306,13 +307,29 @@ function onAway() {
   if (isAway() === away) return;
   away = !away;
   document.documentElement.classList.toggle('is-away', away);
+  send({ type: 'run', on: !away && !travelling });
+}
+
+// ── On the way between the clearing and the Work tree (components/trip):
+//    the page carries the picture past the camera, and the scene holds its
+//    last frame until it is over, so nothing is redrawn while things fly.
+let travelling = false;
+function onDepart(place: Place) {
+  travelling = true;
+  send({ type: 'run', on: false });
+  send({ type: 'place', place });
+}
+function onArrive() {
+  travelling = false;
+  // The page changed on the way.
+  relayout(true);
   send({ type: 'run', on: !away });
 }
 
 // The page moved under the scene: re-measure (debounced for resizes).
 let relayoutTimer = 0;
 function relayout(hop = false) {
-  if (!driver) return;
+  if (!driver || travelling) return;
   const z = zoom, h = stageH;
   measureZoom();
   if (z !== zoom || h !== stageH) for (const id of boxOf.keys()) place(id);
@@ -351,6 +368,8 @@ function bindOnce() {
   window.addEventListener('focus', onAway);
   document.addEventListener('forest:bear', () => call('summonBear'));
   document.addEventListener('forest:peck', () => call('peck'));
+  document.addEventListener('forest:depart', (e) => onDepart((e as CustomEvent<Place>).detail));
+  document.addEventListener('forest:arrive', onArrive);
   window.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('resize', onViewport);
   window.visualViewport?.addEventListener('scroll', onViewport);

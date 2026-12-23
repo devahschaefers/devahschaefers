@@ -1,0 +1,246 @@
+// The trip between the clearing and the Work tree: following the Work board
+// (or Home, Back, Forward, Esc) walks there instead of changing the page.
+//
+// The router still changes the page underneath: this module sets off when a
+// navigation begins, lets the swap happen while the camera is moving, keeps
+// what was on the old page in the picture until the camera has left it
+// behind, and hands over to the new page at rest. Everything on the way is a
+// function of where the camera is (camera.ts), so a trip can be turned round
+// at any moment: the next leg starts from the place and the speed of the last.
+//
+// The picture moves as transforms and opacity played by the compositor
+// (planes.ts); the forest's own canvases stand still until it is over.
+
+import { navigate } from 'astro:transitions/client';
+import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
+import { along, planLeg, STRENGTH, type Leg } from './camera';
+import { aimAt, distantStand, forestPlanes, frame, pagePlanes, type Aim, type Plane } from './planes';
+import type { Place } from '../forest/present/page';
+
+/** The way is written out as this many keyframes a second; the compositor draws the frames between. */
+const KEYFRAMES_PER_SECOND = 40;
+const SECOND = 1000;
+
+const root = document.documentElement;
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+/** The page that is up (not one left behind). */
+const main = () => document.querySelector<HTMLElement>('body > main');
+const placeOfPage = (): Place => (main()?.dataset.place === 'work' ? 'work' : 'clearing');
+const placeOfPath = (path: string): Place => (/^\/experience\/?$/.test(path) ? 'work' : 'clearing');
+/** Pages at the Work tree that are not the tree itself (an open write-up) are no end of a trip. */
+const isOpenPiece = (path: string) => /^\/experience\/./.test(path);
+
+interface Trip {
+  leg: Leg;
+  /** when the leg began, on the animations' clock, ms */
+  began: number;
+  aim: Aim;
+  /** the aim the leg set off with: a new one is taken up on the way */
+  before: Aim;
+  playing: Animation[];
+}
+let trip: Trip | null = null;
+/** Where the forest is shown from when nothing moves. */
+let at: Place = placeOfPage();
+/** What was on the page left behind, until the camera has passed it. */
+let left: HTMLElement | null = null;
+/** Its styles, which the router drops with the page. */
+let leftStyles: Element[] = [];
+
+const now = () => Number(document.timeline.currentTime ?? performance.now());
+const cameraNow = () => (trip ? along(trip.leg, (now() - trip.began) / SECOND) : { u: at === 'work' ? 1 : 0, speed: 0 });
+
+/** Part way from one aim to another. */
+function between(a: Aim, b: Aim, share: number): Aim {
+  const mix = (p: readonly [number, number], q: readonly [number, number]) => [p[0] + (q[0] - p[0]) * share, p[1] + (q[1] - p[1]) * share] as const;
+  return { from: mix(a.from, b.from), to: mix(a.to, b.to) };
+}
+const aimNow = (t: Trip) => between(t.before, t.aim, Math.min(1, (now() - t.began) / SECOND / t.leg.seconds));
+
+function planesNow(zoom: number): Plane[] {
+  const stand = distantStand()!, treeIsUp = !!document.querySelector('main [data-work-tree]');
+  return [...forestPlanes(zoom, treeIsUp), ...pagePlanes(document.body, zoom, stand), ...(left ? pagePlanes(left, zoom, stand) : [])];
+}
+
+/** Play (or, after the page changed under it, play on) the rest of the leg from now. */
+function play(t: Trip) {
+  // Everything is measured lying still.
+  for (const animation of t.playing) animation.cancel();
+  const { W, H, zoom } = frame(), start = now(), done = (start - t.began) / SECOND, rest = Math.max(0, t.leg.seconds - done);
+  const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND));
+  const cameras = Array.from({ length: steps + 1 }, (_, i) => {
+    const share = Math.min(1, (done + (rest * i) / steps) / t.leg.seconds);
+    return { ...between(t.before, t.aim, share), W, H, u: along(t.leg, share * t.leg.seconds).u };
+  });
+  t.playing = planesNow(zoom).map(({ el, strength, transform }) => {
+    const keyframes: Keyframe[] = cameras.map((camera) => ({
+      ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),
+      ...(strength && { opacity: String(+STRENGTH[strength](camera.u).toFixed(3)) }),
+    }));
+    const animation = el.animate(keyframes, { duration: rest * SECOND, fill: 'both', easing: 'linear' });
+    // Not when the browser gets round to it: every piece on the one clock.
+    animation.startTime = start;
+    return animation;
+  });
+  t.playing[0].finished.then(() => { if (trip === t) arrive(); }, () => {});
+}
+
+function setOff(to: Place, aim: Aim) {
+  const { u, speed } = cameraNow(), before = trip ? aimNow(trip) : aim, playing = trip?.playing ?? [];
+  at = to;
+  trip = { leg: planLeg(u, speed, to === 'work' ? 1 : 0), began: now(), aim, before, playing };
+  root.dataset.trip = to;
+  document.dispatchEvent(new CustomEvent('forest:depart', { detail: to }));
+  play(trip);
+}
+
+function arrive() {
+  const t = trip;
+  // The page it was for has not come yet (a slow line): wait there for it.
+  if (!t || placeOfPage() !== at) return;
+  trip = null;
+  dropLeft();
+  rest();
+  for (const animation of t.playing) animation.cancel();
+  delete root.dataset.trip;
+  document.dispatchEvent(new CustomEvent('forest:arrive'));
+}
+
+/** Nothing moves: at the Work tree the rings behind it stay where the camera left them. */
+function rest() {
+  const forest = document.querySelectorAll<HTMLElement>('[data-forest], [data-forest-front]');
+  for (const el of forest) el.dataset.at = at;
+  const rings = [...document.querySelectorAll<HTMLElement>('[data-plane="far"], [data-plane="mid"]')];
+  const stand = distantStand(), ruler = document.querySelector('[data-ruler-tree]');
+  if (at === 'clearing' || !stand || !ruler) { for (const el of rings) { el.style.transform = ''; el.style.opacity = ''; } return; }
+  const { W, H, zoom } = frame(), camera = { ...aimAt(ruler, pageTop(0), { H, zoom }, stand), W, H, u: 1 };
+  for (const { el, strength, transform } of forestPlanes(zoom, true)) {
+    if (!rings.includes(el as HTMLElement)) continue;
+    Object.assign((el as HTMLElement).style, { transformOrigin: '0 0', transform: transform!(camera), opacity: String(STRENGTH[strength!](1)) });
+  }
+}
+
+/** Where on screen a page read down to `scrolled` begins: at the top, or below the phone's plank. */
+function pageTop(scrolled: number): number {
+  const trail = document.querySelector('body > [data-trail]');
+  const plank = trail && getComputedStyle(trail).position !== 'fixed' ? trail.getBoundingClientRect().bottom + window.scrollY : 0;
+  return plank - scrolled;
+}
+
+/** Set what is on the page aside, exactly where it is on screen, for the camera to pass. */
+function setAside() {
+  const aside = document.createElement('div');
+  aside.className = 'left-behind';
+  aside.inert = true;
+  aside.ariaHidden = 'true';
+  const { zoom } = frame();
+  const things = [main(), document.querySelector<HTMLElement>('body > [data-trail]')].filter((el) => el !== null);
+  const spots = things.map((el) => { const r = el.getBoundingClientRect(); return { r, fixed: getComputedStyle(el).position === 'fixed', shown: el.tagName === 'MAIN' || getComputedStyle(el).position === 'fixed' }; });
+  things.forEach((el, i) => {
+    const { r, fixed, shown } = spots[i];
+    if (!shown) return;
+    el.removeAttribute('id');
+    if (!fixed) Object.assign(el.style, { position: 'absolute', margin: '0', left: `${r.left / zoom}px`, top: `${r.top / zoom}px`, width: `${r.width / zoom}px`, height: `${r.height / zoom}px` });
+    aside.append(el);
+  });
+  return aside;
+}
+
+function dropLeft() {
+  left?.remove();
+  left = null;
+  for (const el of leftStyles) el.remove();
+  leftStyles = [];
+}
+
+/** The page's own styles go with it when the router swaps, but what is left behind still needs them. */
+function keepStyles(newHead: HTMLElement): (() => Element[]) {
+  const has = (head: ParentNode, el: Element) => el instanceof HTMLLinkElement
+    ? [...head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some((other) => other.href === el.href)
+    : [...head.querySelectorAll('style')].some((other) => other.textContent === el.textContent);
+  const gone = [...document.head.querySelectorAll('link[rel="stylesheet"], style')].filter((el) => !has(newHead, el));
+  for (const el of gone) newHead.append(el.cloneNode(true));
+  return () => [...document.head.querySelectorAll('link[rel="stylesheet"], style')].filter((el) => has({ querySelectorAll: () => gone } as unknown as ParentNode, el));
+}
+
+// ── With the router ───────────────────────────────────────────────────────
+
+function onDeparture(event: TransitionBeforePreparationEvent) {
+  const from = trip ? at : placeOfPage(), to = placeOfPath(event.to.pathname), stand = distantStand();
+  if (from === to && !trip) return;
+  if (still.matches || !stand || isOpenPiece(event.to.pathname) || isOpenPiece(event.from.pathname)) return;
+  const { H, zoom } = frame(), tree = document.querySelector('body > main [data-work-tree]') ?? left?.querySelector('[data-work-tree]');
+  let aim: Aim;
+  if (to === 'work' && !tree) {
+    const read = event.navigationType === 'traverse' ? Number(history.state?.scrollY) || 0 : 0;
+    aim = aimAt(document.querySelector('[data-ruler-tree]')!, pageTop(read), { H, zoom }, stand);
+  } else if (trip || !tree) aim = trip!.aim;
+  else aim = aimAt(tree, tree.getBoundingClientRect().top, { H, zoom }, stand);
+  setOff(to, aim);
+}
+
+let stylesLeft: (() => Element[]) | null = null;
+function onSwap(event: TransitionBeforeSwapEvent) {
+  if (!trip) return;
+  const swap = event.swap;
+  event.swap = () => {
+    // Only the page just left goes on; what an earlier leg left behind is on the new page again.
+    dropLeft();
+    stylesLeft = keepStyles(event.newDocument.head);
+    const aside = setAside();
+    // The new page comes up as the camera nears it, not by its own entrance.
+    event.newDocument.documentElement.dataset.trip = at;
+    swap();
+    document.body.prepend(aside);
+    left = aside;
+    leftStyles = stylesLeft();
+  };
+}
+
+function onSwapped() {
+  if (!trip) {
+    // A page change without a trip (reduced motion, an open write-up).
+    if (placeOfPage() !== at) {
+      at = placeOfPage();
+      document.dispatchEvent(new CustomEvent('forest:depart', { detail: at }));
+      rest();
+      document.dispatchEvent(new CustomEvent('forest:arrive'));
+    }
+    return;
+  }
+  if (placeOfPage() !== at) return;
+  const tree = document.querySelector('body > main [data-work-tree]'), stand = distantStand();
+  // Now that the page is here, head for exactly where its trunk is.
+  if (tree && stand) {
+    const { H, zoom } = frame(), aim = aimAt(tree, tree.getBoundingClientRect().top, { H, zoom }, stand);
+    trip.before = aim; trip.aim = aim;
+  }
+  play(trip);
+}
+
+/**
+ * While the camera moves, the browser's own picture-to-picture transition
+ * must not run: it would hold a photograph of the old page over the trip.
+ * The router's swap is then simply done at once.
+ */
+const photograph = document.startViewTransition?.bind(document);
+if (photograph) {
+  document.startViewTransition = ((update: ViewTransitionUpdateCallback) => {
+    if (!trip) return photograph(update);
+    const done = Promise.resolve().then(() => (typeof update === 'function' ? update() : undefined)).then(() => undefined);
+    return { updateCallbackDone: done, ready: done, finished: done, skipTransition() {}, types: new Set() };
+  }) as typeof document.startViewTransition;
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.repeat) return;
+  if (at === 'work' && placeOfPath(location.pathname) === 'work') navigate('/');
+}
+
+document.addEventListener('astro:before-preparation', onDeparture);
+document.addEventListener('astro:before-swap', onSwap);
+document.addEventListener('astro:after-swap', onSwapped);
+document.addEventListener('keydown', onKey);
+document.addEventListener('forest:drawn', rest);
+window.addEventListener('resize', () => { if (!trip) rest(); });
+rest();

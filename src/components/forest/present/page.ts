@@ -6,6 +6,9 @@
 
 import { clamp } from '../world/math';
 
+/** Which part of the wood the page is in: the clearing, or at the Work tree (Layout.astro writes it on <main>). */
+export type Place = 'clearing' | 'work';
+
 export interface PageInfo {
   /** the forest's size in screen px, the page zoom, and the device pixel ratio */
   W: number;
@@ -52,13 +55,20 @@ export function scrollMax(): number {
   return d.scrollHeight < d.clientHeight * SHORT_PAGE ? 0 : Math.max(0, d.scrollHeight - d.clientHeight);
 }
 
+/** Where the page that is up now is. */
+export const placeOf = (): Place => (document.querySelector<HTMLElement>('body > main')?.dataset.place === 'work' ? 'work' : 'clearing');
+
 export function measurePage(stage: HTMLElement): PageInfo {
   const rect = stage.getBoundingClientRect();
   const W = Math.round(rect.width), H = Math.round(rect.height);
   const zoom = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
 
   let colL = W * DEFAULT_COLUMN_EDGE, colR = W * (1 - DEFAULT_COLUMN_EDGE);
-  const main = document.querySelector('main');
+  // At the Work tree the page has no column, but the clearing it was reached
+  // from still has: the scenery is laid out by it, so its ruler
+  // (Layout.astro) stands in for the page's own.
+  const place = placeOf(), page = document.querySelector('body > main');
+  const main = place === 'work' ? document.querySelector('[data-ruler-column]') : page;
   if (main) {
     const r = main.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * zoom;
@@ -67,12 +77,13 @@ export function measurePage(stage: HTMLElement): PageInfo {
   }
 
   let trail: PageInfo['trail'] = 'none', postX = -1;
-  const nav = document.querySelector<HTMLElement>('[data-trail]');
+  const nav = document.querySelector<HTMLElement>('body > [data-trail]');
   if (nav) {
     if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
     else {
       trail = 'post';
-      const r = nav.querySelector<HTMLElement>('[data-post]')?.getBoundingClientRect();
+      const post = place === 'work' ? document.querySelector<HTMLElement>('[data-ruler-post]') : nav.querySelector<HTMLElement>('[data-post]');
+      const r = post?.getBoundingClientRect();
       if (r) postX = r.left + r.width / 2;
     }
   }
@@ -81,15 +92,15 @@ export function measurePage(stage: HTMLElement): PageInfo {
   // straight on the dark (home) are their own box; failing both, the
   // clearing's content box.
   let read: PageInfo['read'] = null;
-  const body = document.querySelector('[data-sheet] .sheet-body, [data-words]') ?? main;
+  const body = document.querySelector('body > main [data-sheet] .sheet-body, body > main [data-words]') ?? page;
   if (body) {
     const r = body.getBoundingClientRect(), cs = getComputedStyle(body);
     const pad = (k: string) => (parseFloat(cs.getPropertyValue(k)) || 0) * zoom;
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
-  const p = document.querySelector<HTMLElement>('[data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
-  const h = document.querySelector<HTMLElement>('[data-hero]')?.getBoundingClientRect();
+  const p = document.querySelector<HTMLElement>('body > [data-trail] [data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  const h = document.querySelector<HTMLElement>('body > main [data-hero]')?.getBoundingClientRect();
 
   return {
     W, H, zoom, dpr: window.devicePixelRatio || 1,

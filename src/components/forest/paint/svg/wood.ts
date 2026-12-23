@@ -62,7 +62,9 @@ export function woodSvg(wood: Wood, layout: Layout, palette: Palette): WoodSvg {
   const from = wood.words.bottom, to = from + H * MIDDLE_FADE;
   const fade = `<defs><linearGradient id="wood-middle" gradientUnits="userSpaceOnUse" x1="0" y1="${from}" x2="0" y2="${to}"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>`
     + `<mask id="wood-middle-mask" maskUnits="userSpaceOnUse" x="0" y="${from}" width="${W}" height="${H - from}"><rect y="${from}" width="${W}" height="${H - from}" fill="url(#wood-middle)"/></mask></defs>`;
-  const { bark, crown, ground: atFoot } = wood.workTree;
+  const { bark, crown, ground: atFoot, stand } = wood.workTree;
+  // Where it stands, for the trip that walks up to it (components/trip/planes.ts).
+  const told = JSON.stringify({ x: stand.x, footY: stand.footY, scale: stand.scale, kind: stand.plan.kind }).replace(/"/g, '&quot;');
   return {
     far: fade + group(style.WOOD_FAR_ALPHA, trees(wood.farMiddle, c, style.WOOD_FAR_PENS), ' mask="url(#wood-middle-mask)"')
       + group(style.WOOD_FAR_ALPHA, trees(wood.far, c, style.WOOD_FAR_PENS) + ground(wood.farGround, c))
@@ -71,6 +73,6 @@ export function woodSvg(wood: Wood, layout: Layout, palette: Palette): WoodSvg {
       + group(style.FRINGE_NEAR_ALPHA, trees(wood.fringeNear, c, style.FRINGE_PENS)),
     work: group(style.WORK_TREE_ALPHA, `<path d="${bark.outline}" fill="${c.paper}" stroke="${c.ink}" stroke-width="${style.WORK_TREE_OUTLINE}"/>`
       + `<path d="${bark.hatch}${bark.grain}" fill="none" stroke="${c.ink}" stroke-width="${style.WORK_TREE_GRAIN}"/>`
-      + foliage(crown, c, style.WORK_TREE_PENS) + ground(atFoot, c)),
+      + foliage(crown, c, style.WORK_TREE_PENS) + ground(atFoot, c), ` data-stand="${told}"`),
   };
 }

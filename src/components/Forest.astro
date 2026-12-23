@@ -9,9 +9,16 @@
 // Mounted once in Layout.astro and persisted across view transitions, so the
 // scene — and whatever is walking through it — carries on between pages.
 // Nothing here is UI: no controls, pointer-events none, aria-hidden.
+//
+// A [data-plane] is one of the flat drawings the trip to the Work tree walks
+// past (components/trip). "at" says where the visitor stands: at the tree,
+// what belongs to the clearing is behind them.
+import type { Place } from './forest/present/page';
+
+const { at = 'clearing' } = Astro.props as { at?: Place };
 ---
 
-<div class="forest" data-forest transition:persist="forest" aria-hidden="true">
+<div class="forest" data-forest data-at={at} transition:persist="forest" aria-hidden="true">
   {/* Back to front. The trunks are one SVG the scene hands over; everything
       else is canvases the scene draws each frame from the vector masters at
       the screen's own density, each only as big as what is on it. It asks
@@ -21,9 +28,10 @@
   <div class="forest-slot" data-slot="soft"></div>
   <div class="forest-slot" data-slot="moon"></div>
   {/* The deep wood, still, furthest ring first; the last is the Work tree. */}
-  <svg class="forest-trunks forest-wood" data-wood="far" preserveAspectRatio="none"></svg>
-  <svg class="forest-trunks forest-wood" data-wood="mid" preserveAspectRatio="none"></svg>
-  <svg class="forest-trunks forest-wood" data-wood="work" preserveAspectRatio="none"></svg>
+  <div class="plane" data-plane="far"><svg class="forest-trunks forest-wood" data-wood="far" preserveAspectRatio="none"></svg></div>
+  <div class="plane" data-plane="mid"><svg class="forest-trunks forest-wood" data-wood="mid" preserveAspectRatio="none"></svg></div>
+  <div class="plane" data-plane="work"><svg class="forest-trunks forest-wood" data-wood="work" preserveAspectRatio="none"></svg></div>
+  <div class="plane" data-plane="clearing">
   <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
   <div class="forest-slot" data-slot="canopy"></div>
   <div class="forest-slot" data-slot="canopygl"></div>
@@ -35,19 +43,24 @@
   <div class="forest-slot" data-slot="ground"></div>
   <div class="forest-slot" data-slot="deer"></div>
   <div class="forest-slot" data-slot="fox"></div>
+  </div>
 </div>
 {/* The near layer: what passes in front of the page (falling leaves, rain,
     fireflies, butterflies, the grass under the sheet, the bear). Same loop,
     same clock; it is what lets the world continue across the copy instead
     of stopping at its edge. */}
-<div class="forest forest--front" data-forest-front transition:persist="forest-front" aria-hidden="true">
+<div class="forest forest--front" data-forest-front data-at={at} transition:persist="forest-front" aria-hidden="true">
+  <div class="plane" data-plane="grass">
   <div class="forest-slot" data-slot="grass"></div>
   <div class="forest-slot" data-slot="bear"></div>
+  </div>
+  <div class="plane" data-plane="air">
   <div class="forest-slot" data-slot="rain"></div>
   <div class="forest-slot" data-slot="air"></div>
   <div class="forest-slot" data-slot="bf0"></div>
   <div class="forest-slot" data-slot="bf1"></div>
   <div class="forest-slot" data-slot="bf2"></div>
+  </div>
 </div>
 
 <script>
@@ -81,6 +94,7 @@
     z-index: 20;
   }
 
+  .plane,
   .forest-slot,
   .forest-trunks,
   .forest-haze,
@@ -91,6 +105,7 @@
     display: block;
   }
 
+  .plane,
   .forest-slot,
   .forest-trunks {
     width: 100%;
@@ -107,6 +122,12 @@
   }
   /* The wood goes on above and beside the page: a trip shows more of it. */
   .forest .forest-wood { overflow: visible; }
+
+  /* At the Work tree the clearing is behind you (the canvases say themselves
+     that they are visible, so it is made clear, not hidden). */
+  [data-at="work"] > .plane[data-plane="clearing"],
+  [data-at="work"] > .plane[data-plane="grass"],
+  [data-at="work"] > .plane[data-plane="work"] { opacity: 0; }
 
   /* Pointed at from the signpost (Nav.astro says which), a thing answers
      quietly: it stirs where it stands and its ink comes up a shade. */

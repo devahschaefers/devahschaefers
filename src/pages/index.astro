@@ -9,8 +9,8 @@ import Campfire from '../components/camp/Campfire.astro';
   {/* The words stand in the open middle of the clearing, with nothing behind
       them (the wood keeps out of there: openMiddle in forest/world/wood.ts),
       above the campfire and the log beside it. */}
-  <div class="words" data-words><Hero /></div>
-  <div class="camp reveal">
+  <div class="words" data-words data-stands="words"><Hero /></div>
+  <div class="camp reveal" data-stands="camp">
     <div class="fire"><Campfire /></div>
     <div class="log-seat"><Contact /></div>
   </div>

@@ -125,6 +125,8 @@ const BOARDS_BOTTOM = 0.47;
 /** The fringe: one frond per this many px at DRAWN_ZOOM, this long, hanging from above the page. */
 const FRINGE_FAR = { spacing: 125, length: 95, leafScale: 1.15, width: 2.1 };
 const FRINGE_NEAR = { spacing: 185, length: 112, leafScale: 1.55, width: 2.5 };
+/** Each hangs on a bare twig that goes on up this many page heights, for when the page is seen from further up. */
+const FRINGE_ABOVE = 0.8;
 const FRINGE_EDGE = 0.2;
 const FRINGE_TOP = -24;
 /** A frond hangs within this many radians of straight down. */
@@ -219,6 +221,7 @@ function hangFringe(seed: number, layout: Layout, kind: typeof FRINGE_FAR): Stil
   for (let x = from; x < to; x += kind.spacing * scale * (0.7 + rng() * 0.6)) {
     const tree: StillTree = { trunk: null, boughs: [], leaves: [] };
     growBough(tree, rng, x, FRINGE_TOP * scale, Math.PI / 2 + (rng() - 0.5) * 2 * FRINGE_SWING, kind.length * scale * (LENGTH_MIN + rng() * LENGTH_SPREAD), kind.width, kind.leafScale * scale, Math.PI / 2, []);
+    if (tree.boughs.length) tree.boughs.unshift({ x, y: FRINGE_TOP * scale, angle: -Math.PI / 2 + (rng() - 0.5) * 0.2, length: layout.H * FRINGE_ABOVE, bend: (rng() - 0.5) * 0.12, width: kind.width });
     out.push(tree);
   }
   return out;

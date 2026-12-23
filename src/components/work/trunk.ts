@@ -28,8 +28,8 @@ const BARK_SEED = 43;
 /** The gap between bark strokes seen from close by, plan px. */
 const NEAR_STEP = 7;
 /** The trunk's edge wanders by up to this much, plan px, at points this far apart. */
-const EDGE_WANDER = 2.6;
-const EDGE_STEP = 34;
+const EDGE_WANDER = 1.9;
+const EDGE_STEP = 52;
 /** Roots: how far (plan px) each runs out from the trunk's edge, how high it leaves, how far down it goes. */
 const ROOTS = [{ side: -1, out: 78, up: 78, down: 6 }, { side: 1, out: 88, up: 86, down: 8 }];
 

@@ -4,7 +4,7 @@
 // limb it was all along. It should not be noticed: one more trunk, a little
 // thicker than the rest, going up out of the picture.
 
-import { planWork, type WorkPlan } from '../../work/plan';
+import { planWork, WIDE_FROM, type WorkPlan } from '../../work/plan';
 import { trunkWood, type Wood as Bark } from '../../work/trunk';
 import type { Layout } from './layout';
 import { lerp, mulberry32 } from './math';
@@ -37,6 +37,7 @@ const CROWN_SEED = 74;
 
 /** The tree from afar: its bark, its boughs and leaves, and what grows at its foot. */
 export interface DistantWorkTree {
+  stand: WorkTreeStand;
   bark: Bark;
   crown: StillTree;
   ground: Undergrowth[];
@@ -49,7 +50,7 @@ export function workTreeStand(layout: Layout, innerRight: number): WorkTreeStand
   return {
     x: layout.mobile ? layout.W - PHONE_INSET : lerp(openMiddle(layout).right, innerRight, WORK_TREE_ACROSS),
     footY: layout.H * WORK_TREE_FOOT,
-    plan: planWork(layout.mobile ? 'narrow' : 'wide'),
+    plan: planWork(layout.W < WIDE_FROM ? 'narrow' : 'wide'),
     scale: layout.zoom / WORK_ZOOM,
   };
 }
@@ -74,6 +75,7 @@ export function growWorkTree(layout: Layout, stand: WorkTreeStand, keepClear: re
     growBough(crown, rng, x + side * plan.topHalf * scale * 0.7, y, angle, (80 + rng() * 50) * layout.zoom / DRAWN_ZOOM, BOUGH_WIDTH, leafScale, -Math.PI / 2, keepClear);
   }
   return {
+    stand,
     bark: trunkWood(plan, { scale, originX: x, originY, grain: BARK_GAP, above }),
     crown,
     ground: undergrowth(6, layout, footY + 6, 0.45, x - 70, x + 70, []),

@@ -15,6 +15,8 @@ import { lerp, mulberry32 } from '../forest/world/math';
 
 /** 'wide' has work on the left limbs and projects on the right; 'narrow' (a phone) has all of them on the right in date order. */
 export type PlanKind = 'wide' | 'narrow';
+/** There is room for both sides from this many screen px of page (the media queries in WorkTree.astro and global.css say the same). */
+export const WIDE_FROM = 1190;
 export type Point = readonly [x: number, y: number];
 
 export interface PlannedLimb {
@@ -81,14 +83,14 @@ const SHAPES: Record<PlanKind, Shape> = {
   wide: {
     yearHeights: { 2026: 240, 2025: 620, 2024: 300, 2023: 250, 2022: 235, 2021: 150 },
     top: 150, ground: 110, footHalf: 64, topHalf: 52, laneX: -45, laneGap: 7.5, standX: 186,
-    limbLength: 268, limbFootWidth: 25, limbTipWidth: 6,
-    limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 926, 'classroom-scraper': 1122, cubesat: 1350 },
+    limbLength: 268, limbFootWidth: 25, limbTipWidth: 3.6,
+    limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1122, cubesat: 1350 },
   },
   narrow: {
-    yearHeights: { 2026: 420, 2025: 1030, 2024: 440, 2023: 250, 2022: 250, 2021: 160 },
+    yearHeights: { 2026: 420, 2025: 1200, 2024: 440, 2023: 250, 2022: 250, 2021: 160 },
     top: 60, ground: 90, footHalf: 25, topHalf: 20, laneX: -14, laneGap: 6, standX: 172,
-    limbLength: 268, limbFootWidth: 15, limbTipWidth: 4,
-    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 648, 'open-project-platform': 850, 'chess-rag': 1246, 'classroom-scraper': 1650, cubesat: 1850 },
+    limbLength: 268, limbFootWidth: 15, limbTipWidth: 2.8,
+    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 655, 'open-project-platform': 880, 'chess-rag': 1330, 'classroom-scraper': 1815, cubesat: 2030 },
   },
 };
 

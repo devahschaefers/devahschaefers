@@ -25,6 +25,7 @@ import { GlCanopyPainter } from './paint/webgl/canopy';
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import type { Layer } from './present/layer';
+import type { Place } from './present/page';
 import { within, type View } from './present/pinch';
 import type { Presenter } from './present/presenter';
 import { SheetLayer } from './present/sheet-layer';
@@ -114,6 +115,10 @@ export class Stage {
   timing: Record<string, number> | null = null;
   flush = false;
   svgPosts = 0;
+  /** where the visitor is: at the Work tree the clearing is behind them, and only the light and what falls is drawn */
+  place: Place = 'clearing';
+  /** the owl rides the phone's plank, which every page has */
+  owlOnPlank = false;
   /** when the last stage of the frame began (the butterflies and the post are timed together) */
   postFrom = 0;
   private light!: LightPainter;
@@ -218,7 +223,7 @@ export class Stage {
   }
 
   /** The layers that do not follow anything stay where the layout puts them. */
-  place() {
+  anchor() {
     const H = this.world.layout.H, layers = this.layers;
     layers.soft.at(0, 0); layers.rain.at(0, 0);
     for (const l of [layers.ground, layers.grass, layers.deer, layers.fox, layers.bear]) l.at(l.x, H - l.h);
@@ -241,6 +246,89 @@ export class Stage {
 
   /** Redraw the soft light on the next frame whatever the tier (a still frame). */
   softNow() { this.softAt = -1; }
+
+  /** The owl and the woodpecker sit still most of the time: they are redrawn when their pose has moved by a quarter of a device pixel. */
+  private poseStep(deviceDpr: number, view: View) { return POSE_STEP / ((deviceDpr || 1) * view.magnification); }
+
+  private drawOwl(ink: string, dim: number, poseStep: number) {
+    const { layers, world } = this, { creatures, pointerX, pointerY, t } = world, owl = creatures.owl.place();
+    if (!owl) { layers.owl.hide(); return; }
+    layers.owl.follow(owl[0], owl[1] - OWL_BOX_UP * owl[2], OWL_BOX_X * owl[2], OWL_BOX_Y * owl[2]);
+    const sig = `${ink} ${dim.toFixed(3)} ${this.creatures.owlPose(pointerX, pointerY, t, poseStep)}`;
+    if (sig === layers.owl.sig && layers.owl.shown && layers.owl.ready) return;
+    layers.owl.draw((ctx) => this.creatures.drawOwl(ctx, ink, dim, pointerX, pointerY, t));
+    layers.owl.sig = sig;
+  }
+
+  /** What stands and lives round the clearing: the canopy, the creatures, the ground, and in front of the page the grass and the bear. */
+  private drawClearing(ink: string, dim: number, deviceDpr: number, view: View, gridView: View, gridExact: boolean) {
+    const { layers, world, palette } = this, { weather, flora, creatures, bear, t, pointerX, pointerY } = world;
+    const poseStep = this.poseStep(deviceDpr, view);
+    let since = performance.now();
+    // (the trunks are SVG on the page)
+    // The canopy: every bough on its own hinge and every leaf on its twig,
+    // in this frame's pose, on the canvases the boughs cover.
+    if (this.gl?.lost || layers.canopygl.overBudget) this.dropGl(deviceDpr, view, gridView, gridExact);
+    world.describeCanopy();
+    const gl = this.gl;
+    if (gl) {
+      try {
+        layers.canopy.hide();
+        canopyReach(flora, weather.season, layers.canopygl.want);
+        gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
+        layers.canopygl.draw((s, x0, y0, density, flush) => gl.render(s, x0, y0, density, flush), !!this.timing && this.flush);
+      } catch (e) {
+        // A browser refused the GPU canopy mid-frame: draw it with Canvas2D from the next frame on, never stop.
+        console.warn('forest: GPU canopy failed, drawing it with Canvas2D', e);
+        this.dropGl(deviceDpr, view, gridView, gridExact);
+      }
+    } else {
+      layers.canopygl.hide();
+      canopyReach(flora, weather.season, layers.canopy.want);
+      layers.canopy.draw((ctx, x0, y0, x1, y1) => this.canopy2d.draw(ctx, world.canopy, ink, dim, x0, y0, x1, y1));
+    }
+    this.canopyMs = performance.now() - since;
+    this.lap('canopy', since, layers.canopy); since = performance.now();
+    this.drawOwl(ink, dim, poseStep);
+    const [peckerX, peckerY, peckerReachX, peckerReachY] = this.creatures.peckerBox();
+    layers.pecker.follow(peckerX, peckerY, peckerReachX, peckerReachY);
+    const peckerSig = `${ink} ${dim.toFixed(3)} ` + this.creatures.peckerPose(t, poseStep);
+    if (peckerSig !== layers.pecker.sig || !layers.pecker.shown || !layers.pecker.ready) { layers.pecker.draw((ctx) => this.creatures.drawPecker(ctx, ink, dim, t)); layers.pecker.sig = peckerSig; }
+    this.lap('owl+pecker', since, layers.owl); since = performance.now();
+    // (the ground haze is a CSS gradient on the page)
+    layers.ground.draw((ctx) => {
+      this.light.drawDapples(ctx, weather, t);
+      this.ground.drawPuddles(ctx, ink, weather.wet * dim);
+      this.particles.drawRipples(ctx);
+      this.light.drawMist(ctx, weather, t);
+      this.ground.drawGround(ctx, ink, dim);
+    });
+    this.lap('ground', since, layers.ground); since = performance.now();
+    const { deer, fox } = creatures;
+    if (deer.top() > 0) {
+      const [x, r] = deer.at();
+      layers.deer.follow(x, layers.deer.y + layers.deer.h / 2, r, 0);
+      layers.deer.draw((ctx) => this.walkers.drawDeer(ctx, ink, dim));
+    } else layers.deer.hide();
+    if (fox.top() > 0) {
+      const [x, r] = fox.at();
+      layers.fox.follow(x, layers.fox.y + layers.fox.h / 2, r, 0);
+      layers.fox.draw((ctx) => this.walkers.drawFox(ctx, ink, dim, t));
+    } else layers.fox.hide();
+
+    // In front of the page: the grass under the sheet, the bear, what falls
+    // and what flies.
+    layers.grass.draw((ctx) => {
+      this.ground.drawGround(ctx, ink, dim, true);
+      this.bear.drawPaws(ctx, palette.ink);
+    });
+    this.lap('grass', since, layers.grass); since = performance.now();
+    if (bear.out) {
+      const [x, r] = bear.at;
+      layers.bear.follow(x, layers.bear.y + layers.bear.h / 2, r, 0);
+      layers.bear.draw((ctx) => this.bear.draw(ctx, palette.ink, pointerX, pointerY, t));
+    } else layers.bear.hide();
+  }
 
   /**
    * Draw a frame on every layer; returns the ground haze's opacity. `soft`
@@ -286,78 +374,10 @@ export class Stage {
         layers.moon.sig = sig;
       }
     }
-    // (the trunks are SVG on the page)
-    // The canopy: every bough on its own hinge and every leaf on its twig,
-    // in this frame's pose, on the canvases the boughs cover.
-    if (this.gl?.lost || layers.canopygl.overBudget) this.dropGl(deviceDpr, view, gridView, gridExact);
-    world.describeCanopy();
-    const gl = this.gl;
-    if (gl) {
-      try {
-        layers.canopy.hide();
-        canopyReach(flora, weather.season, layers.canopygl.want);
-        gl.frame(world.canopy, { ink, violet: palette.violetRGB, paper: palette.bgRGB, dimming: dim });
-        layers.canopygl.draw((s, x0, y0, density, flush) => gl.render(s, x0, y0, density, flush), !!this.timing && this.flush);
-      } catch (e) {
-        // A browser refused the GPU canopy mid-frame: draw it with Canvas2D from the next frame on, never stop.
-        console.warn('forest: GPU canopy failed, drawing it with Canvas2D', e);
-        this.dropGl(deviceDpr, view, gridView, gridExact);
-      }
-    } else {
-      layers.canopygl.hide();
-      canopyReach(flora, weather.season, layers.canopy.want);
-      layers.canopy.draw((ctx, x0, y0, x1, y1) => this.canopy2d.draw(ctx, world.canopy, ink, dim, x0, y0, x1, y1));
-    }
-    this.canopyMs = performance.now() - since;
-    this.lap('canopy', since, layers.canopy); since = performance.now();
-    // The owl and the woodpecker sit still most of the time: they are
-    // redrawn when their pose has moved by a quarter of a device pixel.
-    const poseStep = POSE_STEP / ((deviceDpr || 1) * view.magnification), inked = `${inkStep} ${dim.toFixed(3)} `;
-    const owl = creatures.owl.place();
-    if (!owl) layers.owl.hide();
-    else {
-      layers.owl.follow(owl[0], owl[1] - OWL_BOX_UP * owl[2], OWL_BOX_X * owl[2], OWL_BOX_Y * owl[2]);
-      const sig = inked + this.creatures.owlPose(pointerX, pointerY, t, poseStep);
-      if (sig !== layers.owl.sig || !layers.owl.shown || !layers.owl.ready) { layers.owl.draw((ctx) => this.creatures.drawOwl(ctx, ink, dim, pointerX, pointerY, t)); layers.owl.sig = sig; }
-    }
-    const [peckerX, peckerY, peckerReachX, peckerReachY] = this.creatures.peckerBox();
-    layers.pecker.follow(peckerX, peckerY, peckerReachX, peckerReachY);
-    const peckerSig = inked + this.creatures.peckerPose(t, poseStep);
-    if (peckerSig !== layers.pecker.sig || !layers.pecker.shown || !layers.pecker.ready) { layers.pecker.draw((ctx) => this.creatures.drawPecker(ctx, ink, dim, t)); layers.pecker.sig = peckerSig; }
-    this.lap('owl+pecker', since, layers.owl); since = performance.now();
-    // (the ground haze is a CSS gradient on the page)
-    layers.ground.draw((ctx) => {
-      this.light.drawDapples(ctx, weather, t);
-      this.ground.drawPuddles(ctx, ink, weather.wet * dim);
-      this.particles.drawRipples(ctx);
-      this.light.drawMist(ctx, weather, t);
-      this.ground.drawGround(ctx, ink, dim);
-    });
-    this.lap('ground', since, layers.ground); since = performance.now();
-    const { deer, fox } = creatures;
-    if (deer.top() > 0) {
-      const [x, r] = deer.at();
-      layers.deer.follow(x, layers.deer.y + layers.deer.h / 2, r, 0);
-      layers.deer.draw((ctx) => this.walkers.drawDeer(ctx, ink, dim));
-    } else layers.deer.hide();
-    if (fox.top() > 0) {
-      const [x, r] = fox.at();
-      layers.fox.follow(x, layers.fox.y + layers.fox.h / 2, r, 0);
-      layers.fox.draw((ctx) => this.walkers.drawFox(ctx, ink, dim, t));
-    } else layers.fox.hide();
+    if (this.place === 'clearing') this.drawClearing(ink, dim, deviceDpr, view, gridView, gridExact);
+    else if (this.owlOnPlank) this.drawOwl(ink, dim, this.poseStep(deviceDpr, view));
+    since = performance.now();
 
-    // In front of the page: the grass under the sheet, the bear, what falls
-    // and what flies.
-    layers.grass.draw((ctx) => {
-      this.ground.drawGround(ctx, ink, dim, true);
-      this.bear.drawPaws(ctx, palette.ink);
-    });
-    this.lap('grass', since, layers.grass); since = performance.now();
-    if (bear.out) {
-      const [x, r] = bear.at;
-      layers.bear.follow(x, layers.bear.y + layers.bear.h / 2, r, 0);
-      layers.bear.draw((ctx) => this.bear.draw(ctx, palette.ink, pointerX, pointerY, t));
-    } else layers.bear.hide();
     // What falls and flies: on cells round each leaf, drop and firefly; when
     // it rains or snows it is everywhere, and goes on the whole viewport.
     layers.air.tick(t);

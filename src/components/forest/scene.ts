@@ -14,7 +14,7 @@
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import { Governor, SETTLE_MS, TIERS } from './present/governor';
-import type { PageInfo } from './present/page';
+import type { PageInfo, Place } from './present/page';
 import { Pinch, type Viewport } from './present/pinch';
 import { Presenter, type PresenterOut } from './present/presenter';
 import { SheetLayer } from './present/sheet-layer';
@@ -78,9 +78,10 @@ export class Scene {
 
   constructor(readonly reduce: boolean, private readonly offThread: boolean, palette: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, out: SceneOut,
-    canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0) {
+    canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0, place: Place = 'clearing') {
     this.presenter = new Presenter(out);
     this.stage = new Stage(palette, this.presenter, canopy, out, reduce);
+    this.stage.place = place;
     this.governor = new Governor(saved, cpuComposited, reduce, (tier, locked) => out.tier(tier, locked));
     this.measure(page);
     this.build();
@@ -113,8 +114,20 @@ export class Scene {
     }
     if (!pinch.updateLayers(v, this.W, this.H)) return;
     this.size();
-    stage.place();
+    stage.anchor();
     if (!this.running) this.draw();
+  }
+
+  /**
+   * The visitor sets off for another part of the wood. The page shows the
+   * loop as it stood while they are on the way (host.ts stops it), so what
+   * can be seen from there is drawn once now.
+   */
+  goTo(place: Place) {
+    if (place === this.stage.place) return;
+    this.stage.place = place;
+    if (this.reduce) this.still();
+    else if (!this.running) this.draw();
   }
 
   set overrides(o: Overrides) {
@@ -137,7 +150,7 @@ export class Scene {
     this.zoom = p.zoom;
     // A new density (browser zoom, another screen) only resizes the bitmaps;
     // the vectors take care of themselves.
-    if (!changed && dprChanged && this.world.flora) { this.size(); this.stage.place(); }
+    if (!changed && dprChanged && this.world.flora) { this.size(); this.stage.anchor(); }
     return changed;
   }
 
@@ -151,7 +164,7 @@ export class Scene {
     this.stage.build(this.world);
     this.size();
     this.stage.layOutCanopy();
-    this.stage.place();
+    this.stage.anchor();
     this.recolumn();
   }
 
@@ -174,6 +187,7 @@ export class Scene {
   private syncTrail(hop: boolean) {
     let mode = this.page.trail;
     if (mode !== this.trailMode) { this.build(); mode = this.trailMode; }
+    this.stage.owlOnPlank = mode === 'plank';
     const perch = this.page.perch, owl = this.world.creatures.owl;
     if (!perch || mode === 'none') {
       owl.clearPerch();

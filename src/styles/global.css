@@ -143,6 +143,44 @@ textarea {
   .clearing--top { padding-top: 0; }
 }
 
+/* At the Work tree the page is the wood itself, from edge to edge. */
+/* Its edge cuts off what runs past the sides, never what stands above it. */
+.at-tree {
+  flex: 1;
+  overflow-x: clip;
+  margin-inline: -1rem;
+}
+@media (min-width: 640px) { .at-tree { margin-inline: -1.5rem; } }
+@media (min-width: 1024px) { .at-tree { margin: -1rem 0 0; } }
+
+/* The trunk's centre line, from the left of the page: in the middle, or where
+   there is only room for limbs on one side (components/work/plan.ts), left. */
+.trunk-rule { --trunk-x: max(2.6rem, 50% - 11rem); }
+@media (min-width: 1190px) { .trunk-rule { --trunk-x: 50%; } }
+.trunk-rule > [data-trunk] { position: absolute; left: var(--trunk-x); top: 0; width: 0; }
+
+.ruler, .ruler > .trunk-rule {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ruler > .clearing { margin-inline: 1rem; width: auto; }
+@media (min-width: 640px) { .ruler > .clearing { margin-inline: 1.5rem; } }
+@media (min-width: 1024px) { .ruler > .clearing { width: min(36rem, 100% - 8.5rem - 3rem); margin-inline: max(8.5rem, 50% - 18rem) 0; } }
+/* As the signpost stands (Nav.astro). */
+.ruler-post { position: absolute; left: calc(max(8.5rem, 50% - 18rem) - 2.9rem); width: 0; }
+
+/* The page the camera is walking away from, held where it was (trip.ts). */
+.left-behind {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+/* During a trip things come up as the camera nears them, and only so. */
+html[data-trip] .reveal > * { animation: none; }
+
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
 .skip {
   position: absolute;

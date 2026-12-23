@@ -12,6 +12,8 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
+  /** Which part of the wood the page is in: the clearing, or at the Work tree. */
+  place?: 'clearing' | 'work';
 }
 
 const {
@@ -19,6 +21,7 @@ const {
   description = 'UC Berkeley Computer Science & Data Science student building software, AI systems, and data infrastructure.',
   current = 'home',
   centered = false,
+  place = 'clearing',
 } = Astro.props;
 
 // The page is a clearing. Below lg the body is the whole clearing with the
@@ -59,11 +62,22 @@ const faviconVersion = Math.trunc(
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
     <a href="#main" class="skip">Skip to content</a>
-    <Forest />
+    <Forest at={place} />
+    {/* Not seen: where the clearing's column and signpost and the Work tree's
+        trunk stand on pages that have none of their own, for the forest and
+        the trip to measure (forest/present/page.ts, trip/planes.ts). */}
+    <div class="ruler" transition:persist="ruler" aria-hidden="true">
+      <div class="clearing" data-ruler-column></div>
+      <i class="ruler-post" data-ruler-post></i>
+      <div class="trunk-rule" data-ruler-tree><i data-trunk></i></div>
+    </div>
     <Touches />
-    <Nav current={current} />
-    <main id="main" tabindex="-1" class:list={["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Nav current={current} corner={place === 'work'} />
+    <main id="main" tabindex="-1" data-place={place} class:list={place === 'work' ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
+    <script>
+      import '../components/trip/trip';
+    </script>
   </body>
 </html>
