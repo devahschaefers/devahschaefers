@@ -61,7 +61,8 @@ const SIDE_ABOVE = 460;
     --peg: 1.7rem;
   }
   .scene, .bag { position: absolute; pointer-events: none; }
-  .scene { inset: 0; overflow: clip; overflow-clip-margin: 0px; }
+  /* On a phone the trunk goes on up behind the plank, past the top of the page. */
+  .scene { inset: 0; overflow-x: clip; }
   .place svg { stroke-linecap: round; stroke-linejoin: round; }
   .place :global(.woods path) { vector-effect: non-scaling-stroke; }
 
@@ -95,14 +96,16 @@ const SIDE_ABOVE = 460;
   @media (min-width: 1024px) {
     /* Beside one another: the notebook at the left, the bag in the middle of what is left. */
     .place {
-      --unit: min(0.59px, var(--window) * 0.00068);
+      --unit: min(0.59px, var(--window) * 0.00068, (100vw / var(--zoom)) * 0.0005);
       --book-left: max(1.6rem, 50% - 22rem);
       --book-wide: 29.25rem;
-      --trunk: calc((var(--book-left) + var(--book-wide) + 100%) / 2 + 6px);
+      /* no nearer the edge than its bottle needs; the notebook may cover the strap on its side */
+      --trunk: min(calc((var(--book-left) + var(--book-wide) + 100%) / 2 + 6px), calc(100% - 345 * var(--unit)));
       --peg: calc((var(--window) - 830 * var(--unit)) / 2);
     }
     .side { display: block; }
     .scene, .bag { position: fixed; }
+    .scene { overflow: clip; }
     .book { width: var(--book-wide); margin-left: var(--book-left); padding: 6rem 0 3rem; }
   }
   @media (min-width: 1400px) {
