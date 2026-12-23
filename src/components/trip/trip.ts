@@ -63,7 +63,8 @@ function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t:
   const seen = (name: string) => about.reduce((shown, i, k) => {
     const { u } = cameras[k], isStoodFor = name === places[i].standsFor;
     const near = isStoodFor && !arrived.has(places[i]) ? 0 : route.line && !place && !isStoodFor ? nearForTheWood(u) : u;
-    return shown * strengthsOf(places[i])[name](near);
+    const { strengthFromAnother } = places[i], strengths = strengthsOf(places[i]);
+    return shown * ((route.line && strengthFromAnother?.[name]) || strengths[name])(near);
   }, atRest);
   /** Straight through the wood the camera also walks past things; on the way from the clearing the strengths alone see to that. */
   const passed = () => {

@@ -26,6 +26,8 @@ export interface TripPlace {
   target: Target;
   /** how strong things are by how near the camera is to it, 0 in the clearing and 1 there: where that differs from STRENGTH in camera.ts, and its own planes' */
   strength: Strengths;
+  /** what of that is different when the camera comes from another place, or goes to one: the clearing is then not in the picture, and cannot hold up what the place's own page draws a little later */
+  strengthFromAnother?: Strengths;
   /** whether what lives in the clearing is still in the picture there; if not it is not drawn */
   seesClearing: boolean;
   /** which of the forest's planes (by strength) its page takes the part of: that one stays until the page has come */

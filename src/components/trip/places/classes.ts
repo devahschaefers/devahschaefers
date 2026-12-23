@@ -197,6 +197,8 @@ export const classes: TripPlace = {
     notebook: bookThere,
     rim: rimInFront,
   },
+  // The bag hangs on its own tree from the first.
+  strengthFromAnother: { trunk: comes(0.03, 0.1) },
   seesClearing: false,
   standsFor: 'clearing',
   page: (root) => root.querySelector<HTMLElement>(MAIN),
