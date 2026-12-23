@@ -19,22 +19,23 @@ const page = () => {
   return el && getComputedStyle(el).overflowY === 'auto' ? el : null;
 };
 
-const kept = () => {
+const keyNow = () => {
   const entry = (history.state as { index?: number } | null)?.index;
   return entry === undefined ? null : `${KEPT_AS}${entry}:${location.pathname}`;
 };
+/** What this page's place is kept as. On Back and Forward the address changes before the page does: so from when the page came. */
+let key = keyNow();
 function remember() {
-  const el = page(), key = kept();
+  const el = page();
   if (!el || !key) return;
   try { sessionStorage.setItem(key, String(Math.round(el.scrollTop))); } catch { /* starts at the top next time */ }
 }
 function recall() {
-  const el = page(), key = kept();
+  const el = page();
   if (!el || !key) return;
   try { el.scrollTop = Number(sessionStorage.getItem(key)) || 0; } catch { /* at the top */ }
 }
 function forget() {
-  const key = kept();
   if (key) try { sessionStorage.removeItem(key); } catch { /* nothing to forget */ }
 }
 
@@ -42,7 +43,9 @@ function forget() {
 function onWheel(event: WheelEvent) {
   const el = page();
   if (!el || event.ctrlKey || event.defaultPrevented || el.contains(event.target as Node)) return;
-  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientHeight : 1;
+  const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
+  // The wheel counts screen px, the page is zoomed: as fast as with the pointer on the page itself.
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientHeight : 1 / zoom;
   el.scrollTop += event.deltaY * unit;
 }
 
@@ -76,7 +79,7 @@ document.addEventListener('astro:before-preparation', (event) => {
   remember();
   returning = (event as TransitionBeforePreparationEvent).navigationType === 'traverse';
 });
-document.addEventListener('astro:after-swap', () => { if (returning) recall(); else forget(); });
+document.addEventListener('astro:after-swap', () => { key = keyNow(); if (returning) recall(); else forget(); });
 document.addEventListener('scrollend', remember, { capture: true, passive: true });
 window.addEventListener('pagehide', remember);
 document.addEventListener('wheel', onWheel, { passive: true });

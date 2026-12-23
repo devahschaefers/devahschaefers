@@ -42,7 +42,7 @@ function leafAt(t: number) {
 /** One side of the leaf: what is on `page`, behind the slot of one strip. */
 function side(page: HTMLElement | null, isBack: boolean, at: number, wide: number, high: number, scrolled: number): HTMLElement {
   const slot = document.createElement('div');
-  slot.className = isBack ? 'leaf-side leaf-side--back' : 'leaf-side';
+  slot.className = isBack ? 'page-leaf-side page-leaf-side--back' : 'page-leaf-side';
   if (page) {
     const copy = page.cloneNode(true) as HTMLElement;
     for (const el of copy.querySelectorAll('[id]')) el.removeAttribute('id');
@@ -58,7 +58,7 @@ function ribbonOf(book: HTMLElement): Element[] {
     // A phone's drawing is in pieces, each a part of one that is out of sight.
     const whole = drawn.querySelector('use') ? book.querySelector('#book-up')! : drawn;
     const over = drawn.cloneNode(false) as SVGSVGElement;
-    over.classList.add('leaf-ribbon');
+    over.classList.add('page-leaf-ribbon');
     for (const line of whole.querySelectorAll('.ink-ribbon')) over.append(line.cloneNode(true));
     return over;
   });
@@ -68,18 +68,18 @@ function ribbonOf(book: HTMLElement): Element[] {
 function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
   const box = front.closest('[data-open-book]')!.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom, unit = wide / PAGE_WIDTH;
   const leaf = document.createElement('div'), hinge = document.createElement('div'), strip = wide / STRIPS;
-  leaf.className = 'leaf';
+  leaf.className = 'page-leaf';
   Object.assign(leaf.style, { left: px(box.left / zoom), top: px(top / zoom), width: px(wide), height: px(high), perspective: px(EYE_AWAY * unit) });
   // The book leans back: what stands up from it stands a little higher on the screen.
-  hinge.className = 'leaf-hinge';
+  hinge.className = 'page-leaf-hinge';
   hinge.style.transform = `matrix3d(1,0,0,0, 0,1,0,0, 0,${(-Math.tan(LEANS_BACK)).toFixed(4)},1,0, 0,0,0,1)`;
   leaf.append(hinge);
   const strips: HTMLElement[] = [], isBackSeen = !!back && getComputedStyle(back).display !== 'none', cut = (top - box.top) / zoom, whole = box.height / zoom;
   for (let i = 0, holder = hinge; i < STRIPS; i++) {
     const el = document.createElement('div');
-    el.className = 'leaf-strip';
+    el.className = 'page-leaf-strip';
     Object.assign(el.style, { left: px(i ? strip : 0), width: px(strip + (i < STRIPS - 1 ? OVERLAP : 0)), height: px(high) });
-    if (i === STRIPS - 1) el.classList.add('leaf-strip--edge');
+    if (i === STRIPS - 1) el.classList.add('page-leaf-strip--edge');
     el.append(side(front, false, i * strip, wide, whole, cut), side(isBackSeen ? back : null, true, wide - (i + 1) * strip, wide, whole, cut));
     holder.append(el);
     strips.push(el);
@@ -87,6 +87,9 @@ function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
   }
   return { leaf, strips, angle: isBackSeen ? Math.PI : Math.PI - FOLD.up };
 }
+
+/** When what is on the page now has been painted. */
+const painted = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 
 let finish: (() => void) | null = null;
 /** Whatever is still turning lies where it was going to. */
@@ -111,7 +114,7 @@ async function play(way: 'over' | 'back') {
     if (leftBehind() === left) dropLeft(); else left.remove();
   };
   // The new page is painted under the old one first.
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await painted();
   if (isOver) return;
   const { leaf, strips, angle } = cutLeaf(right, back, zoom), book = there.querySelector<HTMLElement>('[data-open-book]')!;
   laid = [leaf, ...ribbonOf(book)];
@@ -124,16 +127,15 @@ async function play(way: 'over' | 'back') {
   }
   // In the book itself: the words on the leaf are laid out by its measures.
   book.append(...laid);
-  const duration = SECONDS[way] * 1000, start = Number(document.timeline.currentTime ?? performance.now());
+  const duration = SECONDS[way] * 1000;
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => leafAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   if (hasLongPages) {
     const [from, to] = DISSOLVES[way], share = (opacity: number, offset: number) => ({ opacity, offset });
     const fade = (el: Element, now: number, then: number) => {
       const fading = el.animate([share(now, 0), share(now, from), share(then, to), share(then, 1)], { duration, fill: 'both' });
-      fading.startTime = start;
       playing.push(fading);
     };
-    for (const el of there.querySelectorAll('.scene, [data-drawn]:not(.leaf-ribbon), .right-page:not(.leaf *)')) fade(el, 1, 0);
+    for (const el of there.querySelectorAll('.scene, [data-drawn]:not(.page-leaf-ribbon), .right-page:not(.page-leaf *)')) fade(el, 1, 0);
     if (way === 'over') fade(here.querySelector('[data-open-book]')!, 0, 1);
   }
   strips.forEach((strip, i) => {
@@ -142,9 +144,14 @@ async function play(way: 'over' | 'back') {
       return { transform: `rotateY(${(-turn).toFixed(5)}rad)` };
     });
     const animation = strip.animate(turned, { duration, fill: 'both', easing: 'linear' });
-    animation.startTime = start;
     playing.push(animation);
   });
+  // It takes the browser a moment to paint the leaf: the time does not run until it is there.
+  for (const animation of playing) animation.pause();
+  await painted();
+  if (isOver) return;
+  const start = Number(document.timeline.currentTime ?? performance.now());
+  for (const animation of playing) animation.startTime = start;
   playing[0].finished.then(() => finish?.(), () => {});
 }
 

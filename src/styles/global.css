@@ -431,12 +431,12 @@ html:has([data-place="work"]) { overflow-y: scroll; }
 
 /* A page of the book turning (components/book/turn.ts): of the old page only one side is still seen, and over it the leaf. */
 .left-behind.is-turning { visibility: hidden; }
-.leaf { position: fixed; z-index: 2; visibility: visible; perspective-origin: 0 50%; pointer-events: none; }
-.leaf-ribbon { z-index: 3; visibility: visible !important; pointer-events: none; }
-.leaf-hinge, .leaf-strip { transform-style: preserve-3d; }
-.leaf-hinge { width: 0; height: 100%; transform-origin: 0 50%; }
-.leaf-strip { position: absolute; top: 0; transform-origin: 0 50%; }
-.leaf-side { position: absolute; inset: 0; overflow: hidden; background: var(--paper); border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); backface-visibility: hidden; }
-.leaf-side--back { transform: rotateY(180deg); }
-.leaf-strip--edge > .leaf-side { border-right: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
-.leaf-strip--edge > .leaf-side--back { border-right: 0; border-left: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
+.page-leaf { position: fixed; z-index: 2; visibility: visible; perspective-origin: 0 50%; pointer-events: none; }
+.page-leaf-ribbon { z-index: 3; visibility: visible !important; pointer-events: none; }
+.page-leaf-hinge, .page-leaf-strip { transform-style: preserve-3d; }
+.page-leaf-hinge { width: 0; height: 100%; transform-origin: 0 50%; }
+.page-leaf-strip { position: absolute; top: 0; transform-origin: 0 50%; }
+.page-leaf-side { position: absolute; inset: 0; overflow: hidden; background: var(--paper); border-block: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); backface-visibility: hidden; }
+.page-leaf-side--back { transform: rotateY(180deg); }
+.page-leaf-strip--edge > .page-leaf-side { border-right: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
+.page-leaf-strip--edge > .page-leaf-side--back { border-right: 0; border-left: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
