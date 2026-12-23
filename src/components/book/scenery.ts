@@ -81,4 +81,4 @@ export const BEHIND: readonly Stand[] = [
   { name: 'trunk', depth: 'clearing', half: TRUNK_HALF, up: TRUNK_UP, draw: nearestTrunk },
   { name: 'fern', depth: 'grass', half: TRUNK_HALF, up: 400, draw: leftFern },
 ];
-export const BEFORE: readonly Stand[] = [{ name: 'grass', depth: 'grass', half: GROUND_HALF, up: 160, draw: groundInFront }];
+export const BEFORE: readonly Stand[] = [{ name: 'grassHere', depth: 'grass', half: GROUND_HALF, up: 160, draw: groundInFront }];
