@@ -80,5 +80,7 @@ const SPARKS = [
     transform-origin: 50% 100%;
   }
 
+  /* Low windows have the words close above. */
+  @media (min-width: 1024px) and (max-height: 1000px) { .wisp { width: 8%; left: 48%; bottom: 87%; } }
   .wisp:nth-last-of-type(2) { opacity: 0.25; }
 </style>

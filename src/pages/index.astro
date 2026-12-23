@@ -20,9 +20,13 @@ import Campfire from '../components/camp/Campfire.astro';
   .words {
     width: 100%;
     max-width: 21rem;
+    /* A shade up from the site's: where a sunbeam falls across them they still
+       read as well as on paper. */
+    --color-text-secondary: oklch(76.5% 0.0091 84.6);
+    --color-pop: oklch(71% 0.11 270);
     margin: 2.4rem auto 0;
     /* Clear of the leaves that reach in from either edge of a phone. */
-    padding-inline: 1.35rem;
+    padding-inline: 1.75rem 0.95rem;
   }
   @media (min-width: 640px) { .words { padding-inline: 0; } }
 
@@ -54,5 +58,11 @@ import Campfire from '../components/camp/Campfire.astro';
     }
     .fire { --floor: 2.1rem; flex: none; width: min(8.4rem, 26dvh / var(--zoom)); margin-bottom: 1.35rem; }
     .log-seat { flex: none; width: 16.5rem; margin: 0 0 0 -0.35rem; }
+  }
+  /* A smaller window has its nearest trunk closer in: the log stops short of
+     the book that leans there. */
+  @media (min-width: 1024px) and (max-width: 1950px) {
+    .camp { margin-left: calc(50% - 7.2rem); }
+    .log-seat { width: 13.4rem; }
   }
 </style>
