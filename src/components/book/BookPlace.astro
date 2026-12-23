@@ -6,11 +6,14 @@
 //
 // Where it has not, the left half of the book is folded up out of the way,
 // and on a phone the page is as long as what is written on it.
-import { BOOK_BOX, FOLD, bookViewBox, openBook, type Fold } from './open-book';
+import { BOOK_BOX, FOLD, INK_UNITS, bookViewBox, openBook, type Fold } from './open-book';
 import { BELOW, GROUND_HALF, TRUNK_HALF, TRUNK_UP, groundBehind, groundInFront, leftFern, nearestTrunk, youngTree } from './scenery';
 import sceneryInk from './scenery.css?raw';
 
 const folds = Object.keys(FOLD) as Fold[];
+/** On a phone the page grows with what is written on it: the drawing in three pieces, of which the middle one stretches. From the foot of the pages up, in the book's units. */
+const PIECES = { head: [54, BOOK_BOX.up], middle: [6, 54], foot: [-BOOK_BOX.down, 6] } as const;
+const pieceBox = ([low, high]: readonly [number, number]) => [BOOK_BOX.left, -high, BOOK_BOX.right - BOOK_BOX.left, high - low].map((n) => n * INK_UNITS).join(' ');
 const box = (half: number, up: number) => ({ viewBox: `${-half} ${-up} ${half * 2} ${up + BELOW}`, width: half * 2, height: up + BELOW });
 const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide:${BOOK_BOX.right - BOOK_BOX.left};--box-high:${BOOK_BOX.up + BOOK_BOX.down}`;
 ---
@@ -25,10 +28,11 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
   </div>
 
   <div class="book" data-book style={bookSize}>
-    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} viewBox={bookViewBox} aria-hidden="true" set:html={openBook(FOLD[fold])} />)}
+    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} viewBox={bookViewBox} aria-hidden="true"><g id={`book-${fold}`} class="ink" set:html={openBook(FOLD[fold])} /></svg>)}
+    {Object.entries(PIECES).map(([piece, part]) => <svg class={`ink grown grown--${piece}`} viewBox={pieceBox(part)} preserveAspectRatio="none" aria-hidden="true"><use href="#book-up" /></svg>)}
     <div class="left-page"><slot name="left" /></div>
     <div class="right-page" data-page data-words>
-      <div class="reading" data-reading><slot name="page" /></div>
+      <div class="reading" data-reading tabindex="-1"><slot name="page" /></div>
     </div>
   </div>
 
@@ -40,18 +44,14 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
 <style>
   .place {
     --line: calc(1px / var(--zoom));
-    /* The book's own unit (open-book.ts): as large as the window has room for. */
     --high: calc(100dvh / var(--zoom));
     --wide: calc(100vw / var(--zoom));
-    --unit: min(var(--high) / 84, var(--wide) / 139);
-    --spine: 50%;
-    --head: calc((var(--high) - 62 * var(--unit)) * 0.36);
-    color: var(--forest-ink, var(--color-text-muted));
+    /* Behind the words. */
     --paper: oklch(26.6% 0.0105 285.6);
     /* muted ink lifted so it clears 4.5:1 on the paper */
     --color-text-muted: oklch(67.5% 0.0105 78.2);
   }
-  .scene { position: fixed; inset: 0; overflow: clip; pointer-events: none; }
+  .scene { color: var(--forest-ink, var(--color-text-muted)); overflow: clip; pointer-events: none; }
   .scene svg {
     position: absolute;
     bottom: -60px; /* BELOW */
@@ -66,55 +66,115 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
   .scene .trunk { right: calc(var(--trunk-in) - 330px); }
   .scene .young { left: calc(58px - 330px); }
   .scene .fern { left: calc(var(--fern-in) - 330px); }
-  .place { --trunk-in: 104px; --fern-in: 118px; }
 
-  .book {
-    position: fixed;
-    left: var(--spine);
-    top: var(--head);
-    width: calc(44 * var(--unit));
-    height: calc(62 * var(--unit));
-  }
-  .drawn {
+  .drawn, .grown {
     position: absolute;
     left: calc(var(--box-left) * var(--unit));
-    top: calc((62 - var(--box-up)) * var(--unit));
     width: calc(var(--box-wide) * var(--unit));
-    height: calc(var(--box-high) * var(--unit));
     max-width: none;
     pointer-events: none;
   }
-  .drawn--up { display: none; }
-  .drawn :global(.board) { fill: oklch(22.4% 0.008 285.6); }
-  .drawn :global(.ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
+  .grown { overflow: hidden; }
+  .drawn { top: calc((62 - var(--box-up)) * var(--unit)); height: calc(var(--box-high) * var(--unit)); }
+  :global(.ink .board) { fill: oklch(22.4% 0.008 285.6); }
+  :global(.ink .ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
 
+  .left-page { position: absolute; top: 0; right: 100%; width: 100%; height: 100%; }
   .left-page :global(.pressed) { position: absolute; left: 24%; top: 15%; width: 52%; height: 62%; }
-  .left-page, .right-page { position: absolute; top: 0; height: 100%; width: 100%; }
-  .left-page { right: 100%; }
-  .right-page { left: 0; }
 
-  /* The words move inside the page and fade into the paper at its edges. */
-  .reading {
-    --fade: calc(3.4 * var(--unit));
-    position: absolute;
-    inset: calc(1.2 * var(--unit)) calc(0.9 * var(--unit)) calc(0.8 * var(--unit)) calc(3.4 * var(--unit));
-    padding: calc(4 * var(--unit)) calc(2 * var(--unit)) calc(4.5 * var(--unit)) calc(1.4 * var(--unit));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklch, var(--color-text-muted) 32%, transparent) transparent;
+  /* ── A phone: the page is as long as what is on it ── */
+  @media (max-width: 1023px) {
+    .place {
+      /* Of the folded half and of the wood beyond the page there is only this much, left and right. */
+      --unit: calc((var(--wide) - 1.15rem - 1rem) / 44);
+      /* Grass under the book. */
+      --ground: 7.5rem;
+      position: relative;
+      margin-top: 1.4rem;
+      flex: 1;
+      padding-bottom: var(--ground);
+      overflow: clip;
+      overflow-clip-margin: 2rem;
+      --trunk-in: 40px;
+      --fern-in: 60px;
+    }
+    .scene { position: absolute; inset: auto 0 0; height: 30rem; }
+    .scene .young { display: none; }
+    .book { position: relative; margin: 0 1rem 0 1.15rem; min-height: calc(62 * var(--unit)); }
+    .drawn { visibility: hidden; height: 0; }
+    .grown--head { top: calc((62 - var(--box-up)) * var(--unit)); height: calc((var(--box-up) - 54) * var(--unit)); }
+    .grown--middle { top: calc(8 * var(--unit)); height: calc(100% - 14 * var(--unit)); }
+    .grown--foot { top: calc(100% - 6 * var(--unit)); height: calc((var(--box-high) - var(--box-up) + 6) * var(--unit)); }
+    .left-page { display: none; }
+    .right-page { position: relative; padding: 1.9rem 0.6rem 2.6rem 1.5rem; }
   }
-  .right-page::before, .right-page::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    left: calc(3.4 * var(--unit));
-    right: calc(2.2 * var(--unit));
-    height: calc(3.6 * var(--unit));
-    pointer-events: none;
+
+  /* ── A window: the place stands still, and the words move inside the page ── */
+  @media (min-width: 1024px) {
+    .place {
+      /* The left half of the book is folded up out of the way: the right page is what there is room for. */
+      --unit: min(11px, (var(--wide) - 180px) / 44);
+      --head: max(1.9rem, (var(--high) - 62 * var(--unit)) * 0.36);
+      /* In the middle, but clear of the boards at the left and with some of the trunk at the right. */
+      --spine: min(max(235px, (var(--wide) - 44 * var(--unit)) / 2), var(--wide) - 44 * var(--unit) - 60px);
+      --trunk-in: 78px;
+      --fern-in: 88px;
+    }
+    .scene { position: fixed; inset: 0; }
+    .grown { display: none; }
+    .drawn--flat, .left-page { display: none; }
+    .book {
+      position: fixed;
+      /* The page runs on below the foot of a low window: no grass over the words then. */
+      z-index: 1;
+      left: var(--spine);
+      top: var(--head);
+      width: calc(44 * var(--unit));
+      height: calc(62 * var(--unit));
+    }
+    .right-page {
+      --from: calc(1.2 * var(--unit));
+      /* Down to the last of the paper, or to the foot of a low window. */
+      --to: max(1.9 * var(--unit), var(--head) + 62 * var(--unit) - var(--high));
+      position: absolute;
+      inset: 0;
+    }
+    /* The words fade into the paper at its edges. */
+    .reading {
+      position: absolute;
+      inset: var(--from) calc(0.9 * var(--unit)) var(--to) calc(3.4 * var(--unit));
+      padding: calc(4 * var(--unit)) calc(2 * var(--unit)) calc(4.5 * var(--unit)) calc(1.4 * var(--unit));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklch, var(--color-text-muted) 32%, transparent) transparent;
+    }
+    .reading:focus { outline: none; }
+    .right-page::before, .right-page::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      left: calc(3.4 * var(--unit));
+      right: calc(2.6 * var(--unit));
+      height: calc(3.6 * var(--unit));
+      pointer-events: none;
+    }
+    .right-page::before { top: var(--from); background: linear-gradient(var(--paper), transparent); }
+    .right-page::after { bottom: var(--to); background: linear-gradient(transparent, var(--paper)); }
   }
-  .right-page::before { top: calc(1.2 * var(--unit)); background: linear-gradient(var(--paper), transparent); }
-  .right-page::after { bottom: calc(0.8 * var(--unit)); background: linear-gradient(transparent, var(--paper)); }
+
+  /* Both pages, where a line on one of them is still long enough to read well. */
+  @media (min-width: 2128px) and (min-height: 1286px) {
+    .place {
+      --unit: min(var(--high) / 84, var(--wide) / 139);
+      --spine: 50%;
+      --trunk-in: 104px;
+      --fern-in: 118px;
+    }
+    .drawn--flat, .left-page { display: block; }
+    .drawn--up { visibility: hidden; }
+    .book { z-index: auto; }
+  }
 </style>
 
 <script>

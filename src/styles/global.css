@@ -145,13 +145,15 @@ textarea {
 
 /* At the Work tree the page is the wood itself, from edge to edge. */
 /* Its edge cuts off what runs past the sides, never what stands above it. */
-.at-tree {
+.at-tree, .at-book {
   flex: 1;
   overflow-x: clip;
   margin-inline: -1rem;
 }
-@media (min-width: 640px) { .at-tree { margin-inline: -1.5rem; } }
-@media (min-width: 1024px) { .at-tree { margin: -1rem 0 0; } }
+/* The book's page is as long as what is on it; the ground goes on to the foot of the window. */
+.at-book { display: flex; flex-direction: column; }
+@media (min-width: 640px) { .at-tree, .at-book { margin-inline: -1.5rem; } }
+@media (min-width: 1024px) { .at-tree, .at-book { margin: -1rem 0 0; } }
 
 /* The trunk's centre line, from the left of the page: in the middle, or where
    there is only room for limbs on one side (components/work/plan.ts), left. */

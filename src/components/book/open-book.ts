@@ -20,6 +20,8 @@ const BOARD_THICK = 1.1;
 const LEAVES_DEEP = 5.4;
 const SHEETS = 6;
 const SHEET_STAGGER = 0.17;
+/** Folded up, the left half's leaves are pressed together: this share of their depth, or they would stand over the other page. */
+const PRESSED = 0.38;
 /** The pages dip into the gutter over this width, and arch by this much on their way out. */
 const GUTTER = 9;
 const ARCH = 0.75;
@@ -68,6 +70,9 @@ export function openBook(foldLeft: number): string {
   };
   const run = (from: number, to: number, point: (at: number) => Point) => Array.from({ length: STEPS + 1 }, (_, i) => point(from + ((to - from) * i) / STEPS));
 
+  /** How deep the leaves of a side are, folded as it is. */
+  const deepOf = (side: Side) => LEAVES_DEEP * (side < 0 ? 1 - (1 - PRESSED) * (foldLeft / FOLD.up) : 1);
+
   const board = (side: Side) => {
     const inner = SPINE_HALF, outer = PAGE_WIDTH + BOARD_PROUD, low = -BOARD_PROUD, high = PAGE_HEIGHT + BOARD_PROUD;
     const face = (grow: number, out: number) => [at(side, inner, low - grow, out), at(side, outer + grow, low - grow, out), at(side, outer + grow, high + grow, out), at(side, inner, high + grow, out)];
@@ -90,7 +95,7 @@ export function openBook(foldLeft: number): string {
 
   /** One sheet, `down` of them from the top. */
   const sheet = (side: Side, down: number) => {
-    const deep = LEAVES_DEEP * (1 - down / SHEETS), wide = PAGE_WIDTH + SHEET_STAGGER * down * (1 + pen.jitter(0.35)), short = 0.05 * down;
+    const deep = deepOf(side) * (1 - (down + (down ? pen.jitter(0.3) : 0)) / SHEETS), wide = PAGE_WIDTH + SHEET_STAGGER * down * (1 + pen.jitter(0.35)), short = 0.05 * down;
     const edge = (up: number) => run(0, 1, (t) => { const across = wide * t ** TOWARDS_FOLD; return at(side, across, up, surface(across, deep)); });
     const head = edge(PAGE_HEIGHT - short), foot = edge(short);
     const fore = [0.7, 0.36].map((share) => at(side, wide + pen.jitter(0.06), PAGE_HEIGHT * share, surface(wide, deep)));
@@ -106,7 +111,7 @@ export function openBook(foldLeft: number): string {
         const long = 3 + pen.random() * 13;
         if (pen.random() < drawn) {
           const to = Math.min(PAGE_HEIGHT - 0.6, up + long), off = across + pen.jitter(0.12);
-          strokes += curveThrough([0, 0.35, 0.7, 1].map((t) => { const out = Math.max(0.05, off + pen.jitter(0.07)); return at(side, out, up + (to - up) * t, surface(out, LEAVES_DEEP)); }));
+          strokes += curveThrough([0, 0.35, 0.7, 1].map((t) => { const out = Math.max(0.05, off + pen.jitter(0.07)); return at(side, out, up + (to - up) * t, surface(out, deepOf(side))); }));
         }
         up += long + 0.6 + pen.random() * 2.4;
       }
