@@ -1,5 +1,10 @@
 # Forest: composing the page as the clearing
 
+> A design log from when the clearing was made. Since then the home page has
+> lost its sheet and gained a campfire, and Work has become a tree you travel
+> to: see [places.md](places.md). The sheet, the signpost and the plank are as
+> described here, and Blogs and Classes still use them.
+
 Branch `ux/forest`, built on `world/forest`. This doc is written before the
 code and updated after each screenshot round.
 

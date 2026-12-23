@@ -3,9 +3,9 @@
 Blog-post-style write-ups of projects and experience, one `.mdx` per post. These are
 wired into the `work` content collection in `src/content.config.ts`.
 
-The filename (minus `.mdx`) is the slug used in URLs, e.g. `chess-rag.mdx` renders
-under `/experience/swe/chess-rag` and `/experience/agents/chess-rag` because its
-frontmatter includes both categories.
+The filename (minus `.mdx`) is the slug used in the URL: `chess-rag.mdx` is
+`/experience/chess-rag`. Where a piece stands on the Work tree, and its
+months, are in `src/data/work.ts`; how to add one is in `docs/places.md`.
 
 ## Frontmatter fields
 
@@ -16,12 +16,3 @@ frontmatter includes both categories.
 | `categories` | string[] | any of `ml`, `swe`, `agents`, `data` — a post can appear under several |
 | `context` | string? | optional org/date line, e.g. `NeuroTech @ Berkeley · Jan 2026 — Present` |
 | `order` | number | sort order within a category (lower first) |
-
-## Posts
-
-- ml: `neurotech-eeg`, `chip-power-gnn`, `disaster-nlp`, `disinfo-detection`
-- swe: `open-project-platform`, `chess-rag`, `classroom-scraper`, `cubesat`, `ai-file-organizer`, `raycast-calendar`, `resume-editing-agent`
-- agents: `chess-rag`, `resume-editing-agent`, `ai-file-organizer`
-- data: `chip-power-gnn`, `disaster-nlp`, `disinfo-detection`, `classroom-scraper`
-
-(Several posts intentionally appear under multiple categories.)

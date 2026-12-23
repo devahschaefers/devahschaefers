@@ -2,7 +2,8 @@
 
 The inked forest behind the site lives in `src/components/forest/`. This
 note explains how it is put together and how to change it without breaking
-it.
+it. The places in it (the clearing, the Work tree) and the camera's trip
+between them are in [places.md](places.md).
 
 ## Three parts and a conductor
 
@@ -27,6 +28,9 @@ px in the viewport, and time is seconds.
 - `flora.ts` and `grow.ts` hold the trees, boughs and leaves. `grow.ts` lays
   them out once per layout from a fixed seed.
 - `canopy.ts` turns the canopy into a **draw list** each frame (see below).
+- `wood.ts`, `work-tree.ts` and `belongings.ts` hold what stands still round
+  the clearing: the deep wood, the Work tree seen from afar, the book and the
+  backpack. They have seeds of their own, so the live scenery is where it was.
 - `owl.ts`, `pecker.ts`, `insects.ts`, `walkers.ts` and `bear.ts` each hold
   one kind of resident. `creatures.ts` makes them and steps them in a fixed
   order.
@@ -43,7 +47,8 @@ px in the viewport, and time is seconds.
   reaches the screen" below). Its shaders are in
   `webgl/shaders/*.vert|frag`, with shared snippets in `*.glsl`, pulled in
   by `#include "name.glsl"` (see `webgl/program.ts`).
-- `svg/` holds the trunks, which are one SVG on the page.
+- `svg/` holds what is drawn once, as SVG on the page: the trunks, the deep
+  wood, the Work tree, the book and the backpack.
 
 **`present/`** knows nothing about what is drawn. It gives each layer
 canvases at the screen's real density, keeps each canvas within 4096 px a
@@ -68,6 +73,8 @@ host script that `Forest.astro` loads.
 - `pinch.ts` handles pinch zoom.
 - `presenter.ts` and `tile.ts` handle the canvas bookkeeping and the frame
   message.
+- `plates.ts` and `bitmap.ts` paint the SVG drawings onto canvases for a trip
+  to move (see [places.md](places.md)). At rest they are not shown.
 - `debug.ts` is the `?forest=debug` overlay.
 
 **`stage.ts`** wires them together. It says which layer each painter draws
@@ -202,7 +209,9 @@ These hold on every machine. Every change must keep them.
   and then rather than every frame.
 - **Pinch redraws at density × scale.** Pinch zoom is drawn sharp for the
   part in view, not stretched.
-- **Away, it pauses.** A hidden tab or an unfocused window stops drawing.
+- **Away, it pauses.** A hidden tab or an unfocused window stops drawing. At
+  the Work tree, the layers of the clearing are `idle` (set in `stage.ts`):
+  hidden and not drawn.
 - **Reduced motion.** With `prefers-reduced-motion`, a still frame is drawn.
   It is drawn again when the page scrolls or resizes, and nothing animates.
 - **When WebGL is lost, the canopy falls back** to the Canvas2D painter

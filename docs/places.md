@@ -1,0 +1,165 @@
+# Places, and the trip between them
+
+The site is one wood. Home is the clearing; Work is a tree at its edge, read
+from the newest work at the top down to the roots; a write-up is read
+standing at that tree. Following the Work board walks there. This note
+explains how that is built. The forest itself (the live trees, the creatures,
+the weather) is in [forest.md](forest.md).
+
+The one rule for how it all looks: as light and calm as the clearing was
+before. Trunks may be many; leaves stay few. At rest the camera is
+completely still.
+
+## Where things are
+
+```
+src/
+  data/work.ts            the pieces of work, and the months each one spans
+  components/
+    camp/                 the campfire on the home page
+    work/                 the Work tree: plan, wood, objects, write-up
+    trip/                 the camera, what it moves, and the router
+    forest/world/wood.ts, work-tree.ts, belongings.ts
+                          the still wood round the clearing, the Work tree
+                          seen from there, the book and the backpack
+    forest/present/plates.ts, bitmap.ts
+                          the bitmaps a trip moves
+    Moved.astro           the page an old address answers with
+  pages/
+    index.astro           the clearing
+    experience/index.astro           the tree
+    experience/[piece].astro         a write-up, or an old category address
+    experience/[category]/[post].astro   old write-up addresses
+```
+
+`Layout.astro` writes on `<main>` where a page is (`data-place`, `clearing`
+or `work`) and which write-up it is, if any (`data-open-piece`). Everything
+else reads it from there.
+
+## The clearing
+
+The live trees, creatures and signpost are the forest engine's and are not
+touched by any of this. Added round them:
+
+- **The deep wood** (`forest/world/wood.ts`): two rings of still trees and a
+  light fringe of leaves overhead, grown by the live trees' own generator
+  from seeds of their own. They are SVG, drawn once. `openMiddle()` is the
+  part that must stay empty; it follows the real place of the words in every
+  window, so if you move the words, check that it still agrees.
+- **The Work tree** (`forest/world/work-tree.ts`): the very trunk of the Work
+  page, `WORK_ZOOM` times smaller. It should not be noticed.
+- **The book and the backpack** (`forest/world/belongings.ts`). They are not
+  links and have no label. When their board is pointed at, they answer.
+- **The campfire** (`camp/`). `flicker.ts` moves it on one slow timer. Do not
+  turn that into CSS animations, not even stepped ones: while any of them
+  runs, Firefox composites the whole page 60 times a second.
+
+## The Work tree
+
+`work/plan.ts` is the single plan of the tree: how tall each year is, where
+each limb leaves the trunk, where each object stands, where each span is
+marked. Two drawings are made from it, the page (`WorkTree.astro`,
+`scenery.ts`) and the tree in the clearing. That is why the camera lands on
+the trunk it flew to.
+
+There are two layouts: `wide` (work on the left limbs, projects on the
+right) and `narrow` (a phone: all on the right, in date order).
+
+### Adding a piece of work
+
+1. Write `src/content/work/<slug>/<slug>.mdx` (and the `[TLDR]` one).
+2. Add it to `WORK_PIECES` in `src/data/work.ts`, newest first, with its
+   months. The build stops if these and the write-up's `context` line
+   disagree.
+3. For a job, say where its limb leaves the trunk in `plan.ts` (`limbAt`,
+   both layouts). It has to be inside the job's own dates, or the build stops.
+   A project's limb leaves at its month.
+4. Draw its object in `work/objects/` and name it in `objects/index.ts`.
+   Without one it is a parcel.
+5. Look at the page at 2560, 1440 and phone width: tags and objects need
+   clear air round them. If a year is too crowded, give it more height
+   (`yearHeights`). In a new year, raise `LATEST_YEAR` and give it a height.
+
+## The trip
+
+The router still changes the page. The trip is laid over it:
+
+1. **`astro:before-preparation`**: `trip.ts` works out where the camera has to
+   go and sets off at once, before the new page is here.
+2. **`astro:before-swap`**: what was on the old page is set aside exactly
+   where it is on screen (`.left-behind`), with its styles, until the camera
+   has passed it.
+3. **`astro:after-swap`**: the new page is measured, and the rest of the way is
+   played with it in the picture.
+4. **Arrival**: every animation is removed. The page is an ordinary page.
+
+`camera.ts` is numbers only. The way is told by `u`, 0 in the clearing and 1
+at the tree. Each drawing has a depth (`DEPTH`), from which follow its size
+and place at any `u`, and a strength (`STRENGTH`). `planes.ts` finds the
+elements and their depths. Because everything is a function of `u`, a trip can
+be turned round anywhere: the new leg begins at the old one's place and
+speed, and never runs past its end.
+
+The browser's own view transition is skipped during a trip, because it would
+hold a photograph of the old page over it. With reduced motion there is no
+trip; the page changes.
+
+The forest is told through events on `document`: `forest:depart` (with the
+place it is heading for) and `forest:arrive`. It sends `forest:drawn` when
+the still wood has been drawn. At the Work tree the live layers of the
+clearing are idle: hidden, not drawn, not stepped to the screen.
+
+### What a trip moves is a bitmap
+
+A browser rasterises SVG again whenever its size on screen changes, and a
+trip changes it every frame. At 2560x1540 and DPR 2 that is the difference
+between about 40 frames a second and a few. So whatever is large and moves is
+painted on a canvas beforehand, at an idle moment, and the canvas
+(`.plate`) is shown in place of the drawing only while
+`<html data-trip>` is set:
+
+- `forest/present/plates.ts` does the deep wood, the Work tree as seen from
+  the clearing, and the clearing's own trunks.
+- `work/plate.ts` does the Work page's wood and its objects, only as much of
+  the page as the camera will see (`stretchSeen()` in `planes.ts`), in tiles
+  within `MAX_SIDE`. In the clearing, the Work page is fetched ahead for this
+  (not when the visitor saves data).
+
+If a plate is not ready the trip goes anyway, with the drawing. **Anything
+large you add to either place needs a plate too.** At rest there are no
+plates in the picture, so it is always sharp.
+
+## A write-up
+
+A write-up is a page of its own (`/experience/<slug>`), and it opens from its
+object or its tag. `trip/piece.ts` plays it: the tree is set aside, dimmed,
+behind the page (`.parked`), the object goes from its limb to the head of the
+sheet, and the paper opens out from it. Closing is the same way round.
+
+Closing goes back in the history to the tree it was opened from
+(`treeEntry`), so its scroll is kept and Home stays one step away. Opened
+straight from its address, a write-up has the tree fetched in behind it, and
+closing scrolls the tree to that piece.
+
+Full and TLDR are one page; the switch is `WriteUp.astro`'s.
+
+## Old addresses
+
+`/experience/ml`, `/swe`, `/agents`, `/data` lead to `/experience`, and
+`/experience/<category>/<slug>` to `/experience/<slug>` (`Moved.astro`). They
+have been shared; keep them.
+
+## Keys
+
+Esc closes a write-up, or goes home from the tree. Back and Forward make the
+same trips as the links.
+
+## Before you merge a change here
+
+- `bun run test:visual` for the clearing. The live forest must not move.
+- Go to Work and back in Firefox, on the largest window you have, and turn
+  round half way (click Home while the camera is moving).
+- Open and close a write-up from the middle of the page: the scroll must
+  come back.
+- Look at 2560x1540, 1440x900, a low window (1280x720) and a phone. The words
+  at home have nothing behind them, and no tag touches another.
