@@ -13,7 +13,7 @@ interface Props {
   current?: string;
   centered?: boolean;
   /** Which part of the wood the page is in: the clearing, or at the Work tree. */
-  place?: 'clearing' | 'work';
+  place?: 'clearing' | 'work' | 'blogs';
   /** The piece of work whose write-up this page is: a sheet in front of the Work tree. */
   piece?: string;
 }
@@ -65,7 +65,7 @@ const faviconVersion = Math.trunc(
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
     <a href="#main" class="skip">Skip to content</a>
-    <Forest at={place} />
+    <Forest at={place === 'blogs' ? 'work' : place} />
     {/* Not seen: where the clearing's column and signpost and the Work tree's
         trunk stand on pages that have none of their own, for the forest and
         the trip to measure (forest/present/page.ts, trip/planes.ts). */}
@@ -75,8 +75,8 @@ const faviconVersion = Math.trunc(
       <div class="trunk-rule" data-ruler-tree><i data-trunk></i></div>
     </div>
     <Touches />
-    <Nav current={current} corner={place === 'work'} />
-    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <Nav current={current} corner={place !== 'clearing'} />
+    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : place === 'blogs' ? 'at-book' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
     <script>

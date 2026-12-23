@@ -1,0 +1,93 @@
+---
+// Blogs: the book from the home page, open in front of you at the foot of its
+// trunk. The scene stands still; a page's words are on the right-hand page
+// (slot "page"), and what goes with them on the left one (slot "left"), which
+// is only laid flat where the window has room for both.
+//
+// Where it has not, the left half of the book is folded up out of the way,
+// and on a phone the page is as long as what is written on it.
+import { BOOK_BOX, FOLD, bookViewBox, openBook, type Fold } from './open-book';
+import { BELOW, GROUND_HALF, TRUNK_HALF, TRUNK_UP, groundBehind, groundInFront, leftFern, nearestTrunk, youngTree } from './scenery';
+import sceneryInk from './scenery.css?raw';
+
+const folds = Object.keys(FOLD) as Fold[];
+const box = (half: number, up: number) => ({ viewBox: `${-half} ${-up} ${half * 2} ${up + BELOW}`, width: half * 2, height: up + BELOW });
+const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide:${BOOK_BOX.right - BOOK_BOX.left};--box-high:${BOOK_BOX.up + BOOK_BOX.down}`;
+---
+
+<div class="place" data-book-place>
+  <style is:inline set:html={sceneryInk}></style>
+  <div class="scene behind" data-layer="foot" aria-hidden="true">
+    <svg class="book-wood young" {...box(TRUNK_HALF, TRUNK_UP)} set:html={youngTree()} />
+    <svg class="book-wood ground" {...box(GROUND_HALF, 400)} set:html={groundBehind()} />
+    <svg class="book-wood trunk" {...box(TRUNK_HALF, TRUNK_UP)} set:html={nearestTrunk()} />
+    <svg class="book-wood fern" {...box(TRUNK_HALF, 420)} set:html={leftFern()} />
+  </div>
+
+  <div class="book" data-book style={bookSize}>
+    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} viewBox={bookViewBox} aria-hidden="true" set:html={openBook(FOLD[fold])} />)}
+    <div class="left-page"><slot name="left" /></div>
+    <div class="right-page" data-page data-words><slot name="page" /></div>
+  </div>
+
+  <div class="scene front" data-layer="front" aria-hidden="true">
+    <svg class="book-wood ground" {...box(GROUND_HALF, 400)} set:html={groundInFront()} />
+  </div>
+</div>
+
+<style>
+  .place {
+    --line: calc(1px / var(--zoom));
+    /* The book's own unit (open-book.ts): as large as the window has room for. */
+    --high: calc(100dvh / var(--zoom));
+    --wide: calc(100vw / var(--zoom));
+    --unit: min(var(--high) / 84, var(--wide) / 139);
+    --spine: 50%;
+    --head: calc((var(--high) - 62 * var(--unit)) * 0.36);
+    color: var(--forest-ink, var(--color-text-muted));
+    --paper: oklch(26.6% 0.0105 285.6);
+    /* muted ink lifted so it clears 4.5:1 on the paper */
+    --color-text-muted: oklch(67.5% 0.0105 78.2);
+  }
+  .scene { position: fixed; inset: 0; overflow: clip; pointer-events: none; }
+  .scene svg {
+    position: absolute;
+    bottom: -60px; /* BELOW */
+    display: block;
+    max-width: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: var(--forest-lm, 1);
+  }
+  /* Each drawing's middle, from the edge of the window it belongs to. */
+  .scene .ground { left: calc(50% - 1300px); }
+  .scene .trunk { right: calc(var(--trunk-in) - 330px); }
+  .scene .young { left: calc(58px - 330px); }
+  .scene .fern { left: calc(var(--fern-in) - 330px); }
+  .place { --trunk-in: 104px; --fern-in: 118px; }
+
+  .book {
+    position: fixed;
+    left: var(--spine);
+    top: var(--head);
+    width: calc(44 * var(--unit));
+    height: calc(62 * var(--unit));
+  }
+  .drawn {
+    position: absolute;
+    left: calc(var(--box-left) * var(--unit));
+    top: calc((62 - var(--box-up)) * var(--unit));
+    width: calc(var(--box-wide) * var(--unit));
+    height: calc(var(--box-high) * var(--unit));
+    max-width: none;
+    pointer-events: none;
+  }
+  .drawn--up { display: none; }
+  .drawn :global(.board) { fill: oklch(22.4% 0.008 285.6); }
+  .drawn :global(.ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
+
+  .left-page :global(.pressed) { position: absolute; left: 24%; top: 15%; width: 52%; height: 62%; }
+  .left-page, .right-page { position: absolute; top: 0; height: 100%; width: 100%; }
+  .left-page { right: 100%; padding: calc(5 * var(--unit)) calc(5.5 * var(--unit)) calc(4.5 * var(--unit)) calc(4 * var(--unit)); }
+  .right-page { left: 0; padding: calc(5 * var(--unit)) calc(3 * var(--unit)) calc(4.5 * var(--unit)) calc(4.8 * var(--unit)); }
+</style>

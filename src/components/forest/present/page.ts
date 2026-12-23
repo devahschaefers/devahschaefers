@@ -56,7 +56,7 @@ export function scrollMax(): number {
 }
 
 /** Where the page that is up now is. */
-export const placeOf = (): Place => (document.querySelector<HTMLElement>('body > main')?.dataset.place === 'work' ? 'work' : 'clearing');
+export const placeOf = (): Place => (['work', 'blogs'].includes(document.querySelector<HTMLElement>('body > main')?.dataset.place ?? '') ? 'work' : 'clearing');
 
 export function measurePage(stage: HTMLElement): PageInfo {
   const rect = stage.getBoundingClientRect();
