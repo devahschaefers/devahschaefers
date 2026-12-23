@@ -28,6 +28,13 @@ function remember() {
 
 /** How far it has settled, 0 to 1, while it is being put down. */
 let settled: number | null = null;
+/** On a trip the book is carried there and back (flight.ts), which says how far it has been put down: null while it is in the air, undefined when it has nothing to say. */
+let brought: number | null | undefined;
+export function bring(down: number | null | undefined) {
+  if (down === brought) return;
+  brought = down;
+  show();
+}
 
 function show() {
   const el = document.querySelector<SVGGElement>('[data-belonging="book"]'), place = el?.parentElement;
@@ -38,7 +45,8 @@ function show() {
     el.dataset.pose = pose;
     el.innerHTML = markup;
   };
-  if (isRead(location.pathname)) put('away', spots.faceDown, '');
+  if (brought === null || isRead(location.pathname)) put('away', spots.faceDown, '');
+  else if (brought !== undefined) put('face-down', spots.faceDown, drawSettling(brought));
   else if (settled !== null) put('face-down', spots.faceDown, drawSettling(settled));
   else if (wasRead) put('face-down', spots.faceDown, drawLying());
   else put('leaning', spots.leaning, drawBook(leaning));
@@ -78,9 +86,9 @@ document.addEventListener('astro:before-swap', (event) => { changed = (event as 
 document.addEventListener('astro:after-swap', () => {
   if (isRead(location.pathname)) remember();
   const isHome = location.pathname === '/';
-  if (!isRead(cameFrom) || !isHome || still.matches) { if (settled === null) show(); return; }
-  // On a trip the clearing is there when the camera is.
-  void putDown('trip' in document.documentElement.dataset ? new Promise((done) => document.addEventListener('forest:arrive', done, { once: true })) : changed);
+  // On a trip it is put down on the way, in one movement with it.
+  if (!isRead(cameFrom) || !isHome || still.matches || 'trip' in document.documentElement.dataset) { if (settled === null) show(); return; }
+  void putDown(changed);
 });
 document.addEventListener('forest:drawn', show);
 

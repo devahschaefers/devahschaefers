@@ -12,7 +12,7 @@ import { radians } from './space';
 export const SETTLING_SECONDS = 0.85;
 
 /** It comes down after this share of the time, its covers this much further closed than they end. */
-const TOUCHES = 0.74;
+export const TOUCHES = 0.74;
 const TOUCHES_CLOSED = radians(8);
 /** Where it is held open, from where it will lie; and on the way over it is lifted by so much that no corner drags on the ground. */
 const HELD = [-30, 9, 0] as const;
