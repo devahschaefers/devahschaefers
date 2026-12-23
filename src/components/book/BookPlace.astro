@@ -106,7 +106,7 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
     .grown--middle { top: calc(8 * var(--unit)); height: calc(100% - 14 * var(--unit)); }
     .grown--foot { top: calc(100% - 6 * var(--unit)); height: calc((var(--box-high) - var(--box-up) + 6) * var(--unit)); }
     .left-page { display: none; }
-    .right-page { position: relative; padding: 1.9rem 0.6rem 2.6rem 1.5rem; }
+    .right-page { position: relative; padding: 1.9rem 0.6rem 2.6rem max(1.5rem, 3.6 * var(--unit)); }
   }
 
   /* ── A window: the place stands still, and the words move inside the page ── */

@@ -28,8 +28,8 @@ const root = document.documentElement;
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** The page that is up (not one left behind). */
 const main = () => document.querySelector<HTMLElement>('body > main');
-const placeOfPage = (): Place => (['work', 'blogs'].includes(main()?.dataset.place ?? '') ? 'work' : 'clearing');
-const placeOfPath = (path: string): Place => (/^\/(experience|blogs)(\/|$)/.test(path) ? 'work' : 'clearing');
+const placeOfPage = (): Place => (main()?.dataset.place === 'work' ? 'work' : 'clearing');
+const placeOfPath = (path: string): Place => (/^\/experience(\/|$)/.test(path) ? 'work' : 'clearing');
 /** The piece whose write-up is at this address, if one is. */
 const pieceAt = (path: string) => path.match(/^\/experience\/([^/]+)\/?$/)?.[1];
 
