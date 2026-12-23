@@ -18,7 +18,9 @@ src/
   components/
     camp/                 the campfire on the home page
     work/                 the Work tree: plan, wood, objects, write-up
-    trip/                 the camera, what it moves, and the router
+    trip/                 the trip: camera.ts, planes.ts (what it moves),
+                          trip.ts (with the router), places.ts and places/
+                          (what is particular to each place)
     forest/world/wood.ts, work-tree.ts, belongings.ts
                           the still wood round the clearing, the Work tree
                           seen from there, the book and the backpack
@@ -33,7 +35,7 @@ src/
 ```
 
 `Layout.astro` writes on `<main>` where a page is (`data-place`, `clearing`
-or `work`) and which write-up it is, if any (`data-open-piece`). Everything
+or the name of a place) and which write-up it is, if any (`data-open-piece`). Everything
 else reads it from there.
 
 ## The clearing
@@ -57,9 +59,9 @@ touched by any of this. Added round them:
 ## The Work tree
 
 `work/plan.ts` is the single plan of the tree: how tall each year is, where
-each limb leaves the trunk, where each object stands. Two drawings are made from it, the page (`WorkTree.astro`,
-`scenery.ts`) and the tree in the clearing. That is why the camera lands on
-the trunk it flew to.
+each limb leaves the trunk, where each object stands. Two drawings are made
+from it, the page (`WorkTree.astro`, `scenery.ts`) and the tree in the
+clearing. That is why the camera lands on the trunk it flew to.
 
 The years are cut into the bark (`work/carving.ts`). They are drawings, not
 type: each digit is a few V-shaped knife cuts with a dark wall towards the
@@ -102,20 +104,84 @@ The router still changes the page. The trip is laid over it:
 4. **Arrival**: every animation is removed. The page is an ordinary page.
 
 `camera.ts` is numbers only. The way is told by `u`, 0 in the clearing and 1
-at the tree. Each drawing has a depth (`DEPTH`), from which follow its size
+at the place. Each drawing has a depth (`DEPTH`), from which follow its size
 and place at any `u`, and a strength (`STRENGTH`). `planes.ts` finds the
 elements and their depths. Because everything is a function of `u`, a trip can
 be turned round anywhere: the new leg begins at the old one's place and
 speed, and never runs past its end.
 
+From one place to another (the small boards in the corner) the way leads back
+through the clearing, in one movement: the place ahead is at 1, the clearing
+at 0 and the place left behind at -1.
+
 The browser's own view transition is skipped during a trip, because it would
 hold a photograph of the old page over it. With reduced motion there is no
 trip; the page changes.
 
-The forest is told through events on `document`: `forest:depart` (with the
-place it is heading for) and `forest:arrive`. It sends `forest:drawn` when
-the still wood has been drawn. At the Work tree the live layers of the
-clearing are idle: hidden, not drawn, not stepped to the screen.
+The forest is told through events on `document`: `forest:depart` and
+`forest:arrive`, with whether the clearing is in the picture. It sends
+`forest:drawn` when the still wood has been drawn. At a place that does not
+see the clearing its live layers are idle: hidden, not drawn, not stepped to
+the screen.
+
+### Adding a place
+
+`trip.ts` knows no place by name. Everything particular to one is in a file of
+its own that exports a `TripPlace`; the type, in `trip/places.ts`, says what
+each part is for. Until a section has a place, its pages open in the clearing
+as they always did, without a trip.
+
+1. Write `trip/places/<name>.ts`. The least it needs, here for a page the
+   camera reaches by going down to the book:
+
+   ```ts
+   export const blogs: TripPlace = {
+     name: 'blogs',
+     holds: (path) => /^\/blogs(\/|$)/.test(path),
+     // what is walked up to: how deep in the wood it stands, how many times nearer it ends up
+     target: { depth: 'clearing', zoom: 7 },
+     strength: { blogsPage: (u) => smoothstep(0.7, 1, u) },
+     seesClearing: false,
+     page: (root) => root.querySelector<HTMLElement>(':scope > main[data-place="blogs"]'),
+     aim() {
+       const book = document.querySelector('[data-belonging="book"]')?.getBoundingClientRect(), { W, H } = frame();
+       return book?.width ? { from: [book.left + book.width / 2, book.top + book.height / 2], to: [W / 2, H / 2] } : null;
+     },
+     planes(root) {
+       const page = this.page(root);
+       return page ? [{ el: page, strength: 'blogsPage', transform: null }] : [];
+     },
+   };
+   ```
+
+2. Add it to `PLACES` in `trip/places.ts`: one line, and its import.
+3. Give its pages `place="<name>"` on `<Layout>`. They then have the small
+   boards in the corner instead of the signpost.
+
+That is a working trip, there and back, from Work and to it. What to know for
+a good one:
+
+- `aim()` has two points. `from` is a point of the target as the clearing
+  shows it, in screen px **as if the camera were at home**; `to` is where that
+  same point is once the camera is there. Whenever `aim()` is called the
+  forest's drawings lie where they do at home, so they can be measured, from
+  any place and in the middle of a trip. What is on the clearing's page (the
+  words, the fire) is not always there: measure an element that is, as Work
+  does with the ruler in `Layout.astro`. For the page itself it is called twice,
+  first without it (`page` null, `scrolled` px down), then with it.
+- A thing that is both in the clearing and on the page (the trunk, for Work)
+  has to be the same drawing `zoom` times larger, and its plane gives its
+  transform from `poseAt(camera, depth)`. `standsFor` names the strength of the
+  far one, which then waits until the page is there.
+- `strength` also overrides what the forest does on this way (`far`, `mid`,
+  `clearing`, ...). What is left of it at `u` = 1 stays in the picture behind
+  the page. `seesClearing: true` keeps the live trees and creatures drawn
+  there: give `clearing` and `grass` a strength that leaves something of them.
+- Large SVG that moves needs a bitmap: `prepare()` is the time to paint it,
+  `beforeMoving()` to lay it over the drawing.
+- `isInside`, `heading`, `turn` and `escape` are for pages within the place
+  (Work's write-ups). Leave them out if there are none: a page change within
+  the place is then a plain one.
 
 ### What a trip moves is a bitmap
 
@@ -129,9 +195,9 @@ painted on a canvas beforehand, at an idle moment, and the canvas
 - `forest/present/plates.ts` does the deep wood, the Work tree as seen from
   the clearing, and the clearing's own trunks.
 - `work/plate.ts` does the Work page's wood and its objects, only as much of
-  the page as the camera will see (`stretchSeen()` in `planes.ts`), in tiles
-  within `MAX_SIDE`. In the clearing, the Work page is fetched ahead for this
-  (not when the visitor saves data).
+  the page as the camera will see (`stretchSeen()` in
+  `trip/places/work.ts`), in tiles within `MAX_SIDE`. In the clearing, the
+  Work page is fetched ahead for this (not when the visitor saves data).
 
 If a plate is not ready the trip goes anyway, with the drawing. **Anything
 large you add to either place needs a plate too.** At rest there are no
@@ -153,7 +219,8 @@ until that is up (`startOnceDrawn()`).
 Closing goes back in the history to the tree it was opened from
 (`treeEntry`), so its scroll is kept and Home stays one step away. Opened
 straight from its address, a write-up has the tree fetched in behind it, and
-closing scrolls the tree to that piece.
+closing scrolls the tree to that piece. All this is Work's own, and is in
+`trip/places/work.ts`.
 
 Full and TLDR are one page; the switch is `WriteUp.astro`'s.
 

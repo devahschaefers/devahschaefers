@@ -12,8 +12,8 @@ interface Props {
   description?: string;
   current?: string;
   centered?: boolean;
-  /** Which part of the wood the page is in: the clearing, or at the Work tree. */
-  place?: 'clearing' | 'work';
+  /** Which part of the wood the page is in: the clearing, or a place in components/trip/places.ts, by name. */
+  place?: string;
   /** The piece of work whose write-up this page is: a sheet in front of the Work tree. */
   piece?: string;
 }
@@ -75,7 +75,7 @@ const faviconVersion = Math.trunc(
       <div class="trunk-rule" data-ruler-tree><i data-trunk></i></div>
     </div>
     <Touches />
-    <Nav current={current} corner={place === 'work'} />
+    <Nav current={current} corner={place !== 'clearing'} />
     <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>

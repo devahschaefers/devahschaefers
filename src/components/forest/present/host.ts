@@ -5,7 +5,7 @@
 // scrolling, pinch zoom, the tab going away, and the dev hooks.
 
 import { BOX, DEFAULT_GL_TILE, Show, type SlotName } from './tile';
-import { cpuComposited, measurePage, placeOf, saveTier, savedTier, scrollMax, type Place } from './page';
+import { cpuComposited, measurePage, placeOf, saveTier, savedTier, scrollMax, CLEARING } from './page';
 import { makePlates } from './plates';
 import { readPalette } from '../paint/palette';
 import type { CallName, FromScene, ToScene } from './protocol';
@@ -203,7 +203,7 @@ async function start(stage: HTMLElement) {
   document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
   const init = {
     type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage),
-    saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step, place: placeOf(),
+    saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step, clearing: placeOf() === CLEARING,
   };
   if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
     try {
@@ -316,13 +316,15 @@ function onAway() {
 //    the page carries the picture past the camera, and the scene holds its
 //    last frame until it is over, so nothing is redrawn while things fly.
 let travelling = false;
-function onDepart(place: Place) {
+/** `clearing`: whether it is seen on the way, and once there. */
+function onDepart({ clearing }: { clearing: boolean }) {
   travelling = true;
   send({ type: 'run', on: false });
-  send({ type: 'place', place });
+  send({ type: 'clearing', seen: clearing });
 }
-function onArrive() {
+function onArrive({ clearing }: { clearing: boolean }) {
   travelling = false;
+  send({ type: 'clearing', seen: clearing });
   // The page changed on the way.
   relayout(true);
   send({ type: 'run', on: !away });
@@ -370,8 +372,8 @@ function bindOnce() {
   window.addEventListener('focus', onAway);
   document.addEventListener('forest:bear', () => call('summonBear'));
   document.addEventListener('forest:peck', () => call('peck'));
-  document.addEventListener('forest:depart', (e) => onDepart((e as CustomEvent<Place>).detail));
-  document.addEventListener('forest:arrive', onArrive);
+  document.addEventListener('forest:depart', (e) => onDepart((e as CustomEvent).detail));
+  document.addEventListener('forest:arrive', (e) => onArrive((e as CustomEvent).detail));
   window.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('resize', onViewport);
   window.visualViewport?.addEventListener('scroll', onViewport);

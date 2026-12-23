@@ -6,8 +6,9 @@
 
 import { clamp } from '../world/math';
 
-/** Which part of the wood the page is in: the clearing, or at the Work tree (Layout.astro writes it on <main>). */
-export type Place = 'clearing' | 'work';
+/** Which part of the wood the page is in (Layout.astro writes it on <main>): the clearing, or one of the places in components/trip/places.ts, by name. */
+export type Place = string;
+export const CLEARING: Place = 'clearing';
 
 export interface PageInfo {
   /** the forest's size in screen px, the page zoom, and the device pixel ratio */
@@ -56,7 +57,7 @@ export function scrollMax(): number {
 }
 
 /** Where the page that is up now is. */
-export const placeOf = (): Place => (document.querySelector<HTMLElement>('body > main')?.dataset.place === 'work' ? 'work' : 'clearing');
+export const placeOf = (): Place => document.querySelector<HTMLElement>('body > main')?.dataset.place ?? CLEARING;
 
 export function measurePage(stage: HTMLElement): PageInfo {
   const rect = stage.getBoundingClientRect();
@@ -64,11 +65,11 @@ export function measurePage(stage: HTMLElement): PageInfo {
   const zoom = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
 
   let colL = W * DEFAULT_COLUMN_EDGE, colR = W * (1 - DEFAULT_COLUMN_EDGE);
-  // At the Work tree the page has no column, but the clearing it was reached
-  // from still has: the scenery is laid out by it, so its ruler
-  // (Layout.astro) stands in for the page's own.
-  const place = placeOf(), page = document.querySelector('body > main');
-  const main = place === 'work' ? document.querySelector('[data-ruler-column]') : page;
+  // A place in the wood need not have the clearing's column, but the scenery
+  // is laid out by it wherever the visitor is, so its ruler (Layout.astro)
+  // stands in for the page's own.
+  const elsewhere = placeOf() !== CLEARING, page = document.querySelector('body > main');
+  const main = elsewhere ? document.querySelector('[data-ruler-column]') : page;
   if (main) {
     const r = main.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(main).paddingLeft || '0') * zoom;
@@ -82,7 +83,7 @@ export function measurePage(stage: HTMLElement): PageInfo {
     if (getComputedStyle(nav).position !== 'fixed') trail = 'plank';
     else {
       trail = 'post';
-      const post = place === 'work' ? document.querySelector<HTMLElement>('[data-ruler-post]') : nav.querySelector<HTMLElement>('[data-post]');
+      const post = elsewhere ? document.querySelector<HTMLElement>('[data-ruler-post]') : nav.querySelector<HTMLElement>('[data-post]');
       const r = post?.getBoundingClientRect();
       if (r) postX = r.left + r.width / 2;
     }
