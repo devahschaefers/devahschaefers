@@ -20,6 +20,15 @@ const STEPS = 30;
 /** Half way over the leaf's edge is ahead of its hinge, or behind it, by up to this, radians. */
 const BENDS = 1.05;
 
+/**
+ * On a phone a post is longer than the list, and what is under the book is
+ * further down: there the whole old page is seen around the leaf, and goes
+ * while this share of the time passes. A post comes up while the list goes.
+ */
+const DISSOLVES = { over: [0.08, 0.5], back: [0.5, 0.92] } as const;
+/** The strips reach under one another by this much, CSS px: no light between two of them. */
+const OVERLAP = 3;
+
 const place = (root: ParentNode | null) => root?.querySelector<HTMLElement>('main [data-book-place]') ?? null;
 const px = (n: number) => `${n.toFixed(3)}px`;
 
@@ -57,7 +66,7 @@ function ribbonOf(book: HTMLElement): Element[] {
 
 /** The leaf, lying on the right-hand page `front` (the list's), with `back` on its other side. */
 function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
-  const box = front.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom, unit = wide / PAGE_WIDTH;
+  const box = front.closest('[data-open-book]')!.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom, unit = wide / PAGE_WIDTH;
   const leaf = document.createElement('div'), hinge = document.createElement('div'), strip = wide / STRIPS;
   leaf.className = 'leaf';
   Object.assign(leaf.style, { left: px(box.left / zoom), top: px(top / zoom), width: px(wide), height: px(high), perspective: px(EYE_AWAY * unit) });
@@ -69,8 +78,7 @@ function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
   for (let i = 0, holder = hinge; i < STRIPS; i++) {
     const el = document.createElement('div');
     el.className = 'leaf-strip';
-    // A hair wider than its share: no light between two of them.
-    Object.assign(el.style, { left: px(i ? strip : 0), width: px(strip + (i < STRIPS - 1 ? 0.5 : 0)), height: px(high) });
+    Object.assign(el.style, { left: px(i ? strip : 0), width: px(strip + (i < STRIPS - 1 ? OVERLAP : 0)), height: px(high) });
     if (i === STRIPS - 1) el.classList.add('leaf-strip--edge');
     el.append(side(front, false, i * strip, wide, whole, cut), side(isBackSeen ? back : null, true, wide - (i + 1) * strip, wide, whole, cut));
     holder.append(el);
@@ -99,7 +107,7 @@ async function play(way: 'over' | 'back') {
     isOver = true; finish = null;
     for (const animation of playing) animation.cancel();
     for (const el of laid) el.remove();
-    covered.style.visibility = '';
+    covered.style.visibility = right.style.visibility = '';
     if (leftBehind() === left) dropLeft(); else left.remove();
   };
   // The new page is painted under the old one first.
@@ -107,13 +115,27 @@ async function play(way: 'over' | 'back') {
   if (isOver) return;
   const { leaf, strips, angle } = cutLeaf(right, back, zoom), book = there.querySelector<HTMLElement>('[data-open-book]')!;
   laid = [leaf, ...ribbonOf(book)];
-  left.classList.add('is-turning');
-  staying.style.visibility = 'visible';
-  covered.style.visibility = 'hidden';
+  const hasLongPages = getComputedStyle(book).position !== 'fixed';
+  if (hasLongPages) right.style.visibility = 'hidden';
+  else {
+    left.classList.add('is-turning');
+    staying.style.visibility = 'visible';
+    covered.style.visibility = 'hidden';
+  }
   // In the book itself: the words on the leaf are laid out by its measures.
   book.append(...laid);
   const duration = SECONDS[way] * 1000, start = Number(document.timeline.currentTime ?? performance.now());
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => leafAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
+  if (hasLongPages) {
+    const [from, to] = DISSOLVES[way], share = (opacity: number, offset: number) => ({ opacity, offset });
+    const fade = (el: Element, now: number, then: number) => {
+      const fading = el.animate([share(now, 0), share(now, from), share(then, to), share(then, 1)], { duration, fill: 'both' });
+      fading.startTime = start;
+      playing.push(fading);
+    };
+    for (const el of there.querySelectorAll('.scene, [data-drawn]:not(.leaf-ribbon), .right-page:not(.leaf *)')) fade(el, 1, 0);
+    if (way === 'over') fade(here.querySelector('[data-open-book]')!, 0, 1);
+  }
   strips.forEach((strip, i) => {
     const turned = moments.map(({ over, ahead }) => {
       const hinge = over * angle, edge = clamp(hinge + ahead, 0, angle), turn = i ? (edge - hinge) / (STRIPS - 1) : hinge;
