@@ -126,6 +126,8 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
   .woods :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
   :global(html[data-trip]) .has-plate :global(.plate) { visibility: visible; }
   :global(html[data-trip]) .has-plate > svg { visibility: hidden; }
+  .thing :global(.plate) { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+  :global(html[data-trip]) .thing.has-plate :global(.drawing) { visibility: hidden; }
   .tree { left: calc(var(--trunk-x) - 1200px); /* half its width */ }
   .woods .side { display: none; }
   .side--left { left: 0; }
@@ -136,6 +138,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     left: calc(var(--trunk-x) + var(--narrow-x));
     top: var(--narrow-y);
     width: 124px;
+    height: 100px;
     margin: -98px 0 0 -62px;
     -webkit-tap-highlight-color: transparent;
   }

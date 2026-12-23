@@ -1,4 +1,4 @@
-// The Work tree's wood as bitmaps, for the way there and back: while its size
+// The Work tree's wood, and the things on it, as bitmaps, for the way there and back: while its size
 // on screen changes a browser would redraw the SVG every frame (see
 // forest/present/plates.ts, which does the same for the wood behind it). They
 // are painted when the page has nothing else to do, in the clearing already,
@@ -7,14 +7,17 @@
 // Only what the camera sees on the way is painted (`stretch`, from
 // trip/planes.ts), in tiles, one above the other.
 
+import { bitmapOf, MAX_SIDE } from '../forest/present/bitmap';
+import thingInk from './thing.css?raw';
 import woodInk from './wood.css?raw';
 
-/** Canvas px to a screen px, at most, and the longest side a browser is sure to keep on the GPU. */
+/** Canvas px to a screen px, at most. */
 const DENSITY = 1.35;
-const MAX_SIDE = 4096;
 
 export interface TreePlate extends Stretch {
   tiles: HTMLCanvasElement[];
+  /** one for each thing, by its piece */
+  things: Map<string, HTMLCanvasElement>;
   /** the window it was painted for */
   key: string;
 }
@@ -42,31 +45,38 @@ function drawing(woods: Element, trunk: number, view: PageView): string {
   return `${sides}<g transform="translate(${trunk} 0)">${inked(tree)}</g>`;
 }
 
-export async function paintPlate(woods: Element, trunk: number, view: PageView, { top, bottom }: Stretch): Promise<TreePlate> {
-  const { width, zoom } = view, density = Math.min(DENSITY, window.devicePixelRatio, MAX_SIDE / (width * zoom)) * zoom;
-  const count = Math.ceil(((bottom - top) * density) / MAX_SIDE), high = (bottom - top) / count;
+/** What the inks refer to, as it is on this page now. */
+function inkStyle(zoom: number): string {
   const style = getComputedStyle(document.documentElement), read = (name: string) => style.getPropertyValue(name).trim();
-  const wood = drawing(woods, trunk, view);
-  const tiles: HTMLCanvasElement[] = [];
+  return `color:${read('--forest-ink') || read('--color-text-muted')};--line:${1 / zoom}px;--zoom:${zoom};--color-bg:${read('--color-bg')};--color-pop:${read('--color-pop')}`;
+}
+
+/** `tree`: a Work page's tree, the one that is up or one fetched; `trunk`: where on the page its trunk stands. */
+export async function paintPlate(tree: Element, trunk: number, view: PageView, { top, bottom }: Stretch): Promise<TreePlate> {
+  const { width, zoom } = view, sharp = Math.min(DENSITY, window.devicePixelRatio) * zoom, density = Math.min(sharp, MAX_SIDE / width);
+  const count = Math.ceil(((bottom - top) * density) / MAX_SIDE), high = (bottom - top) / count, style = inkStyle(zoom);
+  const wood = drawing(tree.querySelector('[data-layer="wood"]')!, trunk, view);
+  const tiles: HTMLCanvasElement[] = [], things = new Map<string, HTMLCanvasElement>();
   for (let i = 0; i < count; i++) {
-    const canvas = document.createElement('canvas'), from = top + i * high;
-    canvas.className = 'plate';
-    canvas.width = Math.round(width * density); canvas.height = Math.round(high * density);
-    const markup = `<svg xmlns="http://www.w3.org/2000/svg" class="woods" width="${canvas.width}" height="${canvas.height}" viewBox="0 ${from} ${width} ${high}" preserveAspectRatio="none" stroke-linecap="round" stroke-linejoin="round"`
-      + ` style="color:${read('--forest-ink') || read('--color-text-muted')};--line:${1 / zoom}px;--zoom:${zoom};--color-bg:${read('--color-bg')};--color-pop:${read('--color-pop')}"><style>${woodInk}</style>${wood}</svg>`;
-    const image = new Image(), url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
-    image.src = url;
-    try { await image.decode(); } finally { URL.revokeObjectURL(url); }
-    canvas.getContext('2d')!.drawImage(image, 0, 0);
+    const from = top + i * high, w = width * density, h = high * density;
+    const canvas = await bitmapOf(`<svg xmlns="http://www.w3.org/2000/svg" class="woods" width="${w}" height="${h}" viewBox="0 ${from} ${width} ${high}" preserveAspectRatio="none" stroke-linecap="round" stroke-linejoin="round" style="${style}"><style>${woodInk}</style>${wood}</svg>`, w, h);
     Object.assign(canvas.style, { left: '0', top: `${from}px`, width: `${width}px`, height: `${high}px` });
     tiles.push(canvas);
   }
-  return { tiles, key: keyOf(view), top, bottom };
+  for (const thing of tree.querySelectorAll<HTMLElement>('.thing')) {
+    const svg = thing.querySelector('.drawing')!, w = Number(svg.getAttribute('width')) * sharp, h = Number(svg.getAttribute('height')) * sharp;
+    things.set(thing.dataset.piece!, await bitmapOf(`<svg xmlns="http://www.w3.org/2000/svg" class="drawing" width="${w}" height="${h}" viewBox="${svg.getAttribute('viewBox')}" stroke-linecap="round" stroke-linejoin="round" style="${style}"><style>${thingInk}</style>${svg.innerHTML}</svg>`, w, h));
+  }
+  return { tiles, things, key: keyOf(view), top, bottom };
 }
 
-/** Lay a plate over the drawing it stands in for. */
-export function layPlate(plate: TreePlate, woods: Element) {
-  for (const old of woods.querySelectorAll('.plate')) if (!plate.tiles.includes(old as HTMLCanvasElement)) old.remove();
-  woods.append(...plate.tiles);
-  woods.classList.add('has-plate');
+/** Lay a plate over the tree it stands in for. */
+export function layPlate(plate: TreePlate, tree: Element) {
+  const lay = (over: Element, canvases: HTMLCanvasElement[]) => {
+    for (const old of over.querySelectorAll('.plate')) if (!canvases.includes(old as HTMLCanvasElement)) old.remove();
+    over.append(...canvases);
+    over.classList.add('has-plate');
+  };
+  lay(tree.querySelector('[data-layer="wood"]')!, plate.tiles);
+  for (const thing of tree.querySelectorAll<HTMLElement>('.thing')) lay(thing, [plate.things.get(thing.dataset.piece!)!]);
 }

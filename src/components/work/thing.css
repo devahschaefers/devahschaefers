@@ -1,0 +1,10 @@
+/* How the drawings of the pieces of work are inked. In its own file because it
+   is used twice: by the page (Thing.astro), and by the bitmaps of them that a
+   trip carries (plate.ts). `--line` is one screen px of pen. */
+
+.drawing path { fill: none; stroke: none; }
+.drawing .p { fill: oklch(25.4% 0.0095 285.6); }
+.drawing .ph { fill: oklch(20.4% 0.005 285.6); }
+.drawing .pv { fill: oklch(31% 0.036 274); }
+.drawing .l { stroke: currentColor; stroke-width: calc(var(--line) * var(--pen)); }
+.drawing .v { stroke: var(--color-pop); stroke-width: calc(var(--line) * var(--pen)); }

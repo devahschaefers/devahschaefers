@@ -15,6 +15,7 @@ import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { along, planLeg, STRENGTH, type Leg } from './camera';
 import { aimAt, distantStand, forestPlanes, frame, pagePlanes, stretchSeen, type Aim, type Plane } from './planes';
+import { whenIdle } from '../forest/present/bitmap';
 import type { Place } from '../forest/present/page';
 import { fetchBackdrop, openPiece, park, pickUp, putBack, scrollFor, treeHere } from './piece';
 import { covers, layPlate, paintPlate, type TreePlate } from '../work/plate';
@@ -67,8 +68,6 @@ function planesNow(zoom: number): Plane[] {
 // ── The tree's bitmaps, painted ahead ──────────────────────────────────────
 
 const WORK_PAGE = '/experience';
-/** Without requestIdleCallback the page has settled after this long, ms; with it, this is how long it may wait. */
-const SETTLED_MS = 1200;
 let plate: TreePlate | null = null;
 let painting = false;
 /** The Work page's tree, fetched ahead while the visitor is in the clearing or reading a write-up. */
@@ -91,11 +90,6 @@ function lookAhead(tree: Element | null, from: number) {
 }
 const isPainted = (tree: Element | null, from: number) => { const { view, seen } = lookAhead(tree, from); return covers(plate, view, seen); };
 
-function whenIdle(run: () => void) {
-  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: SETTLED_MS });
-  else setTimeout(run, SETTLED_MS);
-}
-
 const isSaving = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /** Have the bitmaps ready for the next trip, whichever way it goes. */
@@ -106,10 +100,10 @@ function prepare() {
   painting = true;
   whenIdle(async () => {
     try {
-      const woods = (tree ?? (await (fetched ??= fetchTree())))?.querySelector('[data-layer="wood"]');
-      if (woods && !trip && (!tree || tree.isConnected)) {
+      const drawn = tree ?? (await (fetched ??= fetchTree()));
+      if (drawn && !trip && (!tree || tree.isConnected)) {
         const { view, seen, trunk } = lookAhead(tree, PAINTED_FROM);
-        plate = await paintPlate(woods, trunk, view, seen);
+        plate = await paintPlate(drawn, trunk, view, seen);
       }
     } catch { /* the trip goes without: the drawing itself moves */ }
     painting = false;
@@ -122,7 +116,7 @@ function play(t: Trip) {
   // Everything is measured lying still.
   for (const animation of t.playing) animation.cancel();
   const { W, H, zoom } = frame(), start = now(), done = (start - t.began) / SECOND, rest = Math.max(0, t.leg.seconds - done);
-  for (const tree of document.querySelectorAll('main [data-work-tree], .parked [data-work-tree]')) if (isPainted(tree, SEEN_FROM)) layPlate(plate!, tree.querySelector('[data-layer="wood"]')!);
+  for (const tree of document.querySelectorAll('main [data-work-tree], .parked [data-work-tree]')) if (isPainted(tree, SEEN_FROM)) layPlate(plate!, tree);
   const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND));
   const cameras = Array.from({ length: steps + 1 }, (_, i) => {
     const share = Math.min(1, (done + (rest * i) / steps) / t.leg.seconds);
