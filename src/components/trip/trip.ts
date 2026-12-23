@@ -81,7 +81,7 @@ function prepare() { if (!still.matches && !trip) for (const place of PLACES) pl
 interface Moment { s: number; ahead: Aim; behind: Aim | null }
 
 /** How a plane looks at a moment. */
-function keyframeOf({ place, strength, transform }: Plane, moment: Moment, { ahead, behind }: Trip, { W, H }: Frame, arrived: ReadonlySet<TripPlace>): Keyframe {
+function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, moment: Moment, { ahead, behind }: Trip, { W, H }: Frame, arrived: ReadonlySet<TripPlace>): Keyframe {
   // What is part of a place is seen on the way to it, and lies as it would from the clearing beyond that.
   const isBehind = place ? place === behind?.place : moment.s < 0, end = isBehind && behind ? behind.place : ahead.place;
   if (place && place !== end) return { opacity: '0' };
@@ -90,7 +90,7 @@ function keyframeOf({ place, strength, transform }: Plane, moment: Moment, { ahe
   const waits = strength === end.standsFor && !arrived.has(end), strengths: Strengths = { ...STRENGTH, ...end.strength };
   return {
     ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),
-    ...(strength && { opacity: String(+strengths[strength](waits ? 0 : u).toFixed(3)) }),
+    ...(strength && { opacity: String(+(atRest * strengths[strength](waits ? 0 : u)).toFixed(3)) }),
   };
 }
 
