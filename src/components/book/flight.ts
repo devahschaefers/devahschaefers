@@ -140,6 +140,7 @@ export function fly(place: HTMLElement, { zoom, camera, ground, lies, home }: { 
   if (!canvas) {
     canvas = document.createElement('canvas');
     canvas.className = 'flying';
+    canvas.hidden = true;
     canvas.width = CANVAS.width; canvas.height = CANVAS.height;
   }
   if (canvas.nextElementSibling !== book) book.before(canvas);
