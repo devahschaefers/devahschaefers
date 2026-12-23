@@ -75,7 +75,7 @@ const SHAPES: Record<PlanKind, Shape> = {
     yearHeights: { 2026: 240, 2025: 620, 2024: 300, 2023: 250, 2022: 235, 2021: 150 },
     top: 150, ground: 110, footHalf: 64, topHalf: 52, standX: 186,
     limbLength: 268, limbFootWidth: 25, limbTipWidth: 3.6,
-    limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1122, cubesat: 1350 },
+    limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1122, cubesat: 1402 },
   },
   narrow: {
     yearHeights: { 2026: 420, 2025: 1200, 2024: 440, 2023: 250, 2022: 250, 2021: 160 },
