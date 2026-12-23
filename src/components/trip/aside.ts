@@ -1,27 +1,35 @@
 // What was on a page the visitor has just left, kept in the picture exactly
 // where it was: while the camera passes it, or while it is put away. The
-// router has already taken it off the page, and its styles with it.
+// router has already taken it off the page, and its styles with it. There can
+// be more than one, if they changed their mind on the way.
 
 import { frame } from './planes';
 
-let left: HTMLElement | null = null;
+let left: HTMLElement[] = [];
 let leftStyles: Element[] = [];
 
-/** The page left behind, if one is still in the picture. */
+/** The pages left behind that are still in the picture, the last one first. */
 export const leftBehind = () => left;
 
 export function dropLeft() {
-  left?.remove();
-  left = null;
+  for (const el of left) el.remove();
+  left = [];
   for (const el of leftStyles) el.remove();
   leftStyles = [];
 }
 
-/** Let go of it without taking it off the page: someone else does, when they are done with it. */
+/** Of those left behind, only the ones that are not `place` (as in <main data-place>): that one is on the new page again. */
+export function dropLeftOf(place: string) {
+  left = left.filter((el) => {
+    const isStill = el.querySelector<HTMLElement>(':scope > main')?.dataset.place !== place;
+    if (!isStill) el.remove();
+    return isStill;
+  });
+}
+
+/** Let go of the last one without taking it off the page: someone else does, when they are done with it. */
 export function handOver(): HTMLElement | null {
-  const el = left;
-  left = null;
-  return el;
+  return left.shift() ?? null;
 }
 
 /** Take what is on the page now out of the router's hands. To be called right before the swap; what it returns, right after. */
@@ -30,8 +38,8 @@ export function setAside(newDocument: Document, inFront = false): () => void {
   aside.classList.toggle('left-behind--in-front', inFront);
   return () => {
     if (inFront) document.body.append(aside);
-    else document.body.prepend(aside);
-    left = aside;
+    else document.body.prepend(...left, aside);
+    left = [aside, ...left];
     leftStyles = styles();
   };
 }

@@ -100,7 +100,7 @@ export function endTurn(): boolean {
 }
 
 async function play(way: 'over' | 'back') {
-  const here = place(document), left = leftBehind(), there = place(left);
+  const here = place(document), [left] = leftBehind(), there = left && place(left);
   if (!here || !left || !there) { dropLeft(); return; }
   const list = way === 'over' ? there : here, post = way === 'over' ? here : there, { zoom } = frame();
   const right = list.querySelector<HTMLElement>('[data-words]')!, back = post.querySelector<HTMLElement>('[data-words-too]');
@@ -115,7 +115,7 @@ async function play(way: 'over' | 'back') {
     for (const animation of playing) animation.cancel();
     for (const el of laid) el.remove();
     covered.style.visibility = right.style.visibility = '';
-    if (leftBehind() === left) dropLeft(); else left.remove();
+    if (leftBehind()[0] === left) dropLeft(); else left.remove();
   };
   // The new page is painted under the old one first.
   await painted();

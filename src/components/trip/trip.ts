@@ -17,7 +17,7 @@ import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
 import { onTheWayTo, STRENGTH, type Aim, type Strengths } from './camera';
-import { dropLeft, leftBehind, setAside } from './aside';
+import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
 import { forestPlanes, frame, pagePlanes, type Plane } from './planes';
 import { aimAt, along, cameraAt, planRoute, type Bound } from './route';
@@ -38,7 +38,7 @@ let turning: Turn | null = null;
 const now = () => Number(document.timeline.currentTime ?? performance.now());
 const goalOf = (path: string): Place => placeAt(path)?.name ?? CLEARING;
 /** What the camera looks at in a place: on the page, or on the one left behind. */
-const pageOf = (place: TripPlace) => { const left = leftBehind(); return place.page(document.body) ?? (left && place.page(left)); };
+const pageOf = (place: TripPlace) => [document.body, ...leftBehind()].map((root) => place.page(root)).find((page) => page) ?? null;
 
 /** Everything where it lies when the camera is at home, so that it can be measured; what is played next moves it again, before anything is painted. */
 function layStill() {
@@ -70,11 +70,11 @@ function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, t: number
 /** Play (or, after the page changed under it, play on) the rest of the route from now. */
 function play(t: Trip) {
   layStill();
-  const { seconds } = t.route, start = now(), done = Math.min(seconds, (start - t.began) / SECOND), rest = seconds - done, left = leftBehind(), { zoom } = frame();
+  const { seconds } = t.route, start = now(), done = Math.min(seconds, (start - t.began) / SECOND), rest = seconds - done, { zoom } = frame();
   for (const place of PLACES) place.beforeMoving?.();
   const steps = Math.max(2, Math.round(rest * KEYFRAMES_PER_SECOND)), moments = Array.from({ length: steps + 1 }, (_, i) => done + (rest * i) / steps);
   const arrived = new Set(t.places.filter((place) => pageOf(place)));
-  const planes = [...forestPlanes(zoom), ...pagePlanes(document.body, zoom), ...(left ? pagePlanes(left, zoom) : [])];
+  const planes = [...forestPlanes(zoom), ...[document.body, ...leftBehind()].flatMap((root) => pagePlanes(root, zoom))];
   t.playing = planes.map((plane) => {
     const animation = plane.el.animate(moments.map((moment) => keyframeOf(plane, moment, t, arrived)), { duration: rest * SECOND, fill: 'both', easing: 'linear' });
     // Not when the browser gets round to it: every piece on the one clock.
@@ -168,8 +168,8 @@ function onSwap(event: TransitionBeforeSwapEvent) {
   if (!trip) return;
   const swap = event.swap;
   event.swap = () => {
-    // Only the page just left goes on; what an earlier leg left behind is on the new page again.
-    dropLeft();
+    // Pages left earlier on this trip stay in the picture with the one just left; but not the one that is gone back to.
+    dropLeftOf(at);
     const hold = setAside(event.newDocument);
     // The new page comes up as the camera nears it, not by its own entrance.
     event.newDocument.documentElement.dataset.trip = at;
