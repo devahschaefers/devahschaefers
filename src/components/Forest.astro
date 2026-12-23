@@ -35,7 +35,6 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   <svg class="forest-trunks" data-forest-trunks preserveAspectRatio="none"></svg>
   <div class="forest-slot" data-slot="canopy"></div>
   <div class="forest-slot" data-slot="canopygl"></div>
-  <div class="forest-slot" data-slot="owl"></div>
   <div class="forest-slot" data-slot="pecker"></div>
   {/* The book against the nearest trunk and the backpack hung on the next. */}
   <svg class="ink forest-trunks forest-belongings" data-forest-belongings preserveAspectRatio="none"></svg>
@@ -44,6 +43,9 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   <div class="forest-slot" data-slot="deer"></div>
   <div class="forest-slot" data-slot="fox"></div>
   </div>
+  {/* The owl by itself: on a phone it rides the plank, which stays put when
+      everything else is walked past. */}
+  <div class="plane" data-plane="owl"><div class="forest-slot" data-slot="owl"></div></div>
 </div>
 {/* The near layer: what passes in front of the page (falling leaves, rain,
     fireflies, butterflies, the grass under the sheet, the bear). Same loop,
@@ -128,6 +130,7 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   [data-at="work"] > .plane[data-plane="clearing"],
   [data-at="work"] > .plane[data-plane="grass"],
   [data-at="work"] > .plane[data-plane="work"] { opacity: 0; }
+  @media (min-width: 1024px) { [data-at="work"] > .plane[data-plane="owl"] { opacity: 0; } }
 
   /* Pointed at from the signpost (Nav.astro says which), a thing answers
      quietly: it stirs where it stands and its ink comes up a shade. */

@@ -46,19 +46,25 @@ function standing(depth: Depth, at: Point, zoom: number) {
   };
 }
 
+/** The signpost and the corner boards are fixed to the window; the phone's plank is part of the page. */
+const hangsFixed = (trail: Element) => getComputedStyle(trail).position === 'fixed';
+
 const FOREST: { plane: string; depth: Depth | null; strength: Strength }[] = [
   { plane: 'far', depth: 'far', strength: 'far' },
   { plane: 'mid', depth: 'mid', strength: 'mid' },
   { plane: 'work', depth: 'tree', strength: 'farTree' },
   { plane: 'clearing', depth: 'clearing', strength: 'clearing' },
+  { plane: 'owl', depth: 'clearing', strength: 'clearing' },
   { plane: 'grass', depth: 'grass', strength: 'grass' },
   { plane: 'air', depth: null, strength: 'air' },
 ];
 
 /** `treeIsUp`: the Work page is here to take over from the distant tree. */
 export function forestPlanes(zoom: number, treeIsUp: boolean): Plane[] {
-  const planes: Plane[] = [];
+  const planes: Plane[] = [], trail = document.querySelector('body > [data-trail]');
+  const owlStays = !!trail && !hangsFixed(trail);
   for (const { plane, depth, strength } of FOREST) {
+    if (plane === 'owl' && owlStays) continue;
     const el = document.querySelector(`[data-plane="${plane}"]`);
     if (el) planes.push({ el, strength: plane === 'work' && !treeIsUp ? null : strength, transform: depth && standing(depth, [0, 0], zoom) });
   }
@@ -81,7 +87,7 @@ export function pagePlanes(root: Element, zoom: number, stand: Stand): Plane[] {
   }
   const trail = root.querySelector<HTMLElement>(':scope > [data-trail]');
   // The phone's plank is on every page, and stays.
-  if (trail && getComputedStyle(trail).position === 'fixed') {
+  if (trail && hangsFixed(trail)) {
     const atTree = 'corner' in trail.dataset;
     planes.push({ el: trail, strength: atTree ? 'corner' : 'signpost', transform: atTree ? null : standing('clearing', corner(trail), zoom) });
   }
