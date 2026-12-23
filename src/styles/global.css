@@ -432,6 +432,7 @@ html:has([data-place="work"]) { overflow-y: scroll; }
 /* A page of the book turning (components/book/turn.ts): of the old page only one side is still seen, and over it the leaf. */
 .left-behind.is-turning { visibility: hidden; }
 .leaf { position: fixed; z-index: 2; visibility: visible; perspective-origin: 0 50%; pointer-events: none; }
+.leaf-ribbon { z-index: 3; visibility: visible !important; pointer-events: none; }
 .leaf-hinge, .leaf-strip { transform-style: preserve-3d; }
 .leaf-hinge { width: 0; height: 100%; transform-origin: 0 50%; }
 .leaf-strip { position: absolute; top: 0; transform-origin: 0 50%; }

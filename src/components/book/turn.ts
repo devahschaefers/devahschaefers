@@ -43,8 +43,20 @@ function side(page: HTMLElement | null, isBack: boolean, at: number, wide: numbe
   return slot;
 }
 
-/** The leaf, lying on the right-hand page of the book `like` (the list's), with `back` on its other side. */
-function cutLeaf(like: HTMLElement, front: HTMLElement, back: HTMLElement | null, zoom: number) {
+/** The ribbon of `book` once more, to lie on the leaf: it is in the fold, where the leaf hardly moves. */
+function ribbonOf(book: HTMLElement): Element[] {
+  return [...book.querySelectorAll<SVGSVGElement>('[data-drawn]')].filter((el) => getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none').map((drawn) => {
+    // A phone's drawing is in pieces, each a part of one that is out of sight.
+    const whole = drawn.querySelector('use') ? book.querySelector('#book-up')! : drawn;
+    const over = drawn.cloneNode(false) as SVGSVGElement;
+    over.classList.add('leaf-ribbon');
+    for (const line of whole.querySelectorAll('.ink-ribbon')) over.append(line.cloneNode(true));
+    return over;
+  });
+}
+
+/** The leaf, lying on the right-hand page `front` (the list's), with `back` on its other side. */
+function cutLeaf(front: HTMLElement, back: HTMLElement | null, zoom: number) {
   const box = front.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom, unit = wide / PAGE_WIDTH;
   const leaf = document.createElement('div'), hinge = document.createElement('div'), strip = wide / STRIPS;
   leaf.className = 'leaf';
@@ -65,8 +77,6 @@ function cutLeaf(like: HTMLElement, front: HTMLElement, back: HTMLElement | null
     strips.push(el);
     holder = el;
   }
-  const book = like.querySelector<HTMLElement>('[data-open-book]')!;
-  book.append(leaf);
   return { leaf, strips, angle: isBackSeen ? Math.PI : Math.PI - FOLD.up };
 }
 
@@ -83,24 +93,25 @@ async function play(way: 'over' | 'back') {
   const staying = there.querySelector<HTMLElement>(way === 'over' ? '[data-words-too]' : '[data-words]')!, covered = here.querySelector<HTMLElement>(way === 'over' ? '[data-words-too]' : '[data-words]')!;
   let isOver = false;
   const playing: Animation[] = [];
-  let cut: HTMLElement | null = null;
+  let laid: Element[] = [];
   finish = () => {
     if (isOver) return;
     isOver = true; finish = null;
     for (const animation of playing) animation.cancel();
-    cut?.remove();
+    for (const el of laid) el.remove();
     covered.style.visibility = '';
     if (leftBehind() === left) dropLeft(); else left.remove();
   };
   // The new page is painted under the old one first.
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   if (isOver) return;
-  const { leaf, strips, angle } = cutLeaf(here, right, back, zoom);
-  cut = leaf;
+  const { leaf, strips, angle } = cutLeaf(right, back, zoom), book = there.querySelector<HTMLElement>('[data-open-book]')!;
+  laid = [leaf, ...ribbonOf(book)];
   left.classList.add('is-turning');
   staying.style.visibility = 'visible';
   covered.style.visibility = 'hidden';
-  left.append(leaf);
+  // In the book itself: the words on the leaf are laid out by its measures.
+  book.append(...laid);
   const duration = SECONDS[way] * 1000, start = Number(document.timeline.currentTime ?? performance.now());
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => leafAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   strips.forEach((strip, i) => {
