@@ -32,13 +32,14 @@ const TOUCHES_AT = 0.06;
 const HELD_FROM = 0.9;
 /** It opens over this part of being turned to the reader. */
 const OPENS = [0.12, 0.96] as const;
+/** Going home, from here on nothing of the page is before the book any more, and the clearing comes up behind it. */
+const BEFORE_ALL_FROM = 0.5;
 /** On the way it is lifted by this share of the window's height. */
 const LIFT = 0.05;
 /** Turned back before it was ever read, it is held to lie down instead of lean within this time, ms. */
 const CHANGES_MIND_MS = 420;
 /** The board of the large book is a little wider than that of the small one. */
 const SMALLER = BOOK.width / PAGE_WIDTH;
-
 
 const touching = settling(TOUCHES);
 /** How far it has settled when the camera is at `u`, from touching the grass to lying still. The camera comes to rest as the cube of the time left. */
@@ -118,7 +119,9 @@ function frame(now: number) {
     f.changed ||= now;
     f.lies = smoothstep(0, 1, (now - f.changed) / CHANGES_MIND_MS);
   }
-  draw(f, cameraNow(f.way));
+  const camera = cameraNow(f.way);
+  if (goesHome && camera.u < BEFORE_ALL_FROM && f.canvas.parentElement !== document.body) document.body.append(f.canvas);
+  draw(f, camera);
   requestAnimationFrame(frame);
 }
 
