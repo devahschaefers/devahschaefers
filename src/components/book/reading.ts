@@ -66,6 +66,11 @@ function onClick(event: MouseEvent) {
   el.scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' });
 }
 
+// A page held in the picture after the router has changed it (trip/aside.ts) is taken out of the document on the way, and forgets how far down it was.
+let leftAt = 0;
+document.addEventListener('astro:before-swap', () => { leftAt = page()?.scrollTop ?? 0; });
+document.addEventListener('astro:after-swap', () => { const left = document.querySelector('.left-behind [data-reading]'); if (left && leftAt) left.scrollTop = leftAt; });
+
 let returning = false;
 document.addEventListener('astro:before-preparation', (event) => {
   remember();

@@ -7,7 +7,7 @@
 // Where it has not, the left half of the book is folded up out of the way,
 // and on a phone the page is as long as what is written on it.
 import { BOOK_BOX, FOLD, INK_UNITS, bookViewBox, openBook, type Fold } from './open-book';
-import { BEFORE, BEHIND, BELOW, type Stand } from './scenery';
+import { BEFORE, BEHIND, BELOW } from './scenery';
 import sceneryInk from './scenery.css?raw';
 
 const folds = Object.keys(FOLD) as Fold[];
@@ -15,20 +15,21 @@ const folds = Object.keys(FOLD) as Fold[];
 const PIECES = { head: [54, BOOK_BOX.up], middle: [6, 54], foot: [-BOOK_BOX.down, 6] } as const;
 const pieceBox = ([low, high]: readonly [number, number]) => [BOOK_BOX.left, -high, BOOK_BOX.right - BOOK_BOX.left, high - low].map((n) => n * INK_UNITS).join(' ');
 const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide:${BOOK_BOX.right - BOOK_BOX.left};--box-high:${BOOK_BOX.up + BOOK_BOX.down}`;
-/** Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */
-const standing = ({ name, depth, half, up, draw }: Stand) => (
-  <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
-    <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
-  </div>
-);
 ---
 
 <div class="place" data-book-place>
-  <i data-way hidden></i>
+  <i class="way" data-way></i>
   <style is:inline set:html={sceneryInk}></style>
-  <div class="scene behind" aria-hidden="true">{BEHIND.map(standing)}</div>
+  <div class="scene behind" aria-hidden="true">
+  {/* Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */}
+  {BEHIND.map(({ name, depth, half, up, draw }) => (
+    <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
+      <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
+    </div>
+  ))}
+  </div>
 
-  <div class="book" data-book style={bookSize}>
+  <div class="book" data-open-book style={bookSize}>
     {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} data-drawn viewBox={bookViewBox} aria-hidden="true"><g id={`book-${fold}`} class="ink" set:html={openBook(FOLD[fold])} /></svg>)}
     {Object.entries(PIECES).map(([piece, part]) => <svg class={`ink grown grown--${piece}`} data-drawn viewBox={pieceBox(part)} preserveAspectRatio="none" aria-hidden="true"><use href="#book-up" /></svg>)}
     <div class="left-page" data-words-too><slot name="left" /></div>
@@ -37,7 +38,13 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
     </div>
   </div>
 
-  <div class="scene front" aria-hidden="true">{BEFORE.map(standing)}</div>
+  <div class="scene front" aria-hidden="true">
+  {BEFORE.map(({ name, depth, half, up, draw }) => (
+    <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
+      <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
+    </div>
+  ))}
+  </div>
 </div>
 
 <style>
@@ -45,12 +52,15 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
     --line: calc(1px / var(--zoom));
     --high: calc(100dvh / var(--zoom));
     --wide: calc(100vw / var(--zoom));
+    --board: oklch(22.4% 0.008 285.6);
+    --ribbon: oklch(31% 0.036 274);
     /* Behind the words. */
     --paper: oklch(26.6% 0.0105 285.6);
     /* muted ink lifted so it clears 4.5:1 on the paper */
     --color-text-muted: oklch(67.5% 0.0105 78.2);
   }
   .scene { color: var(--forest-ink, var(--color-text-muted)); overflow: clip; pointer-events: none; }
+  .way { position: fixed; visibility: hidden; }
   .stand { position: absolute; bottom: 0; width: 0; height: 0; }
   .stand--ground, .stand--grassHere { left: 50%; }
   .stand--trunk { right: var(--trunk-in); }
@@ -69,6 +79,9 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
   :global(html[data-trip]) .stand.has-plate :global(.plate) { visibility: visible; }
   :global(html[data-trip]) .stand.has-plate > svg { visibility: hidden; }
 
+  .place :global(.flying) { position: fixed; left: 0; top: 0; z-index: var(--book-over, auto); width: 1800px; height: 1400px; max-width: none; transform-origin: 0 0; pointer-events: none; }
+  :global(html:not([data-trip])) .place :global(.flying) { display: none; }
+
   .drawn, .grown {
     position: absolute;
     left: calc(var(--box-left) * var(--unit));
@@ -78,8 +91,8 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
   }
   .grown { overflow: hidden; }
   .drawn { top: calc((62 - var(--box-up)) * var(--unit)); height: calc(var(--box-high) * var(--unit)); }
-  :global(.ink .board) { fill: oklch(22.4% 0.008 285.6); }
-  :global(.ink .ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
+  :global(.ink .board) { fill: var(--board); }
+  :global(.ink .ink-ribbon) { fill: var(--ribbon); stroke: var(--color-pop); }
 
   .left-page { position: absolute; top: 0; right: 100%; width: 100%; height: 100%; }
   .left-page :global(.pressed) { position: absolute; left: 24%; top: 15%; width: 52%; height: 62%; }
@@ -119,6 +132,7 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
       --head: max(1.9rem, (var(--high) - 62 * var(--unit)) * 0.36);
       /* In the middle, but clear of the boards at the left and with some of the trunk at the right. */
       --spine: min(max(235px, (var(--wide) - 44 * var(--unit)) / 2), var(--wide) - 44 * var(--unit) - 60px);
+      --book-over: 1;
       --trunk-in: 78px;
       --fern-in: 88px;
     }
@@ -128,7 +142,7 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
     .book {
       position: fixed;
       /* The page runs on below the foot of a low window: no grass over the words then. */
-      z-index: 1;
+      z-index: var(--book-over);
       left: var(--spine);
       top: var(--head);
       width: calc(44 * var(--unit));
@@ -169,13 +183,13 @@ const standing = ({ name, depth, half, up, draw }: Stand) => (
   @media (min-width: 2128px) and (min-height: 1286px) {
     .place {
       --unit: min(var(--high) / 84, var(--wide) / 139);
+      --book-over: auto;
       --spine: 50%;
       --trunk-in: 104px;
       --fern-in: 118px;
     }
     .drawn--flat, .left-page { display: block; }
     .drawn--up { visibility: hidden; }
-    .book { z-index: auto; }
   }
 </style>
 

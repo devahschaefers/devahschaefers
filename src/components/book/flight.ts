@@ -19,6 +19,8 @@ import { between as posedBetween, leaning, type Pose } from './poses';
 import { BOOK } from './shape';
 import { add, seen, times } from './space';
 import { settling, TOUCHES } from './settling';
+import type { BookOnGround, Spot } from './ground';
+import { bring } from './life';
 
 /** The canvas, px. */
 const CANVAS = { width: 1800, height: 1400 } as const;
@@ -37,8 +39,6 @@ const CHANGES_MIND_MS = 420;
 /** The board of the large book is a little wider than that of the small one. */
 const SMALLER = BOOK.width / PAGE_WIDTH;
 
-/** Where the small book is in the clearing, screen px as if from home, and px to one of its own. */
-export interface OnGround { scale: number; leaning: { x: number; y: number }; faceDown: { x: number; y: number } }
 
 const touching = settling(TOUCHES);
 /** How far it has settled when the camera is at `u`, from touching the grass to lying still. The camera comes to rest as the cube of the time left. */
@@ -54,26 +54,23 @@ interface Flight {
   canvas: HTMLCanvasElement;
   way: Element;
   page: LargeBook;
-  ground: OnGround;
+  ground: BookOnGround;
   inks: BookInks;
   zoom: number;
-  camera: Camera;
   /** 0 it leans there, 1 it lies; and since when it has been changing from the one to the other */
   lies: number;
   changed: number;
-  /** told how far the book has settled, or null while it is in the air */
-  settle: (settled: number | null) => void;
 }
 let flight: Flight | null = null;
 
 /** The way the small book is held where it leaves the ground, part leaning and part lying. */
-function onGround({ ground, lies }: Flight): Pose & { spot: { x: number; y: number } } {
+function heldSmall({ ground, lies }: Flight): Pose & { spot: Spot } {
   const spot = { x: mix(ground.leaning.x, ground.faceDown.x, lies), y: mix(ground.leaning.y, ground.faceDown.y, lies) };
   return { ...(lies <= 0 ? leaning : lies >= 1 ? touching : posedBetween(leaning, touching, lies)), spot };
 }
 
-function bookAt(f: Flight, u: number): LargeBook {
-  const { page, ground, camera } = f, from = onGround(f), small = heldAs(from), { scale, shift } = poseAt({ ...camera, u }, 'clearing');
+function bookAt(f: Flight, camera: Camera): LargeBook {
+  const { page, ground } = f, { u } = camera, from = heldSmall(f), small = heldAs(from), { scale, shift } = poseAt(camera, 'clearing');
   const picked = Math.sin((Math.PI / 2) * clamp((u - TOUCHES_AT) / (HELD_FROM - TOUCHES_AT), 0, 1)), opens = smoothstep(OPENS[0], OPENS[1], picked);
   const [mx, my] = seen(add(from.foot, times(from.up, BOOK.height / 2)));
   const at = [(from.spot.x + mx * ground.scale) * scale + shift[0], (from.spot.y + my * ground.scale) * scale + shift[1]] as const;
@@ -86,15 +83,15 @@ function bookAt(f: Flight, u: number): LargeBook {
   };
 }
 
-function draw(f: Flight, u: number) {
-  const { canvas, zoom, inks } = f, ctx = canvas.getContext('2d')!, settled = settledAt(u);
-  f.settle(f.lies >= 1 ? settled : null);
+function draw(f: Flight, camera: Camera) {
+  const { canvas, zoom, inks } = f, ctx = canvas.getContext('2d')!, settled = f.lies >= 1 ? settledAt(camera.u) : null;
+  bring(settled);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
-  if (settled !== null && f.lies >= 1) return;
-  const book = bookAt(f, u), whole = drawLarge(null, book, 1, inks);
+  if (settled !== null) return;
+  const book = bookAt(f, camera), whole = drawLarge(null, book, 1, inks);
   // Only what of it is in the window.
-  const [left, top, right, bottom]: Reach = [Math.max(whole[0], 0) - AIR, Math.max(whole[1], 0) - AIR, Math.min(whole[2], f.camera.W) + AIR, Math.min(whole[3], f.camera.H) + AIR];
+  const [left, top, right, bottom]: Reach = [Math.max(whole[0], 0) - AIR, Math.max(whole[1], 0) - AIR, Math.min(whole[2], camera.W) + AIR, Math.min(whole[3], camera.H) + AIR];
   if (right <= left || bottom <= top) return;
   const fine = Math.min(window.devicePixelRatio || 1, CANVAS.width / (right - left), CANVAS.height / (bottom - top));
   ctx.setTransform(fine, 0, 0, fine, -left * fine, -top * fine);
@@ -102,10 +99,15 @@ function draw(f: Flight, u: number) {
   canvas.style.transform = `translate(${left / zoom}px, ${top / zoom}px) scale(${1 / (fine * zoom)})`;
 }
 
-/** Where the camera is now: a trip moves `[data-way]` along with it (wayTransform). */
+// The trip moves `[data-way]`, which nobody sees, along with the camera: that is
+// how a frame knows where the camera is.
 const FULL_WAY = 1000;
-export const wayTransform = ({ u }: Camera) => `translate(${(u * FULL_WAY).toFixed(3)}px)`;
-const uNow = (way: Element) => new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY;
+let heading: Camera | null = null;
+export function wayTransform(camera: Camera): string {
+  heading = camera;
+  return `translate(${(camera.u * FULL_WAY).toFixed(3)}px)`;
+}
+const cameraNow = (way: Element): Camera => ({ ...heading!, u: clamp(new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY, 0, 1) });
 
 let goesHome = false;
 function frame(now: number) {
@@ -116,7 +118,7 @@ function frame(now: number) {
     f.changed ||= now;
     f.lies = smoothstep(0, 1, (now - f.changed) / CHANGES_MIND_MS);
   }
-  draw(f, uNow(f.way));
+  draw(f, cameraNow(f.way));
   requestAnimationFrame(frame);
 }
 
@@ -126,12 +128,12 @@ function inksOf(book: HTMLElement): BookInks {
 }
 
 /**
- * The book is in the air from now on (or still is: called at every turn of the
- * trip). `place`: the Blogs page, up or left behind; `u`: where the camera is;
- * `lies`: how the small book was in the clearing.
+ * The book is in the air from now on, or still is: called whenever the trip is
+ * played anew, with everything lying still. `place`: the Blogs page, up or left
+ * behind; `lies`: how the small book was in the clearing.
  */
-export function fly(place: HTMLElement, { camera, zoom, ground, lies, home, settle }: { camera: Camera; zoom: number; ground: OnGround; lies: boolean; home: boolean; settle: Flight['settle'] }) {
-  const book = place.querySelector<HTMLElement>('[data-book]')!, way = place.querySelector('[data-way]')!, isNew = !flight;
+export function fly(place: HTMLElement, { zoom, ground, lies, home }: { zoom: number; ground: BookOnGround; lies: boolean; home: boolean }) {
+  const book = place.querySelector<HTMLElement>('[data-open-book]')!, way = place.querySelector('[data-way]')!, isNew = !flight;
   goesHome = home;
   let canvas = flight?.canvas;
   if (!canvas) {
@@ -140,8 +142,7 @@ export function fly(place: HTMLElement, { camera, zoom, ground, lies, home, sett
     canvas.width = CANVAS.width; canvas.height = CANVAS.height;
   }
   if (canvas.nextElementSibling !== book) book.before(canvas);
-  flight = { canvas, way, page: heldOnPage(book), ground, inks: inksOf(book), zoom, camera, lies: flight?.lies ?? Number(lies), changed: flight?.changed ?? 0, settle };
-  draw(flight, camera.u);
+  flight = { canvas, way, page: heldOnPage(book), ground, inks: inksOf(book), zoom, lies: flight?.lies ?? Number(lies), changed: 0 };
   if (isNew) requestAnimationFrame(frame);
 }
 
@@ -150,4 +151,5 @@ export function land() {
   if (!flight) return;
   flight.canvas.remove();
   flight = null;
+  bring(undefined);
 }

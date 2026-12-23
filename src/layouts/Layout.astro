@@ -76,7 +76,7 @@ const faviconVersion = Math.trunc(
     </div>
     <Touches />
     <Nav current={current} corner={place !== 'clearing'} />
-    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
+    <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={place === 'work' && !piece ? 'at-tree' : place === 'blogs' ? 'at-book' : ["clearing", centered ? "clearing--centered" : "clearing--top"]}>
       <slot />
     </main>
     <script>

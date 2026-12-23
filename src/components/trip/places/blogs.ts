@@ -3,9 +3,11 @@
 // open in front of it. The page is that open book, and the same trunk close by.
 
 import { smoothstep } from '../../forest/world/math';
+import { navigate } from 'astro:transitions/client';
 import { fly, wayTransform } from '../../book/flight';
 import type { BookOnGround } from '../../book/ground';
 import { layPlates, paintAhead } from '../../book/plates';
+import { endTurn, turnPage } from '../../book/turn';
 import { poseAt, type Camera, type Depth, type Point } from '../camera';
 import { frame, isTravelling, transformOf, type Plane } from '../planes';
 import type { TripPlace } from '../places';
@@ -81,6 +83,30 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   return found;
 }
 
+// ── Its pages ──────────────────────────────────────────────────────────────
+
+const isPost = (path: string) => /^\/blogs\/[^/]+\/?$/.test(path);
+const postIsOpen = () => blogs.holds(location.pathname) && isPost(location.pathname);
+/** Which entry of the history (the router counts them) is the list this post was opened from. */
+let listEntry: number | null = null;
+const entryNow = () => (history.state as { index?: number } | null)?.index ?? null;
+
+/** Back to the list: Back, if that is where the post came from, so that the way home stays short. */
+function toList() {
+  const entry = entryNow();
+  if (listEntry !== null && entry !== null && listEntry < entry) history.go(listEntry - entry);
+  else navigate(BLOGS_PAGE);
+}
+function onClick(event: MouseEvent) {
+  if (!postIsOpen() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element).closest('a');
+  if (!link || link.origin !== location.origin || link.pathname.replace(/\/$/, '') !== BLOGS_PAGE) return;
+  event.preventDefault();
+  toList();
+}
+// Before the router, which takes every click on a link for a new page.
+document.addEventListener('click', onClick, { capture: true });
+
 let fetched: Promise<Element | null> | null = null;
 const fetchPlace = async () => {
   const page = await fetch(BLOGS_PAGE).then((answer) => (answer.ok ? answer.text() : '')).catch(() => '');
@@ -120,7 +146,21 @@ export const blogs: TripPlace = {
     paintAhead(frame().zoom, () => here ?? (fetched ??= fetchPlace()), () => !isTravelling());
   },
   heading(event) {
+    endTurn();
+    if (isPost(event.to.pathname)) {
+      const entry = entryNow(), fromList = event.direction === 'forward' && event.from.pathname.replace(/\/$/, '') === BLOGS_PAGE;
+      listEntry = !fromList || entry === null ? null : event.navigationType === 'traverse' ? entry - 1 : entry;
+    }
     if (!isTravelling() && blogs.holds(event.to.pathname)) lay = smallBook()?.querySelector<SVGGElement>('[data-belonging]')?.dataset.pose !== 'leaning';
   },
   leave() { lay = true; },
+  turn(event) {
+    const opens = isPost(event.to.pathname);
+    return still.matches || opens === isPost(event.from.pathname) ? null : turnPage(opens ? 'over' : 'back');
+  },
+  escape() {
+    if (!postIsOpen()) return false;
+    toList();
+    return true;
+  },
 };

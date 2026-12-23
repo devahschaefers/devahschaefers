@@ -1,0 +1,132 @@
+// A page of the book turned: a post opened from the list, or put back. The
+// leaf is the list's right-hand page with the post's left-hand page on its
+// back, so it is the same leaf either way, over to the left or back to the
+// right. It is cut into upright strips, each hinged on the one before, so that
+// it bends as paper does and the words on it are the page's own.
+//
+// The old page is held in front of the new one (trip/aside.ts), with only that
+// side of it showing which the leaf has not yet covered.
+
+import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
+import { clamp } from '../forest/world/math';
+import { dropLeft, leftBehind, setAside } from '../trip/aside';
+import type { Turn } from '../trip/places';
+import { frame } from '../trip/planes';
+import { EYE_AWAY, FOLD, LEANS_BACK, PAGE_WIDTH } from './open-book';
+
+const STRIPS = 9;
+const SECONDS = { over: 0.95, back: 0.8 } as const;
+const STEPS = 30;
+/** Half way over the leaf's edge is ahead of its hinge, or behind it, by up to this, radians. */
+const BENDS = 1.05;
+
+const place = (root: ParentNode | null) => root?.querySelector<HTMLElement>('main [data-book-place]') ?? null;
+const px = (n: number) => `${n.toFixed(3)}px`;
+
+/** How far over the leaf is at its hinge, 0 to 1, and how far its edge is ahead, when `t` of the time has gone. */
+function leafAt(t: number) {
+  const over = t * t * t * (t * (t * 6 - 15) + 10);
+  // The edge is lifted first, and comes down last, on the air under it.
+  return { over, ahead: BENDS * Math.sin(Math.PI * over) * Math.cos(Math.PI * (over * 0.8 + 0.22)) };
+}
+
+/** One side of the leaf: what is on `page`, behind the slot of one strip. */
+function side(page: HTMLElement | null, isBack: boolean, at: number, wide: number, high: number, scrolled: number): HTMLElement {
+  const slot = document.createElement('div');
+  slot.className = isBack ? 'leaf-side leaf-side--back' : 'leaf-side';
+  if (page) {
+    const copy = page.cloneNode(true) as HTMLElement;
+    for (const el of copy.querySelectorAll('[id]')) el.removeAttribute('id');
+    Object.assign(copy.style, { position: 'absolute', left: px(-at), right: 'auto', top: px(-scrolled), width: px(wide), height: px(high), visibility: 'visible' });
+    slot.append(copy);
+  }
+  return slot;
+}
+
+/** The leaf, lying on the right-hand page of the book `like` (the list's), with `back` on its other side. */
+function cutLeaf(like: HTMLElement, front: HTMLElement, back: HTMLElement | null, zoom: number) {
+  const box = front.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom, unit = wide / PAGE_WIDTH;
+  const leaf = document.createElement('div'), hinge = document.createElement('div'), strip = wide / STRIPS;
+  leaf.className = 'leaf';
+  Object.assign(leaf.style, { left: px(box.left / zoom), top: px(top / zoom), width: px(wide), height: px(high), perspective: px(EYE_AWAY * unit) });
+  // The book leans back: what stands up from it stands a little higher on the screen.
+  hinge.className = 'leaf-hinge';
+  hinge.style.transform = `matrix3d(1,0,0,0, 0,1,0,0, 0,${(-Math.tan(LEANS_BACK)).toFixed(4)},1,0, 0,0,0,1)`;
+  leaf.append(hinge);
+  const strips: HTMLElement[] = [], isBackSeen = !!back && getComputedStyle(back).display !== 'none', cut = (top - box.top) / zoom, whole = box.height / zoom;
+  for (let i = 0, holder = hinge; i < STRIPS; i++) {
+    const el = document.createElement('div');
+    el.className = 'leaf-strip';
+    // A hair wider than its share: no light between two of them.
+    Object.assign(el.style, { left: px(i ? strip : 0), width: px(strip + (i < STRIPS - 1 ? 0.5 : 0)), height: px(high) });
+    if (i === STRIPS - 1) el.classList.add('leaf-strip--edge');
+    el.append(side(front, false, i * strip, wide, whole, cut), side(isBackSeen ? back : null, true, wide - (i + 1) * strip, wide, whole, cut));
+    holder.append(el);
+    strips.push(el);
+    holder = el;
+  }
+  const book = like.querySelector<HTMLElement>('[data-open-book]')!;
+  book.append(leaf);
+  return { leaf, strips, angle: isBackSeen ? Math.PI : Math.PI - FOLD.up };
+}
+
+let finish: (() => void) | null = null;
+/** Whatever is still turning lies where it was going to. */
+export const endTurn = () => finish?.();
+
+async function play(way: 'over' | 'back') {
+  const here = place(document), left = leftBehind(), there = place(left);
+  if (!here || !left || !there) { dropLeft(); return; }
+  const list = way === 'over' ? there : here, post = way === 'over' ? here : there, { zoom } = frame();
+  const right = list.querySelector<HTMLElement>('[data-words]')!, back = post.querySelector<HTMLElement>('[data-words-too]');
+  // Of the page that goes, only this side is still to be seen beside the leaf: the left going over, the right coming back.
+  const staying = there.querySelector<HTMLElement>(way === 'over' ? '[data-words-too]' : '[data-words]')!, covered = here.querySelector<HTMLElement>(way === 'over' ? '[data-words-too]' : '[data-words]')!;
+  let isOver = false;
+  const playing: Animation[] = [];
+  let cut: HTMLElement | null = null;
+  finish = () => {
+    if (isOver) return;
+    isOver = true; finish = null;
+    for (const animation of playing) animation.cancel();
+    cut?.remove();
+    covered.style.visibility = '';
+    if (leftBehind() === left) dropLeft(); else left.remove();
+  };
+  // The new page is painted under the old one first.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  if (isOver) return;
+  const { leaf, strips, angle } = cutLeaf(here, right, back, zoom);
+  cut = leaf;
+  left.classList.add('is-turning');
+  staying.style.visibility = 'visible';
+  covered.style.visibility = 'hidden';
+  left.append(leaf);
+  const duration = SECONDS[way] * 1000, start = Number(document.timeline.currentTime ?? performance.now());
+  const moments = Array.from({ length: STEPS + 1 }, (_, i) => leafAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
+  strips.forEach((strip, i) => {
+    const turned = moments.map(({ over, ahead }) => {
+      const hinge = over * angle, edge = clamp(hinge + ahead, 0, angle), turn = i ? (edge - hinge) / (STRIPS - 1) : hinge;
+      return { transform: `rotateY(${(-turn).toFixed(5)}rad)` };
+    });
+    const animation = strip.animate(turned, { duration, fill: 'both', easing: 'linear' });
+    animation.startTime = start;
+    playing.push(animation);
+  });
+  playing[0].finished.then(() => finish?.(), () => {});
+}
+
+/** Over, from the list to a post; or back, from the post to the list. */
+export const turnPage = (way: 'over' | 'back'): Turn => ({
+  swap(event: TransitionBeforeSwapEvent) {
+    const swap = event.swap;
+    event.swap = () => {
+      dropLeft();
+      const trail = document.querySelector<HTMLElement>('body > [data-trail]');
+      if (trail && getComputedStyle(trail).position === 'fixed') trail.remove();
+      const hold = setAside(event.newDocument, true);
+      swap();
+      hold();
+    };
+  },
+  swapped: () => { void play(way); },
+});
