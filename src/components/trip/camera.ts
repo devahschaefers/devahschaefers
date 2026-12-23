@@ -112,8 +112,8 @@ export const STRENGTH = {
  * it would fill the window: how many times its size at home that is.
  */
 export const SEEN_UP_TO: Record<string, number> = { words: 1.05, signpost: 1.6, camp: 2, grass: 2, clearing: 2.1 };
-/** The same for the things of a place, from how large they are once there. */
-export const OF_A_PLACE_UP_TO = 1.5;
+/** The things of a place, from how large they are once there: whole up to here, gone from there on. */
+export const OF_A_PLACE = { whole: 1.2, gone: 1.9 };
 const GONE_AT = 1.25;
-/** How much is left of a drawing at `depth` that may be `most` times as large as at home. */
-export const notTooNear = ({ z }: Spot, depth: Depth, most: number) => 1 - smoothstep(1, GONE_AT, DEPTH[depth] / Math.max(1e-6, DEPTH[depth] - z) / most);
+/** How much is left of a drawing at `depth` that is whole up to `most` times its size at home, and gone at `gone` times. */
+export const notTooNear = ({ z }: Spot, depth: Depth, most: number, gone = most * GONE_AT) => 1 - smoothstep(most, gone, DEPTH[depth] / Math.max(1e-6, DEPTH[depth] - z));

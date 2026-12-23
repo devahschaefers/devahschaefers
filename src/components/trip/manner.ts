@@ -53,7 +53,7 @@ const APART_LEAST = 0.8;
 export const MANNERS = {
   straight: {
     seconds: 1.9,
-    putAway: 0.5,
+    putAway: 0.62,
     comesAfter: 0.2,
     easesBackTo: ({ windows, middle, depth, seconds }) => Math.min(middle, depth - (SOFT_PEAK * windows) / (seconds * CALM)),
   },

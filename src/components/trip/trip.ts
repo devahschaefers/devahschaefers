@@ -16,7 +16,7 @@
 import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
-import { DEPTH, nearForTheWood, notTooNear, OF_A_PLACE_UP_TO, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
+import { DEPTH, nearForTheWood, notTooNear, OF_A_PLACE, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
 import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
 import { chosenManner } from './manner';
@@ -67,7 +67,10 @@ function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t:
   }, atRest);
   /** Straight through the wood the camera also walks past things; on the way from the clearing the strengths alone see to that. */
   const passed = () => {
-    if (place) return transform || strength ? notTooNear(camera, place.target.depth, place.target.zoom * OF_A_PLACE_UP_TO) : 1;
+    if (place) {
+      const { depth, zoom } = place.target;
+      return transform || strength ? notTooNear(camera, depth, zoom * OF_A_PLACE.whole, zoom * OF_A_PLACE.gone) : 1;
+    }
     const up = strength && SEEN_UP_TO[strength];
     if (!up || !depth) return 1;
     // A place that keeps some of it in its picture has it as near as it is there.
