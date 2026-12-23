@@ -122,10 +122,10 @@ export const blogs: TripPlace = {
     mid: (u) => 1 - 0.75 * smoothstep(0.2, 1, u),
     farTree: (u) => 1 - smoothstep(0.1, 0.4, u),
     /** the live trees stay until the one that is on the page is there in their stead */
-    clearing: (u) => 1 - smoothstep(0.3, 0.5, u),
-    trunk: (u) => smoothstep(0.26, 0.42, u),
-    young: (u) => smoothstep(0.4, 0.8, u),
-    ground: (u) => smoothstep(0.42, 0.75, u),
+    clearing: (u) => 1 - smoothstep(0.32, 0.56, u),
+    trunk: (u) => smoothstep(0.2, 0.38, u),
+    young: (u) => smoothstep(0.32, 0.66, u),
+    ground: (u) => smoothstep(0.34, 0.64, u),
     fern: (u) => smoothstep(0.5, 0.85, u),
     /** the grass before the book, on the page */
     grassHere: (u) => smoothstep(0.5, 0.85, u),
