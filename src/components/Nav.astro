@@ -297,7 +297,9 @@ const pl = plank();
        trunk at the left (58 px in: components/work/scenery.ts). */
     .trail--corner { left: 58px; top: 1rem; bottom: auto; font-size: 0.66rem; }
     .trail--corner .post, .trail--corner .board[aria-current] { display: none; }
-    .trail--corner .board { top: calc(max(var(--i) - 1, 0) * 2.4em); }
+    /* The board of the place you are at is not there; those after it move up. */
+    .trail--corner .board { top: calc((var(--i) - var(--gone, 0)) * 2.4em); }
+    .trail--corner .board[aria-current] ~ .board { --gone: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
