@@ -49,6 +49,8 @@ const SUNK = 235;
 const MOUTH = { width: 384, clear: 262 };
 /** The part of a long page that is taken for the notebook reaches this far past the window's foot, in window heights. */
 const BEYOND = 0.12;
+/** ...and is at least this long, also when little of its foot is left in the window. */
+const SHORTEST = 0.5;
 
 /** The CSS transform that takes an element from where it rests, its corner at `corner` (screen px), through `map`. */
 function cssOf(map: Affine, corner: readonly [number, number], zoom: number): string {
@@ -97,7 +99,7 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   // The notebook: what is shut is its right-hand page, or as much of its one long page as is in the window.
   const book = main.querySelector<HTMLElement>('[data-notebook]')!, whole = book.getBoundingClientRect(), right = book.querySelector('[data-leaf="right"]')!.getBoundingClientRect();
   const isSpread = right.left > whole.left + whole.width / 4;
-  const from = isSpread ? 0 : clamp(-whole.top, 0, whole.height * 0.75), to = isSpread ? whole.height : Math.min(whole.height, Math.max(from + H * 0.5, H * (1 + BEYOND) - whole.top));
+  const from = isSpread ? 0 : clamp(-whole.top, 0, Math.max(0, whole.height - H * SHORTEST)), to = isSpread ? whole.height : Math.min(whole.height, Math.max(from + H * SHORTEST, H * (1 + BEYOND) - whole.top));
   const left = isSpread ? right.left : whole.left, width = whole.right - left;
   const shut: ShutBook = { left, middle: left + width / 2, foot: whole.top + to, width, height: to - from };
   const mouth: Mouth = { x: near.x, y: near.y + MOUTH.clear * near.unit, width: MOUTH.width * near.unit };
@@ -163,6 +165,7 @@ function fillRim(page: Element) {
 /** From one bitmap to the next: the nearer one comes over the other, which goes once it is covered. */
 const comes = (from: number, to: number) => (u: number) => smoothstep(from, to, u);
 const between = (from: number, to: number, gone: number) => (u: number) => (u < gone ? smoothstep(from, to, u) : 0);
+const until = (gone: number) => (u: number) => (u < gone ? 1 : 0);
 
 export const classes: TripPlace = {
   name: 'classes',
@@ -177,10 +180,10 @@ export const classes: TripPlace = {
     shut: between(0.24, 0.35, 0.62),
     bag: comes(0.5, 0.6),
     bagAlone: comes(0.03, 0.14),
-    opening: between(-1, -0.5, 0.93),
+    opening: until(0.93),
     open: comes(0.82, 0.92),
     trunk: comes(0.18, 0.36),
-    trunkFar: between(-1, -0.5, 0.86),
+    trunkFar: until(0.86),
     trunkNear: comes(0.7, 0.84),
     side: comes(0.8, 0.99),
     limb: comes(0.62, 0.92),

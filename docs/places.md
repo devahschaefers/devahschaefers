@@ -276,7 +276,7 @@ it, or on a phone above it.
   (`forest/world/belongings.ts`), so the trunk is right at both ends too.
 - **The notebook** (`classes/Notebook.astro`) is ordinary text on drawn paper.
   The ruling and the line height are one number, `--pitch`. The list itself is
-  `src/data/courses.ts`, the same as before.
+  `src/data/classes.ts`, the same as before.
 - **The trip** (`trip/places/classes.ts`). `classes/opening.ts` says what the
   flap, the notebook and its cover do at any point of the way; the times at its
   top are shares of the trip. `classes/plates.ts` paints the bag at four sizes

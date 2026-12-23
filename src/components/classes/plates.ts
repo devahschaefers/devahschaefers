@@ -7,6 +7,7 @@
 import { bitmapOf, MAX_SIDE } from '../forest/present/bitmap';
 import inks from '../../styles/ink.css?raw';
 import woodInk from '../work/wood.css?raw';
+import { BAG_BOX } from './backpack';
 import bagInk from './bag.css?raw';
 
 /** Canvas px to a screen px, at most. */
@@ -68,8 +69,8 @@ function lay(canvas: HTMLCanvasElement, box: Box, whole: Box): HTMLCanvasElement
 
 /** What is inked of a drawing on the page or on one fetched, without what only wide windows have. */
 function inked(svg: Element): string {
-  const copy = svg.cloneNode(true) as Element, from = '[data-from]';
-  for (const el of copy.querySelectorAll<SVGElement>(from)) if (Number(el.dataset.from) > window.innerWidth) el.remove();
+  const copy = svg.cloneNode(true) as Element;
+  for (const el of copy.querySelectorAll<SVGElement>('[data-from]')) if (Number(el.dataset.from) > window.innerWidth) el.remove();
   return new XMLSerializer().serializeToString(copy).replace(/^<svg[^>]*>|<\/svg>$/g, '');
 }
 
@@ -81,9 +82,12 @@ const PIECES: Record<string, Box> = {
   front: { left: -250, top: 250, width: 580, height: 650 },
   'flap-closed': { left: -240, top: 170, width: 480, height: 410 },
 };
-const WHOLE: Box = { left: -330, top: -110, width: 700, height: 1040 };
-/** The camera sees this much more than the window's height when the trunk first shows; the bitmap for later covers what is seen from LATE on. */
+const WHOLE: Box = BAG_BOX;
+/** The trunk at two sizes, each as long as the window shows of it from that point of the way (`from`) on: this share of a window above the peg, and below it. */
+const TRUNK_SEEN = { above: 0.6, below: 0.95 };
 const TRUNK_LEVELS = [{ level: 'shut', from: 0.22 }, { level: 'open', from: 0.68 }] as const;
+/** Shut, the notebook is mostly seen at about this share of its full size. */
+const COVER_SEEN = 0.62;
 /** The trees at the side are seen shrunk (trip/places/classes.ts): this many window heights of them, from the top of the page down. */
 const SIDE_SEEN = 1.35;
 
@@ -103,11 +107,11 @@ export async function paintBag(page: Element, smallBag: string, sight: Sight): P
     opening.set(name, lay(await paint(drawing, 'ink', box, sizeAt('opening'), DENSITY), box, WHOLE));
     open.set(name, lay(await paint(drawing, 'ink', box, sizeAt('open'), DENSITY), box, WHOLE));
   }
-  const rim = [opening, open].map((at) => { const again = copyOf(at.get('front')!); return lay(again, PIECES.front, WHOLE); });
+  const rim = [opening, open].map((at) => lay(copyOf(at.get('front')!), PIECES.front, WHOLE));
 
   const trunkSvg = page.querySelector('[data-bag-part="trunk"] > svg')!, whole = boxOf(trunkSvg), bark = inked(trunkSvg), trunk: HTMLCanvasElement[] = [];
   for (const { level, from } of TRUNK_LEVELS) {
-    const seen = H / (near.unit * nearer ** (from - 1)), top = Math.max(whole.top, -seen * 0.6), bottom = Math.min(whole.top + whole.height, seen * 0.95);
+    const seen = H / (near.unit * nearer ** (from - 1)), top = Math.max(whole.top, -seen * TRUNK_SEEN.above), bottom = Math.min(whole.top + whole.height, seen * TRUNK_SEEN.below);
     const box = { left: whole.left, width: whole.width, top, height: bottom - top };
     trunk.push(lay(await paint(bark, 'woods', box, sizeAt(level), WOOD_DENSITY), box, whole));
   }
@@ -121,8 +125,7 @@ export async function paintBag(page: Element, smallBag: string, sight: Sight): P
   if (limbSvg && W >= Number((limbSvg as SVGElement).dataset.shown)) limb = lay(await paint(inked(limbSvg), 'woods', boxOf(limbSvg), zoom, WOOD_DENSITY), boxOf(limbSvg), boxOf(limbSvg));
 
   const coverSvg = page.querySelector('[data-cover] > svg')!, card = boxOf(coverSvg);
-  // Most of its way the notebook is seen at about this size.
-  const cover = lay(await paint(inked(coverSvg), 'ink', card, zoom * 0.62, DENSITY * 1.5), card, card);
+  const cover = lay(await paint(inked(coverSvg), 'ink', card, zoom * COVER_SEEN, DENSITY), card, card);
   return { key: keyOf(sight), small, shut, opening, open, rim, trunk, side, limb, cover };
 }
 
