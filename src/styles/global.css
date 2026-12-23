@@ -414,9 +414,14 @@ html.is-away *::after {
 }
 .parked.is-late { animation: come-up 0.9s ease backwards; }
 html[data-trip] .parked { animation: none; }
+/* On a phone the plank and the owl hang over the tree: no names behind them. */
+@media (max-width: 767px) {
+  .parked [data-layer="names"] { opacity: 0; animation: go-out 0.3s ease backwards; }
+}
+@keyframes go-out { from { opacity: 1; } }
 @keyframes come-up { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .parked { animation: none; }
+  .parked, .parked [data-layer="names"] { animation: none; }
 }
 /* The page is as wide with a short write-up as with the tree it stands at. */
 html:has([data-place="work"]) { overflow-y: scroll; }
