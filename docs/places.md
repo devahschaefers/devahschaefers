@@ -82,10 +82,12 @@ In the clearing `life.ts` decides how it is left. On a fresh visit it leans
 closed against the nearest trunk. Once a page that is read in it has been open
 (`isRead()`, the one place that says which: Blogs and its posts) it lies face
 down there for the rest of the visit (`sessionStorage`). While such a page is
-up it is not in the clearing: it is in the visitor's hands. Coming home from
-one, by whatever way, it is put down (`settling.ts`): once, only then, and only
-when the clearing is really to be seen, after the page's own transition or at
-the end of a trip. With reduced motion it simply lies there.
+up it is not in the clearing: it is in the visitor's hands (on a trip there it
+stays in the picture until the camera has arrived). `bookInClearing()` tells
+where it is or was, for a camera that goes to it. Coming home from one, by
+whatever way, it is put down (`settling.ts`): once, only then, and only when
+the clearing is really to be seen, after the page's own transition or at the
+end of a trip. With reduced motion it simply lies there.
 
 `ground.ts` finds both places: leaning, its head touches the trunk; lying, it
 is moved along until no fern stands in front of it. The forest engine only
@@ -102,8 +104,8 @@ clearing. That is why the camera lands on the trunk it flew to.
 The years are cut into the bark (`work/carving.ts`). They are drawings, not
 type: each digit is a few V-shaped knife cuts with a dark wall towards the
 light and a lit one across from it, made anew every time so that no two are
-alike. A year begins at the notch in the trunk's edge; its date is right below,
-or below the limb that is in the way there. On a phone the date is cut in two
+alike. A date stands under a notch in each edge of the trunk, where its year
+begins, or, with its notches, below the limb that is in the way there. On a phone the date is cut in two
 rows. For screen readers the years are a line of text in `WorkTree.astro`. How
 long a job lasted is told only by the dates on its tag.
 
@@ -180,8 +182,8 @@ as they always did, without a trip.
      seesClearing: false,
      page: (root) => root.querySelector<HTMLElement>(':scope > main[data-place="blogs"]'),
      aim() {
-       const book = document.querySelector('[data-belonging="book"]')?.getBoundingClientRect(), { W, H } = frame();
-       return book?.width ? { from: [book.left + book.width / 2, book.top + book.height / 2], to: [W / 2, H / 2] } : null;
+       const book = bookInClearing(), { W, H } = frame();
+       return book && { from: book, to: [W / 2, H / 2] };
      },
      planes(root) {
        const page = this.page(root);

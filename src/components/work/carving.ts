@@ -5,7 +5,7 @@
 // every groove the wall towards the light lies in shade, and the one across
 // from it is lit.
 //
-// Where a year begins, the edges of the trunk are nicked. No two digits are the
+// Over each date the edges of the trunk are nicked. No two digits are the
 // same: every cut is made anew, a little off.
 //
 // Units: CSS px of the Work page; the digits' own cuts are in shares of the
@@ -30,12 +30,12 @@ const DIGITS: Record<string, readonly Cut[]> = {
 
 /** How the date lies on the trunk: in one row where that is wide enough, else in two. Shares of half the trunk's width. */
 const LAYOUT = {
-  wide: { rows: 1, width: 0.35, height: 0.74, gap: 0.095, groove: 0.115 },
-  narrow: { rows: 2, width: 0.58, height: 1.05, gap: 0.22, groove: 0.18 },
+  wide: { rows: 1, width: 0.305, height: 0.645, gap: 0.083, groove: 0.102 },
+  narrow: { rows: 2, width: 0.505, height: 0.915, gap: 0.19, groove: 0.158 },
 } as const;
 /** The space between two rows, as a share of a digit's height. */
 const ROW_GAP = 0.3;
-/** The date begins this far under the notch its year begins at, px. */
+/** Every date begins this far under its notches, px. */
 const UNDER_NOTCH = 13;
 /** The knife slips: a cut's points are off by up to this share of the digit, a digit turned by up to this many radians and set off by this share. */
 const SLIP = 0.035;
@@ -55,7 +55,7 @@ const RAGGED = 0.09;
 const BARE = 2.2;
 /** Where light comes from. */
 const LIGHT: Point = [-0.62, -0.78];
-/** Notches in the trunk's edges where a year begins: how far in, and how wide open, px on the wide trunk; and how far beyond the edge its line is broken. */
+/** Notches in the trunk's edges over a date: how far in, and how wide open, px on the wide trunk; and how far beyond the edge its line is broken. */
 const NOTCH = { deep: 15, open: 9, beyond: 2 };
 /** Splinters the knife left beside the cuts: how many to a date, how long, px. */
 const CHIPS = { count: 3, length: 4.5, width: 1.7 };
@@ -101,12 +101,12 @@ function groove(way: readonly Point[], width: number, rng: () => number): { bare
   };
 }
 
-/** Where a year's date goes: under its notch, or the first place below that where no limb leaves the trunk. */
+/** Where a year is marked, notches and the date under them: where it begins, or the first place below that where no limb leaves the trunk. */
 function placeFor(plan: WorkPlan, { top, bottom }: PlannedYear, high: number): number {
-  const feet = plan.pieces.map(({ y, limb }) => ({ top: y - limb.footWidth, bottom: y + limb.footWidth })).sort((a, b) => a.top - b.top);
-  let y = top + UNDER_NOTCH;
-  for (const foot of feet) if (foot.top < y + high && foot.bottom > y) y = foot.bottom;
-  return y + high < bottom ? y : top + UNDER_NOTCH;
+  const feet = plan.pieces.map(({ y, limb }) => ({ top: y - limb.footWidth - NOTCH.open, bottom: y + limb.footWidth + NOTCH.open })).sort((a, b) => a.top - b.top);
+  let y = top;
+  for (const foot of feet) if (foot.top < y + UNDER_NOTCH + high && foot.bottom > y) y = foot.bottom;
+  return y + UNDER_NOTCH + high < bottom ? y : top;
 }
 
 function date(plan: WorkPlan, entry: PlannedYear): string {
@@ -115,7 +115,7 @@ function date(plan: WorkPlan, entry: PlannedYear): string {
   const rng = mulberry32(entry.year * 7 + (plan.kind === 'wide' ? 0 : 3)), slip = (by: number) => (rng() - 0.5) * 2 * by;
   const { rows, width, height, gap, groove: thick } = LAYOUT[plan.kind], half = trunkHalfAt(plan, entry.top);
   const w = width * half, h = height * half, between = gap * half, digits = [...String(entry.year)], perRow = digits.length / rows;
-  const high = h * (rows + (rows - 1) * ROW_GAP), top = placeFor(plan, entry, high), left = -(perRow * w + (perRow - 1) * between) / 2;
+  const high = h * (rows + (rows - 1) * ROW_GAP), notch = placeFor(plan, entry, high), top = notch + UNDER_NOTCH, left = -(perRow * w + (perRow - 1) * between) / 2;
   let bare = '', cuts = '';
   digits.forEach((digit, i) => {
     const column = i % perRow, row = Math.floor(i / perRow), middle = left + column * (w + between) + w / 2;
@@ -140,15 +140,15 @@ function date(plan: WorkPlan, entry: PlannedYear): string {
     const x = left + (right - left) * (i + 0.2 + rng() * 0.6) / CHIPS.count, y = rng() < 0.5 ? top - 5 - rng() * 3 : bottom + 6 + rng() * 4, angle = rng() * Math.PI, long = CHIPS.length * (0.7 + rng() * 0.6);
     cuts += groove(smooth([[x, y], [x + Math.cos(angle) * long, y + Math.sin(angle) * long]], 4), CHIPS.width, rng).cut;
   }
-  return bare + line('grain', parting) + cuts + notches(plan, entry.top, rng);
+  return bare + line('grain', parting) + cuts + notches(plan, notch, rng);
 }
 
-/** Where a year begins: a nick in each edge of the trunk, unless a limb leaves it there. */
+/** Over a date: a nick in each edge of the trunk, unless a limb leaves it there. */
 function notches(plan: WorkPlan, y: number, rng: () => number): string {
   const size = (trunkHalfAt(plan, y) / plan.topHalf) * (plan.kind === 'wide' ? 1 : 0.5);
   let out = '';
   for (const side of [-1, 1] as const) {
-    if (plan.pieces.some((piece) => piece.side === side && Math.abs(piece.y - y) < piece.limb.footWidth + NOTCH.open)) continue;
+    if (plan.pieces.some((piece) => piece.side === side && Math.abs(piece.y - y) < piece.limb.footWidth + NOTCH.open - 1)) continue;
     const edge = trunkEdgeAt(plan, side, y), at = (into: number, down: number): Point => [edge - side * into * size, y + down * size];
     const upper = at(0, -NOTCH.open / 2), lower = at(0, NOTCH.open / 2 + 1), tip = at(NOTCH.deep * (0.85 + rng() * 0.3), 1.5 + rng()), floor = at(0, 1.2);
     const above = at(NOTCH.deep * 0.4, -NOTCH.open * 0.22), below = at(NOTCH.deep * 0.45, NOTCH.open * 0.36);
