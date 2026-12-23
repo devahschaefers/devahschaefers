@@ -16,7 +16,7 @@
 import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
-import { DEPTH, notTooNear, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
+import { DEPTH, nearForTheWood, notTooNear, OF_A_PLACE_UP_TO, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
 import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
 import { chosenManner } from './manner';
@@ -61,12 +61,13 @@ function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t:
   if (!about.length) return { opacity: '0' };
   const cameras = about.map((i) => cameraAt(route, route.stops[i], t)), [camera] = cameras;
   const seen = (name: string) => about.reduce((shown, i, k) => {
-    const waits = name === places[i].standsFor && !arrived.has(places[i]);
-    return shown * strengthsOf(places[i])[name](waits ? 0 : cameras[k].u);
+    const { u } = cameras[k], isStoodFor = name === places[i].standsFor;
+    const near = isStoodFor && !arrived.has(places[i]) ? 0 : route.line && !place && !isStoodFor ? nearForTheWood(u) : u;
+    return shown * strengthsOf(places[i])[name](near);
   }, atRest);
   /** Straight through the wood the camera also walks past things; on the way from the clearing the strengths alone see to that. */
   const passed = () => {
-    if (place) return transform || strength ? notTooNear(camera, place.target.depth, place.target.zoom) : 1;
+    if (place) return transform || strength ? notTooNear(camera, place.target.depth, place.target.zoom * OF_A_PLACE_UP_TO) : 1;
     const up = strength && SEEN_UP_TO[strength];
     if (!up || !depth) return 1;
     // A place that keeps some of it in its picture has it as near as it is there.

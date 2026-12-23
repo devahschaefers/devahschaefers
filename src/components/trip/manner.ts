@@ -60,7 +60,7 @@ export const MANNERS = {
   arc: {
     seconds: 2.05,
     putAway: 0.7,
-    comesAfter: 0.25,
+    comesAfter: 0.36,
     easesBackTo: ({ windows, apart, nearer }) => nearer / (1 + DRAWS_BACK * Math.max(APART_LEAST, Math.hypot(windows, apart))),
   },
 } satisfies Record<string, Manner>;

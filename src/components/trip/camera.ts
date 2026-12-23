@@ -82,6 +82,13 @@ export function poseAt(view: View, depth: Depth): Pose {
 /** How strong a drawing is by how near the camera is to a place, 0 to 1. */
 export type Strengths = Record<string, (u: number) => number>;
 
+/**
+ * On a line from place to place the wood is all there is to see half way. It
+ * gives way to a place only once that is in the picture, and is there again as
+ * soon as it has gone: this is how near the wood takes the camera to be.
+ */
+export const nearForTheWood = (u: number) => u ** 5;
+
 /** What passes the camera thins out as it does. A place says what is different on the way to it, and adds what is its own (places.ts). Between two places the forest has both: what either lets through. */
 export const STRENGTH = {
   far: () => 1,
@@ -104,7 +111,9 @@ export const STRENGTH = {
  * long as it is no larger than on the way from the clearing, and is gone before
  * it would fill the window: how many times its size at home that is.
  */
-export const SEEN_UP_TO: Record<string, number> = { words: 1.05, signpost: 1.6, camp: 2, grass: 2.2, clearing: 2.8 };
-const GONE_AT = 1.7;
+export const SEEN_UP_TO: Record<string, number> = { words: 1.05, signpost: 1.6, camp: 2, grass: 2, clearing: 2.1 };
+/** The same for the things of a place, from how large they are once there. */
+export const OF_A_PLACE_UP_TO = 1.5;
+const GONE_AT = 1.25;
 /** How much is left of a drawing at `depth` that may be `most` times as large as at home. */
 export const notTooNear = ({ z }: Spot, depth: Depth, most: number) => 1 - smoothstep(1, GONE_AT, DEPTH[depth] / Math.max(1e-6, DEPTH[depth] - z) / most);
