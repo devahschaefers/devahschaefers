@@ -25,7 +25,6 @@ import { GlCanopyPainter } from './paint/webgl/canopy';
 import { BoxLayer } from './present/box-layer';
 import { CellLayer } from './present/cell-layer';
 import type { Layer } from './present/layer';
-import type { Place } from './present/page';
 import { within, type View } from './present/pinch';
 import type { Presenter } from './present/presenter';
 import { SheetLayer } from './present/sheet-layer';
@@ -115,7 +114,7 @@ export class Stage {
   timing: Record<string, number> | null = null;
   flush = false;
   svgPosts = 0;
-  private standing: Place = 'clearing';
+  private seen = true;
   /** the owl rides the phone's plank, which every page has */
   owlOnPlank = false;
   /** when the last stage of the frame began (the butterflies and the post are timed together) */
@@ -151,12 +150,12 @@ export class Stage {
     this.canopy2d = new CanopyPainter(palette);
   }
 
-  /** Where the visitor is: at the Work tree the clearing is behind them, and only the light and what falls is drawn. */
-  get place() { return this.standing; }
-  set place(place: Place) {
-    this.standing = place;
+  /** Whether the clearing can be seen from where the visitor is: at the Work tree it is behind them, and only the light and what falls is drawn. */
+  get clearingSeen() { return this.seen; }
+  set clearingSeen(seen: boolean) {
+    this.seen = seen;
     const { canopy, canopygl, owl, pecker, ground, deer, fox, grass, bear } = this.layers;
-    for (const layer of [canopy, canopygl, owl, pecker, ground, deer, fox, grass, bear]) layer.idle = place === 'work';
+    for (const layer of [canopy, canopygl, owl, pecker, ground, deer, fox, grass, bear]) layer.idle = !seen;
   }
 
   /** The canopy's layer for the painter in use. */
@@ -381,7 +380,7 @@ export class Stage {
         layers.moon.sig = sig;
       }
     }
-    if (this.place === 'clearing') this.drawClearing(ink, dim, deviceDpr, view, gridView, gridExact);
+    if (this.seen) this.drawClearing(ink, dim, deviceDpr, view, gridView, gridExact);
     else if (this.owlOnPlank) this.drawOwl(ink, dim, this.poseStep(deviceDpr, view));
     since = performance.now();
 

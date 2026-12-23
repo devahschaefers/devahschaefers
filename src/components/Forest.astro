@@ -130,13 +130,6 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   :global(html[data-trip]) .has-plate + :global(.plate) { visibility: visible; }
   :global(html[data-trip]) .has-plate { visibility: hidden; }
 
-  /* At the Work tree the clearing is behind you (the canvases say themselves
-     that they are visible, so it is made clear, not hidden). */
-  [data-at="work"] > .plane[data-plane="clearing"],
-  [data-at="work"] > .plane[data-plane="grass"],
-  [data-at="work"] > .plane[data-plane="work"] { opacity: 0; }
-  @media (min-width: 1024px) { [data-at="work"] > .plane[data-plane="owl"] { opacity: 0; } }
-
   /* Pointed at from the signpost (Nav.astro says which), a thing answers
      quietly: it stirs where it stands and its ink comes up a shade. */
   .forest :global(.belonging) {
