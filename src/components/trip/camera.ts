@@ -53,6 +53,8 @@ export interface Camera {
   /** a point of the target as it is seen from the clearing, and where on screen that same point is once there */
   from: Point;
   to: Point;
+  /** between two places, while the camera is still (or again) on the other one's side of the clearing: how far, 0 to 1. `u` is then 0 */
+  beyond?: number;
 }
 
 /** How a drawing at some depth lies on screen: every point p of it at home is at `scale` p + `shift`. */

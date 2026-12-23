@@ -85,8 +85,8 @@ function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, moment: M
   // What is part of a place is seen on the way to it, and lies as it would from the clearing beyond that.
   const isBehind = place ? place === behind?.place : moment.s < 0, end = isBehind && behind ? behind.place : ahead.place;
   if (place && place !== end) return { opacity: '0' };
-  const u = Math.max(0, place ? (isBehind ? -moment.s : moment.s) : Math.abs(moment.s));
-  const camera: Camera = { ...(isBehind && moment.behind ? moment.behind : moment.ahead), target: end.target, u, W, H };
+  const way = place ? (isBehind ? -moment.s : moment.s) : Math.abs(moment.s), u = Math.max(0, way);
+  const camera: Camera = { ...(isBehind && moment.behind ? moment.behind : moment.ahead), target: end.target, u, W, H, beyond: Math.max(0, -way) };
   const waits = strength === end.standsFor && !arrived.has(end), strengths: Strengths = { ...STRENGTH, ...end.strength };
   return {
     ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),

@@ -101,14 +101,18 @@ function draw(f: Flight, camera: Camera) {
 }
 
 // The trip moves `[data-way]`, which nobody sees, along with the camera: that is
-// how a frame knows where the camera is.
+// how a frame knows where the camera is: to the right the way to the page, and
+// to the left the way from the clearing to the other place of this trip.
 const FULL_WAY = 1000;
 let heading: Camera | null = null;
 export function wayTransform(camera: Camera): string {
   heading = camera;
-  return `translate(${(camera.u * FULL_WAY).toFixed(3)}px)`;
+  return `translate(${((camera.u - (camera.beyond ?? 0)) * FULL_WAY).toFixed(3)}px)`;
 }
-const cameraNow = (way: Element): Camera => ({ ...heading!, u: clamp(new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY, 0, 1) });
+function cameraNow(way: Element): Camera {
+  const along = new DOMMatrixReadOnly(getComputedStyle(way).transform).e / FULL_WAY;
+  return { ...heading!, u: clamp(along, 0, 1), beyond: Math.max(0, -along) };
+}
 
 let goesHome = false;
 function frame(now: number) {
@@ -120,6 +124,13 @@ function frame(now: number) {
     f.lies = smoothstep(0, 1, (now - f.changed) / CHANGES_MIND_MS);
   }
   const camera = cameraNow(f.way);
+  f.canvas.hidden = camera.beyond! > 0;
+  if (f.canvas.hidden) {
+    // It leans or lies in the clearing, which the camera has yet to reach or has already crossed.
+    bring(undefined);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (goesHome && camera.u < BEFORE_ALL_FROM && f.canvas.parentElement !== document.body) document.body.append(f.canvas);
   draw(f, camera);
   requestAnimationFrame(frame);
