@@ -1,38 +1,38 @@
 // The way of the camera, from wherever it is to any place, or home. Pure
-// numbers, no DOM, and one rule for all of them:
+// numbers, no DOM. Two things go on at once:
 //
-//   From the clearing to each place leads a way of its own (camera.ts), told
-//   by how near the camera is to that place: 0 in the clearing, 1 there. The
-//   camera is at the SUM of these ways, each as far along as it is near.
+//   where the camera is. From the clearing to a place, and home again, it goes
+//   the way that camera.ts gives (wayTo). From anywhere else to anywhere, it
+//   goes there in one line through the wood, begun and ended softly. How far
+//   that line eases back on the way, if at all, is manner.ts's to say.
 //
-// To go somewhere, that place's nearness goes softly to 1 and all others go
-// softly to 0. Home to a place is then simply that place's way. From one place
-// to another the second begins before the first is over, so the camera draws
-// back only part of the way to the clearing, is carried across meanwhile, and
-// goes in again: one curve, without a corner or a stop. How early the second
-// begins, and with it how far the camera draws back, follows from how far
-// apart the two are (backTo).
+//   how near it is to each place: 1 there, 0 when it is gone from there. All
+//   that a place does (the book opening, the words) goes by its own nearness.
+//   What is left is put away quickly, what is ahead comes out late.
 //
-// Being a sum, it can be given a new goal at any moment: every nearness goes
-// on from where it is at the speed it has. And what no single way shows (the
-// edge of a drawing), no sum of them does.
+// No pair of places is known here. At any moment there can be a new goal: the
+// camera goes on from where it is, as fast as it was going, and so does every
+// nearness.
 
 import { clamp, lerp, smoothstep } from '../forest/world/math';
-import { LARGEST, wayTo, type Aim, type Camera, type Spot, type Target, type View } from './camera';
+import type { Manner } from './manner';
+import { arc, soft, softSlope, spent, spentSlope } from './soft';
+import { DEPTH, LARGEST, wayTo, type Aim, type Camera, type Spot, type Target, type View } from './camera';
 
 /** The going of one nearness from `from` to `to`, begun `starts` s into the route at `speed` a second. */
 export interface Leg { from: number; speed: number; to: number; starts: number; seconds: number }
 
-/** Out to a place, and the same way back a little quicker, s. */
+/** From the clearing out to a place, and the same way back a little quicker, s. */
 const SECONDS_OUT = 2.05;
 const SECONDS_BACK = 1.65;
-/** From place to place either is part of one movement, and quicker. */
-const BETWEEN = 0.76;
 /** Turned round half way, the rest takes this long at least, and a part of the way its share to this power. */
 const SECONDS_LEAST = 0.55;
 const PART_OF_WAY = 0.5;
-/** A leg begun at speed is short enough that the camera need not brake hard, nor run past the end. */
+/** Begun at speed, a movement is short enough that the camera need not brake hard, nor run past the end. */
 const STOPPING = 2.2;
+
+/** Given a new goal on the way, a line takes at least so long, s. */
+const SECONDS_LINE_LEAST = 1.1;
 
 function planLeg(from: number, speed: number, to: number, pace = 1): Leg {
   const way = to - from;
@@ -41,19 +41,17 @@ function planLeg(from: number, speed: number, to: number, pace = 1): Leg {
   return { from, speed, to, starts: 0, seconds };
 }
 
-/** How near `t` s into the route, and how fast that changes: a quintic, so it sets off and stops softly. */
-export function along(leg: Leg, t: number): { u: number; speed: number } {
-  const { from, speed, to, starts, seconds: T } = leg, r = clamp((t - starts) / T, 0, 1), way = to - from, v = speed * T;
-  const r2 = r * r, r3 = r2 * r;
-  const u = from + way * r3 * (10 - 15 * r + 6 * r2) + v * (r - 6 * r3 + 8 * r3 * r - 3 * r3 * r2);
-  const slope = way * 30 * r2 * (1 - r) * (1 - r) + v * (1 - 18 * r2 + 32 * r3 - 15 * r2 * r2);
-  if (to < from || u >= from) return { u: Math.max(0, u), speed: slope / T };
-  // Turned back to a place while still leaving it: the camera goes on a little first, ever less, and never beyond the clearing.
-  const soft = Math.exp((u - from) / from);
-  return { u: from * soft, speed: (slope / T) * soft };
+/** How near `t` s into the route, and how fast that changes. */
+export function along({ from, speed, to, starts, seconds }: Leg, t: number): { u: number; speed: number } {
+  const r = clamp((t - starts) / seconds, 0, 1), way = to - from, v = speed * seconds;
+  const u = from + way * soft(r) + v * spent(r), slope = (way * softSlope(r) + v * spentSlope(r)) / seconds;
+  if (to < from || u >= from) return { u: Math.max(0, u), speed: slope };
+  // Turned back to a place while still leaving it: it goes on a little first, ever less, and never beyond 0.
+  const less = Math.exp((u - from) / from);
+  return { u: from * less, speed: slope * less };
 }
 
-/** A place on the route: what the camera sees there, and how its nearness goes. */
+/** A place that has to do with the route: what the camera sees there, and how its nearness goes. */
 export interface Stop {
   target: Target;
   aim: Aim;
@@ -65,54 +63,57 @@ export interface Stop {
 export interface Bound { target: Target; aim: Aim; before: Aim; u: number; speed: number; isGoal: boolean }
 
 export interface Size { W: number; H: number }
-export interface Route { stops: Stop[]; seconds: number; size: Size }
+/** Where the camera is and where it is going, a second. */
+export interface Motion { spot: Spot; speed: Spot }
+/** To a stop, or home (null), from a motion; eased back half way by `back`, a share of the way to the clearing. */
+interface Line { from: Motion; to: Stop | null; back: number }
+/** `line`: null on the way between the clearing and the one stop there is. */
+export interface Route { stops: Stop[]; line: Line | null; seconds: number; size: Size }
 
-// ── How far back ───────────────────────────────────────────────────────────
+const AXES = ['x', 'y', 'z'] as const;
+const HOME: Spot = { x: 0, y: 0, z: 0 };
+export const RESTS: Motion = { spot: HOME, speed: HOME };
+const map = (each: (axis: 'x' | 'y' | 'z') => number): Spot => ({ x: each('x'), y: each('y'), z: each('z') });
+const spotOf = (stop: Stop | null, size: Size) => (stop ? wayTo(stop.target, stop.aim, 1, size) : HOME);
 
-/** Between two places one window apart the camera draws back about this share of the way to the clearing; more the further apart they are, but never all of it. */
-const BACK = 0.3;
-/** However close they are, it steps back as if they were this far apart: any less, and it would waver between the two. */
-const APART_LEAST = 0.8;
-
-/** How far into the wood the camera still is where it has drawn back furthest between two spots. */
-export function backTo(a: Spot, b: Spot, { W, H }: Size): number {
-  // In windows, to the side and up; into the wood, in the depths the wood is measured in.
-  const apart = Math.hypot((a.x - b.x) / W, (a.y - b.y) / H, a.z - b.z);
-  return Math.min(a.z, b.z) / (1 + BACK * Math.max(APART_LEAST, apart));
+/** A line before it eases back. Still going away from where it is to go, it goes on a little first, ever less, and never out of the wood. */
+function straightOn({ spot, speed }: Motion, to: Spot, seconds: number, r: number): Spot {
+  const { x, y, z } = map((axis) => lerp(spot[axis], to[axis], soft(r)) + speed[axis] * seconds * spent(r)), nearer = Math.min(spot.z, to.z);
+  return { x, y, z: z < nearer && nearer > 0 ? nearer * Math.exp((z - nearer) / nearer) : z };
 }
 
-const between = (a: number, b: number, isBefore: (t: number) => boolean) => {
-  let low = a, high = b;
-  for (let i = 0; i < 30; i++) { const mid = (low + high) / 2; if (isBefore(mid)) low = mid; else high = mid; }
-  return (low + high) / 2;
-};
-
-/** When the way to the goal begins, so that, where the camera goes from leaving to arriving, it is as far back as it should be. */
-function startOf(goal: Stop, leaving: readonly Stop[], size: Size): number {
-  const walked = (stop: Stop, t: number) => wayTo(stop.target, stop.aim, along(stop.leg, t).u, size).z;
-  const there = (stop: Stop) => wayTo(stop.target, stop.aim, 1, size);
-  const over = Math.max(...leaving.map(({ leg }) => leg.seconds));
-  const nearest = leaving.reduce((a, b) => (walked(a, 0) >= walked(b, 0) ? a : b));
-  const least = backTo(there(nearest), there(goal), size);
-  const left = (t: number) => leaving.reduce((sum, stop) => sum + walked(stop, t), 0);
-  const isTooEarly = (starts: number) => {
-    const begun = { ...goal, leg: { ...goal.leg, starts } };
-    const crossing = between(0, starts + goal.leg.seconds, (t) => left(t) > walked(begun, t));
-    return left(crossing) + walked(begun, crossing) > least;
-  };
-  return isTooEarly(0) ? between(0, over, isTooEarly) : 0;
+const SAMPLES = 50;
+/** The share of the way to the clearing that a line is to ease back half way, so that nowhere it is further back than `least`; 0 if it does without. */
+function easeTo(least: number, from: Motion, to: Spot, seconds: number): number {
+  const room = Array.from({ length: SAMPLES - 1 }, (_, i) => (i + 1) / SAMPLES).map((r) => (1 - least / straightOn(from, to, seconds, r).z) / arc(r));
+  return clamp(Math.min(...room), 0, 1);
 }
 
-// ── The route ──────────────────────────────────────────────────────────────
-
-/** From how near the camera is to each place, and how fast that changes, to the goal; without one, home. */
-export function planRoute(bounds: readonly Bound[], size: Size): Route {
-  const isBetween = bounds.some(({ isGoal }) => isGoal) && bounds.length > 1;
-  const planned = bounds.map(({ isGoal, target, aim, before, u, speed }) => ({ isGoal, stop: { target, aim, before, leg: planLeg(u, speed, isGoal ? 1 : 0, isBetween ? BETWEEN : 1) } }));
-  const goal = planned.find(({ isGoal }) => isGoal)?.stop, stops = planned.map(({ stop }) => stop);
-  // One that is still near, or coming nearer, is simply gone on to.
-  if (goal && isBetween && !goal.leg.from) goal.leg.starts = startOf(goal, stops.filter((stop) => stop !== goal), size);
-  return { stops, seconds: Math.max(...stops.map(({ leg }) => leg.starts + leg.seconds)), size };
+/**
+ * From how near the camera is to each place, and how fast that changes, to the
+ * goal; without one, home. `now`: where it is; `isOnWay`: on the way between
+ * the clearing and a place (or at either end of it), not on a line. `manner`
+ * is only about lines.
+ */
+export function planRoute(bounds: readonly Bound[], now: Motion, isOnWay: boolean, size: Size, manner: Manner): Route {
+  if (isOnWay && bounds.length === 1) {
+    const [{ isGoal, target, aim, before, u, speed }] = bounds, leg = planLeg(u, speed, isGoal ? 1 : 0);
+    return { stops: [{ target, aim, before, leg }], line: null, seconds: leg.seconds, size };
+  }
+  const goal = bounds.find(({ isGoal }) => isGoal), to = goal ? wayTo(goal.target, goal.aim, 1, size) : HOME;
+  const way = map((axis) => to[axis] - now.spot[axis]), inWindows = (a: Spot, b: Spot) => (a.x * b.x) / size.W ** 2 + (a.y * b.y) / size.H ** 2 + a.z * b.z;
+  let seconds = goal ? Math.max(SECONDS_LINE_LEAST, manner.seconds * (1 - goal.u) ** PART_OF_WAY) : SECONDS_BACK;
+  const towards = inWindows(now.speed, way);
+  if (towards > 0) seconds = Math.min(seconds, Math.max(SECONDS_LEAST, (STOPPING * inWindows(way, way)) / towards));
+  const stops = bounds.map(({ isGoal, target, aim, u, speed }): Stop => {
+    const starts = isGoal && !u ? manner.comesAfter * seconds : 0;
+    return { target, aim, before: aim, leg: isGoal ? { from: u, speed, to: 1, starts, seconds: seconds - starts } : planLeg(u, speed, 0, manner.putAway) };
+  });
+  const least = goal ? manner.easesBackTo({
+    windows: Math.hypot(way.x / size.W, way.y / size.H), apart: way.z, middle: (now.spot.z + to.z) / 2, nearer: Math.min(now.spot.z, to.z),
+    depth: Math.max(...bounds.map(({ target }) => DEPTH[target.depth])), seconds,
+  }) : 0;
+  return { stops, line: { from: now, to: stops.find((_, i) => bounds[i].isGoal) ?? null, back: goal ? easeTo(Math.max(0, least), now, to, seconds) : 0 }, seconds, size };
 }
 
 const mix = (a: Aim, b: Aim, share: number): Aim => {
@@ -122,14 +123,27 @@ const mix = (a: Aim, b: Aim, share: number): Aim => {
 /** What a stop is aimed at `t` s into the route. */
 export const aimAt = ({ before, aim }: Stop, { seconds }: Route, t: number) => (before === aim ? aim : mix(before, aim, smoothstep(0, seconds, t)));
 
+function spotAt(route: Route, t: number): Spot {
+  const { line, stops: [stop], seconds, size } = route;
+  if (!line) return wayTo(stop.target, aimAt(stop, route, t), along(stop.leg, t).u, size);
+  const r = clamp(t / seconds, 0, 1), spot = straightOn(line.from, spotOf(line.to, size), seconds, r);
+  // Back towards the clearing: from anywhere on that way the wood fills the window, if it did before.
+  return map((axis) => spot[axis] * (1 - line.back * arc(r)));
+}
+
+const MOMENT = 1e-4;
+/** Where the camera is `t` s into the route, and how fast it goes. */
+export function motionAt(route: Route, t: number): Motion {
+  const before = Math.max(0, t - MOMENT), after = Math.min(route.seconds, t + MOMENT), a = spotAt(route, before), b = spotAt(route, after);
+  return { spot: spotAt(route, t), speed: map((axis) => (b[axis] - a[axis]) / Math.max(MOMENT, after - before)) };
+}
+
+/** Straight past a place, its things may grow this much larger than they are there; camera.ts has them gone by then. */
+const PAST = 2;
 /** What the camera sees `t` s into the route. */
 export function viewAt(route: Route, t: number): View {
-  const { stops, size } = route, view = { x: 0, y: 0, z: 0, W: size.W, H: size.H, largest: Math.max(LARGEST, ...stops.map(({ target }) => target.zoom)) };
-  for (const stop of stops) {
-    const { x, y, z } = wayTo(stop.target, aimAt(stop, route, t), along(stop.leg, t).u, size);
-    view.x += x; view.y += y; view.z += z;
-  }
-  return view;
+  const nearest = Math.max(LARGEST, ...route.stops.map(({ target }) => target.zoom));
+  return { ...spotAt(route, t), ...route.size, largest: route.line ? nearest * PAST : nearest };
 }
 
 /** The same, as one of its places needs it. */

@@ -16,11 +16,12 @@
 import { navigate } from 'astro:transitions/client';
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { CLEARING, placeOf, type Place } from '../forest/present/page';
-import { onTheWayTo, STRENGTH, type Aim, type Strengths } from './camera';
+import { DEPTH, notTooNear, onTheWayTo, SEEN_UP_TO, STRENGTH, wayTo, type Strengths } from './camera';
 import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
+import { chosenManner } from './manner';
 import { forestPlanes, frame, pagePlanes, type Plane } from './planes';
-import { aimAt, along, cameraAt, planRoute, type Bound } from './route';
+import { aimAt, along, cameraAt, motionAt, planRoute, RESTS, type Bound, type Motion } from './route';
 import { setTrip, timeOnRoute, trip, type Trip } from './underway';
 
 /** The way is written out as this many keyframes a second; the compositor draws the frames between. */
@@ -51,19 +52,30 @@ function prepare() { if (!still.matches && !trip) for (const place of PLACES) pl
 
 // ── Moving ─────────────────────────────────────────────────────────────────
 
+const strengthsOf = (place: TripPlace): Strengths => ({ ...STRENGTH, ...place.strength });
+
 /** How a plane looks `t` s into the route. */
-function keyframeOf({ place, strength, transform, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
+function keyframeOf({ place, strength, transform, depth, atRest = 1 }: Plane, t: number, { route, places }: Trip, arrived: ReadonlySet<TripPlace>): Keyframe {
   // What is part of a place goes by how near the camera is to that place; the clearing and the wood have a say from each.
   const own = place ? places.indexOf(place) : -1, about = place ? (own < 0 ? [] : [own]) : places.map((_, i) => i);
   if (!about.length) return { opacity: '0' };
-  const cameras = about.map((i) => cameraAt(route, route.stops[i], t));
+  const cameras = about.map((i) => cameraAt(route, route.stops[i], t)), [camera] = cameras;
   const seen = (name: string) => about.reduce((shown, i, k) => {
-    const { strength: strengths, standsFor } = places[i], waits = name === standsFor && !arrived.has(places[i]);
-    return shown * ({ ...STRENGTH, ...strengths } as Strengths)[name](waits ? 0 : cameras[k].u);
+    const waits = name === places[i].standsFor && !arrived.has(places[i]);
+    return shown * strengthsOf(places[i])[name](waits ? 0 : cameras[k].u);
   }, atRest);
+  /** Straight through the wood the camera also walks past things; on the way from the clearing the strengths alone see to that. */
+  const passed = () => {
+    if (place) return transform || strength ? notTooNear(camera, place.target.depth, place.target.zoom) : 1;
+    const up = strength && SEEN_UP_TO[strength];
+    if (!up || !depth) return 1;
+    // A place that keeps some of it in its picture has it as near as it is there.
+    return notTooNear(camera, depth, Math.max(up, ...places.filter((any) => strengthsOf(any)[strength](1) > 0).map((any) => DEPTH[depth] / (DEPTH[any.target.depth] / any.target.zoom + DEPTH[depth] - DEPTH[any.target.depth]))));
+  };
+  const left = route.line ? passed() : 1;
   return {
-    ...(transform && { transform: transform(cameras[0]), transformOrigin: '0 0' }),
-    ...(strength && { opacity: String(+seen(strength).toFixed(3)) }),
+    ...(transform && { transform: transform(camera), transformOrigin: '0 0' }),
+    ...((strength || route.line) && { opacity: String(+((strength ? seen(strength) : 1) * left).toFixed(3)) }),
   };
 }
 
@@ -111,7 +123,7 @@ function rest() {
   layStill();
   const place = placeNamed(at), size = frame(), aim = place?.aim(null, 0);
   if (!place) return;
-  const strengths: Strengths = { ...STRENGTH, ...place.strength };
+  const strengths = strengthsOf(place);
   for (const { el, strength, transform } of forestPlanes(size.zoom)) {
     const { style } = el as HTMLElement, shown = strengths[strength!](1);
     style.opacity = String(shown);
@@ -135,12 +147,11 @@ function setOff(goal: Place, read: number): boolean {
     if (!aim || (!trip && place === here && !page)) return false;
     bounds.push({ target: place.target, aim, before: stop ? aimAt(stop, trip!.route, t) : aim, ...(stop ? along(stop.leg, t) : { u: place === here ? 1 : 0, speed: 0 }), isGoal: place === to });
   }
-  // What the camera has left, and is not going to, is no longer part of the way.
-  const isPart = ({ u, isGoal }: Bound) => isGoal || u > 0, stops = bounds.filter(isPart);
-  if (!stops.length) return false;
+  if (!bounds.length) return false;
+  const from: Motion = trip ? motionAt(trip.route, t) : here ? { ...RESTS, spot: wayTo(here.target, bounds[places.indexOf(here)].aim, 1, size) } : RESTS;
   if (!trip) here?.leave?.(pageOf(here));
   at = goal;
-  const next: Trip = { route: planRoute(stops, size), places: places.filter((_, i) => isPart(bounds[i])), began: now(), playedFrom: 0, playing: trip?.playing ?? [] };
+  const next: Trip = { route: planRoute(bounds, from, !trip?.route.line, size, chosenManner()), places, began: now(), playedFrom: 0, playing: trip?.playing ?? [] };
   setTrip(next);
   root.dataset.trip = goal;
   tellForest('depart', seesClearing(goal) || next.places.some((place) => place !== to));
@@ -232,6 +243,7 @@ document.addEventListener('keydown', onKey);
 document.addEventListener('forest:drawn', () => { if (!trip) rest(); prepare(); });
 document.addEventListener('scrollend', prepare);
 window.addEventListener('resize', () => { if (!trip) rest(); });
+chosenManner();
 rest();
 // The scene only knows the clearing by name; a place it is seen from says so.
 if (at !== CLEARING && seesClearing(at)) { tellForest('depart', true); tellForest('arrive', true); }

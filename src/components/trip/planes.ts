@@ -21,6 +21,8 @@ export interface Plane {
   transform: ((camera: Camera) => string) | null;
   /** the place it is part of: seen only from the way there. Null: it is in the clearing, seen from every way. */
   place: TripPlace | null;
+  /** how deep in the wood it stands, if it is not the place's own: that is where its place is */
+  depth?: Depth;
   /** How strong it is when nothing moves, if that is less than fully: the boards are dimmed with the trunks. */
   atRest?: number;
 }
@@ -70,7 +72,7 @@ export function forestPlanes(zoom: number): Plane[] {
   const trail = document.querySelector('body > [data-trail]'), owlStays = !!trail && !hangsFixed(trail);
   return FOREST.flatMap(({ plane, depth, strength }) => {
     const el = plane === 'owl' && owlStays ? null : document.querySelector(`[data-plane="${plane}"]`);
-    return el ? [{ el, strength, transform: depth && standing(depth, [0, 0], zoom), place: null }] : [];
+    return el ? [{ el, strength, transform: depth && standing(depth, [0, 0], zoom), place: null, ...(depth && { depth }) }] : [];
   });
 }
 
@@ -82,8 +84,8 @@ export function pagePlanes(root: Element, zoom: number): Plane[] {
   if (place) planes.push(...place.planes(root, zoom).map((plane) => ({ ...plane, place })));
   else if (main) {
     const things = main.querySelectorAll<HTMLElement>('[data-stands]');
-    for (const el of things) planes.push({ el, strength: el.dataset.stands!, transform: standing('camp', corner(el), zoom), place: null });
-    if (!things.length) planes.push({ el: main, strength: 'words', transform: standing('camp', corner(main), zoom), place: null });
+    for (const el of things) planes.push({ el, strength: el.dataset.stands!, transform: standing('camp', corner(el), zoom), place: null, depth: 'camp' });
+    if (!things.length) planes.push({ el: main, strength: 'words', transform: standing('camp', corner(main), zoom), place: null, depth: 'camp' });
   }
   const trail = root.querySelector<HTMLElement>(':scope > [data-trail]');
   // The phone's plank is on every page, and stays.
@@ -91,7 +93,7 @@ export function pagePlanes(root: Element, zoom: number): Plane[] {
     const atRest = Number(getComputedStyle(trail).opacity);
     planes.push('corner' in trail.dataset
       ? { el: trail, strength: 'corner', transform: null, place, atRest }
-      : { el: trail, strength: 'signpost', transform: standing('clearing', corner(trail), zoom), place: null, atRest });
+      : { el: trail, strength: 'signpost', transform: standing('clearing', corner(trail), zoom), place: null, depth: 'clearing', atRest });
   }
   return planes;
 }

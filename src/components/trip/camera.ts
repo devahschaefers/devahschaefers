@@ -97,3 +97,14 @@ export const STRENGTH = {
   /** the small boards in the corner of a place's page */
   corner: (u: number) => smoothstep(0.75, 1, u),
 } satisfies Strengths;
+
+/**
+ * On a straight line from one place to another the camera walks through what
+ * stands in the clearing, and past the things of either place. Each is seen as
+ * long as it is no larger than on the way from the clearing, and is gone before
+ * it would fill the window: how many times its size at home that is.
+ */
+export const SEEN_UP_TO: Record<string, number> = { words: 1.05, signpost: 1.6, camp: 2, grass: 2.2, clearing: 2.8 };
+const GONE_AT = 1.7;
+/** How much is left of a drawing at `depth` that may be `most` times as large as at home. */
+export const notTooNear = ({ z }: Spot, depth: Depth, most: number) => 1 - smoothstep(1, GONE_AT, DEPTH[depth] / Math.max(1e-6, DEPTH[depth] - z) / most);
