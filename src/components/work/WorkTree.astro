@@ -9,17 +9,20 @@
 // the wood out of the dark first, then the things, then the words.
 
 import { piecesOfWork } from './pieces';
-import { planWork, type PlanKind } from './plan';
+import { ABOVE_PAGE, planWork, type PlanKind } from './plan';
 import { drawingOf } from './objects';
 import { Easel } from './objects/easel';
-import { ABOVE_PAGE, OBJECT_UNIT, SIDE_REACH, TREE_REACH, groundSvg, sideSvg, treeSvg } from './scenery';
+import { OBJECT_UNIT, SIDE_REACH, TREE_REACH, groundSvg, sideSvg, treeSvg } from './scenery';
 import { board } from './boards';
+import woodInk from './wood.css?raw';
 
 const pieces = await piecesOfWork();
 const plans = { wide: planWork('wide'), narrow: planWork('narrow') };
 const kinds: PlanKind[] = ['wide', 'narrow'];
-/** The ground reaches this far either side of the middle of the page. */
+/** The ground reaches this far either side of the trunk. */
 const GROUND_HALF = 1200;
+/** With limbs on one side the page is at most WIDE_FROM px wide, and the trunk near its left edge. */
+const GROUND_SHOWN = { wide: GROUND_HALF, narrow: 640 };
 
 const px = (n: number) => `${Math.round(n * 10) / 10}px`;
 /** Where something stands in each plan, as the custom properties the layout reads. */
@@ -32,13 +35,14 @@ const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); draw
   <i data-trunk></i>
 
   <div class="layer woods" data-layer="wood" aria-hidden="true">
+    <style is:inline set:html={woodInk}></style>
     {([-1, 1] as const).map((side) => (
       <svg class:list={['side', side < 0 ? 'side--left' : 'side--right']} viewBox={`${side < 0 ? 0 : -SIDE_REACH} ${-ABOVE_PAGE} ${SIDE_REACH} ${plans.wide.height + ABOVE_PAGE}`} width={SIDE_REACH} height={plans.wide.height + ABOVE_PAGE} set:html={sideSvg(side, plans.wide.footY)} />
     ))}
     {kinds.map((kind) => {
       const { height, footY } = plans[kind];
       return (
-        <svg class={`tree only-${kind}`} viewBox={`${-GROUND_HALF} ${-ABOVE_PAGE} ${GROUND_HALF * 2} ${height + ABOVE_PAGE}`} width={GROUND_HALF * 2} height={height + ABOVE_PAGE} set:html={treeSvg(plans[kind]) + groundSvg(footY, GROUND_HALF)} />
+        <svg class={`tree only-${kind}`} viewBox={`${-GROUND_HALF} ${-ABOVE_PAGE} ${GROUND_HALF * 2} ${height + ABOVE_PAGE}`} width={GROUND_HALF * 2} height={height + ABOVE_PAGE} set:html={treeSvg(plans[kind]) + groundSvg(footY, GROUND_SHOWN[kind])} />
       );
     })}
   </div>
@@ -120,26 +124,14 @@ const objectSvg = (slug: string) => { const easel = new Easel(OBJECT_UNIT); draw
     stroke-linejoin: round;
     opacity: var(--forest-lm, 1);
   }
+  /* Its stand-in while the camera moves (plate.ts). */
+  .woods :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
+  :global(html[data-trip]) .has-plate :global(.plate) { visibility: visible; }
+  :global(html[data-trip]) .has-plate > svg { visibility: hidden; }
   .tree { left: calc(var(--trunk-x) - 1200px); /* half its width */ }
   .woods .side { display: none; }
   .side--left { left: 0; }
   .side--right { right: 0; }
-  .woods :global(path) { fill: none; stroke: currentColor; }
-  .woods :global(.wood) { fill: var(--color-bg); stroke-width: calc(var(--line) * 1.05); stroke-opacity: 0.95; }
-  .woods :global(.shade) { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.62; }
-  .woods :global(.grain) { stroke-width: calc(var(--line) * 0.65); stroke-opacity: 0.5; }
-  .woods :global(.knot) { stroke-width: calc(var(--line) * 0.7); stroke-opacity: 0.6; }
-  .woods :global(.ring) { stroke-width: calc(var(--line) * 0.9); stroke-opacity: 0.85; }
-  .woods :global(.bough) { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.85); stroke-opacity: 0.9; }
-  .woods :global(.leaf) { fill: var(--color-bg); stroke-width: calc(var(--line) * 0.8); stroke-opacity: 0.85; }
-  .woods :global(.vein) { stroke-width: calc(var(--line) * 0.5); stroke-opacity: 0.6; }
-  .woods :global(.violet) { stroke: var(--color-pop); }
-  .woods :global(.fringe) { opacity: 0.6; }
-  .woods :global(.ground) { opacity: 0.8; }
-  .woods :global(.ground.far) { opacity: 0.4; }
-  .woods :global(.span) { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.7); stroke-opacity: 0.95; }
-  .woods :global(.dots) { fill: var(--color-pop); }
-
   /* ── The things ── */
   .thing {
     position: absolute;

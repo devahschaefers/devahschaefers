@@ -6,6 +6,7 @@
 
 import { BOX, DEFAULT_GL_TILE, Show, type SlotName } from './tile';
 import { cpuComposited, measurePage, placeOf, saveTier, savedTier, scrollMax, type Place } from './page';
+import { makePlates } from './plates';
 import { readPalette } from '../paint/palette';
 import type { CallName, FromScene, ToScene } from './protocol';
 import type { StillScenery } from '../scene';
@@ -52,6 +53,7 @@ function showSvg(scenery: StillScenery) {
   show('[data-forest-trunks]', scenery.trunks);
   show('[data-forest-belongings]', scenery.belongings);
   for (const [layer, markup] of Object.entries(scenery.wood)) show(`[data-wood="${layer}"]`, markup);
+  if (!reduceMotion) makePlates();
   document.dispatchEvent(new CustomEvent('forest:drawn'));
 }
 

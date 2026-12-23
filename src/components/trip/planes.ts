@@ -10,9 +10,13 @@
 // Everything is measured lying still; the trip then plays it as transforms
 // and opacity alone, so the browser's compositor carries it.
 
-import { planWork, type PlanKind } from '../work/plan';
+import { ABOVE_PAGE, planWork, type PlanKind } from '../work/plan';
+import type { Stretch } from '../work/plate';
 import { WORK_ZOOM } from '../forest/world/work-tree';
 import { poseAt, type Camera, type Depth, type Point, type Strength } from './camera';
+
+/** Room round what is seen, in window heights, so that a short scroll needs no new bitmaps. */
+const SLACK = 0.12;
 
 /** Something that moves, fades, or both. `at`: where its own top left corner lies on screen at rest. */
 export interface Plane {
@@ -117,4 +121,19 @@ export interface Aim { from: Point; to: Point }
 export function aimAt(tree: Element, top: number, { H, zoom }: { H: number; zoom: number }, stand: Stand): Aim {
   const to: Point = [trunkX(tree), H / 2], onPage = (H / 2 - top) / zoom;
   return { from: [stand.x, stand.footY - (planWork(stand.kind).footY - onPage) * stand.scale], to };
+}
+
+/**
+ * How much of the Work page is in the window on the way, from `u` on: from
+ * the height at its top edge to the one at its bottom, in the page's own px.
+ */
+export function stretchSeen(aim: Aim, { W, H, zoom }: { W: number; H: number; zoom: number }, stand: Stand, u: number): Stretch {
+  const { footY, height } = planWork(stand.kind), seen: Stretch = { top: Infinity, bottom: -Infinity };
+  for (const at of [u, (u + 1) / 2, 1]) {
+    const { scale, shift } = poseAt({ ...aim, W, H, u: at }, 'tree');
+    const onPage = (screenY: number) => footY - (stand.footY - (screenY - shift[1]) / scale) / stand.scale;
+    seen.top = Math.min(seen.top, onPage(0)); seen.bottom = Math.max(seen.bottom, onPage(H));
+  }
+  const slack = (SLACK * H) / zoom;
+  return { top: Math.max(-ABOVE_PAGE, seen.top - slack), bottom: Math.min(height, seen.bottom + slack) };
 }

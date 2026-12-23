@@ -125,6 +125,11 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   /* The wood goes on above and beside the page: a trip shows more of it. */
   .forest .forest-wood { overflow: visible; }
 
+  /* The wood's stand-ins while the camera moves (forest/present/plates.ts). */
+  .plane :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
+  :global(html[data-trip]) .has-plate :global(.plate) { visibility: visible; }
+  :global(html[data-trip]) .has-plate > .forest-wood { visibility: hidden; }
+
   /* At the Work tree the clearing is behind you (the canvases say themselves
      that they are visible, so it is made clear, not hidden). */
   [data-at="work"] > .plane[data-plane="clearing"],

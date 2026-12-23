@@ -19,6 +19,8 @@ export abstract class Layer {
   asked = 0;
   /** what a redraw-on-change layer last drew */
   sig = '';
+  /** not in the picture where the visitor is now: nobody waits for it */
+  idle = false;
   abstract readonly show: Show;
   /** every canvas it needs is in place (or it needs none) */
   abstract get ready(): boolean;

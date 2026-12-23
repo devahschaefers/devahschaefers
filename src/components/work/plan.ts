@@ -17,6 +17,8 @@ import { lerp, mulberry32 } from '../forest/world/math';
 export type PlanKind = 'wide' | 'narrow';
 /** There is room for both sides from this many screen px of page (the media queries in WorkTree.astro and global.css say the same). */
 export const WIDE_FROM = 1190;
+/** How far the wood goes on above the page, CSS px: seen on the way in. */
+export const ABOVE_PAGE = 460;
 export type Point = readonly [x: number, y: number];
 
 export interface PlannedLimb {

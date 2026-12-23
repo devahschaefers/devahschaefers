@@ -115,8 +115,7 @@ export class Stage {
   timing: Record<string, number> | null = null;
   flush = false;
   svgPosts = 0;
-  /** where the visitor is: at the Work tree the clearing is behind them, and only the light and what falls is drawn */
-  place: Place = 'clearing';
+  private standing: Place = 'clearing';
   /** the owl rides the phone's plank, which every page has */
   owlOnPlank = false;
   /** when the last stage of the frame began (the butterflies and the post are timed together) */
@@ -150,6 +149,14 @@ export class Stage {
     presenter.layers = this.list;
     if (canopy.gl) this.gl = GlCanopyPainter.create();
     this.canopy2d = new CanopyPainter(palette);
+  }
+
+  /** Where the visitor is: at the Work tree the clearing is behind them, and only the light and what falls is drawn. */
+  get place() { return this.standing; }
+  set place(place: Place) {
+    this.standing = place;
+    const { canopy, canopygl, owl, pecker, ground, deer, fox, grass, bear } = this.layers;
+    for (const layer of [canopy, canopygl, owl, pecker, ground, deer, fox, grass, bear]) layer.idle = place === 'work';
   }
 
   /** The canopy's layer for the painter in use. */

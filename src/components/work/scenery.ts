@@ -13,11 +13,9 @@ import type { Trunk } from '../forest/world/flora';
 import { masters } from '../forest/paint/masters';
 import { boughData, leafData } from '../forest/paint/svg/marks';
 import { svgPart, trunkMatrix, type SvgInk } from '../forest/paint/svg/trunks';
-import { trunkHalfAt, type PlannedPiece, type WorkPlan } from './plan';
+import { ABOVE_PAGE, trunkHalfAt, type PlannedPiece, type WorkPlan } from './plan';
 import { knot, limbWood, trunkWood } from './trunk';
 
-/** How far the wood goes on above the page: seen on the way in. */
-export const ABOVE_PAGE = 460;
 /** Half the width of the tree's drawing: it reaches past every leaf. */
 export const TREE_REACH = 380;
 /** One CSS px of an object's drawing unit. */
@@ -82,14 +80,16 @@ export const SIDE_REACH = 480;
 const tenth = (n: number) => String(Math.round(n * 10) / 10);
 const path = (cls: string, d: string) => (d ? `<path class="${cls}" d="${d}"/>` : '');
 
-/** Boughs, then their leaves, each colour in one path. */
-function foliage(tree: StillTree): string {
-  let out = '';
-  for (const bough of tree.boughs) { const { outline, grain } = boughData(bough); out += path('bough', outline) + path('grain', grain); }
+/** Boughs, then their leaves, each colour in one path. `near`: with the grain and the veins. */
+function foliage(tree: StillTree, near = true): string {
+  let out = '', barks = '';
+  // Each limb hides the foot of the ones before it, so the outlines stay apart.
+  for (const bough of tree.boughs) { const { outline, grain } = boughData(bough); out += path('bough', outline); barks += grain; }
+  if (near) out += path('grain', barks);
   for (const violet of [false, true]) {
     let leaves = '', veins = '';
     for (const leaf of tree.leaves) if (leaf.violet === violet) { const data = leafData(leaf); leaves += data.outline; veins += data.veins; }
-    out += path(violet ? 'leaf violet' : 'leaf', leaves) + path(violet ? 'vein violet' : 'vein', veins);
+    out += path(violet ? 'leaf violet' : 'leaf', leaves) + (near ? path(violet ? 'vein violet' : 'vein', veins) : '');
   }
   return out;
 }
@@ -144,11 +144,11 @@ function spans(plan: WorkPlan): string {
 
 /** Grass and ferns along the ground, from one x to another; `gap` left bare for the roots. */
 function growth(seed: number, y: number, from: number, to: number, gap: number): string {
-  const rng = mulberry32(seed), grass = svgPart(masters.plants.part('grass'), INK, '1', MASTER_PEN), fern = svgPart(masters.plants.part('fern'), INK, '1', MASTER_PEN);
+  const rng = mulberry32(seed);
   let out = '';
   for (let x = from; x < to; x += 9 + rng() * 17) {
     const scale = 0.4 + rng() * 0.36, isFern = rng() < 0.28, py = y + rng() * 7;
-    if (Math.abs(x) > gap) out += `<g transform="translate(${tenth(x)} ${tenth(py)}) scale(${scale.toFixed(2)})">${isFern ? fern : grass}</g>`;
+    if (Math.abs(x) > gap) out += `<use href="#${isFern ? 'work-fern' : 'work-grass'}" transform="translate(${tenth(x)} ${tenth(py)}) scale(${scale.toFixed(2)})"/>`;
   }
   return out;
 }
@@ -186,7 +186,7 @@ function sideTree(spec: SideTree, side: -1 | 1, seed: number, footY: number): st
     growBough(tree, rng, x + (topX - x) * (footY - y) / (footY - topY) + way * width * 0.25, y, angle, reach * (0.65 + rng() * 0.7), Math.max(1, width * 0.14), leafScale, UP, []);
   }
   const wide = spec.from ? ` data-from="${spec.from}"` : '';
-  return `<g class="side-tree" opacity="${spec.alpha}"${wide}><g transform="${trunkMatrix(trunk)}">${svgPart(masters.trunks[seed % masters.trunks.length].part('trunk'), INK, '1', MASTER_PEN)}</g>${foliage(tree)}</g>`;
+  return `<g class="side-tree" opacity="${spec.alpha}"${wide}><g transform="${trunkMatrix(trunk)}">${svgPart(masters.trunks[seed % masters.trunks.length].part('trunk'), INK, '1', MASTER_PEN)}</g>${foliage(tree, !spec.from)}</g>`;
 }
 
 /** The trees at one side of the page, furthest first. */
@@ -195,7 +195,13 @@ export function sideSvg(side: -1 | 1, footY: number): string {
   return trees.map((spec, i) => sideTree(spec, side, 85 + i * 3 + (side > 0 ? 40 : 0), footY - 8 + i * 3)).join('');
 }
 
+/** One tuft of grass and one fern, which the whole ground is made of. */
+function plants(): string {
+  const plant = (part: string) => `<g id="work-${part}">${svgPart(masters.plants.part(part), INK, '1', MASTER_PEN)}</g>`;
+  return `<defs>${plant('grass')}${plant('fern')}</defs>`;
+}
+
 /** The ground across the whole page: measured from its middle. */
 export function groundSvg(footY: number, half: number): string {
-  return `<g class="ground far">${growth(3, footY - 14, -half, half, 78)}</g><g class="ground">${growth(4, footY + 8, -half, half, 60)}</g>`;
+  return `${plants()}<g class="ground far">${growth(3, footY - 14, -half, half, 78)}</g><g class="ground">${growth(4, footY + 8, -half, half, 60)}</g>`;
 }

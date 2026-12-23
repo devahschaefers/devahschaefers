@@ -49,8 +49,8 @@ export class Presenter {
   /** The page has placed the canvases of frame message `seq`: the ones it hid can be used again. */
   placed(seq: number) { if (seq > this.sync.acked) this.sync.acked = seq; }
 
-  /** Is every layer on its canvases? */
-  get ready() { return this.layers.every((l) => l.ready); }
+  /** Is every layer that is in the picture on its canvases? */
+  get ready() { return this.layers.every((l) => l.idle || l.ready); }
 
   /** Before a frame: canvases the page has hidden go back to their pools. */
   settle() { for (const l of this.layers) l.settle(); }
