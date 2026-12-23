@@ -6,6 +6,7 @@
 // this has anything to do.
 
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
+import { endTurn } from './turn';
 
 const KEPT_AS = 'book-read-to:';
 /** One press of an arrow key, and how much of the page stays in sight when leafing by the space bar, CSS px. */
@@ -57,6 +58,8 @@ function onKey(event: KeyboardEvent) {
   const by = { ArrowDown: LINE_STEP, ArrowUp: -LINE_STEP, PageDown: leaf, PageUp: -leaf, ' ': event.shiftKey ? -leaf : leaf, End: el.scrollHeight, Home: -el.scrollHeight }[event.key];
   if (by === undefined) return;
   event.preventDefault();
+  // Who reads on while the page still turns has it lie flat: the scroll would be lost on the way.
+  endTurn();
   el.focus({ preventScroll: true });
   el.scrollBy({ top: by, behavior: calm() ? 'instant' : 'smooth' });
 }
