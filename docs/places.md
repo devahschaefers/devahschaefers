@@ -77,6 +77,20 @@ parts, and `moved(pose, [x, y, z])` is the same one elsewhere. Every mark
 keeps its waver from one pose to the next, so the book may be drawn again on
 every frame of a movement.
 
+In the clearing `life.ts` decides how it is left. On a fresh visit it leans
+closed against the nearest trunk. Once a page that is read in it has been open
+(`isRead()`, the one place that says which: Blogs and its posts) it lies face
+down there for the rest of the visit (`sessionStorage`). While such a page is
+up it is not in the clearing: it is in the visitor's hands. Coming home from
+one, by whatever way, it is put down (`settling.ts`): once, only then, and only
+when the clearing is really to be seen, after the page's own transition or at
+the end of a trip. With reduced motion it simply lies there.
+
+`ground.ts` finds both places: leaning, its head touches the trunk; lying, it
+is moved along until no fern stands in front of it. The forest engine only
+carries these places to the page (`data-book`), since it alone knows where the
+trunks are; the drawing is made by the page, before the first picture.
+
 ## The Work tree
 
 `work/plan.ts` is the single plan of the tree: how tall each year is, where
