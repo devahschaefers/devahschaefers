@@ -16,6 +16,7 @@ completely still.
 src/
   data/work.ts            the pieces of work, and the months each one spans
   components/
+    classes/              the backpack, its notebook, the page of Classes
     camp/                 the campfire on the home page
     work/                 the Work tree: plan, wood, objects, write-up
     trip/                 the trip: camera.ts, planes.ts (what it moves),
@@ -55,6 +56,41 @@ touched by any of this. Added round them:
 - **The campfire** (`camp/`). `flicker.ts` moves it on one slow timer. Do not
   turn that into CSS animations, not even stepped ones: while any of them
   runs, Firefox composites the whole page 60 times a second.
+
+### The book
+
+`src/components/book/` is the one book there is. `shape.ts` is the solid (two
+boards on hinges, a rounded spine, the pages between them), `poses.ts` how it
+is held, `draw.ts` draws it in ink:
+
+```ts
+drawBook(leaning)       // closed, leaning to the right
+drawBook(reading)       // open towards the reader
+drawBook(faceDown)      // put down open on its face
+drawBook(between(leaning, reading, 0.4))   // on the way: turned, carried and opened evenly
+pageCorners(reading, 1) // where a page is in the picture; -1 the other one
+```
+
+Each gives SVG markup (or points) in the book's own px, y down, with 0 0 where
+the pose stands on the ground; put it in a `<g transform>` inside an
+`svg.ink`. A pose is plain numbers, so any other can be made of the same
+parts, and `moved(pose, [x, y, z])` is the same one elsewhere. Every mark
+keeps its waver from one pose to the next, so the book may be drawn again on
+every frame of a movement.
+
+In the clearing `life.ts` decides how it is left. On a fresh visit it leans
+closed against the nearest trunk. Once a page that is read in it has been open
+(`isRead()`, the one place that says which: Blogs and its posts) it lies face
+down there for the rest of the visit (`sessionStorage`). While such a page is
+up it is not in the clearing: it is in the visitor's hands. Coming home from
+one, by whatever way, it is put down (`settling.ts`): once, only then, and only
+when the clearing is really to be seen, after the page's own transition or at
+the end of a trip. With reduced motion it simply lies there.
+
+`ground.ts` finds both places: leaning, its head touches the trunk; lying, it
+is moved along until no fern stands in front of it. The forest engine only
+carries these places to the page (`data-book`), since it alone knows where the
+trunks are; the drawing is made by the page, before the first picture.
 
 ## The Work tree
 
@@ -224,6 +260,33 @@ closing scrolls the tree to that piece. All this is Work's own, and is in
 
 Full and TLDR are one page; the switch is `WriteUp.astro`'s.
 
+## Classes
+
+The page is the trunk the backpack hangs on, seen from close by, with the
+spiral notebook out of it: two pages side by side where the window has room
+for everything at once (from 2330 px), else one long page with the bag beside
+it, or on a phone above it.
+
+- **One bag** (`classes/backpack.ts`). The small one in the clearing and the
+  large one are the same outlines; `near` adds what only shows from close by.
+  Change an outline and both change. It is in pieces, because it opens.
+- **Where it hangs** is in `classes/stand.css`, in one place: the page uses it,
+  and so does a ruler in `Layout.astro`, from which the trip knows where it is
+  going before the page is there. In the clearing the bag is sized to its trunk
+  (`forest/world/belongings.ts`), so the trunk is right at both ends too.
+- **The notebook** (`classes/Notebook.astro`) is ordinary text on drawn paper.
+  The ruling and the line height are one number, `--pitch`. The list itself is
+  `src/data/courses.ts`, the same as before.
+- **The trip** (`trip/places/classes.ts`). `classes/opening.ts` says what the
+  flap, the notebook and its cover do at any point of the way; the times at its
+  top are shares of the trip. `classes/plates.ts` paints the bag at four sizes
+  with the same pen, and one gives way to the next, so that its lines stay as
+  thin as all others while it grows ten times.
+
+On a trip, a page longer than the window is only as long as what is seen of it
+(`--shut-from`, `--shut-to`), so that it can be shut and put in the bag from
+wherever it was being read.
+
 ## Old addresses
 
 `/experience/ml`, `/swe`, `/agents`, `/data` lead to `/experience`, and
@@ -242,5 +305,6 @@ same trips as the links.
   round half way (click Home while the camera is moving).
 - Open and close a write-up from the middle of the page: the scroll must
   come back.
+- Go to Classes and back, also from half way down a long page.
 - Look at 2560x1540, 1440x900, a low window (1280x720) and a phone. The words
   at home have nothing behind them, and no tag touches another.
