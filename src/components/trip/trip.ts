@@ -20,7 +20,7 @@ import { onTheWayTo, wayTo } from './camera';
 import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
 import { keyframeOf, strengthsOf } from './look';
-import { chosenManner } from './manner';
+import { STRAIGHT } from './manner';
 import { forestPlanes, frame, pagePlanes } from './planes';
 import { aimAt, along, motionAt, planRoute, RESTS, type Bound, type Motion } from './route';
 import { setTrip, timeOnRoute, trip, type Trip } from './underway';
@@ -125,7 +125,7 @@ function setOff(goal: Place, read: number): boolean {
   const from: Motion = trip ? motionAt(trip.route, t) : here ? { ...RESTS, spot: wayTo(here.target, bounds[places.indexOf(here)].aim, 1, size) } : RESTS;
   if (!trip) here?.leave?.(pageOf(here));
   at = goal;
-  const next: Trip = { route: planRoute(bounds, from, !trip?.route.line, size, chosenManner()), places, began: now(), playedFrom: 0, playing: trip?.playing ?? [] };
+  const next: Trip = { route: planRoute(bounds, from, !trip?.route.line, size, STRAIGHT), places, began: now(), playedFrom: 0, playing: trip?.playing ?? [] };
   setTrip(next);
   root.dataset.trip = goal;
   tellForest('depart', seesClearing(goal) || next.places.some((place) => place !== to));
@@ -217,7 +217,6 @@ document.addEventListener('keydown', onKey);
 document.addEventListener('forest:drawn', () => { if (!trip) rest(); prepare(); });
 document.addEventListener('scrollend', prepare);
 window.addEventListener('resize', () => { if (!trip) rest(); });
-chosenManner();
 rest();
 // The scene only knows the clearing by name; a place it is seen from says so.
 if (at !== CLEARING && seesClearing(at)) { tellForest('depart', true); tellForest('arrive', true); }

@@ -181,12 +181,9 @@ is going, it goes to where it is told in one line, begun and ended softly.** So:
   through or past is gone before it would fill the window (`notTooNear()`,
   `SEEN_UP_TO`, `OF_A_PLACE`).
 
-There are **two manners**, both in `trip/manner.ts` and nowhere else.
-`straight`, the above, was chosen and is what everyone gets (`USUAL`). `arc`
-draws back until the two places are seen together, drifts across and goes in;
-it is kept as a second choice, and `?trip=arc` shows it.
+How long it takes and how far it eases back is in `trip/manner.ts`.
 
-`bun run test:trip` checks the line in numbers, in both manners, between the
+`bun run test:trip` checks the line in numbers, between the
 real places and with many made-up ones: that place and speed never jump, also
 when told to go elsewhere half way, and that it is no less direct than it says.
 

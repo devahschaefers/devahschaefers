@@ -110,7 +110,7 @@ export function planRoute(bounds: readonly Bound[], now: Motion, isOnWay: boolea
     return { target, aim, before: aim, leg: isGoal ? { from: u, speed, to: 1, starts, seconds: seconds - starts } : planLeg(u, speed, 0, manner.putAway) };
   });
   const least = goal ? manner.easesBackTo({
-    windows: Math.hypot(way.x / size.W, way.y / size.H), apart: way.z, middle: (now.spot.z + to.z) / 2, nearer: Math.min(now.spot.z, to.z),
+    windows: Math.hypot(way.x / size.W, way.y / size.H), middle: (now.spot.z + to.z) / 2,
     depth: Math.max(...bounds.map(({ target }) => DEPTH[target.depth])), seconds,
   }) : 0;
   return { stops, line: { from: now, to: stops.find((_, i) => bounds[i].isGoal) ?? null, back: goal ? easeTo(Math.max(0, least), now, to, seconds) : 0 }, seconds, size };

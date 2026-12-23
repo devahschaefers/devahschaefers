@@ -2,12 +2,11 @@
 //
 // The camera's way (src/components/trip/route.ts), checked in numbers: between
 // the places there are, and to and from made-up ones at any depth and spot, in
-// several windows, in either manner (manner.ts), also when it is given a new
-// goal on the way. A place added
+// several windows, also when it is given a new goal on the way. A place added
 // later is one more of the made-up ones, so nothing has to be added here.
 
 import { DEPTH, eyeOf, poseAt, wayTo } from '../../src/components/trip/camera.ts';
-import { CALM, MANNERS } from '../../src/components/trip/manner.ts';
+import { CALM, STRAIGHT } from '../../src/components/trip/manner.ts';
 import { along, motionAt, planRoute, RESTS, viewAt } from '../../src/components/trip/route.ts';
 
 const WINDOWS = { '2560x1540': { W: 2560, H: 1540 }, '1440x900': { W: 1440, H: 900 }, phone: { W: 390, H: 844 } };
@@ -37,9 +36,9 @@ const madeUp = (size) => {
   return placeAt([depth, zoom, random(-0.5, 0.5) * walked, random(-1.2, 0.25) * walked], size);
 };
 const whole = (place, size) => wayTo(place.target, place.aim, 1, size);
-const go = (from, to, size, manner) => planRoute(
+const go = (from, to, size) => planRoute(
   [...(from ? [{ ...from, u: 1, speed: 0, isGoal: false }] : []), ...(to ? [{ ...to, u: 0, speed: 0, isGoal: true }] : [])],
-  from ? { ...RESTS, spot: whole(from, size) } : RESTS, true, size, manner,
+  from ? { ...RESTS, spot: whole(from, size) } : RESTS, true, size, STRAIGHT,
 );
 const AXES = ['x', 'y', 'z'];
 /** A spot in windows and depths, so that every way counts alike. */
@@ -60,8 +59,8 @@ const isSmooth = (at, seconds, size) => {
   return [fine < coarse * 0.45 || coarse < 1e-3, `${coarse.toFixed(4)} -> ${fine.toFixed(4)}`];
 };
 
-function checkBetween(name, from, to, size, manner) {
-  const route = go(from, to, size, manner), at = (t) => viewAt(route, t), { seconds } = route, ends = [whole(from, size), whole(to, size)];
+function checkBetween(name, from, to, size) {
+  const route = go(from, to, size), at = (t) => viewAt(route, t), { seconds } = route, ends = [whole(from, size), whole(to, size)];
   check(`${name}: smooth`, ...isSmooth(at, seconds, size));
   for (const [t, end] of [[0, ends[0]], [seconds, ends[1]]]) check(`${name}: begins and ends where it should`, AXES.every((axis) => Math.abs(at(t)[axis] - end[axis]) < 1e-6 * size.W));
   const speedAt = (t) => Math.hypot(...inWindows(at(t + 1e-4), size).map((v, i) => (v - inWindows(at(t), size)[i]) / 1e-4));
@@ -74,13 +73,11 @@ function checkBetween(name, from, to, size, manner) {
   const least = Math.min(...walked), turn = walked.indexOf(least), nearer = Math.min(ends[0].z, ends[1].z);
   if (least < nearer - slack) check(`${name}: back once`, walked.every((z, i) => !i || (i <= turn ? z <= walked[i - 1] + slack : z >= walked[i - 1] - slack)));
   check(`${name}: not out of the wood`, least >= -slack, least);
-  if (manner === MANNERS.straight) {
-    const depth = Math.max(DEPTH[from.target.depth], DEPTH[to.target.depth]), windows = Math.hypot((ends[1].x - ends[0].x) / size.W, (ends[1].y - ends[0].y) / size.H);
-    const straight = (1.875 * windows) / (seconds * (depth - (ends[0].z + ends[1].z) / 2));
-    if (straight <= CALM) check(`${name}: calm, so no step back`, least >= nearer - 1e-6 && walked.every((z, i) => !i || (z - walked[i - 1]) * Math.sign(ends[1].z - ends[0].z) >= -slack), least);
-    // No further than it takes.
-    else check(`${name}: back only until it is calm`, least >= Math.min(nearer, Math.max(0, depth - (1.875 * windows) / (seconds * CALM))) - 0.02, [least, depth - (1.875 * windows) / (seconds * CALM)]);
-  } else check(`${name}: back until both are seen together`, least < nearer * 0.85, [least, nearer]);
+  const depth = Math.max(DEPTH[from.target.depth], DEPTH[to.target.depth]), windows = Math.hypot((ends[1].x - ends[0].x) / size.W, (ends[1].y - ends[0].y) / size.H);
+  const straight = (1.875 * windows) / (seconds * (depth - (ends[0].z + ends[1].z) / 2));
+  if (straight <= CALM) check(`${name}: calm, so no step back`, least >= nearer - 1e-6 && walked.every((z, i) => !i || (z - walked[i - 1]) * Math.sign(ends[1].z - ends[0].z) >= -slack), least);
+  // No further than it takes.
+  else check(`${name}: back only until it is calm`, least >= Math.min(nearer, Math.max(0, depth - (1.875 * windows) / (seconds * CALM))) - 0.02, [least, depth - (1.875 * windows) / (seconds * CALM)]);
   // Leaving goes only down, arriving only up.
   const near = (stop, i) => along(stop.leg, (seconds * i) / 400).u, [leaves, comes] = route.stops;
   check(`${name}: leaves, and arrives`, walked.every((_, i) => !i || (near(leaves, i) <= near(leaves, i - 1) + slack && near(comes, i) >= near(comes, i - 1) - slack)));
@@ -90,11 +87,11 @@ function checkBetween(name, from, to, size, manner) {
 }
 
 /** Told on the way to go elsewhere (`next`), or home (null): it goes on from where it is, as fast as it was going. */
-function checkNewGoal(name, from, to, next, size, share, manner) {
-  const route = go(from, to, size, manner), t = route.seconds * share, places = [from, to].filter(Boolean);
+function checkNewGoal(name, from, to, next, size, share) {
+  const route = go(from, to, size), t = route.seconds * share, places = [from, to].filter(Boolean);
   const bounds = route.stops.map((stop, i) => ({ ...places[i], ...along(stop.leg, t), isGoal: places[i] === next }));
   if (next && !places.includes(next)) bounds.push({ ...next, u: 0, speed: 0, isGoal: true });
-  const after = planRoute(bounds, motionAt(route, t), !route.line, size, manner), at = (s) => (s < t ? viewAt(route, s) : viewAt(after, s - t)), told = `${name}, told at ${share.toFixed(2)}`;
+  const after = planRoute(bounds, motionAt(route, t), !route.line, size, STRAIGHT), at = (s) => (s < t ? viewAt(route, s) : viewAt(after, s - t)), told = `${name}, told at ${share.toFixed(2)}`;
   check(`${told}: smooth`, ...isSmooth(at, t + after.seconds, size));
   const end = next ? whole(next, size) : { x: 0, y: 0, z: 0 };
   check(`${told}: arrives`, AXES.every((axis) => Math.abs(viewAt(after, after.seconds)[axis] - end[axis]) < 1e-6 * size.W));
@@ -107,17 +104,15 @@ for (const [window, size] of Object.entries(WINDOWS)) {
   const real = Object.entries(REAL[window]).map(([name, numbers]) => [name, placeAt(numbers, size)]);
   const invented = Array.from({ length: MADE_UP }, (_, i) => [`made up ${i}`, madeUp(size)]);
   const anyMadeUp = () => invented[Math.floor(random(0, MADE_UP))][1];
-  for (const [how, manner] of Object.entries(MANNERS)) {
-    for (const [a, from] of [...real, ...invented]) for (const [b, to] of a.startsWith('made') ? real : [...real, ...invented]) {
-      if (a === b) continue;
-      const name = `${how} ${window} ${a} -> ${b}`;
-      checkBetween(name, from, to, size, manner);
-      for (const next of [anyMadeUp(), null, from]) checkNewGoal(name, from, to, next, size, random(0.02, 0.98), manner);
-    }
-    for (const [name, place] of [...real, ...invented]) for (const next of [anyMadeUp(), null]) checkNewGoal(`${how} ${window} home -> ${name}`, null, place, next, size, random(0.02, 0.98), manner);
+  for (const [a, from] of [...real, ...invented]) for (const [b, to] of a.startsWith('made') ? real : [...real, ...invented]) {
+    if (a === b) continue;
+    const name = `${window} ${a} -> ${b}`;
+    checkBetween(name, from, to, size);
+    for (const next of [anyMadeUp(), null, from]) checkNewGoal(name, from, to, next, size, random(0.02, 0.98));
   }
+  for (const [name, place] of [...real, ...invented]) for (const next of [anyMadeUp(), null]) checkNewGoal(`${window} home -> ${name}`, null, place, next, size, random(0.02, 0.98));
   // Home is the place's own way and nothing else.
-  for (const [name, place] of [...real, ...invented]) for (const [route, isOut] of [[go(null, place, size, MANNERS.straight), true], [go(place, null, size, MANNERS.straight), false]]) {
+  for (const [name, place] of [...real, ...invented]) for (const [route, isOut] of [[go(null, place, size), true], [go(place, null, size), false]]) {
     check(`${window} home and ${name}: smooth`, ...isSmooth((t) => viewAt(route, t), route.seconds, size));
     check(`${window} home and ${name}: as long as ever`, route.seconds === (isOut ? 2.05 : 1.65), route.seconds);
     for (let i = 0; i <= 20; i++) {
