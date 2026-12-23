@@ -146,11 +146,18 @@ function prepare() {
   if (!sight || plates?.key === keyOf(sight) || (!page && isSaving())) return;
   painting = true;
   whenIdle(async () => {
+    let isStale = false;
     try {
       const drawn = page ?? (await (fetched ??= fetchPage())), small = document.querySelector('[data-belonging="backpack"] > g')?.innerHTML;
-      if (drawn && small && !isTravelling()) plates = await paintBag(drawn, small, sight);
+      if (drawn && small) {
+        const painted = await paintBag(drawn, small, sight, () => !isTravelling() && keyOf(sight) === keyOf(sightNow() ?? sight));
+        if (painted) plates = painted;
+        else isStale = true;
+      }
     } catch { /* the trip goes without: the drawings themselves move */ }
     painting = false;
+    // The window changed; after a trip the trip itself asks again.
+    if (isStale && !isTravelling()) prepare();
   });
 }
 

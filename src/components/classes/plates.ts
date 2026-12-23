@@ -4,7 +4,7 @@
 // does not. So the bag is painted at a few sizes, each with the same pen, and
 // one gives way to the next as the camera nears it: LEVELS.
 
-import { bitmapOf, MAX_SIDE } from '../forest/present/bitmap';
+import { bitmapOf, MAX_SIDE, whenIdle } from '../forest/present/bitmap';
 import inks from '../../styles/ink.css?raw';
 import woodInk from '../work/wood.css?raw';
 import { BAG_BOX } from './backpack';
@@ -52,7 +52,7 @@ interface Box { left: number; top: number; width: number; height: number }
 const boxOf = (svg: Element): Box => { const [left, top, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number); return { left, top, width, height }; };
 
 /** Part of a drawing, `box` in its own units, painted `size` screen px to a unit with the pen of the page. */
-function paint(drawing: string, inkClass: string, box: Box, size: number, most: number, css = ''): Promise<HTMLCanvasElement> {
+function paintOne(drawing: string, inkClass: string, box: Box, size: number, most: number, css = ''): Promise<HTMLCanvasElement> {
   const density = Math.min(most, window.devicePixelRatio, MAX_SIDE / (box.width * size), MAX_SIDE / (box.height * size));
   const w = Math.max(1, Math.round(box.width * size * density)), h = Math.max(1, Math.round(box.height * size * density));
   // One screen px of pen is `density` px of the canvas, whatever the drawing's units.
@@ -93,9 +93,19 @@ const SIDE_SEEN = 1.35;
 
 /**
  * Everything, painted from `page` (the Classes page that is up, or one
- * fetched) and `smallBag`, the bag's drawing in the clearing.
+ * fetched) and `smallBag`, the bag's drawing in the clearing. Each bitmap has
+ * an idle moment of its own; null if, in between, they were no longer `wanted`.
  */
-export async function paintBag(page: Element, smallBag: string, sight: Sight): Promise<BagPlates> {
+export async function paintBag(page: Element, smallBag: string, sight: Sight, wanted: () => boolean): Promise<BagPlates | null> {
+  try { return await paintAll(page, smallBag, sight, async (...what) => {
+    await new Promise<void>(whenIdle);
+    if (!wanted()) throw NOT_WANTED;
+    return paintOne(...what);
+  }); } catch (reason) { if (reason === NOT_WANTED) return null; throw reason; }
+}
+const NOT_WANTED = Symbol('not wanted');
+
+async function paintAll(page: Element, smallBag: string, sight: Sight, paint: typeof paintOne): Promise<BagPlates> {
   const { near, nearer, H, W, zoom } = sight, sizeAt = (level: Level) => near.unit * nearer ** (LEVELS[level] - 1);
   const piece = (name: string) => inked(page.querySelector(`[data-bag-piece="${name}"] > svg`)!);
   const names = Object.keys(PIECES), shutBag = piece('back') + piece('front') + piece('flap-closed');
