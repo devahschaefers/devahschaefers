@@ -7,6 +7,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Touches from '../components/Touches.astro';
 import Forest from '../components/Forest.astro';
+import Intro from '../components/intro/Intro.astro';
 
 interface Props {
   title?: string;
@@ -68,6 +69,7 @@ const faviconVersion = Math.trunc(
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
     <title>{title}</title>
     <ClientRouter fallback="swap" />
+    <Intro />
   </head>
   <body class="antialiased min-h-[calc(100dvh/var(--zoom))] flex flex-col mx-4 sm:mx-6 lg:mx-0 pt-4">
     <a href="#main" class="skip">Skip to content</a>

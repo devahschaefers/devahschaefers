@@ -1,0 +1,61 @@
+---
+// The intro: a few seconds, once a visit, before the clearing is there.
+//
+// This decides, while the page is still parsing (so that nothing is seen and
+// then hidden), whether one plays: on the home page, once a browser session,
+// never on a client-side navigation, never with reduced motion. Then it
+// marks html[data-intro] and the page waits in the dark; conductor.ts does
+// the rest and takes the mark away again.
+//
+//   ?intro=<name>   that one, on every load (a file in intro/scenes)
+//   ?intro=1        the site's own, on every load
+//   ?intro=0        none
+//   &review         with buttons to replay, slow down and scrub
+//   &at=<s>         stopped at that moment, with &review
+//   &hold           stopped at its first moment (tools/intro/film.mjs)
+//
+// Mounted once, in Layout.astro. Without it the site is as it was.
+import { LOAD_WAIT, NIGHT, OWN_INTRO, SEEN_KEY } from './config';
+const night = `rgb(${NIGHT.join(' ')})`;
+---
+
+<script is:inline define:vars={{ OWN_INTRO, SEEN_KEY, LOAD_WAIT, night }}>
+  (() => {
+    // Inline scripts can run again after a client-side navigation.
+    if (window.__introDecided) return;
+    window.__introDecided = true;
+    try {
+      const asked = new URLSearchParams(location.search).get('intro');
+      let seen = false;
+      try { seen = sessionStorage.getItem(SEEN_KEY) === '1'; sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* no storage: it plays */ }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || asked === '0' || location.pathname !== '/') return;
+      if (!asked && (seen || !OWN_INTRO)) return;
+      document.documentElement.style.setProperty('--intro-night', night);
+      document.documentElement.dataset.intro = !asked || asked === '1' ? OWN_INTRO : asked;
+      // Should the conductor never come, the dark lifts all the same. (It takes this off when it does.)
+      window.__introGuard = setTimeout(() => { delete document.documentElement.dataset.intro; }, LOAD_WAIT);
+    } catch { /* no intro */ }
+  })();
+</script>
+
+<script>
+  if (document.documentElement.dataset.intro) import('./conductor').then(({ conduct }) => conduct());
+</script>
+
+<style is:global>
+  /* Until the scene has drawn its first picture the page waits in the night.
+     It is there all the while for a screen reader. */
+  html[data-intro]:not([data-intro-on])::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--intro-night);
+  }
+  html[data-intro] .forest { transition: none; }
+  html[data-intro] { overflow-x: clip; }
+
+  /* What a scene adds to the page; it is taken away with everything in it. */
+  .intro-stage { position: fixed; inset: 0; z-index: 900; overflow: hidden; pointer-events: none; contain: strict; }
+  .intro-stage > * { position: absolute; }
+</style>

@@ -108,10 +108,14 @@ async function offline(context) {
   await context.route(/^https?:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
 }
 
+/** The visit has had its intro (components/intro): these tests are of the page. */
+const introSeen = (context) => context.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+
 /** Load one configuration and take its shots: [{ name, png }]. */
 async function render(browser, base, config) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: config.dpr, timezoneId: 'America/Los_Angeles', locale: 'en-US' });
   await offline(context);
+  await introSeen(context);
   await context.addInitScript(holdStill);
   const page = await context.newPage();
   const errors = [];
@@ -152,6 +156,7 @@ async function render(browser, base, config) {
 async function smoke(browser, base, query) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
   await offline(context);
+  await introSeen(context);
   await context.addInitScript(() => { document.hasFocus = () => true; });
   const page = await context.newPage();
   const errors = [];

@@ -13,7 +13,10 @@
     "astro": "astro",
     "test:visual": "bun tests/visual/run.mjs",
     "test:trip": "bun tests/trip/run.mjs",
-    "bench": "bun tools/forest-bench/run.mjs"
+    "bench": "bun tools/forest-bench/run.mjs",
+    "intro:film": "bun tools/intro/film.mjs",
+    "intro:check": "bun tools/intro/check.mjs",
+    "intro:smooth": "bun tools/intro/smooth.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

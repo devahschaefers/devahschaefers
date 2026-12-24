@@ -309,7 +309,7 @@ function onAway() {
   if (isAway() === away) return;
   away = !away;
   document.documentElement.classList.toggle('is-away', away);
-  send({ type: 'run', on: !away && !travelling });
+  send({ type: 'run', on: !away && !travelling && !held });
 }
 
 // ── On the way between the clearing and the Work tree (components/trip):
@@ -327,7 +327,15 @@ function onArrive({ clearing }: { clearing: boolean }) {
   send({ type: 'clearing', seen: clearing });
   // The page changed on the way.
   relayout(true);
-  send({ type: 'run', on: !away });
+  send({ type: 'run', on: !away && !held });
+}
+
+// ── The intro (components/intro) moves things over and in the clearing: the
+//    scene holds its last frame for as long as it is asked to.
+let held = false;
+function onHold({ on }: { on: boolean }) {
+  held = on;
+  send({ type: 'run', on: !away && !travelling && !held });
 }
 
 // The page moved under the scene: re-measure (debounced for resizes).
@@ -374,6 +382,7 @@ function bindOnce() {
   document.addEventListener('forest:peck', () => call('peck'));
   document.addEventListener('forest:depart', (e) => onDepart((e as CustomEvent).detail));
   document.addEventListener('forest:arrive', (e) => onArrive((e as CustomEvent).detail));
+  document.addEventListener('forest:hold', (e) => onHold((e as CustomEvent).detail));
   window.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('resize', onViewport);
   window.visualViewport?.addEventListener('scroll', onViewport);
