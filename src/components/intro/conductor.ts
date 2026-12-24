@@ -11,8 +11,6 @@ import { Stage, type Intro } from './stage';
 const SECOND = 1000;
 /** From when the page is looked at, the forest and the scene get this long to be ready, ms; then the page is shown without an intro. Longer for one that is asked for (?intro=). */
 const READY_WITHIN = 4000, ASKED_READY_WITHIN = 20000;
-/** In a window without the focus the forest does not draw (forest/present/host.ts): this long is waited for the focus, ms. */
-const FOCUS_WITHIN = 600;
 /** The webfont gets this long, ms; then it is the fallback's. */
 const FONTS_WITHIN = 1200;
 /** The first frames after the scene is set up are the slowest: this many pass in the dark before the clock starts. */
@@ -50,12 +48,6 @@ const visible = () => new Promise<void>((resolve) => {
 const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 /** Fails after so many ms: for a race. */
 const tooLate = (ms: number, what: string) => wait(ms).then(() => { throw new Error(what); });
-async function focused() {
-  for (const late = performance.now() + FOCUS_WITHIN; !document.hasFocus();) {
-    if (performance.now() > late) throw new Error('the window does not have the focus');
-    await nextFrame();
-  }
-}
 async function forestDrawn(late: Promise<never>) {
   const forest = document.querySelector('[data-forest]');
   let isLate = false;
@@ -166,7 +158,6 @@ export async function conduct() {
   if (!('intro' in root.dataset)) return;
   try {
     await visible();
-    await focused();
     const late = tooLate(query.has('intro') ? ASKED_READY_WITHIN : READY_WITHIN, 'not ready in time');
     late.catch(() => {});
     const name = root.dataset.intro!, load = SCENES[`./scenes/${name}.ts`];

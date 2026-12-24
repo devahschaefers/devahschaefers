@@ -49,7 +49,7 @@ address (`/?intro=<name>`). `OWN_INTRO` in `config.ts` is the one visitors get.
 `Intro.astro` decides before the first paint and keeps the page dark.
 `conductor.ts` waits for the forest's first frame, lets the scene set itself up
 (`begin`), runs the clock, and strikes the stage. If the page is not ready to
-play in 4 s, has not the focus, or anything fails, it is shown without an
+play in 4 s, or anything fails, it is shown without an
 intro. `stage.ts` is what a scene is given: `add`, `animate`, `onFrame`, `atEnd`, `find`, `places()`, `forestLives`.
 
 The page's own things are animated in place, not copied: the forest's planes

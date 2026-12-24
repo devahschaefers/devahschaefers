@@ -400,13 +400,15 @@ html[data-trip] .reveal > * { animation: none; }
   }
 }
 
-/* The visitor is elsewhere (tab hidden or another window focused; set in
-   Forest.astro): hold every CSS animation where it is. */
+/* The visitor is elsewhere (tab hidden or gone to another window; set in
+   forest/present/host.ts): hold every CSS animation where it is, but for the
+   words coming in: held, they would not be there. */
 html.is-away *,
 html.is-away *::before,
 html.is-away *::after {
   animation-play-state: paused !important;
 }
+html.is-away :is(.reveal > *, .fade-in) { animation-play-state: running !important; }
 
 /* The Work tree behind an open write-up, dimmed (trip/piece.ts). */
 .parked {

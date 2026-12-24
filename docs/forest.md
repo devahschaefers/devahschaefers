@@ -209,7 +209,9 @@ These hold on every machine. Every change must keep them.
   and then rather than every frame.
 - **Pinch redraws at density × scale.** Pinch zoom is drawn sharp for the
   part in view, not stretched.
-- **Away, it pauses.** A hidden tab or an unfocused window stops drawing. At
+- **Away, it pauses.** A hidden tab, or a window left for another one, stops
+  drawing. Never ask `document.hasFocus()` whether to start: a phone can say no
+  until it is tapped. On touch screens only a hidden page is away. At
   the Work tree, the layers of the clearing are `idle` (set in `stage.ts`):
   hidden and not drawn.
 - **Reduced motion.** With `prefers-reduced-motion`, a still frame is drawn.

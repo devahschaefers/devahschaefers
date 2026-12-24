@@ -179,6 +179,8 @@ function receive(m: FromScene) {
     // The first frame is on the canvases; let them come up out of the dark
     // rather than pop in over a page that is already there.
     for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
+    hasDrawn = true;
+    onAway();
   } else if (m.type === 'reply') {
     replies.get(m.id)?.(m.v);
     replies.delete(m.id);
@@ -299,10 +301,16 @@ function onKey(e: KeyboardEvent) {
   call('summonBear');
 }
 
-// ── Away: the tab is hidden, or another window or app has the focus. The
+// ── Away: the tab is hidden, or the visitor went over to another window. The
 //    loop stops (the last frame stays up) and CSS animations pause
 //    (html.is-away in global.css), so a page left open costs nothing.
-const isAway = () => document.hidden || !document.hasFocus();
+//    Going away is what counts, never document.hasFocus(): a page that has
+//    just been opened is looked at, and a phone can say it has no focus until
+//    it is tapped. On a touch screen only a hidden page is away, for the same
+//    reason, and nowhere before the first picture is up.
+const isTouch = window.matchMedia('(pointer: coarse)');
+let wentElsewhere = false, hasDrawn = false;
+const isAway = () => document.hidden || (wentElsewhere && hasDrawn && !isTouch.matches);
 let away = isAway();
 document.documentElement.classList.toggle('is-away', away);
 function onAway() {
@@ -376,8 +384,8 @@ function bindOnce() {
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', onAway);
-  window.addEventListener('blur', onAway);
-  window.addEventListener('focus', onAway);
+  window.addEventListener('blur', () => { wentElsewhere = true; onAway(); });
+  window.addEventListener('focus', () => { wentElsewhere = false; onAway(); });
   document.addEventListener('forest:bear', () => call('summonBear'));
   document.addEventListener('forest:peck', () => call('peck'));
   document.addEventListener('forest:depart', (e) => onDepart((e as CustomEvent).detail));
