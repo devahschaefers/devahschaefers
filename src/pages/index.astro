@@ -63,7 +63,8 @@ import Campfire from '../components/camp/Campfire.astro';
     .log-seat { flex: none; width: 16.5rem; margin: 0 0 0 -0.35rem; }
   }
   /* A smaller window has its nearest trunk closer in: the log stops short of
-     the book that leans there. */
+     the book that leans or lies there. */
+  @media (max-width: 639px) { .log-seat { width: min(100%, 15rem); } }
   @media (min-width: 1024px) and (max-width: 1950px) {
     .camp { margin-left: calc(50% - 7.2rem); }
     .log-seat { width: 13.4rem; }

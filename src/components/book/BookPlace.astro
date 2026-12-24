@@ -72,15 +72,10 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
     stroke-linejoin: round;
     opacity: var(--forest-lm, 1);
   }
-  /* The stand-ins for them while the camera moves (plates.ts), and the book on its way (flight.ts). */
+  /* The stand-ins for them while the camera moves (plates.ts). */
   .stand :global(.plate) { position: absolute; max-width: none; visibility: hidden; opacity: var(--forest-lm, 1); }
   :global(html[data-trip]) .stand.has-plate :global(.plate) { visibility: visible; }
   :global(html[data-trip]) .stand.has-plate > svg { visibility: hidden; }
-
-  :global(.flying) { position: fixed; left: 0; top: 0; z-index: var(--book-over, auto); width: 1800px; height: 1400px; max-width: none; transform-origin: 0 0; pointer-events: none; }
-  /* Going home it is before the clearing that comes up. */
-  :global(body > .flying) { z-index: 1; }
-  :global(html:not([data-trip]) .flying), :global(.flying[hidden]) { display: none; }
 
   .drawn, .grown {
     position: absolute;

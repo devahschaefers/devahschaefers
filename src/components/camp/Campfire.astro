@@ -46,7 +46,8 @@ const SPARKS = [
   /* Cut off at the page's foot and, on a phone, at its sides, so that it never
      makes the page any larger. */
   .glow--far {
-    inset: 0 -90% calc(-1 * var(--floor, 0rem));
+    /* The fire is in the middle of a phone: from there to the window's edge at most. */
+    inset: 0 max(-90%, 50% - 50vw / var(--zoom)) calc(-1 * var(--floor, 0rem));
     background: radial-gradient(ellipse 50% 84% at 50% 88%, color-mix(in oklab, var(--firelight) 7.5%, transparent), color-mix(in oklab, var(--firelight) 3.4%, transparent) 45%, color-mix(in oklab, var(--firelight) 0.8%, transparent) 76%, transparent);
   }
   @media (min-width: 1024px) {

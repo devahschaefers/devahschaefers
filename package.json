@@ -13,6 +13,7 @@
     "astro": "astro",
     "test:visual": "bun tests/visual/run.mjs",
     "test:trip": "bun tests/trip/run.mjs",
+    "test:phone": "bun tests/phone/run.mjs",
     "bench": "bun tools/forest-bench/run.mjs",
     "intro:film": "bun tools/intro/film.mjs",
     "intro:check": "bun tools/intro/check.mjs",

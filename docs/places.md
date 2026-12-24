@@ -397,6 +397,9 @@ same trips as the links.
 
 - `bun run test:visual` for the clearing. The live forest must not move.
 - `bun run test:trip` for the camera.
+- `bun run test:phone` (after a build): a round of the places on a phone leaves
+  the clearing as it was. Only a browser that behaves as a phone's does widens
+  its window for what sticks out of the page, so a narrow window is no test.
 - Go round the places by the small boards, both ways, and change your mind on
   the way.
 - Go to Work and back in Firefox, on the largest window you have, and turn

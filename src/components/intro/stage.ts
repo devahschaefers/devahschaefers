@@ -99,7 +99,7 @@ export class Stage {
   }
   private isForestLive = true;
 
-  /** Something of the page: the first that matches, or null (a phone has no signpost and no book). */
+  /** Something of the page: the first that matches, or null (a phone has no signpost). */
   find(selector: string) { return document.querySelector<HTMLElement | SVGElement>(selector); }
 
   /** Where the things in the clearing are, on screen. Null: not in this window. */

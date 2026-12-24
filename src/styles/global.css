@@ -182,8 +182,9 @@ textarea {
   overflow: clip;
   pointer-events: none;
 }
-/* During a trip things come up as the camera nears them, and only so. */
-html[data-trip] .reveal > * { animation: none; }
+/* During a trip things come up as the camera nears them, and only so; and when
+   it is over they are there. */
+:is(html[data-trip], main[data-travelled-to]) .reveal > * { animation: none; }
 
 /* Skip link: the nav is a fixed fingerpost, so give keyboards a way past it. */
 .skip {
@@ -432,6 +433,14 @@ html[data-trip] .parked { animation: none; }
 /* The page is as wide with a short write-up as with the tree it stands at. */
 html:has([data-place="work"]) { overflow-y: scroll; }
 .left-behind--in-front { z-index: 1; }
+
+/* The book in the air (book/flight.ts). Here and not with the page of Blogs:
+   it outlasts that page on the way home, and unstyled it would widen a phone's
+   window just as the forest measures it. */
+.flying { position: fixed; left: 0; top: 0; z-index: var(--book-over, auto); width: 1800px; height: 1400px; max-width: none; transform-origin: 0 0; pointer-events: none; }
+/* Going home it is before the clearing that comes up. */
+body > .flying { z-index: 1; }
+html:not([data-trip]) .flying, .flying[hidden] { display: none; }
 
 /* A page of the book turning (components/book/turn.ts): of the old page only one side is still seen, and over it the leaf. */
 .left-behind.is-turning { visibility: hidden; }

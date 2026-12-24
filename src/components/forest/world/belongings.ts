@@ -13,8 +13,7 @@ import type { Layout } from './layout';
 
 /** Where a thing's own origin goes, how large it is drawn, and how it is turned (radians). */
 export interface Belonging { x: number; y: number; scale: number; tilt: number }
-/** On a phone there is no ground for the book to stand on. */
-export interface Belongings { book?: BookOnGround; backpack: Belonging }
+export interface Belongings { book: BookOnGround; backpack: Belonging }
 
 /** The backpack hangs this far down the page: on the second trunk, or higher up the only one, clear of the woodpecker. */
 const BACKPACK_DOWN = 0.445;
@@ -35,9 +34,9 @@ export function placeBelongings(flora: Flora, layout: Layout): Belongings | null
   const right = flora.trunks.filter((trunk) => trunk.side > 0).sort((a, b) => a.footX - b.footX);
   const nearest = right[0], second = right[1];
   if (!nearest) return null;
-  if (layout.mobile) return { backpack: hangBackpack(flora, layout, nearest, BACKPACK_DOWN_PHONE) };
   return {
     book: layBook(flora, layout, nearest),
-    backpack: second ? hangBackpack(flora, layout, second, BACKPACK_DOWN) : hangBackpack(flora, layout, nearest, BACKPACK_DOWN_ALONE),
+    backpack: layout.mobile ? hangBackpack(flora, layout, nearest, BACKPACK_DOWN_PHONE)
+      : second ? hangBackpack(flora, layout, second, BACKPACK_DOWN) : hangBackpack(flora, layout, nearest, BACKPACK_DOWN_ALONE),
   };
 }

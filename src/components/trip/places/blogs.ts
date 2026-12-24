@@ -36,7 +36,7 @@ function nearestTrunk(W: number, H: number) {
 }
 
 const smallBook = () => document.querySelector<SVGGElement>('[data-forest-belongings] [data-book]');
-/** Where the small book is. A phone's clearing has none: there it comes from the foot of the trunk. */
+/** Where the small book is. Until the forest has said, it comes from the foot of the trunk. */
 function bookOnGround(): BookOnGround {
   const told = smallBook()?.dataset.book;
   if (told) return JSON.parse(told) as BookOnGround;

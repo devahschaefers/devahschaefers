@@ -156,8 +156,9 @@ function onSwap(event: TransitionBeforeSwapEvent) {
     // Pages left earlier on this trip stay in the picture with the one just left; but not the one that is gone back to.
     dropLeftOf(at);
     const hold = setAside(event.newDocument);
-    // The new page comes up as the camera nears it, not by its own entrance.
+    // The new page comes up as the camera nears it, not by its own entrance: not once the camera is there either.
     event.newDocument.documentElement.dataset.trip = at;
+    event.newDocument.querySelector<HTMLElement>('body > main')?.setAttribute('data-travelled-to', '');
     swap();
     hold();
   };
