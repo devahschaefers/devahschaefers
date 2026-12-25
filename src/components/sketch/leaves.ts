@@ -53,8 +53,8 @@ const line = (points: readonly Point[]) => points.map(([x, y], i) => `${i ? 'L' 
 export function foldShade(wide: number, high: number, side: 1 | -1): string {
   const pen = new Pen(side > 0 ? 91 : 97);
   let d = '';
-  for (let y = 0; y < high; y += 4.6 + pen.jitter(1.4)) {
-    const long = (0.2 + 0.8 * pen.random() ** 2.2) * 0.105, from = pen.random() * 0.012, steps = 6;
+  for (let y = 0; y < high; y += 6.2 + pen.jitter(3)) {
+    const long = (0.2 + 0.8 * pen.random() ** 2.6) * 0.1, from = pen.random() * 0.012, steps = 6;
     if (y + drop(from) - drop(from + long) < 0) continue;
     d += line(Array.from({ length: steps + 1 }, (_, i) => { const t = from + (long * i) / steps; return [side * t * wide + (side < 0 ? wide * 0.13 : 0), y + drop(t) - drop(0) + 6]; }));
   }

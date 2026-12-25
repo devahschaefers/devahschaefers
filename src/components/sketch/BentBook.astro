@@ -3,11 +3,15 @@
 // it rises out of the fold, takes the light where it is highest, and what is
 // printed on it goes with it (bend.ts, print.ts).
 import BookWood from './BookWood.astro';
+import { drop } from './bend';
 import { FOOT, HEAD, PAST, REACH, fibres, foldShade, pieces } from './leaves';
 interface Props { head?: string }
 const { head } = Astro.props;
 const drawn = pieces();
 const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
+/** The page's own outline, for what lies on it. */
+const across = Array.from({ length: 25 }, (_, i) => i / 24);
+const onPage = `polygon(${[...across.map((t) => `${(t * 100).toFixed(1)}% ${(drop(t) + 0.6).toFixed(1)}px`), ...[...across].reverse().map((t) => `${(t * 100).toFixed(1)}% calc(100% - ${(14.6 - drop(t)).toFixed(1)}px)`)].join(',')})`;
 const SHADE_TILE = 420, FIBRE_TILE = 230, SHADE_WIDE = 760;
 ---
 <div class="place">
@@ -53,7 +57,7 @@ const SHADE_TILE = 420, FIBRE_TILE = 230, SHADE_WIDE = 760;
   printPage();
   document.addEventListener('astro:page-load', printPage);
 </script>
-<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000 }}>
+<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000, onPage }}>
   .place {
     --high: calc(100dvh / var(--zoom)); --wide: calc(100vw / var(--zoom));
     --page: min(var(--wide) - 118px, 790px); --spine: max(84px, 50% - 0.47 * var(--page));
@@ -71,18 +75,18 @@ const SHADE_TILE = 420, FIBRE_TILE = 230, SHADE_WIDE = 760;
   .book :global(.board) { fill: oklch(22% 0.008 285.6); }
   .book :global(.under) { fill: oklch(24.5% 0.0095 285.6); stroke-opacity: 0.62; }
   .book :global(.top.right) { fill: url(#light-right); } .book :global(.top.left) { fill: url(#light-left); }
-  .texture { position: absolute; left: 0; top: 30px; width: 100%; height: calc(100% - 40px); pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); }
-  .texture.across { left: -100%; }
-  .texture.near-left { left: auto; right: 100%; width: 98.8px; }
+  .texture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; clip-path: var(--onPage); pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); }
+  .texture.across { left: -100%; transform: scaleX(-1); }
+  .texture.near-left { left: auto; right: 100%; width: 98.8px; clip-path: inset(26px 0 14px); opacity: 0.62; }
   .texture :global(path) { fill: none; stroke: currentColor; stroke-width: calc(1px / var(--zoom)); stroke-linecap: round; }
   .fibres { opacity: 0.13; } .fold { opacity: 0.42; }
   .page { position: relative; }
-  .print { position: relative; padding: 2.6rem 9.5% 6.2rem 12.5%; }
+  .print { position: relative; min-height: calc(var(--high) - 9rem); padding: 2.6rem 9.5% 6.2rem 12.5%; }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; color: var(--forest-ink, var(--color-text-muted)); }
   .lines :global(path) { fill: none; stroke: currentColor; stroke-width: calc(1px / var(--zoom)); stroke-linecap: round; }
   .lines :global(.link) { stroke: var(--color-pop); } .lines :global(.row) { opacity: 0.4; } .lines :global(.head) { opacity: 0.9; }
   .lines :global(.dots) { stroke-dasharray: 0 4; stroke-width: 1.2px; opacity: 0.7; }
-  .dusk { position: absolute; inset: 0 0 10px; pointer-events: none; background: linear-gradient(to right, oklch(17% 0.006 285.6 / 0.72), oklch(17% 0.006 285.6 / 0.34) 9%, transparent 24%, transparent 80%, oklch(17% 0.006 285.6 / 0.2)); clip-path: polygon(0 34px, 30% 12px, 100% 14px, 100% 100%, 0 100%); }
+  .dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, oklch(17% 0.006 285.6 / 0.72), oklch(17% 0.006 285.6 / 0.26) 9%, transparent 24%, transparent 80%, oklch(17% 0.006 285.6 / 0.2)); clip-path: var(--onPage); }
   .ribbon { position: absolute; left: calc(0.004 * var(--page)); top: 24px; width: 26px; height: min(100% - 10px, 1500px); pointer-events: none; }
   .ribbon path { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
   .running { margin-bottom: 1.7rem; font-size: 0.68rem; letter-spacing: 0.02em; color: var(--color-text-muted); }
@@ -94,8 +98,6 @@ const SHADE_TILE = 420, FIBRE_TILE = 230, SHADE_WIDE = 760;
   .is-printed :global(.work-post a) { background: none; }
   .print :global(.work-post code) { background: none; border: 0; padding: 0; }
   .print :global(table), .print :global(th), .print :global(td) { border-color: transparent; background: none; }
-  /* The first letter, as a book begins. */
-  .print :global(.work-post > p:first-child .word:first-child::first-letter) { font-size: 1em; }
   @media (min-width: 2100px) { .place { --page: 850px; padding-top: 5.4rem; } }
   @media (min-width: 1024px) and (max-width: 2099px) {
     :global(.trail--corner) { position: absolute !important; left: 78px !important; top: 0.75rem !important; }

@@ -1,0 +1,56 @@
+---
+// SKETCH, Work 3: the sheet there is now, done properly: a wide one that was
+// folded in a pocket, hung before the tree, with the thing drawn on it.
+import Layout from '../../../layouts/Layout.astro';
+import Mark from '../../../components/sketch/Mark.astro';
+import Paper from '../../../components/sketch/Paper.astro';
+import PaperDefs from '../../../components/sketch/PaperDefs.astro';
+import Thing from '../../../components/work/Thing.astro';
+import { factsOf } from '../../../components/sketch/facts';
+import { piecesOfWork, type PieceOfWork } from '../../../components/work/pieces';
+import { FULL_POSTS } from '../../../data/workContent';
+import WorkTree from '../../../components/work/WorkTree.astro';
+import { planWork } from '../../../components/work/plan';
+export async function getStaticPaths() {
+  return (await piecesOfWork()).map((piece, i) => ({ params: { piece: piece.slug }, props: { piece, i } }));
+}
+const { piece, i } = Astro.props as { piece: PieceOfWork; i: number };
+const facts = factsOf(piece);
+const plan = planWork('wide');
+---
+<Layout title={`Sketch — ${piece.title}`} current="experience" place="work">
+  <PaperDefs />
+  <div class="behind" aria-hidden="true" inert style={`--up:${Math.round(Math.max(0, plan.pieces[i].standY - 250))}px`}><div><WorkTree /></div></div>
+  <div class="place">
+    <div class="hung">
+      <Paper seed={200 + i} torn="tb" folds="0.345 0.675" curl={0} nails="two" class="letter">
+        <header>
+          <div><h1>{piece.title}</h1><p class="meta">{piece.role && <span>{piece.role} · </span>}<span class="dates">{piece.dates}</span></p></div>
+          <div class="thing"><Thing slug={piece.slug} /></div>
+        </header>
+        {facts.map((fact) => <p class="fact" set:html={fact} />)}
+        <p class="links"><a class="link-internal" href="/experience" data-astro-reload>← Back to the tree</a>{FULL_POSTS.has(piece.slug) && <a class="link-internal" href={`/sketch/closeup/${piece.slug}`} data-astro-reload>The whole story is in the book →</a>}</p>
+      </Paper>
+    </div>
+  </div>
+  <Mark now="letter" />
+</Layout>
+<style>
+  .behind { position: fixed; inset: 0; overflow: hidden; opacity: 0.3; } .behind > div { transform: translateY(calc(-1 * var(--up))); }
+  .place { --high: calc(100dvh / var(--zoom)); --color-text-muted: oklch(70% 0.0105 78.2); --color-text-secondary: oklch(77% 0.0091 84.6); position: relative; min-height: var(--high); display: grid; align-items: center; padding: 3.6rem 0 4rem; }
+  .hung { position: relative; width: min(42rem, 100% - 8.8rem - 2.2rem); margin-left: max(8.8rem, 50% - 21rem); }
+  /* Its two strings, up past the top of the window. */
+  .hung::before { content: ""; position: absolute; left: 1.4rem; right: 1.4rem; bottom: calc(100% - 0.75rem); height: 60rem; border-inline: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
+  .hung :global(.letter > .on) { padding: 2.2rem 3rem 2rem; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.2rem; }
+  .thing { flex: none; width: 9.4rem; margin: -0.6rem 0.4rem 0 0; }
+  h1 { font-size: 1.3rem; font-weight: 600; line-height: 1.3; color: var(--color-text); }
+  .meta { font-size: 0.8rem; color: var(--color-text-secondary); } .dates { color: oklch(74% 0.09 270); white-space: nowrap; }
+  .fact { font-size: 0.84rem; line-height: 1.62; color: var(--color-text-secondary); }
+  .fact :global(strong) { color: var(--color-text); font-weight: 600; } .fact :global(code) { font-size: 0.92em; color: var(--color-text); }
+  .thing { color: var(--forest-ink, var(--color-text-muted)); } .thing :global(.drawing) { width: 100%; height: auto; }
+  .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; }
+  .fact { margin-top: 0.9rem; } .links { margin-top: 1.5rem; }
+  @media (min-width: 2100px) { .hung { width: 46rem; margin-left: calc(50% - 23rem); } .hung :global(.letter > .on) { padding: 3rem 3.8rem 2.6rem; } .thing { width: 12rem; } .fact { font-size: 0.9rem; } }
+  @media (max-width: 1023px) { .place { align-items: start; padding-top: 1.6rem; } .hung { width: calc(100% - 1.2rem); margin-left: 0.6rem; } .hung :global(.letter > .on) { padding: 2.2rem 1.2rem 1.8rem; } .thing { width: 6rem; margin: 0; } h1 { font-size: 1.05rem; } }
+</style>

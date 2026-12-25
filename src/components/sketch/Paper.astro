@@ -1,0 +1,32 @@
+---
+// SKETCH. A sheet of paper with something on it (paper.ts draws it).
+interface Props { seed: number; torn?: string; folds?: string; curl?: number; nails?: 'one' | 'two' | 'none'; tilt?: number; class?: string }
+const { seed, torn = 'tb', folds = '', curl = 0, nails = 'one', tilt = 0, class: cls } = Astro.props;
+---
+<div class:list={['paper', cls]} data-paper data-seed={seed} data-torn={torn} data-folds={folds} data-curl={curl} style={`--tilt:${tilt}deg`}>
+  <svg class="sheet" aria-hidden="true"></svg>
+  <div class="on"><slot /></div>
+  {(nails === 'one' ? ['50%'] : nails === 'two' ? ['1.4rem', 'calc(100% - 1.4rem)'] : []).map((left) => (
+    <svg class="ink nail" viewBox="-14 -14 28 28" style={`left:${left}`} aria-hidden="true"><path class="ink-fine" d="M-7 6L-11 11M5 7L8 13M7 -3L13 -5M-2 -7L-3 -13" /><path class="dark" d="M2 3L9 9L7 11L0 5Z" /><path class="ink-shape" d="M-5 -1Q-4 -6 1 -5T5 1Q3 6 -1 5T-5 -1Z" /><path class="ink-fine" d="M-2 -2L1 -3" /></svg>
+  ))}
+</div>
+<script>
+  import { drawPapers } from './paper';
+  drawPapers();
+  document.addEventListener('astro:page-load', drawPapers);
+</script>
+<style>
+  .paper { position: relative; transform: rotate(var(--tilt)); }
+  .sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--forest-ink, var(--color-text-muted)); }
+  .sheet :global(path) { fill: none; stroke: currentColor; stroke-width: calc(1px / var(--zoom)); stroke-linejoin: round; stroke-linecap: round; }
+  .sheet :global(.shadow) { fill: oklch(14% 0.005 285.6); stroke: none; opacity: 0.62; }
+  .sheet :global(.core) { fill: oklch(41% 0.011 285.6); }
+  .sheet :global(.surface) { stroke-opacity: 0.32; }
+  .sheet :global(.crease) { stroke-opacity: 0.5; stroke-width: calc(0.8px / var(--zoom)); }
+  .sheet :global(.flap) { fill: oklch(34% 0.012 285.6); }
+  .sheet :global(.fine) { stroke-opacity: 0.4; }
+  .sheet :global(.fibres) { opacity: 0.16; }
+  .on { position: relative; }
+  .nail { position: absolute; top: 0.75rem; width: 28px; height: 28px; margin: -14px; }
+  .nail .dark { fill: oklch(14% 0.005 285.6); stroke: none; }
+</style>

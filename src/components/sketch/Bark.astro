@@ -1,0 +1,13 @@
+---
+// SKETCH. The trunk right before you, behind what is nailed to it.
+import woodInk from '../work/wood.css?raw';
+import { BARK, nearTrunk } from './wood';
+---
+<div class="woods bark" aria-hidden="true">
+  <style is:inline set:html={woodInk}></style>
+  <svg viewBox={`${-BARK.half - 60} ${-BARK.up} ${BARK.half * 2 + 120} ${BARK.up + 2400}`} width={BARK.half * 2 + 120} height={BARK.up + 2400} set:html={nearTrunk()} />
+</div>
+<style>
+  .bark { position: absolute; inset: 0; overflow: clip; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); --line: calc(1px / var(--zoom)); opacity: calc(var(--forest-lm, 1) * 0.85); }
+  .bark svg { position: absolute; left: calc(var(--trunk, 50%) - 520px); top: -200px; max-width: none; }
+</style>
