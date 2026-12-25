@@ -1,7 +1,7 @@
 ---
 // SKETCH: the list of posts.
 import Layout from '../../../layouts/Layout.astro';
-import Book from '../../../components/sketch/CloseBook.astro';
+import Book from '../../../components/sketch/BentBook.astro';
 import Contents from '../../../components/sketch/Contents.astro';
 import Mark from '../../../components/sketch/Mark.astro';
 import { TWIG_BOX, pressedTwig } from '../../../components/book/pressed';
@@ -9,7 +9,7 @@ import { TWIG_BOX, pressedTwig } from '../../../components/book/pressed';
 <Layout title="Sketch — Blogs" current="blogs" place="blogs">
   <Book>
     <section class="title-page closeup">
-      <svg class="ink twig" viewBox={TWIG_BOX} aria-hidden="true" set:html={pressedTwig()} />
+      <svg data-lies class="ink twig" viewBox={TWIG_BOX} aria-hidden="true" set:html={pressedTwig()} />
       <div><h1>Blogs</h1><p>[WIP] The full write-ups behind my work, and other thoughts.</p></div>
     </section>
     <section><h2 class="heading">Contents</h2><Contents book="closeup" /></section>
@@ -19,9 +19,7 @@ import { TWIG_BOX, pressedTwig } from '../../../components/book/pressed';
 <style>
   .title-page h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; color: var(--color-pop); }
   .title-page p { max-width: 24rem; font-size: 0.8rem; line-height: 1.6; color: var(--color-text-secondary); }
-  .spread.title-page { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; height: 100%; break-after: column; text-align: center; }
-  .spread .twig { height: 46%; width: auto; }
   .closeup.title-page { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.6rem; }
-  .closeup .twig { order: 2; height: 8.5rem; width: auto; transform: rotate(38deg); margin-right: 2rem; }
+  .closeup .twig { order: 2; height: 8.5rem; width: auto; margin-right: 2rem; }
   .heading { margin-bottom: 1.4rem; font-size: 0.9rem; font-weight: 600; color: var(--color-text-secondary); }
 </style>

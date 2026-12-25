@@ -1,8 +1,8 @@
 ---
 // SKETCH. Which sketch this is, and the others; not part of the design.
 const { now } = Astro.props as { now: string };
-const all = [['planks', 'Work 1'], ['notes', 'Work 2'], ['bark', 'Work 3'], ['spread', 'Book 1'], ['closeup', 'Book 2']];
-const to: Record<string, string> = { planks: '/sketch/planks/classroom-scraper', notes: '/sketch/notes/classroom-scraper', bark: '/sketch/bark/classroom-scraper', spread: '/sketch/spread', closeup: '/sketch/closeup' };
+const all = [['nailed', 'Work 1'], ['scraps', 'Work 2'], ['letter', 'Work 3'], ['closeup', 'Book']];
+const to: Record<string, string> = { nailed: '/sketch/nailed/classroom-scraper', scraps: '/sketch/scraps/classroom-scraper', letter: '/sketch/letter/classroom-scraper', closeup: '/sketch/closeup/neurotech-eeg' };
 ---
 <nav class="mark" aria-label="Sketches">{all.map(([key, name]) => <a href={to[key]} data-astro-reload class:list={[key === now && 'on']}>{name}</a>)}</nav>
 <script>
