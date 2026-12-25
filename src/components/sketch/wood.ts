@@ -72,7 +72,10 @@ export function nearTrunk(): string {
   return path('wood', furrows.outline) + path('shade', shade.hatch) + path('grain', furrows.grain) + path('knot', knot(-350, 720, 30));
 }
 /** The year, on bare wood: cut as on the tree, for a trunk of this half width. */
-export const yearCut = (year: number, half: number): string => carvedYears({ kind: 'wide', years: [{ year, top: 0, bottom: 900 }], footY: 1000, height: 1000, footHalf: half, topHalf: half, pieces: [] });
+export const yearCut = (year: number, half: number): string => carvedYears({ kind: 'wide', years: [{ year, top: 0, bottom: 1 }], footY: 1000, height: 1000, footHalf: half, topHalf: half,
+  // As if a limb left it on either side, so that no notch is cut there.
+  pieces: [-1, 1].map((side) => ({ side, y: 0, limb: { footWidth: 44 } }) as unknown as PlannedPiece),
+});
 
 /** Bare wood where the bark came off, in three pieces of which the middle one stretches. It splits along the grain: long splinters at the head and foot, slow edges down the sides. Box 1000 wide, ends END high. */
 export const END = 96;
@@ -84,7 +87,7 @@ export function peeled(seed: number, runs: number) {
     const points: Point[] = [[L, END]];
     let x = L;
     while (x < R - 34) {
-      const wide = 22 + rng() * 52, high = (0.28 + 0.72 * rng() ** 1.4) * deep, middle = Math.sin((Math.PI * (x - L)) / (R - L)) ** 0.45;
+      const wide = 9 + rng() * 30, high = (0.12 + 0.88 * rng() ** 3) * deep, middle = Math.sin((Math.PI * (x - L)) / (R - L)) ** 0.45;
       points.push([x + wide * (0.2 + rng() * 0.25), END - 14 - high * middle], [Math.min(R - 8, x + wide), END - 14 - high * middle * (0.12 + rng() * 0.3)]);
       x += wide;
     }
@@ -102,7 +105,7 @@ export function peeled(seed: number, runs: number) {
     return [...points, [x, 100]];
   };
   const line = (points: readonly Point[], dx = 0, dy = 0) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${at(x + dx, y + dy)}`).join('');
-  const top = splinters(80), foot = splinters(80), left = edge(L, -1), right = edge(R, 1);
+  const top = splinters(66), foot = splinters(66), left = edge(L, -1), right = edge(R, 1);
   const grain = (lanes: number, high: number, long: number) => Array.from({ length: lanes }, (_, i) => {
     const x = 60 + (880 * (i + rng())) / lanes, y = rng() * (high - long), k = (rng() - 0.5) * 8;
     return `M${at(x, y)}Q${at(x + k, y + long / 2)} ${at(x + k * 0.3, y + long * (0.5 + rng() * 0.5))}`;
@@ -116,6 +119,6 @@ export function peeled(seed: number, runs: number) {
 
 /** A bracket fungus that grew out of the bark, flat on top: a shelf for the thing. Box 0 0 200 60. */
 export function bracket(): string {
-  return path('wood', 'M6 12Q40 5 100 6T194 13Q190 38 142 50Q100 58 58 49Q12 37 6 12Z') + path('shade', 'M12 22Q46 31 100 32T188 22M20 31Q54 41 100 42T180 31M34 40Q64 49 100 50T166 41')
-    + path('grain', 'M6 12Q40 20 100 20T194 13');
+  return path('wood', 'M4 9Q40 4 100 4T196 10Q186 23 146 28Q100 33 54 28Q14 22 4 9Z') + path('shade', 'M14 15Q50 21 100 22T186 15M30 21Q60 27 100 28T170 21M50 32l3 6M72 33l2 9M96 34l1 7M118 34l-1 10M140 32l-3 6')
+    + path('grain', 'M4 9Q50 14 100 14T196 10');
 }

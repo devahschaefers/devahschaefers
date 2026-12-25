@@ -22,11 +22,12 @@ const pieces = { top: [54, 70], middle: [6, 54], foot: [-9, 6] } as const;
   .book { position: relative; z-index: 1; margin-left: var(--spine); width: calc(44 * var(--across)); min-height: calc(var(--high) - 5rem); }
   .source { position: absolute; width: 0; height: 0; }
   .piece { position: absolute; left: calc(-52 * var(--across)); width: calc(104 * var(--across)); max-width: none; pointer-events: none; overflow: hidden !important; }
+  :global(#close-book .ink-shape:not(.board)) { fill: var(--color-bg); }
   .top { top: calc(-8 * var(--up)); height: calc(16 * var(--up)); }
   .middle { top: calc(8 * var(--up)); height: calc(100% - 14 * var(--up)); }
   .foot { top: calc(100% - 6 * var(--up)); height: calc(15 * var(--up)); }
-  .book :global(.board) { fill: oklch(22.4% 0.008 285.6); }
-  .book :global(.ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
+  :global(#close-book .board) { fill: oklch(22.4% 0.008 285.6); }
+  :global(#close-book .ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
   .across { position: absolute; right: 100%; top: 0; width: calc(44 * var(--across)); }
   .page { position: relative; padding: calc(5 * var(--up)) calc(4.2 * var(--across)) calc(8 * var(--up)) calc(5 * var(--across)); }
   .page :global(.work-post) { font-size: 0.86rem; }

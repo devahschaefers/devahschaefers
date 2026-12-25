@@ -12,11 +12,13 @@ import { flatBook, viewBox } from './facing';
     <div class="leaves" data-leaves><div class="flow" data-flow><slot /></div></div>
     <span class="folio left" data-folio="left"></span><span class="folio right" data-folio="right"></span>
     <button class="turn back" data-turn="-1" aria-label="Page back">←</button>
-    <button class="turn on" data-turn="1" aria-label="Turn the page"><svg class="ink" viewBox="0 0 40 40" aria-hidden="true"><path class="ink-shape" d="M40 2Q26 8 20 20T2 40L40 40Z" /><path class="ink-paper" d="M40 2Q26 8 20 20T2 40Q8 24 10 11Q24 9 40 2Z" /></svg><span>→</span></button>
+    <button class="turn on" data-turn="1" aria-label="Turn the page"><svg class="ink" viewBox="0 0 40 40" aria-hidden="true"><path class="under" d="M38 1L39 39L1 38Z" /><path class="ink-line" d="M38 1L39 39L1 38" /><path class="ink-paper" d="M38 1Q22 8 11 11Q8 22 1 38Q17 17 38 1Z" /></svg><span>→</span></button>
   </div>
   <BookWood front />
 </div>
 <script>
+  // No room for two pages: the other book is the one for a phone.
+  if (innerWidth < 1024) location.replace(location.pathname.replace('/spread', '/closeup'));
   function open() {
     const place = document.querySelector<HTMLElement>('[data-spread]');
     if (!place || place.dataset.ready) return;
@@ -59,21 +61,21 @@ import { flatBook, viewBox } from './facing';
   .book > .ink { position: absolute; left: calc(-52 * var(--across)); top: calc(-8 * var(--up)); width: calc(104 * var(--across)); height: calc(79 * var(--up)); max-width: none; pointer-events: none; }
   .book :global(.board) { fill: oklch(22.4% 0.008 285.6); }
   .book :global(.ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
-  .leaves { --gutter: calc(9.4 * var(--across)); position: absolute; left: calc(-40 * var(--across)); width: calc(80 * var(--across)); top: calc(5.2 * var(--up)); bottom: calc(6.4 * var(--up)); overflow: hidden; }
+  .leaves { --gutter: calc(8.2 * var(--across)); position: absolute; left: calc(-41.2 * var(--across)); width: calc(82 * var(--across)); top: calc(4 * var(--up)); bottom: calc(5.4 * var(--up)); overflow: hidden; }
   .flow { height: 100%; columns: 2; column-gap: var(--gutter); column-fill: auto; }
-  .flow :global(.work-post) { font-size: 0.75rem; line-height: 1.62; }
+  .flow :global(.work-post) { font-size: 0.72rem; line-height: 1.62; }
   .flow :global(p), .flow :global(li) { orphans: 2; widows: 2; }
   .flow :global(h2), .flow :global(h3) { break-after: avoid; }
   .flow :global(table), .flow :global(.prose-table) { break-inside: avoid; font-size: 0.68rem; }
   .folio { position: absolute; bottom: calc(1.9 * var(--up)); font-size: 0.62rem; color: var(--color-text-muted); }
-  .folio.left { left: calc(-40 * var(--across)); } .folio.right { left: calc(38 * var(--across)); }
+  .folio.left { left: calc(-40 * var(--across)); } .folio.right { left: calc(37 * var(--across)); }
   .turn { position: absolute; color: var(--color-text-secondary); font-size: 0.8rem; cursor: pointer; }
   .turn[hidden] { display: none; }
   .turn.back { left: calc(-36 * var(--across)); bottom: calc(1.4 * var(--up)); padding: 0 0.4rem; }
-  .turn.on { left: calc(43.9 * var(--across) - 2.1rem); bottom: 1px; width: 2.2rem; height: 2.2rem; }
+  .turn.on { left: calc(44.3 * var(--across) - 2.5rem); bottom: 0; width: 2.5rem; height: 2.5rem; }
   .turn.on svg { width: 100%; height: 100%; }
-  .turn.on :global(.ink-shape) { stroke: none; fill: oklch(22.4% 0.008 285.6); }
-  .turn.on span { position: absolute; right: 0.15rem; bottom: -0.1rem; }
+  .turn.on .under { stroke: none; fill: var(--paper); }
+  .turn.on span { position: absolute; right: 0.35rem; bottom: 0.2rem; }
   .turn.on:hover { color: var(--color-pop); }
   @media (min-width: 2100px) and (min-height: 1250px) {
     .spread-place { --head: max(3.4rem, (var(--high) - 66 * var(--up)) * 0.4); --across: min((var(--wide) - 300px) / 94, 13.6px); --up: min((var(--high) - 130px) / 65.5, 12px); }
