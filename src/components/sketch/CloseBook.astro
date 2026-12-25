@@ -1,12 +1,14 @@
 ---
 // SKETCH. Leaning in over the right-hand page of the book. The page lies flat;
-// what makes it paper is its surface (make-paper.ts), its worn edges and the
-// shade where it goes into the fold.
+// what makes it paper is what the pen finds on it (leaves.ts): fibres, thicker
+// patches, shade along the fold and the edges, and a corner that has turned.
 import BookWood from './BookWood.astro';
-import { FOOT, HEAD, PAST, REACH, pieces } from './leaves';
+import { FOOT, GRAIN, HEAD, PAST, REACH, edgeShade, grain, pieces } from './leaves';
 interface Props { head?: string }
 const { head } = Astro.props;
 const drawn = pieces();
+/** The shade in the fold and along the free edge: how wide, how far apart its strokes are, how high a tile of them is, and how far a stroke climbs, px. */
+const FOLD = { wide: 40, gap: 4.6, high: 640, slant: 15 }, EDGE = { wide: 15, gap: 5.4, high: 520, slant: 6 };
 const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
 ---
 <div class="place">
@@ -15,8 +17,21 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink piece head" viewBox={box(-10, HEAD + 10)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.head} />
     <svg class="ink piece middle" viewBox={box(0, 100)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.middle} />
     <svg class="ink piece foot" viewBox={box(0, FOOT)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.foot} />
-    <i class="leaf left" aria-hidden="true"></i>
-    <i class="leaf right" aria-hidden="true"></i>
+    <svg class="defs" aria-hidden="true"><defs>
+      <pattern id="grain" width={GRAIN.wide} height={GRAIN.high} patternUnits="userSpaceOnUse" set:html={grain()} />
+      {[['fold-right', 91], ['fold-left', 38]].map(([id, seed]) => <pattern id={id} width={FOLD.wide} height={FOLD.high} patternUnits="userSpaceOnUse" set:html={edgeShade(FOLD, Number(seed))} />)}
+      <pattern id="edge" width={EDGE.wide} height={EDGE.high} patternUnits="userSpaceOnUse" set:html={edgeShade(EDGE, 57)} />
+    </defs></svg>
+    {['left', 'right'].map((side) => (
+      <div class={`leaf ${side}`} aria-hidden="true">
+        <svg class="marks">
+          <rect class="grain" width="100%" height="100%" fill="url(#grain)" />
+          <rect class="fold" width={FOLD.wide} height="100%" fill={`url(#fold-${side})`} />
+        </svg>
+        <svg class="marks free" width={EDGE.wide}><rect class="edge" width="100%" height="100%" fill="url(#edge)" /></svg>
+      </div>
+    ))}
+    <svg class="ink corner" viewBox="0 0 40 40" aria-hidden="true"><path class="next" d="M0 0H40V40Z" /><path class="flap" d="M0 0Q7 17 3 35Q21 32 40 40Q19 21 0 0Z" /><path class="ink-fine" d="M7 13L8 30M12 18L13 30M17 23L18 31M23 28L24 33" /></svg>
     <div class="print">
       {head && <p class="running"><span>{head}</span></p>}
       <slot />
@@ -28,7 +43,7 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .place {
     --high: calc(100dvh / var(--zoom)); --wide: calc(100vw / var(--zoom));
     --page: min(var(--wide) - 118px, 790px); --spine: max(84px, 50% - 0.47 * var(--page));
-    --color-text-muted: oklch(75% 0.0105 78.2); --color-text-secondary: oklch(81% 0.0091 84.6);
+    --color-text-muted: oklch(72% 0.0105 78.2); --color-text-secondary: oklch(79% 0.0091 84.6);
     position: relative; min-height: var(--high); padding: 3.1rem 0 6.5rem; overflow-x: clip;
   }
   .book { position: relative; z-index: 1; margin-left: var(--spine); width: var(--page); }
@@ -38,25 +53,36 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .piece.foot { bottom: calc(-1 * var(--past)); height: var(--footHigh); }
   .book :global(.board) { fill: oklch(22% 0.008 285.6); }
   .book :global(.under) { fill: oklch(24.5% 0.0095 285.6); stroke-opacity: 0.62; }
-  /* The paper: worn darker at its edges, clouded, and with a tooth. Sizes are screen px, so that the tooth stays fine at any zoom. */
+  .defs { position: absolute; width: 0; height: 0; }
+  /* The sheet in the forest's own greys, lighter where the light falls on it; the rest is the pen's. */
   .leaf {
-    --worn: oklch(18% 0.008 60 / 0.3); --none: oklch(15% 0.008 60 / 0);
-    position: absolute; inset: 0 0 14px; pointer-events: none; border: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); border-left: 0;
+    --line: calc(1px / var(--zoom)); --turned: 40px;
+    /* Where the sheet is thinner the dark shows through, where it is thicker it takes the light. */
+    --shade: oklch(17.5% 0.006 285.6 / 0.42); --thin: oklch(17.5% 0.006 285.6 / 0.3); --no-shade: oklch(17.5% 0.006 285.6 / 0); --thick: oklch(46% 0.014 285.6 / 0.26); --no-light: oklch(46% 0.014 285.6 / 0);
+    position: absolute; inset: 0 0 14px; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); border: var(--line) solid currentColor; border-left: 0;
     background:
-      linear-gradient(to right, oklch(13% 0.005 285.6 / 0.8), oklch(13% 0.005 285.6 / 0.38) 2.5%, oklch(13% 0.005 285.6 / 0.13) 7%, oklch(13% 0.005 285.6 / 0) 14%),
-      linear-gradient(to left, var(--worn), var(--none) 5%),
-      linear-gradient(to bottom, var(--worn), var(--none) 34px),
-      linear-gradient(to top, var(--worn), var(--none) 44px),
-      url(/paper/clouds.webp) 0 0 / calc(1130px / var(--zoom)),
-      url(/paper/tooth.webp) 0 0 / calc(680px / var(--zoom));
+      linear-gradient(to right, oklch(17.5% 0.006 285.6), oklch(17.5% 0.006 285.6 / 0.45) 3%, oklch(17.5% 0.006 285.6 / 0) 13%),
+      linear-gradient(to left, var(--shade), var(--no-shade) 4.5%), linear-gradient(to bottom, var(--shade), var(--no-shade) 30px), linear-gradient(to top, var(--shade), var(--no-shade) 40px),
+      radial-gradient(closest-side, var(--thin), var(--no-shade)) 34% 60px / 520px 380px, radial-gradient(closest-side, var(--thin), var(--no-shade)) -120px 520px / 610px 470px,
+      radial-gradient(closest-side, var(--thick), var(--no-light)) 300px 210px / 700px 560px, radial-gradient(closest-side, var(--thick), var(--no-light)) -260px -180px / 830px 640px,
+      oklch(28.4% 0.0108 285.6);
   }
+  .leaf.right { clip-path: polygon(0 0, calc(100% - var(--turned)) 0, 100% var(--turned), 100% 100%, 0 100%); }
+  .marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .marks.free { left: auto; width: 15px; transform: scaleX(-1); }
+  .defs :global(path) { fill: none; stroke: currentColor; stroke-width: calc(1px / var(--zoom)); stroke-linecap: round; }
+  .defs { color: var(--forest-ink, var(--color-text-muted)); }
+  .defs :global(.long) { opacity: 0.2; } .defs :global(.short) { opacity: 0.27; } .defs :global(.hatch) { opacity: 0.1; }
+  .fold { opacity: 0.34; } .edge { opacity: 0.26; }
+  .corner { position: absolute; top: 0; right: 0; width: 40px; height: 40px; pointer-events: none; }
+  .corner .next { fill: oklch(24.5% 0.0095 285.6); stroke: none; } .corner .flap { fill: oklch(35% 0.0125 285.6); }
   .leaf.left { left: -100%; right: 100%; transform: scaleX(-1); }
   .print { position: relative; min-height: calc(var(--high) - 9rem); padding: 2.6rem 9.5% 6.2rem 12.5%; }
   .ribbon { position: absolute; left: calc(0.004 * var(--page)); top: -3px; width: 26px; height: min(100% + 14px, 1500px); pointer-events: none; }
   .ribbon path { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
   /* What is drawn on the page is drawn on paper: its insides are the paper's tone, not the night's. */
-  .print :global(.twig) { --color-bg: oklch(33.6% 0.004 300); --paper: oklch(36% 0.004 300); }
-  .print :global(.drawing .p) { fill: oklch(33.6% 0.004 300); } .print :global(.drawing .ph) { fill: oklch(26% 0.005 300); }
+  .print :global(.twig) { --color-bg: oklch(29.6% 0.011 285.6); --paper: oklch(32% 0.012 285.6); }
+  .print :global(.drawing .p) { fill: oklch(29.6% 0.011 285.6); } .print :global(.drawing .ph) { fill: oklch(23% 0.008 285.6); }
   .running { margin-bottom: 1.7rem; font-size: 0.68rem; letter-spacing: 0.02em; color: var(--color-text-muted); }
 
   .print :global(.after) { font-weight: 400; color: var(--color-text-secondary); font-style: normal; }
