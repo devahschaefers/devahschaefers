@@ -1,0 +1,15 @@
+---
+// SKETCH. Which sketch this is, and the others; not part of the design.
+const { now } = Astro.props as { now: string };
+const all = [['planks', 'Work 1'], ['notes', 'Work 2'], ['bark', 'Work 3'], ['spread', 'Book 1'], ['closeup', 'Book 2']];
+const to: Record<string, string> = { planks: '/sketch/planks/classroom-scraper', notes: '/sketch/notes/classroom-scraper', bark: '/sketch/bark/classroom-scraper', spread: '/sketch/spread', closeup: '/sketch/closeup' };
+---
+<nav class="mark" aria-label="Sketches">{all.map(([key, name]) => <a href={to[key]} data-astro-reload class:list={[key === now && 'on']}>{name}</a>)}</nav>
+<script>
+  // The real trips know nothing of these pages: leave them by an ordinary load.
+  document.querySelectorAll('[data-trail] a').forEach((a) => a.setAttribute('data-astro-reload', ''));
+</script>
+<style>
+  .mark { position: fixed; right: 0.5rem; bottom: 0.4rem; z-index: 60; display: flex; gap: 0.6rem; padding: 0.15rem 0.5rem; background: var(--color-bg); border-radius: 4px; font-size: 0.55rem; }
+  .mark a { color: var(--color-text-muted); text-decoration: none; } .mark a.on { color: var(--color-pop); }
+</style>

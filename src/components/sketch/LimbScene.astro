@@ -1,0 +1,25 @@
+---
+// SKETCH. The limb and its trunk behind a write-up, and the wood beyond.
+import '../work/thing.css';
+import woodInk from '../work/wood.css?raw';
+import { SIDE_REACH, sideSvg } from '../work/scenery';
+import { SCENE, limbScene } from './wood';
+interface Props { seed: number; year: number }
+const { seed, year } = Astro.props;
+const width = SCENE.right - SCENE.left, height = SCENE.up + SCENE.down;
+---
+<div class="scene woods" aria-hidden="true">
+  <style is:inline set:html={woodInk}></style>
+  {([-1, 1] as const).map((side) => (
+    <svg class:list={['side', side < 0 ? 'side--left' : 'side--right']} viewBox={`${side < 0 ? 0 : -SIDE_REACH} -460 ${SIDE_REACH} 2360`} width={SIDE_REACH} height={2360} set:html={sideSvg(side, 1900)} />
+  ))}
+  <svg class="limb" viewBox={`${SCENE.left} ${-SCENE.up} ${width} ${height}`} width={width} height={height} style={`margin:${-SCENE.up}px 0 0 ${SCENE.left}px`} set:html={limbScene(seed, year)} />
+</div>
+<style>
+  .scene { position: absolute; inset: 0; overflow: clip; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); --line: calc(1px / var(--zoom)); }
+  .scene svg { position: absolute; display: block; max-width: none; stroke-linecap: round; stroke-linejoin: round; opacity: var(--forest-lm, 1); }
+  .limb { left: var(--trunk); top: var(--limb); }
+  .side { top: -460px; opacity: 0.55 !important; }
+  .side--left { left: 0; } .side--right { right: 0; }
+  @media (max-width: 1500px) { .side { display: none !important; } }
+</style>
