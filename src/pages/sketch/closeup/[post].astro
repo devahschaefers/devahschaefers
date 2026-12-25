@@ -1,7 +1,7 @@
 ---
 // SKETCH: one post.
 import Layout from '../../../layouts/Layout.astro';
-import Book from '../../../components/sketch/BentBook.astro';
+import Book from '../../../components/sketch/CloseBook.astro';
 import Mark from '../../../components/sketch/Mark.astro';
 import ProseTable from '../../../components/ProseTable.astro';
 import Thing from '../../../components/work/Thing.astro';
@@ -18,8 +18,8 @@ const { Content } = await render(post);
     <a class="link-internal" href="/sketch/closeup" data-astro-reload>← Contents</a>
     <article>
       <header class="closeup">
-        <div class="top"><div><h1>{post.data.title}</h1><p>{post.data.context}</p></div><span class="plate" data-lies><Thing slug={slug} /></span></div>
-        <span class="rule" data-rule></span>
+        <div class="top"><div><h1>{post.data.title}</h1><p>{post.data.context}</p></div><span class="plate"><Thing slug={slug} /></span></div>
+        <span class="rule"></span>
       </header>
       <div class="work-post"><Content components={{ table: ProseTable }} /></div>
       <p class="folio"><a class="link-internal" href="/sketch/closeup" data-astro-reload>← Contents</a></p>
@@ -31,7 +31,7 @@ const { Content } = await render(post);
   .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 0.4rem; }
   h1 { font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--color-text); }
   p { font-size: 0.72rem; color: oklch(74% 0.09 270); }
-  .rule { display: block; height: 1.1rem; margin-bottom: 0.9rem; }
+  .rule { display: block; height: 1rem; margin-bottom: 1rem; border-bottom: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
   .folio { margin-top: 2.4rem; }
   .link-internal { font-size: 0.72rem; }
   .plate { flex: none; width: 6.4rem; color: var(--forest-ink, var(--color-text-muted)); }

@@ -11,9 +11,9 @@ const rows = posts.map((post) => ({ post, slug: getWorkPostSlug(post), minutes: 
 <ol class:list={['contents', book]}>
   {rows.map(({ post, slug, minutes }) => (
     <li><a href={`/sketch/${book}/${slug}`} data-astro-reload>
-      <span class="thing" data-lies><Thing slug={slug} /></span>
+      <span class="thing"><Thing slug={slug} /></span>
       <span class="entry">
-        <span class="line"><b>{post.data.title}</b><i data-rule="dots" aria-hidden="true"></i><em>{minutes} min</em></span>
+        <span class="line"><b>{post.data.title}</b><i aria-hidden="true"></i><em>{minutes} min</em></span>
         <span class="blurb">{post.data.blurb}</span>
         <span class="when">{post.data.context}</span>
       </span>
@@ -29,7 +29,7 @@ const rows = posts.map((post) => ({ post, slug: getWorkPostSlug(post), minutes: 
   .entry { flex: 1; min-width: 0; }
   .line { display: flex; align-items: baseline; gap: 0.5rem; }
   b { font-size: 0.8rem; font-weight: 600; color: var(--color-text); }
-  i { flex: 1; min-width: 0.6rem; height: 0.4rem; }
+  i { flex: 1; min-width: 0.6rem; border-bottom: 1.2px dotted var(--color-text-muted); opacity: 0.7; }
   em { font-style: normal; font-size: 0.7rem; white-space: nowrap; }
   .blurb { display: block; margin: 0.2rem 0; font-size: 0.72rem; line-height: 1.5; }
   .when { display: block; font-size: 0.66rem; color: oklch(74% 0.09 270); }

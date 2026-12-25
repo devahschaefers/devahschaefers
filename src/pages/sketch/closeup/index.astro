@@ -1,7 +1,7 @@
 ---
 // SKETCH: the list of posts.
 import Layout from '../../../layouts/Layout.astro';
-import Book from '../../../components/sketch/BentBook.astro';
+import Book from '../../../components/sketch/CloseBook.astro';
 import Contents from '../../../components/sketch/Contents.astro';
 import Mark from '../../../components/sketch/Mark.astro';
 import { TWIG_BOX, pressedTwig } from '../../../components/book/pressed';
@@ -9,7 +9,7 @@ import { TWIG_BOX, pressedTwig } from '../../../components/book/pressed';
 <Layout title="Sketch — Blogs" current="blogs" place="blogs">
   <Book>
     <section class="title-page closeup">
-      <svg data-lies class="ink twig" viewBox={TWIG_BOX} aria-hidden="true" set:html={pressedTwig()} />
+      <svg class="ink twig" viewBox={TWIG_BOX} aria-hidden="true" set:html={pressedTwig()} />
       <div><h1>Blogs</h1><p>[WIP] The full write-ups behind my work, and other thoughts.</p></div>
     </section>
     <section><h2 class="heading">Contents</h2><Contents book="closeup" /></section>
