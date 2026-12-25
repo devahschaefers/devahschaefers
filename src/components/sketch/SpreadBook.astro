@@ -1,0 +1,91 @@
+---
+// SKETCH, Book 1: the book lies open across the whole window, both pages
+// down, and the words run on from the left page to the right one. On from
+// there the page is turned; nothing scrolls.
+import BookWood from './BookWood.astro';
+import { flatBook, viewBox } from './facing';
+---
+<div class="spread-place" data-spread>
+  <BookWood />
+  <div class="book">
+    <svg class="ink" viewBox={viewBox()} preserveAspectRatio="none" aria-hidden="true" set:html={flatBook()} />
+    <div class="leaves" data-leaves><div class="flow" data-flow><slot /></div></div>
+    <span class="folio left" data-folio="left"></span><span class="folio right" data-folio="right"></span>
+    <button class="turn back" data-turn="-1" aria-label="Page back">←</button>
+    <button class="turn on" data-turn="1" aria-label="Turn the page"><svg class="ink" viewBox="0 0 40 40" aria-hidden="true"><path class="ink-shape" d="M40 2Q26 8 20 20T2 40L40 40Z" /><path class="ink-paper" d="M40 2Q26 8 20 20T2 40Q8 24 10 11Q24 9 40 2Z" /></svg><span>→</span></button>
+  </div>
+  <BookWood front />
+</div>
+<script>
+  function open() {
+    const place = document.querySelector<HTMLElement>('[data-spread]');
+    if (!place || place.dataset.ready) return;
+    place.dataset.ready = '1';
+    const leaves = place.querySelector<HTMLElement>('[data-leaves]')!, flow = place.querySelector<HTMLElement>('[data-flow]')!;
+    let at = 0;
+    const step = () => leaves.clientWidth + parseFloat(getComputedStyle(flow).columnGap), spreads = () => Math.max(1, Math.round((flow.scrollWidth + parseFloat(getComputedStyle(flow).columnGap)) / step()));
+    const show = () => {
+      const many = spreads();
+      at = Math.max(0, Math.min(many - 1, at));
+      flow.style.transform = `translateX(${-at * step()}px)`;
+      place.querySelector('[data-folio=left]')!.textContent = String(at * 2 + 1);
+      place.querySelector('[data-folio=right]')!.textContent = String(at * 2 + 2);
+      place.querySelector<HTMLElement>('[data-turn="1"]')!.hidden = at >= many - 1;
+      place.querySelector<HTMLElement>('[data-turn="-1"]')!.hidden = at === 0;
+      // Whatever is on another spread cannot be tabbed to.
+      history.replaceState(history.state, '', many > 1 && at ? `#${at * 2 + 1}` : location.pathname);
+    };
+    const turn = (by: number) => { const was = at; at += by; show(); if (at !== was) flow.animate([{ opacity: 0 }, { opacity: 1 }], 260); };
+    place.querySelectorAll<HTMLElement>('[data-turn]').forEach((button) => button.addEventListener('click', () => turn(Number(button.dataset.turn))));
+    addEventListener('keydown', (event) => { if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); turn(1); } if (['ArrowLeft', 'PageUp'].includes(event.key)) turn(-1); });
+    let quiet = 0;
+    addEventListener('wheel', (event) => { const now = performance.now(); if (now - quiet > 420 && Math.abs(event.deltaY) > 12) turn(Math.sign(event.deltaY)); quiet = now; }, { passive: true });
+    addEventListener('resize', show);
+    at = Math.floor((Number(location.hash.slice(1)) || 1) / 2);
+    show(); document.fonts?.ready.then(show);
+  }
+  open();
+</script>
+<style>
+  .spread-place {
+    --high: calc(100dvh / var(--zoom)); --wide: calc(100vw / var(--zoom));
+    --color-text-muted: oklch(67.5% 0.0105 78.2);
+    /* The book's own units across and up: it is as large as the window lets it be, and no larger than a line reads well. */
+    --head: 46px;
+    --across: min((var(--wide) - 30px) / 94, 14.2px);
+    --up: min((var(--high) - var(--head) - 16px) / 65.5, 11.2px);
+  }
+  .book { position: fixed; z-index: 1; left: 50%; top: var(--head); width: 0; height: calc(62 * var(--up)); }
+  .book > .ink { position: absolute; left: calc(-52 * var(--across)); top: calc(-8 * var(--up)); width: calc(104 * var(--across)); height: calc(79 * var(--up)); max-width: none; pointer-events: none; }
+  .book :global(.board) { fill: oklch(22.4% 0.008 285.6); }
+  .book :global(.ink-ribbon) { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
+  .leaves { --gutter: calc(9.4 * var(--across)); position: absolute; left: calc(-40 * var(--across)); width: calc(80 * var(--across)); top: calc(5.2 * var(--up)); bottom: calc(6.4 * var(--up)); overflow: hidden; }
+  .flow { height: 100%; columns: 2; column-gap: var(--gutter); column-fill: auto; }
+  .flow :global(.work-post) { font-size: 0.75rem; line-height: 1.62; }
+  .flow :global(p), .flow :global(li) { orphans: 2; widows: 2; }
+  .flow :global(h2), .flow :global(h3) { break-after: avoid; }
+  .flow :global(table), .flow :global(.prose-table) { break-inside: avoid; font-size: 0.68rem; }
+  .folio { position: absolute; bottom: calc(1.9 * var(--up)); font-size: 0.62rem; color: var(--color-text-muted); }
+  .folio.left { left: calc(-40 * var(--across)); } .folio.right { left: calc(38 * var(--across)); }
+  .turn { position: absolute; color: var(--color-text-secondary); font-size: 0.8rem; cursor: pointer; }
+  .turn[hidden] { display: none; }
+  .turn.back { left: calc(-36 * var(--across)); bottom: calc(1.4 * var(--up)); padding: 0 0.4rem; }
+  .turn.on { left: calc(43.9 * var(--across) - 2.1rem); bottom: 1px; width: 2.2rem; height: 2.2rem; }
+  .turn.on svg { width: 100%; height: 100%; }
+  .turn.on :global(.ink-shape) { stroke: none; fill: oklch(22.4% 0.008 285.6); }
+  .turn.on span { position: absolute; right: 0.15rem; bottom: -0.1rem; }
+  .turn.on:hover { color: var(--color-pop); }
+  @media (min-width: 2100px) and (min-height: 1250px) {
+    .spread-place { --head: max(3.4rem, (var(--high) - 66 * var(--up)) * 0.4); --across: min((var(--wide) - 300px) / 94, 13.6px); --up: min((var(--high) - 130px) / 65.5, 12px); }
+    .flow :global(.work-post) { font-size: 0.86rem; }
+  }
+  /* In a low window the boards hang in a row over the book. */
+  @media (min-width: 1024px) and (max-width: 2099px) {
+    :global(.trail--corner) { left: 78px !important; top: 0.75rem !important; }
+    :global(.trail--corner .board) { top: 0 !important; right: auto !important; left: 0; }
+    :global(.trail--corner .board[data-board='home']) { left: -64px; }
+    :global(.trail--corner .board[data-board='work']) { left: 0; }
+    :global(.trail--corner .board[data-board='classes']) { left: 62px; }
+  }
+  @media (max-width: 1023px) { .book { position: relative; } }
+</style>

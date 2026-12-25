@@ -48,7 +48,7 @@ const points = POINTS[piece.slug] ?? [[14, -78], [20, -48], [16, -20], [8, -10]]
       if (!points[i]) return;
       const at = note.getBoundingClientRect(), x = (at.left - box.left) / zoom - 9, y = (at.top - box.top) / zoom + 10;
       const px = (thing.left - box.left + (points[i][0] + 62) * unit) / zoom, py = (thing.top - box.top + (points[i][1] + 98) * unit) / zoom;
-      d += `M${x} ${y}Q${x - 34} ${y - 1} ${x - 46} ${y + (py > y ? 4 : -4)}L${px} ${py}m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
+      d += `M${x} ${y}H${x - 16}L${px} ${py}m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
     });
     page.querySelector('.leads path')!.setAttribute('d', d);
   }
@@ -57,7 +57,7 @@ const points = POINTS[piece.slug] ?? [[14, -78], [20, -48], [16, -20], [8, -10]]
 <style>
   .limb-page {
     --high: calc(100dvh / var(--zoom));
-    --trunk: min(100% + 60px, 50% + 640px);
+    --trunk: max(100% + 150px, 50% + 700px);
     --larger: 2.7;
     --limb: calc(var(--high) - 118px);
     --color-text-secondary: oklch(76.5% 0.0091 84.6);
@@ -67,15 +67,15 @@ const points = POINTS[piece.slug] ?? [[14, -78], [20, -48], [16, -20], [8, -10]]
   .stands :global(.drawing) { --line: calc(1px / var(--zoom) / var(--larger)); width: 100%; height: auto; color: var(--forest-ink, var(--color-text-muted)); }
   .leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .leads path { fill: none; stroke: var(--color-pop); stroke-width: calc(1px / var(--zoom)); opacity: 0.85; }
-  article { position: absolute; left: max(23.4rem, 50% - 4rem); right: max(1.6rem, 50% - 29rem); bottom: calc(100% - var(--limb) + 1.6rem); max-width: 33rem; font-size: 0.82rem; line-height: 1.6; color: var(--color-text-secondary); }
+  article { position: absolute; left: max(23.4rem, 50% - 4rem); right: 1.6rem; bottom: calc(100% - var(--limb) + 1.6rem); max-width: 33rem; font-size: 0.82rem; line-height: 1.6; color: var(--color-text-secondary); }
   h1 { margin-top: 0.7rem; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--color-text); }
   .meta { margin-bottom: 1.1rem; font-size: 0.78rem; } .dates { color: oklch(74% 0.09 270); }
   .note { margin-bottom: 0.95rem; }
   .note :global(strong) { color: var(--color-text); font-weight: 600; }
   @media (min-width: 2100px) and (min-height: 1250px) {
-    .limb-page { --larger: 3.9; --limb: calc(var(--high) - 250px); }
-    .stands { left: calc(50% - 38rem); }
-    article { left: calc(50% - 5.5rem); max-width: 37rem; font-size: 0.9rem; bottom: calc(100% - var(--limb) + 4rem); }
+    .limb-page { --trunk: min(100% - 60px, 50% + 690px); --larger: 3.9; --limb: calc(var(--high) - 250px); }
+    .stands { left: calc(50% - 37rem); }
+    article { left: calc(50% - 5.5rem); right: auto; width: 34rem; font-size: 0.9rem; bottom: calc(100% - var(--limb) + 4rem); }
     h1 { font-size: 1.5rem; }
     .note { margin-bottom: 1.4rem; }
   }

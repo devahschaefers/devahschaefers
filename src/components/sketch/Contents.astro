@@ -1,0 +1,41 @@
+---
+// SKETCH. The list of posts as a book has it: a drawing, the title, what it is about, a line of dots to its page.
+import Thing from '../work/Thing.astro';
+import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { getCollection } from 'astro:content';
+const { book } = Astro.props as { book: 'spread' | 'closeup' };
+const posts = groupWorkPosts(await getCollection('work')).posts.filter((post) => post.data.published).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+const words = (text = '') => text.split(/\s+/).length;
+let next = 1;
+const rows = posts.map((post) => { const page = next; next += Math.ceil(words(post.body) / 150); return { post, slug: getWorkPostSlug(post), page }; });
+---
+<ol class:list={['contents', book]}>
+  {rows.map(({ post, slug, page }) => (
+    <li><a href={`/sketch/${book}/${slug}`} data-astro-reload>
+      <span class="thing"><Thing slug={slug} /></span>
+      <span class="entry">
+        <span class="line"><b>{post.data.title}</b><i aria-hidden="true"></i><em aria-hidden="true">{page}</em></span>
+        <span class="blurb">{post.data.blurb}</span>
+        <span class="when">{post.data.context}</span>
+      </span>
+    </a></li>
+  ))}
+</ol>
+<style>
+  .contents { list-style: none; padding: 0; }
+  li + li { margin-top: 1.5rem; }
+  a { display: flex; align-items: center; gap: 1.1rem; color: var(--color-text-secondary); text-decoration: none; }
+  .thing { flex: none; width: 5.4rem; color: var(--forest-ink, var(--color-text-muted)); transition: color 0.2s; }
+  .thing :global(.drawing) { width: 100%; height: auto; }
+  .entry { flex: 1; min-width: 0; }
+  .line { display: flex; align-items: baseline; gap: 0.5rem; }
+  b { font-size: 0.86rem; font-weight: 600; color: var(--color-text); }
+  i { flex: 1; min-width: 0.6rem; border-bottom: 1.5px dotted var(--color-text-muted); opacity: 0.6; }
+  em { font-style: normal; font-size: 0.78rem; }
+  .blurb { display: block; margin: 0.2rem 0; font-size: 0.72rem; line-height: 1.5; }
+  .when { display: block; font-size: 0.66rem; color: oklch(74% 0.09 270); }
+  a:hover b, a:hover em { color: var(--color-pop); } a:hover .thing { color: var(--color-text-secondary); }
+  .closeup .thing { width: 7.6rem; } .closeup b { font-size: 1rem; } .closeup .blurb { font-size: 0.82rem; } .closeup .when { font-size: 0.76rem; }
+  @media (min-width: 2100px) { .spread .thing { width: 7rem; } .spread b { font-size: 1rem; } .spread .blurb { font-size: 0.82rem; } .spread .when { font-size: 0.74rem; } }
+  @media (max-width: 1023px) { .thing { width: 3.6rem !important; } }
+</style>

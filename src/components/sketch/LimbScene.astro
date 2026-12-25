@@ -21,5 +21,9 @@ const width = SCENE.right - SCENE.left, height = SCENE.up + SCENE.down;
   .limb { left: var(--trunk); top: var(--limb); }
   .side { top: -460px; opacity: 0.55 !important; }
   .side--left { left: 0; } .side--right { right: 0; }
+  /* What is behind the words stays quiet. */
+  :global([data-plane='far']), :global([data-plane='mid']) { opacity: 0.45 !important; }
+  /* Only where all of it is to be seen. */
+  @media (max-width: 2099px) { .limb :global(.year-cut) { display: none; } }
   @media (max-width: 1500px) { .side { display: none !important; } }
 </style>

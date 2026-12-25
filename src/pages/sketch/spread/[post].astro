@@ -1,0 +1,40 @@
+---
+// SKETCH: one post.
+import Layout from '../../../layouts/Layout.astro';
+import Book from '../../../components/sketch/SpreadBook.astro';
+import Mark from '../../../components/sketch/Mark.astro';
+import LeafRule from '../../../components/LeafRule.astro';
+import ProseTable from '../../../components/ProseTable.astro';
+import Thing from '../../../components/work/Thing.astro';
+import { getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
+import { getCollection, render } from 'astro:content';
+export async function getStaticPaths() {
+  return groupWorkPosts(await getCollection('work')).posts.filter((post) => post.data.published).map((post) => ({ params: { post: getWorkPostSlug(post) }, props: { post, slug: getWorkPostSlug(post) } }));
+}
+const { post, slug } = Astro.props;
+const { Content } = await render(post);
+---
+<Layout title={`Sketch — ${post.data.title}`} current="blogs" place="blogs">
+  <Book>
+    <article>
+      <header class="spread">
+        <a class="link-internal" href="/sketch/spread" data-astro-reload>← Contents</a>
+        <div class="top"><div><h1>{post.data.title}</h1><p>{post.data.context}</p></div><span class="plate"><Thing slug={slug} /></span></div>
+        <LeafRule />
+      </header>
+      <div class="work-post"><Content components={{ table: ProseTable }} /></div>
+    </article>
+  </Book>
+  <Mark now="spread" />
+</Layout>
+<style>
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 0.4rem; }
+  h1 { font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--color-text); }
+  p { font-size: 0.72rem; color: oklch(74% 0.09 270); }
+  .link-internal { font-size: 0.72rem; }
+  .plate { flex: none; width: 6.4rem; color: var(--forest-ink, var(--color-text-muted)); }
+  .plate :global(.drawing) { width: 100%; height: auto; }
+  .closeup h1 { font-size: 1.35rem; } .closeup p { font-size: 0.84rem; } .closeup .plate { width: 10rem; margin-right: 1.5rem; }
+  @media (min-width: 2100px) { .spread .plate { width: 11rem; } .spread h1 { font-size: 1.3rem; } .spread p { font-size: 0.82rem; } }
+  @media (max-width: 1023px) { .plate { width: 4.5rem !important; margin: 0 !important; } h1 { font-size: 1.05rem !important; } }
+</style>
