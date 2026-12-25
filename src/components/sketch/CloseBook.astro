@@ -3,12 +3,21 @@
 // what makes it paper is what the pen finds on it (leaves.ts): fibres, thicker
 // patches, shade along the fold and the edges, and a corner that has turned.
 import BookWood from './BookWood.astro';
+import { TONE, toneTile } from './tone';
 import { FOOT, GRAIN, HEAD, PAST, REACH, edgeShade, grain, pieces } from './leaves';
 interface Props { head?: string }
 const { head } = Astro.props;
-const drawn = pieces();
+const drawn = pieces(), tone = await toneTile();
+/** The pen's marks as pictures that repeat, so that the browser draws each once however long the page is. */
+const INK = '#a5a098', PEN = 0.6;
+const tile = (wide: number, high: number, marks: string, styles: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}"><style>path{fill:none;stroke:${INK};stroke-width:${PEN}px;stroke-linecap:round}${styles}</style>${marks}</svg>`)}")`;
 /** The shade in the fold and along the free edge: how wide, how far apart its strokes are, how high a tile of them is, and how far a stroke climbs, px. */
 const FOLD = { wide: 40, gap: 4.6, high: 640, slant: 15 }, EDGE = { wide: 15, gap: 5.4, high: 520, slant: 6 };
+const marks = {
+  grain: tile(GRAIN.wide, GRAIN.high, grain(), '.long{opacity:.2}.short{opacity:.27}.hatch{opacity:.1}'),
+  foldRight: tile(FOLD.wide, FOLD.high, edgeShade(FOLD, 91), 'path{opacity:.34}'), foldLeft: tile(FOLD.wide, FOLD.high, edgeShade(FOLD, 38), 'path{opacity:.34}'),
+  edge: tile(EDGE.wide, EDGE.high, `<g transform="translate(${EDGE.wide}) scale(-1 1)">${edgeShade(EDGE, 57)}</g>`, 'path{opacity:.26}'),
+};
 const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
 ---
 <div class="place">
@@ -17,20 +26,8 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink piece head" viewBox={box(-10, HEAD + 10)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.head} />
     <svg class="ink piece middle" viewBox={box(0, 100)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.middle} />
     <svg class="ink piece foot" viewBox={box(0, FOOT)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.foot} />
-    <svg class="defs" aria-hidden="true"><defs>
-      <pattern id="grain" width={GRAIN.wide} height={GRAIN.high} patternUnits="userSpaceOnUse" set:html={grain()} />
-      {[['fold-right', 91], ['fold-left', 38]].map(([id, seed]) => <pattern id={id} width={FOLD.wide} height={FOLD.high} patternUnits="userSpaceOnUse" set:html={edgeShade(FOLD, Number(seed))} />)}
-      <pattern id="edge" width={EDGE.wide} height={EDGE.high} patternUnits="userSpaceOnUse" set:html={edgeShade(EDGE, 57)} />
-    </defs></svg>
-    {['left', 'right'].map((side) => (
-      <div class={`leaf ${side}`} aria-hidden="true">
-        <svg class="marks">
-          <rect class="grain" width="100%" height="100%" fill="url(#grain)" />
-          <rect class="fold" width={FOLD.wide} height="100%" fill={`url(#fold-${side})`} />
-        </svg>
-        <svg class="marks free" width={EDGE.wide}><rect class="edge" width="100%" height="100%" fill="url(#edge)" /></svg>
-      </div>
-    ))}
+    <i class="leaf left" aria-hidden="true"></i>
+    <i class="leaf right" aria-hidden="true"></i>
     <svg class="ink corner" viewBox="0 0 40 40" aria-hidden="true"><path class="next" d="M0 0H40V40Z" /><path class="flap" d="M0 0Q7 17 3 35Q21 32 40 40Q19 21 0 0Z" /><path class="ink-fine" d="M7 13L8 30M12 18L13 30M17 23L18 31M23 28L24 33" /></svg>
     <div class="print">
       {head && <p class="running"><span>{head}</span></p>}
@@ -39,7 +36,7 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink ribbon" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true"><path class="ink-ribbon" d="M18 0C20 260 72 420 62 640S40 900 58 1000L88 1000C72 900 96 780 92 640S46 260 46 0Z" /></svg>
   </div>
 </div>
-<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000 }}>
+<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000, ...marks, tone, toneSize: `${TONE.wide}px ${TONE.high}px` }}>
   .place {
     --high: calc(100dvh / var(--zoom)); --wide: calc(100vw / var(--zoom));
     --page: min(var(--wide) - 118px, 790px); --spine: max(84px, 50% - 0.47 * var(--page));
@@ -53,30 +50,23 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .piece.foot { bottom: calc(-1 * var(--past)); height: var(--footHigh); }
   .book :global(.board) { fill: oklch(22% 0.008 285.6); }
   .book :global(.under) { fill: oklch(24.5% 0.0095 285.6); stroke-opacity: 0.62; }
-  .defs { position: absolute; width: 0; height: 0; }
   /* The sheet in the forest's own greys, lighter where the light falls on it; the rest is the pen's. */
   .leaf {
-    --line: calc(1px / var(--zoom)); --turned: 40px;
-    /* Where the sheet is thinner the dark shows through, where it is thicker it takes the light. */
-    --shade: oklch(17.5% 0.006 285.6 / 0.42); --thin: oklch(17.5% 0.006 285.6 / 0.3); --no-shade: oklch(17.5% 0.006 285.6 / 0); --thick: oklch(46% 0.014 285.6 / 0.26); --no-light: oklch(46% 0.014 285.6 / 0);
+    --line: calc(1px / var(--zoom)); --fold: var(--foldRight);
+    --shade: oklch(17.5% 0.006 285.6 / 0.42); --no-shade: oklch(17.5% 0.006 285.6 / 0);
     position: absolute; inset: 0 0 14px; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); border: var(--line) solid currentColor; border-left: 0;
+    /* Each shade is only as big as it has to be: Firefox pays for every px of a gradient at every scroll. */
     background:
-      linear-gradient(to right, oklch(17.5% 0.006 285.6), oklch(17.5% 0.006 285.6 / 0.45) 3%, oklch(17.5% 0.006 285.6 / 0) 13%),
-      linear-gradient(to left, var(--shade), var(--no-shade) 4.5%), linear-gradient(to bottom, var(--shade), var(--no-shade) 30px), linear-gradient(to top, var(--shade), var(--no-shade) 40px),
-      radial-gradient(closest-side, var(--thin), var(--no-shade)) 34% 60px / 520px 380px, radial-gradient(closest-side, var(--thin), var(--no-shade)) -120px 520px / 610px 470px,
-      radial-gradient(closest-side, var(--thick), var(--no-light)) 300px 210px / 700px 560px, radial-gradient(closest-side, var(--thick), var(--no-light)) -260px -180px / 830px 640px,
-      oklch(28.4% 0.0108 285.6);
+      var(--fold) 0 0 repeat-y, var(--edge) 100% 0 repeat-y, var(--grain) 0 0,
+      linear-gradient(to right, oklch(17.5% 0.006 285.6), oklch(17.5% 0.006 285.6 / 0.45) 23%, var(--no-shade)) 0 0 / 13% 100% no-repeat,
+      linear-gradient(to left, var(--shade), var(--no-shade)) 100% 0 / 4.5% 100% no-repeat,
+      linear-gradient(to bottom, var(--shade), var(--no-shade)) 0 0 / 100% 30px no-repeat,
+      linear-gradient(to top, var(--shade), var(--no-shade)) 0 100% / 100% 40px no-repeat,
+      var(--tone) 0 0 / var(--toneSize);
   }
-  .leaf.right { clip-path: polygon(0 0, calc(100% - var(--turned)) 0, 100% var(--turned), 100% 100%, 0 100%); }
-  .marks { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .marks.free { left: auto; width: 15px; transform: scaleX(-1); }
-  .defs :global(path) { fill: none; stroke: currentColor; stroke-width: calc(1px / var(--zoom)); stroke-linecap: round; }
-  .defs { color: var(--forest-ink, var(--color-text-muted)); }
-  .defs :global(.long) { opacity: 0.2; } .defs :global(.short) { opacity: 0.27; } .defs :global(.hatch) { opacity: 0.1; }
-  .fold { opacity: 0.34; } .edge { opacity: 0.26; }
   .corner { position: absolute; top: 0; right: 0; width: 40px; height: 40px; pointer-events: none; }
   .corner .next { fill: oklch(24.5% 0.0095 285.6); stroke: none; } .corner .flap { fill: oklch(35% 0.0125 285.6); }
-  .leaf.left { left: -100%; right: 100%; transform: scaleX(-1); }
+  .leaf.left { --fold: var(--foldLeft); left: -100%; right: 100%; transform: scaleX(-1); }
   .print { position: relative; min-height: calc(var(--high) - 9rem); padding: 2.6rem 9.5% 6.2rem 12.5%; }
   .ribbon { position: absolute; left: calc(0.004 * var(--page)); top: -3px; width: 26px; height: min(100% + 14px, 1500px); pointer-events: none; }
   .ribbon path { fill: oklch(31% 0.036 274); stroke: var(--color-pop); }
