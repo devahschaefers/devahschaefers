@@ -377,6 +377,11 @@ it, or on a phone above it.
   top are shares of the trip. `classes/plates.ts` paints the bag at four sizes
   with the same pen, and one gives way to the next, so that its lines stay as
   thin as all others while it grows ten times.
+- **The cover** turns on the wire in perspective (`onHinge()` in `opening.ts`).
+  With two pages the left one is on its back and comes round with it. With one
+  page its bare inside shows, and it goes on round behind the notebook. To be
+  seen opening it needs time, so the trip here is longer than the others:
+  `pace` in `trip/places/classes.ts`, which any place can have.
 
 On a trip, a page longer than the window is only as long as what is seen of it
 (`--shut-from`, `--shut-to`), so that it can be shut and put in the bag from
