@@ -64,6 +64,16 @@ export function cover(): string {
   return pen.take();
 }
 
+/** The inside of the cover, seen as it swings round behind the notebook: bare card, the wire's holes at its right. */
+export function coverInside(): string {
+  const pen = new Pen(619), { width: w, height: h } = COVER;
+  pen.add('ink-shape', leafOutline(w, h, 1, 16, 620));
+  pen.add('ink-line', `M${w - 40} 0.5Q${w - 41} ${h / 2} ${w - 40} ${h}`).add('ink-fine', `M${w - 46} 0.5L${w - 46} ${h}`);
+  pen.add('ink-fine', `M12 24L11 ${h - 24}M24 ${h - 11}Q${w / 2} ${h - 9.6} ${w - 52} ${h - 11}`);
+  pen.add('ink-fine', holes(w - 20, h));
+  return pen.take();
+}
+
 /** The wire where the notebook is folded right round: out of the hole, over the edge and away behind. */
 export function coilRound(height: number): string {
   const pen = new Pen(617), r = COIL_REACH;

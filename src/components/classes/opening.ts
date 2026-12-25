@@ -26,11 +26,15 @@ export function clock(u: number): number {
 }
 
 /** When each part happens, on that clock. The next begins before the last is over. */
-const FLAP = [0.5, 0.7] as const;
-const CONTENTS = [0.52, 0.72] as const;
-const RISE = [0.63, 0.79] as const;
-const TRAVEL = [0.755, 0.985] as const;
-const TURN = [0.8, 1] as const;
+const FLAP = [0.48, 0.66] as const;
+const CONTENTS = [0.5, 0.68] as const;
+const RISE = [0.58, 0.71] as const;
+const TRAVEL = [0.685, 0.91] as const;
+/** The longest part: the cover is to be seen opening, not to be gone. */
+const TURN = [0.7, 1] as const;
+/** Where the notebook has one page its cover is laid open sooner, and then goes on, round behind. */
+const TURN_ONE_PAGE = [0.7, 0.95] as const;
+const ROUND = [0.86, 1] as const;
 const part = ([from, to]: readonly [number, number], u: number) => smoothstep(from, to, clock(u));
 
 // ── The bag ────────────────────────────────────────────────────────────────
@@ -65,19 +69,26 @@ export function carried(u: number, book: ShutBook, mouth: Mouth): Affine {
   return [cos, sin, -sin, cos, x - cos * book.middle + sin * book.foot, y - sin * book.middle - cos * book.foot];
 }
 
-/** The nearer edge of a turning cover looks taller by this much. */
-const SWING = 0.05;
-/** The cover turns on the wire: first its outside, over the right-hand page, then its inside with the left-hand page on it. */
-const coverAngle = (u: number) => Math.PI * part(TURN, u);
-/** Something `wide` (0 to 1) as it looks while it turns on x = `spine`, its far edge raised by `swing` for each px of its width. */
-const turned = (wide: number, swing: number, spine: number): Affine => [wide, swing, 0, 1, spine * (1 - wide), -swing * spine];
-export function coverOver(u: number, spine: number): Affine {
-  const angle = coverAngle(u);
-  return turned(Math.max(0, Math.cos(angle)), -SWING * Math.sin(angle), spine);
-}
-export function pageOver(u: number, spine: number): Affine {
-  const angle = coverAngle(u);
-  return turned(Math.max(0, -Math.cos(angle)), SWING * Math.sin(angle), spine);
+/** The cover turns on the wire until it lies flat at the left; and from there on round, until the notebook hides it. Degrees. */
+const FLAT = 180;
+const FLAT_TO_HIDDEN = 120;
+/** How far the outside of the cover has been turned, in degrees: 0 shut, 90 edge on, and from there on it is not seen. */
+export const coverTurned = (u: number, isSpread: boolean) => FLAT * part(isSpread ? TURN : TURN_ONE_PAGE, u);
+/** What is on its back is drawn as it lies once that is flat, so it begins half a turn before: the left-hand page, or the bare inside, which goes on round. */
+export const backTurned = (u: number, isSpread: boolean) => coverTurned(u, isSpread) - FLAT + (isSpread ? 0 : FLAT_TO_HIDDEN * part(ROUND, u));
+/** The eye is this many widths of the cover away from it: the nearer, the larger its free edge as it comes round. */
+const EYE_AWAY = 3.8;
+
+/** What the cover turns on: the wire's place and the notebook's middle height, from the corner of what is turned, and how wide the cover is, CSS px. */
+export interface Hinge { x: number; y: number; width: number }
+/**
+ * The CSS transform of something on that hinge, turned by `degrees` towards
+ * the eye. Always the same functions, so that the browser goes from one
+ * keyframe to the next by the angle, and not by way of a matrix.
+ */
+export function onHinge({ x, y, width }: Hinge, degrees: number): string {
+  const px = (n: number) => `${n.toFixed(2)}px`;
+  return `translate(${px(x)},${px(y)}) perspective(${px(width * EYE_AWAY)}) rotateY(${(-degrees).toFixed(3)}deg) translate(${px(-x)},${px(-y)})`;
 }
 
 // ── What is there when ─────────────────────────────────────────────────────

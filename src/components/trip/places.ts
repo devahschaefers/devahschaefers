@@ -5,6 +5,7 @@
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import type { Aim, Strengths, Target } from './camera';
 import type { Plane } from './planes';
+import type { Pace } from './route';
 import { blogs } from './places/blogs';
 import { classes } from './places/classes';
 import { work } from './places/work';
@@ -24,6 +25,8 @@ export interface TripPlace {
   holds(path: string): boolean;
   /** what the camera ends up looking at */
   target: Target;
+  /** how many times as long as others the way there and the way home take, if there is more to see on it */
+  pace?: Pace;
   /** how strong things are by how near the camera is to it, 0 in the clearing and 1 there: where that differs from STRENGTH in camera.ts, and its own planes' */
   strength: Strengths;
   /** what of that is different when the camera comes from another place, or goes to one: the clearing is then not in the picture, and cannot hold up what the place's own page draws a little later */

@@ -38,9 +38,12 @@ export interface BagPlates {
   side: HTMLCanvasElement | null;
   limb: HTMLCanvasElement | null;
   cover: HTMLCanvasElement;
+  /** its inside, where the notebook has one page */
+  coverInside: HTMLCanvasElement | null;
 }
 
-export const keyOf = ({ W, H, zoom, near }: Sight) => [W, H, zoom.toFixed(3), near.unit.toFixed(4), window.devicePixelRatio].join(' ');
+/** The size of the bag follows from the window (stand.css) and is not part of this: measured before its page is there and after, it differs by a hair, and good bitmaps would be thrown away. */
+export const keyOf = ({ W, H, zoom }: Sight) => [W, H, zoom.toFixed(3), window.devicePixelRatio].join(' ');
 
 /** What the inks refer to, as it is on this page now. */
 function inkStyle(): string {
@@ -86,8 +89,10 @@ const WHOLE: Box = BAG_BOX;
 /** The trunk at two sizes, each as long as the window shows of it from that point of the way (`from`) on: this share of a window above the peg, and below it. */
 const TRUNK_SEEN = { above: 0.6, below: 0.95 };
 const TRUNK_LEVELS = [{ level: 'shut', from: 0.22 }, { level: 'open', from: 0.68 }] as const;
-/** Shut, the notebook is mostly seen at about this share of its full size. */
-const COVER_SEEN = 0.62;
+/** The cover is mostly seen at about this share of its full size: from the bag on, until it has turned. */
+const COVER_SEEN = 0.85;
+/** From this wide a window on the notebook lies open at two pages (Notebook.astro). */
+const SPREAD_FROM = 2520;
 /** The trees at the side are seen shrunk (trip/places/classes.ts): this many window heights of them, from the top of the page down. */
 const SIDE_SEEN = 1.35;
 
@@ -134,9 +139,10 @@ async function paintAll(page: Element, smallBag: string, sight: Sight, paint: ty
   }
   if (limbSvg && W >= Number((limbSvg as SVGElement).dataset.shown)) limb = lay(await paint(inked(limbSvg), 'woods', boxOf(limbSvg), zoom, WOOD_DENSITY), boxOf(limbSvg), boxOf(limbSvg));
 
-  const coverSvg = page.querySelector('[data-cover] > svg')!, card = boxOf(coverSvg);
-  const cover = lay(await paint(inked(coverSvg), 'ink', card, zoom * COVER_SEEN, DENSITY), card, card);
-  return { key: keyOf(sight), small, shut, opening, open, rim, trunk, side, limb, cover };
+  const paintCard = async (svg: Element) => { const card = boxOf(svg); return lay(await paint(inked(svg), 'ink', card, zoom * COVER_SEEN, DENSITY), card, card); };
+  const cover = await paintCard(page.querySelector('[data-cover] > svg')!);
+  const coverInside = W < SPREAD_FROM ? await paintCard(page.querySelector('[data-cover-inside] > svg')!) : null;
+  return { key: keyOf(sight), small, shut, opening, open, rim, trunk, side, limb, cover, coverInside };
 }
 
 function copyOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
@@ -162,4 +168,5 @@ export function layBag(plates: BagPlates, page: Element) {
   over(part('side'), [plates.side], []);
   over(part('limb'), [plates.limb], []);
   over(page.querySelector('[data-cover]'), [plates.cover], []);
+  over(page.querySelector('[data-cover-inside]'), [plates.coverInside], []);
 }

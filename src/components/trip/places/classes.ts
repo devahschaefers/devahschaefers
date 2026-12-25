@@ -6,7 +6,7 @@
 //
 // While the camera moves, all of it is bitmaps (components/classes/plates.ts).
 
-import { applied, bookThere, carried, contentsUp, coverOver, flapOpen, flapShut, pageOver, rimInFront, STILL, then, type Affine, type Mouth, type ShutBook } from '../../classes/opening';
+import { applied, backTurned, bookThere, carried, contentsUp, coverTurned, flapOpen, flapShut, onHinge, rimInFront, STILL, then, type Affine, type Mouth, type ShutBook } from '../../classes/opening';
 import { keyOf, layBag, paintBag, type BagPlates, type Sight, type Stand } from '../../classes/plates';
 import { BAG_BOX, HINGE_Y } from '../../classes/backpack';
 import { whenIdle } from '../../forest/present/bitmap';
@@ -107,8 +107,13 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   book.style.setProperty('--shut-to', `${(whole.height - to) / zoom}px`);
   add(book, 'notebook', (camera) => then(carried(camera.u, shut, mouth), seen(camera)));
   found[found.length - 1].isCovered = true;
-  add(book.querySelector('[data-cover]'), null, (camera) => coverOver(camera.u, left));
-  if (isSpread) add(book.querySelector('[data-leaf="left"]'), null, (camera) => pageOver(camera.u, left));
+  /** The cover, or what is on its back, turning on the wire. */
+  const turning = (el: Element, turned: typeof coverTurned) => {
+    const corner = el.getBoundingClientRect(), hinge = { x: (left - corner.left) / zoom, y: (whole.top + (from + to) / 2 - corner.top) / zoom, width: width / zoom };
+    found.push({ el, strength: null, transform: (camera) => onHinge(hinge, turned(camera.u, isSpread)) });
+  };
+  turning(book.querySelector('[data-cover]')!, coverTurned);
+  turning(book.querySelector(isSpread ? '[data-leaf="left"]' : '[data-cover-inside]')!, backTurned);
   add(part('rim'), 'rim', seen);
   levels(part('rim'));
   return found;
@@ -179,6 +184,8 @@ export const classes: TripPlace = {
   name: 'classes',
   holds: (path) => /^\/classes(\/|$)/.test(path),
   target,
+  // Time to see the notebook opened.
+  pace: { there: 1.34, home: 1.12 },
   strength: {
     far: (u) => 1 - 0.52 * smoothstep(0.25, 1, u),
     mid: (u) => 1 - 0.75 * smoothstep(0.2, 1, u),

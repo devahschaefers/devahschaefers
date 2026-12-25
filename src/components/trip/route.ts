@@ -59,8 +59,11 @@ export interface Stop {
   before: Aim;
   leg: Leg;
 }
+/** How many times as long as usual the way to a place, and the way back from it, take. */
+export interface Pace { there: number; home: number }
+const USUAL: Pace = { there: 1, home: 1 };
 /** What is known of a stop when a route is planned. */
-export interface Bound { target: Target; aim: Aim; before: Aim; u: number; speed: number; isGoal: boolean }
+export interface Bound { target: Target; aim: Aim; before: Aim; u: number; speed: number; isGoal: boolean; pace?: Pace }
 
 export interface Size { W: number; H: number }
 /** Where the camera is and where it is going, a second. */
@@ -97,17 +100,17 @@ function easeTo(least: number, from: Motion, to: Spot, seconds: number): number 
  */
 export function planRoute(bounds: readonly Bound[], now: Motion, isOnWay: boolean, size: Size, manner: Manner): Route {
   if (isOnWay && bounds.length === 1) {
-    const [{ isGoal, target, aim, before, u, speed }] = bounds, leg = planLeg(u, speed, isGoal ? 1 : 0);
+    const [{ isGoal, target, aim, before, u, speed, pace = USUAL }] = bounds, leg = isGoal ? planLeg(u, speed, 1, pace.there) : planLeg(u, speed, 0, pace.home);
     return { stops: [{ target, aim, before, leg }], line: null, seconds: leg.seconds, size };
   }
   const goal = bounds.find(({ isGoal }) => isGoal), to = goal ? wayTo(goal.target, goal.aim, 1, size) : HOME;
   const way = map((axis) => to[axis] - now.spot[axis]), inWindows = (a: Spot, b: Spot) => (a.x * b.x) / size.W ** 2 + (a.y * b.y) / size.H ** 2 + a.z * b.z;
-  let seconds = goal ? Math.max(SECONDS_LINE_LEAST, manner.seconds * (1 - goal.u) ** PART_OF_WAY) : SECONDS_BACK;
+  let seconds = goal ? Math.max(SECONDS_LINE_LEAST, manner.seconds * (goal.pace ?? USUAL).there * (1 - goal.u) ** PART_OF_WAY) : SECONDS_BACK;
   const towards = inWindows(now.speed, way);
   if (towards > 0) seconds = Math.min(seconds, Math.max(SECONDS_LEAST, (STOPPING * inWindows(way, way)) / towards));
-  const stops = bounds.map(({ isGoal, target, aim, u, speed }): Stop => {
+  const stops = bounds.map(({ isGoal, target, aim, u, speed, pace = USUAL }): Stop => {
     const starts = isGoal && !u ? manner.comesAfter * seconds : 0;
-    return { target, aim, before: aim, leg: isGoal ? { from: u, speed, to: 1, starts, seconds: seconds - starts } : planLeg(u, speed, 0, manner.putAway) };
+    return { target, aim, before: aim, leg: isGoal ? { from: u, speed, to: 1, starts, seconds: seconds - starts } : planLeg(u, speed, 0, manner.putAway * pace.home) };
   });
   const least = goal ? manner.easesBackTo({
     windows: Math.hypot(way.x / size.W, way.y / size.H), middle: (now.spot.z + to.z) / 2,

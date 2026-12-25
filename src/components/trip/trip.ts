@@ -119,7 +119,7 @@ function setOff(goal: Place, read: number): boolean {
     // Aimed as it was, unless it is where the camera goes and its page has yet to come.
     const aim = stop && (page || place !== to) ? stop.aim : place.aim(page, read);
     if (!aim || (!trip && place === here && !page)) return false;
-    bounds.push({ target: place.target, aim, before: stop ? aimAt(stop, trip!.route, t) : aim, ...(stop ? along(stop.leg, t) : { u: place === here ? 1 : 0, speed: 0 }), isGoal: place === to });
+    bounds.push({ target: place.target, aim, before: stop ? aimAt(stop, trip!.route, t) : aim, ...(stop ? along(stop.leg, t) : { u: place === here ? 1 : 0, speed: 0 }), isGoal: place === to, pace: place.pace });
   }
   if (!bounds.length) return false;
   const from: Motion = trip ? motionAt(trip.route, t) : here ? { ...RESTS, spot: wayTo(here.target, bounds[places.indexOf(here)].aim, 1, size) } : RESTS;
