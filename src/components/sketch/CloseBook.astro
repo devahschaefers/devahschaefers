@@ -61,6 +61,10 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
 
   .print :global(.after) { font-weight: 400; color: var(--color-text-secondary); font-style: normal; }
   .print :global(.work-post) { font-size: 0.86rem; line-height: 1.7; }
+  /* Tables are ruled on the page in ink. */
+  .print :global(.work-post :is(table, th, td)) { background: none; border: 0; }
+  .print :global(.work-post tr > *) { border-bottom: calc(1px / var(--zoom)) solid color-mix(in oklab, var(--color-text-muted) 38%, transparent); }
+  .print :global(.work-post thead tr > *) { border-bottom-color: var(--color-text-muted); }
   .print :global(.work-post code) { background: none; border: 0; padding: 0; }
   @media (min-width: 2100px) { .place { --page: 850px; padding-top: 5.4rem; } }
   @media (min-width: 1024px) and (max-width: 2099px) {
