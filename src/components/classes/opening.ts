@@ -76,6 +76,14 @@ const FLAT_TO_HIDDEN = 120;
 export const coverTurned = (u: number, isSpread: boolean) => FLAT * part(isSpread ? TURN : TURN_ONE_PAGE, u);
 /** What is on its back is drawn as it lies once that is flat, so it begins half a turn before: the left-hand page, or the bare inside, which goes on round. */
 export const backTurned = (u: number, isSpread: boolean) => coverTurned(u, isSpread) - FLAT + (isSpread ? 0 : FLAT_TO_HIDDEN * part(ROUND, u));
+/**
+ * Which side of the cover is towards the eye: one gives way to the other as it
+ * is edge on. Told here and not by backface-visibility, with which Safari
+ * shows a bitmap's back all the same.
+ */
+const EDGE_ON = 90;
+export const outsideSeen = (isSpread: boolean) => (u: number) => (coverTurned(u, isSpread) < EDGE_ON ? 1 : 0);
+export const backSeen = (isSpread: boolean) => (u: number) => (Math.abs(backTurned(u, isSpread)) < EDGE_ON ? 1 : 0);
 /** The eye is this many widths of the cover away from it: the nearer, the larger its free edge as it comes round. */
 const EYE_AWAY = 3.8;
 

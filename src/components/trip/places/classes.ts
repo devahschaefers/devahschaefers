@@ -6,7 +6,7 @@
 //
 // While the camera moves, all of it is bitmaps (components/classes/plates.ts).
 
-import { applied, backTurned, bookThere, carried, contentsUp, coverTurned, flapOpen, flapShut, onHinge, rimInFront, STILL, then, type Affine, type Mouth, type ShutBook } from '../../classes/opening';
+import { applied, backSeen, backTurned, bookThere, carried, contentsUp, coverTurned, flapOpen, flapShut, onHinge, outsideSeen, rimInFront, STILL, then, type Affine, type Mouth, type ShutBook } from '../../classes/opening';
 import { keyOf, layBag, paintBag, type BagPlates, type Sight, type Stand } from '../../classes/plates';
 import { BAG_BOX, HINGE_Y } from '../../classes/backpack';
 import { whenIdle } from '../../forest/present/bitmap';
@@ -108,12 +108,12 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
   add(book, 'notebook', (camera) => then(carried(camera.u, shut, mouth), seen(camera)));
   found[found.length - 1].isCovered = true;
   /** The cover, or what is on its back, turning on the wire. */
-  const turning = (el: Element, turned: typeof coverTurned) => {
+  const turning = (el: Element, side: 'outside' | 'back', turned: typeof coverTurned) => {
     const corner = el.getBoundingClientRect(), hinge = { x: (left - corner.left) / zoom, y: (whole.top + (from + to) / 2 - corner.top) / zoom, width: width / zoom };
-    found.push({ el, strength: null, transform: (camera) => onHinge(hinge, turned(camera.u, isSpread)) });
+    found.push({ el, strength: side + (isSpread ? '' : 'OnePage'), transform: (camera) => onHinge(hinge, turned(camera.u, isSpread)) });
   };
-  turning(book.querySelector('[data-cover]')!, coverTurned);
-  turning(book.querySelector(isSpread ? '[data-leaf="left"]' : '[data-cover-inside]')!, backTurned);
+  turning(book.querySelector('[data-cover]')!, 'outside', coverTurned);
+  turning(book.querySelector(isSpread ? '[data-leaf="left"]' : '[data-cover-inside]')!, 'back', backTurned);
   add(part('rim'), 'rim', seen);
   levels(part('rim'));
   return found;
@@ -203,6 +203,10 @@ export const classes: TripPlace = {
     side: comes(0.8, 0.99),
     limb: comes(0.62, 0.92),
     notebook: bookThere,
+    outside: outsideSeen(true),
+    outsideOnePage: outsideSeen(false),
+    back: backSeen(true),
+    backOnePage: backSeen(false),
     rim: rimInFront,
   },
   // The bag hangs on its own tree from the first.

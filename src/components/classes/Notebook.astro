@@ -133,7 +133,7 @@ const LONGEST = 1900;
   /* On a trip only so much of a long page is there as the window shows
      (--shut-from and --shut-to: trip/places/classes.ts); the cover lies over
      that, and its foot gets an edge. */
-  .cover { position: absolute; z-index: 1; left: -3px; right: -7px; top: calc(var(--shut-from, 0px) - 5px); bottom: calc(var(--shut-to, 0px) - 10px); visibility: hidden; backface-visibility: hidden; pointer-events: none; }
+  .cover { position: absolute; z-index: 1; left: -3px; right: -7px; top: calc(var(--shut-from, 0px) - 5px); bottom: calc(var(--shut-to, 0px) - 10px); visibility: hidden; pointer-events: none; }
   /* The same card, turned over: it lies across the wire from the cover. */
   .cover--inside { z-index: auto; left: auto; right: calc(100% - 3px); width: calc(100% + 10px); }
   .cover > svg { width: 100%; height: 100%; }
@@ -160,8 +160,6 @@ const LONGEST = 1900;
     .leaf--left { position: relative; }
     .cover { left: 50%; }
     .cover--inside { display: none; }
-    /* On the back of the cover until that is past the middle of its turn. */
-    :global(html[data-trip]) .leaf--left { backface-visibility: hidden; }
     :global(html[data-trip]) .leaves { clip-path: none; }
     :global(html[data-trip]) .leaves::after { content: none; }
     .leaf .page { padding-block: var(--head) var(--foot); }
