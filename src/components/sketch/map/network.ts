@@ -1,6 +1,7 @@
 // SKETCH. Plans the network of nerve cells down the EEG post's margin: where the
-// cells sit, two side by side where there is room, and the strands between them.
-// Every arm of a cell carries on as a strand to another cell; none ends loose.
+// cells sit, two side by side where there is room, and the one line that joins each
+// to the next. Around a cell several arms run together into that line, and at the
+// other end it fans out into the arms of the next cell. No arm ends loose.
 //
 // Units: CSS px from the margin's upper-left corner, y down.
 
@@ -34,37 +35,34 @@ const LAST_CELL_ABOVE_END = 24;
 /** The least way from the last row to the final cell, px. */
 const LAST_STEP_MIN = 112;
 
-/** Fewest arms on a cell: with two it would look like a bead on a line. */
-const FEWEST_ARMS = 3;
-/** How far from straight up or down an arm may point, rad: the signal's own arm, and one for a strand out to the side. */
-const LEAD_ARM_CONE = 0.8;
-const SIDE_ARM_TURN = 1.12;
-/** The least angle between two arms on the same side of a cell, rad: wide, so a cell is a star. */
-const ARM_GAP = 1;
-/** How far the signal's arm leans, rad, so its strand sweeps to one side and then the other. */
+/** Room a cell needs on either side of its middle, for its arms, px. */
+const CELL_HALF = 26;
+/** How far from straight up or down an arm may point, rad: the line's own arm, and the ones that run into the line. */
+const LINE_ARM_CONE = 0.75;
+const ROOT_TURN = { least: 0.92, most: 1.36 };
+/** The least angle between two arms on the same side of a cell, rad. */
+const ARM_GAP = 0.8;
+/** How far the line's arm leans, rad, so the line sweeps to one side and then the other. */
 const LEAN = 0.5;
-/** How far a strand runs on in the direction of its arm, as a part of its height. */
+/** How far a line runs on in the direction of its arm, as a part of its height. */
 const RUN_ON = 0.5;
+/** How far from the cell's middle an arm joins the line, px: one sooner, the other later. At most this part of the line. */
+const JOINS = [{ least: 38, most: 54 }, { least: 64, most: 98 }] as const;
+const JOINS_WITHIN = 0.46;
+/** How far an arm runs out before it turns to the line, px, and the parts of that it makes do with where there is less room. */
+const ROOT_RUN = { least: 12, most: 34 };
+const LESS_ROOM = [1, 0.65, 0.35, 0.15] as const;
+/** How often a cell goes without one of its side arms, so that no two look the same. */
+const ARM_MISSING = 0.3;
 
-/** How far out a side strand goes from the cells it is beside, px, and the least that still looks like its own strand. */
-const PASS_BY = [40, 30] as const;
-const PASS_BY_LEAST = 24;
-/** Free height a side strand needs at its farthest, above and below, px. */
-const PASS_BY_ROOM = 20;
-/** Room between a strand and a drawing, and between two strands that both go round it, px. */
-const STRAND_CLEAR = 9;
-const STRANDS_APART = 10;
-/** Room between a strand and the middle of a cell it only passes, px. */
-const CELL_CLEAR = { across: 14, down: 20 };
-/** Two strands may come together this near to an end of either, px. Elsewhere a side strand keeps `STRANDS_APART` from every other. */
-const STRANDS_MEET = 30;
-/** The tightest bend a side strand may make, as a radius, px. */
-const TIGHTEST_BEND = 11;
-/** The spacing of the points a strand is worked out at, px. */
-const STRAND_STEP = 5;
-/** Rounds of straightening for a strand that is pushed aside; by then it no longer moves. */
-const STRAND_ROUNDS = 1500;
-/** How strongly such a strand is drawn back to its own curve, against its stiffness of 1. */
+/** Room between a line and a drawing, and between two lines that both go round it, px. */
+const LINE_CLEAR = 9;
+const LINES_APART = 11;
+/** The spacing of the points a line is worked out at, px. */
+const LINE_STEP = 5;
+/** Rounds of straightening for a line that is pushed aside; by then it no longer moves. */
+const LINE_ROUNDS = 800;
+/** How strongly such a line is drawn back to its own curve, against its stiffness of 1. */
 const CURVE_PULL = 0.003;
 
 /** Height of one slice of the drawing, px. Only the slices near the reader are repainted. */
@@ -78,13 +76,13 @@ export interface PathSample {
   s: number;
 }
 
-/** A line from one cell to another. */
+/** One stroke: the line between two cells, or an arm that runs into it. */
 export interface Strand {
   d: string;
   yStart: number;
   yEnd: number;
   samples: PathSample[];
-  /** Whether the signal's bright point runs down it. The others only fill with ink. */
+  /** Whether it is the line, down which the signal's bright point runs. An arm only fills with ink. */
   leads: boolean;
 }
 
@@ -122,22 +120,32 @@ interface Cell {
   seed: number;
 }
 
-/** A strand before it has a shape. */
+/** The line between two cells. */
 interface Link {
   from: Cell;
   to: Cell;
-  /** For a side strand: which side it keeps to and the place it goes out to. */
-  aside?: { on: number; via: Point };
-  /** Whether the signal runs down it. */
-  leads: boolean;
   /** Which way it leans first, -1, 0 or 1. */
   lean: number;
-  /** Its place among the strands beside it, from the left. */
+  /** Its place among the lines beside it, from the left. */
   order: number;
   /** The directions of its two arms, each pointing out of its cell. */
   leaves: number;
   arrives: number;
   points: Point[];
+}
+
+/** An arm that runs into a line near a cell, or out of it. */
+interface Root {
+  link: Link;
+  end: 'from' | 'to';
+  /** Which side of the line it lies on. */
+  on: number;
+  /** Its direction, pointing out of the cell. */
+  angle: number;
+  /** How far from the cell's middle it joins the line, px. */
+  joins: number;
+  /** How far it runs out first, px. */
+  run: number;
 }
 
 const tenth = (n: number) => `${Math.round(n * 10) / 10}`;
@@ -273,7 +281,7 @@ export function strandAtY(samples: readonly PathSample[], y: number): { s: numbe
 function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
   const rng = mulberry32(NETWORK_SEED);
   const cell = (x: number, y: number, scale: number): Cell => ({ x, y, scale, seed: Math.floor(rng() * 1e6) });
-  const inside = (gap: Interval, x: number, y: number, scale: number) => cell(clamp(x, gap.left + PASS_BY_LEAST, gap.right - PASS_BY_LEAST), y, scale);
+  const inside = (gap: Interval, x: number, y: number, scale: number) => cell(clamp(x, gap.left + CELL_HALF, gap.right - CELL_HALF), y, scale);
   const around = (y: number) => [y - CELL_ROOM, y + CELL_ROOM] as const;
 
   const first = bestInterval(wide, drawings, ...around(FIRST_CELL_Y), portrait.x, ROOM_FOR_ONE);
@@ -300,7 +308,7 @@ function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
       lowerSide *= -1;
       rows.push([-1, 1].map((side) => {
         const x = gap.left + room * (0.5 + side * 0.27), own = y + side * lower;
-        const free = freeIntervals(wide, drawings, ...around(own)).some((iv) => x >= iv.left + PASS_BY_LEAST && x <= iv.right - PASS_BY_LEAST);
+        const free = freeIntervals(wide, drawings, ...around(own)).some((iv) => x >= iv.left + CELL_HALF && x <= iv.right - CELL_HALF);
         return cell(x, free ? own : y, 0.88 + rng() * 0.14);
       }));
     } else {
@@ -315,203 +323,128 @@ function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
   return rows;
 }
 
-interface Arm {
-  link: Link;
-  /** How far from straight on it points, rad, to the right: from down for a strand that leaves, from up for one that arrives. */
-  turn: number;
-}
-
-/** Turns each cell's arms towards where their strands go, and apart from each other. */
-function aimArms(cells: readonly Cell[], links: readonly Link[]) {
-  for (const cell of cells) for (const end of ['from', 'to'] as const) {
-    const arms = links.filter((link) => link[end] === cell).map((link): Arm => {
-      if (link.aside) return { link, turn: link.aside.on * SIDE_ARM_TURN };
-      const other = end === 'from' ? link.to : link.from;
-      // It sweeps out to one side, and comes in from the other.
-      return { link, turn: Math.atan2(other.x - cell.x, Math.abs(other.y - cell.y)) + link.lean * LEAN * (end === 'from' ? 1 : -1) };
-    }).sort((a, b) => a.turn - b.turn);
-    for (let round = 0; round < 40; round++) {
-      for (let i = 1; i < arms.length; i++) {
-        const a = arms[i - 1], b = arms[i], short = ARM_GAP - (b.turn - a.turn);
-        if (short <= 0) continue;
-        // A side arm stays where it is.
-        const share = a.link.leads === b.link.leads ? 0.5 : a.link.leads ? 1 : 0;
-        a.turn -= short * share;
-        b.turn += short * (1 - share);
-      }
-      for (const arm of arms) if (arm.link.leads) arm.turn = clamp(arm.turn, -LEAD_ARM_CONE, LEAD_ARM_CONE);
-    }
-    for (const { link, turn } of arms) if (end === 'from') link.leaves = Math.PI / 2 - turn; else link.arrives = turn - Math.PI / 2;
+/** Every row leads to the next. */
+function joinRows(rows: readonly Cell[][]): Link[] {
+  const links: Link[] = [];
+  const link = (from: Cell, to: Cell, lean: number, order: number) => links.push({ from, to, lean, order, leaves: 0, arrives: 0, points: [] });
+  let lean = 1;
+  for (let i = 0; i < rows.length - 1; i++) {
+    const row = rows[i], next = rows[i + 1];
+    if (row.length === next.length) row.forEach((from, k) => link(from, next[k], row.length === 1 ? lean : k ? 1 : -1, k));
+    else for (const from of row) next.forEach((to, k) => link(from, to, 0, Math.max(k, row.indexOf(from))));
+    lean *= -1;
   }
+  return links;
 }
 
-/** A bend from `a` to `b` that sets out along `out` and comes in along `into`, both leading down. It never runs back up or past where it is going. */
-function bend(a: Point, out: Point, b: Point, into: Point, aside: boolean): Point[] {
-  const high = b[1] - a[1], across = Math.abs(b[0] - a[0]);
-  const reach = ([dx, dy]: Point) => {
-    const down = (high * RUN_ON) / Math.max(dy, 0.01);
-    return aside && Math.abs(dx) > 0.01 ? Math.min(down, across / Math.abs(dx)) : down;
-  };
-  const first = reach(out), second = reach(into);
-  const c1: Point = [a[0] + out[0] * first, a[1] + out[1] * first], c2: Point = [b[0] - into[0] * second, b[1] - into[1] * second];
-  const steps = 48;
+/** Turns the arms of a cell: the lines' own towards where they go, and one out to each side, that joins the nearest line. */
+function growArms(cells: readonly Cell[], links: readonly Link[]): Root[] {
+  const roots: Root[] = [];
+  for (const cell of cells) {
+    const rng = mulberry32(cell.seed);
+    for (const end of ['from', 'to'] as const) {
+      // How far each points from straight on, rad, to the right: from down for a line that leaves, from up for one that arrives.
+      const lines = links.filter((link) => link[end] === cell).map((link) => {
+        const other = end === 'from' ? link.to : link.from;
+        // It sweeps out to one side, and comes in from the other.
+        return { link, turn: Math.atan2(other.x - cell.x, Math.abs(other.y - cell.y)) + link.lean * LEAN * (end === 'from' ? 1 : -1) };
+      }).sort((a, b) => a.turn - b.turn);
+      if (!lines.length) continue;
+      const sides = [-1, 1].map((on) => ({ on, turn: on * lerp(ROOT_TURN.least, ROOT_TURN.most, rng()) }));
+      const spare = LINE_ARM_CONE * 2 - ARM_GAP * (lines.length - 1);
+      lines.forEach((line, k) => {
+        const from = -LINE_ARM_CONE + ARM_GAP * k;
+        line.turn = clamp(line.turn, Math.max(from, sides[0].turn + ARM_GAP * (k + 1)), Math.min(from + spare, sides[1].turn - ARM_GAP * (lines.length - k)));
+      });
+      const point = (turn: number) => (end === 'from' ? Math.PI / 2 - turn : turn - Math.PI / 2);
+      for (const { link, turn } of lines) if (end === 'from') link.leaves = point(turn); else link.arrives = point(turn);
+      const soonest = rng() < 0.5 ? 0 : 1;
+      const missing = rng() < ARM_MISSING ? Math.floor(rng() * 2) : -1;
+      sides.forEach(({ on, turn }, k) => {
+        if (k === missing) return;
+        const { least, most } = JOINS[k === soonest ? 0 : 1];
+        roots.push({ link: lines[on < 0 ? 0 : lines.length - 1].link, end, on, angle: point(turn), joins: lerp(least, most, rng()) * cell.scale, run: lerp(ROOT_RUN.least, ROOT_RUN.most, rng()) });
+      });
+    }
+  }
+  return roots;
+}
+
+/** A curve from `a` to `b` by way of the two points it is drawn towards. */
+function curve(a: Point, c1: Point, c2: Point, b: Point, steps: number): Point[] {
   return Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, u = 1 - t, at = (k: 0 | 1) => u ** 3 * a[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t ** 3 * b[k];
     return [at(0), at(1)];
   });
 }
+const towards = ([x, y]: Point, [dx, dy]: Point, far: number): Point => [x + dx * far, y + dy * far];
 
 /**
- * The shape of a strand: a smooth curve out of one arm and into the other. Where something is in the
+ * The shape of a line: a smooth curve out of one arm and into the other. Where a drawing is in the
  * way it is pushed aside as a springy wire would be, so it has no corners there either.
  */
-function layStrand({ from, to, aside, leaves, arrives }: Link, obstacles: readonly Box[], wide: number): Point[] {
+function layLine({ from, to, order, leaves, arrives }: Link, drawings: readonly Box[], wide: number): Point[] {
   const start = armTip(from.x, from.y, from.scale, leaves), end = armTip(to.x, to.y, to.scale, arrives);
-  const out: Point = [Math.cos(leaves), Math.sin(leaves)], into: Point = [-Math.cos(arrives), -Math.sin(arrives)], down: Point = [0, 1];
-  const curve = aside ? [...bend(start, out, aside.via, down, true), ...bend(aside.via, down, end, into, true).slice(1)] : bend(start, out, end, into, false);
-
-  const high = end[1] - start[1], count = Math.max(8, Math.round(high / STRAND_STEP)), step = high / count;
-  const heights = Array.from({ length: count + 1 }, (_, i) => start[1] + i * step);
-  const own = heights.map((y) => {
-    const i = Math.max(1, curve.findIndex((point) => point[1] >= y - 1e-6)), [x0, y0] = curve[i - 1], [x1, y1] = curve[i];
-    return lerp(x0, x1, y1 > y0 ? clamp((y - y0) / (y1 - y0), 0, 1) : 1);
-  });
-  const free = heights.map((y, i) => bestInterval(wide, obstacles, y - step, y + step, own[i], 12, STRAND_CLEAR, 4));
-  const xs = [...own];
-  const blocked = (i: number) => own[i] < free[i].left - 0.5 || own[i] > free[i].right + 0.5;
-  if (heights.some((_, i) => i > 1 && i < count - 1 && blocked(i))) {
-    for (let round = 0; round < STRAND_ROUNDS; round++) for (let i = 2; i < count - 1; i++) {
-      const rest = (4 * (xs[i - 1] + xs[i + 1]) - xs[i - 2] - xs[i + 2] + CURVE_PULL * own[i]) / (6 + CURVE_PULL);
+  const out: Point = [Math.cos(leaves), Math.sin(leaves)], back: Point = [Math.cos(arrives), Math.sin(arrives)];
+  const high = end[1] - start[1], own = curve(start, towards(start, out, (high * RUN_ON) / out[1]), towards(end, back, (high * RUN_ON) / -back[1]), end, 60);
+  const count = Math.max(8, Math.round(high / LINE_STEP)), step = high / count;
+  const heights = Array.from({ length: count + 1 }, (_, i) => start[1] + i * step), aims = heights.map((y) => xAt(own, y));
+  // Of two that go round the same drawing, the farther one leaves room for the nearer.
+  const obstacles = drawings.map(({ left, right, top, foot }) => ({ left: left - (order === 0 ? LINES_APART : 0), right: right + (order === 1 ? LINES_APART : 0), top, foot }));
+  const free = heights.map((y, i) => bestInterval(wide, obstacles, y - step, y + step, aims[i], 12, LINE_CLEAR, 4));
+  const xs = [...aims];
+  if (aims.some((x, i) => i > 1 && i < count - 1 && (x < free[i].left || x > free[i].right))) {
+    for (let round = 0; round < LINE_ROUNDS; round++) for (let i = 2; i < count - 1; i++) {
+      const rest = (4 * (xs[i - 1] + xs[i + 1]) - xs[i - 2] - xs[i + 2] + CURVE_PULL * aims[i]) / (6 + CURVE_PULL);
       xs[i] = clamp(rest, free[i].left, free[i].right);
     }
   }
   return heights.map((y, i) => [xs[i], y]);
 }
 
-/** Whether a side strand lies well: no tight bend, clear of the cells it passes, and of every other strand, crossing none. */
-function liesWell(link: Link, links: readonly Link[], cells: readonly Cell[]): boolean {
-  const { points, from, to } = link, xAt = (line: readonly Point[], y: number) => {
-    const at = (y - line[0][1]) / (line[1][1] - line[0][1]), i = clamp(Math.floor(at), 0, line.length - 2);
-    return lerp(line[i][0], line[i + 1][0], at - i);
-  };
-  for (let i = 1; i < points.length - 1; i++) {
-    const [[x0, y0], [x1, y1], [x2, y2]] = [points[i - 1], points[i], points[i + 1]];
-    const turn = Math.abs(Math.atan2(x2 - x1, y2 - y1) - Math.atan2(x1 - x0, y1 - y0));
-    if (turn * TIGHTEST_BEND > (Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1)) / 2) return false;
-  }
-  if (cells.some(({ x, y }) => points.some(([px, py]) => Math.abs(py - y) < CELL_CLEAR.down && Math.abs(px - x) < CELL_CLEAR.across) && !(x === from.x && y === from.y) && !(x === to.x && y === to.y))) return false;
-  const top = points[0][1], foot = points[points.length - 1][1];
-  return links.every((other) => {
-    if (other === link) return true;
-    const line = other.points, start = Math.max(top, line[0][1]) + STRANDS_MEET, end = Math.min(foot, line[line.length - 1][1]) - STRANDS_MEET;
-    const shared = points.filter(([, y]) => y >= line[0][1] && y <= line[line.length - 1][1]).map(([x, y]) => ({ y, apart: x - xAt(line, y) }));
-    return shared.every(({ y, apart }, i) => (y < start || y > end || Math.abs(apart) >= STRANDS_APART) && (!i || apart * shared[i - 1].apart >= 0));
-  });
+/** Where a line that only runs down is at the height `y`. */
+function xAt(line: readonly Point[], y: number): number {
+  const i = clamp(line.findIndex((point) => point[1] >= y), 1, line.length - 1), [x0, y0] = line[i - 1], [x1, y1] = line[i];
+  return lerp(x0, x1, y1 > y0 ? clamp((y - y0) / (y1 - y0), 0, 1) : 1);
 }
 
-/** Joins the cells. Every row leads to the next, and side strands give each cell enough arms, where there is room for them. */
-function joinCells(rows: readonly Cell[][], { wide, drawings }: Margin): Link[] {
-  const cells = rows.flat(), links: Link[] = [];
-  const link = (from: Cell, to: Cell, lean: number, order: number, aside?: Link['aside']): Link =>
-    ({ from, to, aside, leads: !aside, lean, order, leaves: 0, arrives: 0, points: [] });
-  // The first cell also has the arm to the portrait.
-  const arms = (cell: Cell) => links.filter(({ from, to }) => from === cell || to === cell).length + (cell === cells[0] ? 1 : 0);
-  const lay = (of: readonly Link[]) => {
-    for (const one of of) {
-      const passed = cells.filter((cell) => cell !== one.from && cell !== one.to)
-        .map(({ x, y }) => ({ left: x - CELL_CLEAR.across, right: x + CELL_CLEAR.across, top: y - CELL_CLEAR.down, foot: y + CELL_CLEAR.down }));
-      // Of two that go round the same drawing, the farther one leaves room for the nearer.
-      const kept = drawings.map(({ left, right, top, foot }) => ({
-        left: left - (one.leads && one.order === 0 ? STRANDS_APART : 0), right: right + (one.leads && one.order === 1 ? STRANDS_APART : 0), top, foot,
-      }));
-      one.points = layStrand(one, [...kept, ...passed], wide);
-    }
-  };
-
-  let lean = 1;
-  for (let i = 0; i < rows.length - 1; i++) {
-    const row = rows[i], next = rows[i + 1];
-    if (row.length === next.length) row.forEach((from, k) => links.push(link(from, next[k], row.length === 1 ? lean : k ? 1 : -1, k)));
-    else for (const from of row) next.forEach((to, k) => links.push(link(from, to, 0, Math.max(k, row.indexOf(from)))));
-    lean *= -1;
+/** The shape of an arm: out to its side, round, and into the line in the line's own direction. Points run downwards. */
+function layRoot({ link, end, angle, joins, run }: Root, drawings: readonly Box[], wide: number): Point[] | null {
+  const cell = link[end], down = end === 'from' ? 1 : -1, { points } = link;
+  const top = points[0][1], foot = points[points.length - 1][1], within = (foot - top) * JOINS_WITHIN;
+  const y = end === 'from' ? Math.min(cell.y + joins, top + within) : Math.max(cell.y - joins, foot - within);
+  const tip = armTip(cell.x, cell.y, cell.scale, angle), into: Point = [xAt(points, y), y];
+  const slope = (xAt(points, y + LINE_STEP) - xAt(points, y - LINE_STEP)) / (2 * LINE_STEP), back = (Math.abs(y - tip[1]) * 0.55) * -down;
+  for (const part of LESS_ROOM) {
+    const shape = curve(tip, towards(tip, [Math.cos(angle), Math.sin(angle)], run * part), [into[0] + slope * back, into[1] + back], into, 14);
+    const clear = shape.every(([px, py]) => px > EDGE_LEFT - 6 && px < wide - EDGE_RIGHT + 4
+      && !drawings.some(({ left, right, top: t, foot: f }) => px > left - 5 && px < right + 5 && py > t - 5 && py < f + 5));
+    if (clear) return down > 0 ? shape : shape.reverse();
   }
-  aimArms(cells, links);
-  lay(links);
-
-  /** Joins two cells by a strand out to that side of (x, y), if one lies well there. */
-  const joinAside = (from: Cell, to: Cell, on: number, x: number, y: number): boolean => {
-    if (links.some((other) => other.aside?.on === on && (other.from === from || other.to === to))) return false;
-    const gap = freeIntervals(wide, drawings, y - PASS_BY_ROOM, y + PASS_BY_ROOM, STRAND_CLEAR, 0).find((iv) => x > iv.left && x < iv.right);
-    const room = gap ? (on < 0 ? x - gap.left : gap.right - x) : 0;
-    if (room < PASS_BY_LEAST) return false;
-    // Its arms push the others at both cells aside, so those strands change too.
-    const touched = links.filter((other) => [other.from, other.to].some((cell) => cell === from || cell === to));
-    const before = touched.map(({ leaves, arrives, points }) => ({ leaves, arrives, points }));
-    for (const out of PASS_BY) {
-      const added = link(from, to, 0, 0, { on, via: [x + on * Math.min(out, room), y] });
-      links.push(added);
-      aimArms([from, to], links);
-      lay([...touched, added]);
-      if (liesWell(added, links, cells) && touched.every((other) => other.leads || liesWell(other, links, cells))) return true;
-      links.pop();
-      touched.forEach((other, i) => Object.assign(other, before[i]));
-    }
-    return false;
-  };
-
-  // Past a cell that stands alone, by turns to its left and right.
-  let side = -1;
-  for (let i = 0; i < rows.length - 2; i++) {
-    const [passed, second] = rows[i + 1];
-    if (second) continue;
-    const on = [side, -side].find((way) => {
-      const outer = (row: Cell[]) => row[way > 0 ? row.length - 1 : 0];
-      return joinAside(outer(rows[i]), outer(rows[i + 2]), way, passed.x, passed.y);
-    });
-    // Not past two in a row, or it would be a rope.
-    if (on) { side = -on; i++; }
-  }
-  // A cell still short of an arm gets a second strand to a neighbour.
-  rows.forEach((row, i) => row.forEach((cell, k) => {
-    // Of two side by side, each tries its own outer side first.
-    const first = row.length === 2 ? (k ? 1 : -1) : side;
-    side *= -1;
-    for (const on of [first, -first]) for (const down of [true, false]) {
-      if (arms(cell) >= FEWEST_ARMS) return;
-      for (const other of rows[down ? i + 1 : i - 1] ?? []) {
-        const outer = on > 0 ? Math.max(cell.x, other.x) : Math.min(cell.x, other.x), y = (cell.y + other.y) / 2;
-        if (joinAside(down ? cell : other, down ? other : cell, on, (outer + (cell.x + other.x) / 2) / 2, y)) break;
-      }
-    }
-  }));
-  return links;
+  return null;
 }
 
 export function planNetwork(margin: Margin): PlannedNetwork {
   const { wide, high, portrait, drawings } = margin;
-  let rows = placeCells(margin), links = joinCells(rows, margin);
-  // Of two side by side, one that finds no room for a third arm is left out.
-  const armsOf = (cell: Cell) => links.filter(({ from, to }) => from === cell || to === cell).length;
-  for (let left = rows.length; left > 0; left--) {
-    const poor = rows.find((row) => row.length === 2 && row.some((cell) => armsOf(cell) < FEWEST_ARMS));
-    if (!poor) break;
-    const [a, b] = poor, out = armsOf(a) < armsOf(b) ? a : b;
-    rows = rows.map((row) => (row === poor ? row.filter((cell) => cell !== out) : row));
-    links = joinCells(rows, margin);
-  }
-  const cells = rows.flat();
+  const rows = placeCells(margin), cells = rows.flat(), links = joinRows(rows), grown = growArms(cells, links);
+  for (const link of links) link.points = layLine(link, drawings, wide);
+  const roots = grown.flatMap((root) => { const points = layRoot(root, drawings, wide); return points ? [{ ...root, points }] : []; });
 
   const strand = (points: Point[], leads: boolean): Strand => ({
     d: curveThrough(points), samples: sampleCurveThrough(points), yStart: points[0][1], yEnd: points[points.length - 1][1], leads,
   });
-  const strands = links.map(({ points, leads }) => strand(points, leads));
+  const strands = [...links.map(({ points }) => strand(points, true)), ...roots.map(({ points }) => strand(points, false))];
 
   // From the portrait straight into the first cell.
   const [first] = cells, entry = armTip(first.x, first.y, first.scale, -Math.PI / 2);
   strands.push(strand([[entry[0], 0], [entry[0], entry[1] / 2], entry], true));
 
   const neurons = cells.map((cell) => {
-    const arms = links.flatMap((link) => [...(link.from === cell ? [link.leaves] : []), ...(link.to === cell ? [link.arrives] : [])]);
+    const arms = [
+      ...links.filter(({ from }) => from === cell).map(({ leaves }) => leaves),
+      ...links.filter(({ to }) => to === cell).map(({ arrives }) => arrives),
+      ...roots.filter(({ link, end }) => link[end] === cell).map(({ angle }) => angle),
+    ];
     if (cell === first) arms.push(-Math.PI / 2);
     return buildNeuron(cell.x, cell.y, cell.scale, arms, cell.seed);
   });

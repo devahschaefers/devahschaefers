@@ -20,9 +20,9 @@ export interface NeuronGeometry {
 /** The body's radius at scale 1, px. */
 const BODY_R = 11.5;
 /** How far an arm reaches from the middle, in body radii. A strand takes over from there. */
-const ARM_REACH = 1.9;
+const ARM_REACH = 1.75;
 /** Half the width of an arm at its tip, px: about the pen's, so arm and strand read as one line. */
-const ARM_TIP_HALF = 0.6;
+const ARM_TIP_HALF = 0.25;
 /** How far to either side of an arm the body starts to rise into it, rad. */
 const SHOULDER = 0.28;
 /** How deep the hollow between two arms goes, in body radii, before the width of the gap is counted. */
