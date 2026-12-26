@@ -30,24 +30,19 @@
 .trail-ink .leafy { fill: oklch(27% 0.0105 285.6); }
 .trail-ink .dark { fill: oklch(20% 0.0075 285.6); }
 .trail-ink .violet { stroke: var(--color-pop); fill: oklch(31% 0.036 274); }
-/* The nerve (nerve.ts, neuron.ts): grey until a signal has been there, then in the pen's violet. */
-.link { --rim: oklch(57% 0.016 285.6); position: absolute; left: 0; pointer-events: none; }
-.link .axon { stroke: var(--rim); }
-.link .sleeve { fill: oklch(27.5% 0.011 285.6); stroke: oklch(50% 0.015 285.6); stroke-width: calc(var(--line) * 0.9); transition: stroke 0.5s, fill 0.5s; }
-.link .sleeve.lit { fill: oklch(31% 0.03 276); stroke: oklch(61% 0.075 274); }
-/* Twice as wide as a line: the flesh covers the inner half. */
-.link .rim { stroke: var(--rim); stroke-width: calc(var(--line) * 2); transition: stroke 0.5s; }
-.link .flesh { fill: oklch(27% 0.0105 285.6); stroke: none; transition: fill 0.5s; }
-.link .lit .rim { stroke: var(--color-pop); }
-.link .lit .flesh { fill: oklch(32% 0.042 275); }
-.link .grain { fill: oklch(58% 0.03 280); stroke: none; }
-.link .nucleus { fill: oklch(22% 0.012 285.6); stroke: oklch(66% 0.05 278); stroke-width: calc(var(--line) * 0.85); }
-.link .nucleolus { fill: var(--color-pop); stroke: none; }
-.link .glow { stroke: var(--color-pop); stroke-width: 3.4px; opacity: 0.62; }
-.link .head { stroke: oklch(94% 0.025 285.6); stroke-width: 2.1px; }
-.link .way { stroke: oklch(90% 0.045 280); stroke-width: 1.35px; }
-.link .lamp { fill: oklch(80% 0.1 276); stroke: none; opacity: calc(var(--glow, 0) * 0.62); }
-.link .halo { fill: var(--color-pop); stroke: none; opacity: calc(var(--glow, 0) * 0.13); }
-.link .spark { fill: oklch(90% 0.05 280); stroke: none; }
+/* The nerve (nerve.ts, neuron.ts): flat shapes, grey until a signal has been there, then in the pen's violet. */
+.nerve { --cell: oklch(41% 0.013 285.6); position: absolute; left: 0; pointer-events: none; }
+.nerve .axon { stroke: var(--cell); stroke-width: 2.3px; }
+.nerve .end { stroke: var(--cell); stroke-width: 1.6px; }
+.nerve :is(.flesh, .bulb) { fill: var(--cell); stroke: none; transition: fill 0.35s; }
+.nerve .lit { --cell: oklch(58% 0.098 275); }
+.nerve .nucleus { fill: oklch(22% 0.02 280); stroke: none; }
+.nerve .nucleolus { fill: oklch(74% 0.09 277); stroke: none; }
+.nerve .glow { stroke: oklch(78% 0.1 277); stroke-width: 2.3px; opacity: 0.75; }
+.nerve .head { stroke: oklch(95% 0.02 285.6); stroke-width: 2px; }
+.nerve .body :is(.glow, .head) { stroke-width: 1.2px; }
+.nerve .lamp { fill: oklch(88% 0.065 279); stroke: none; opacity: var(--glow, 0); }
+.nerve .halo { fill: var(--color-pop); stroke: none; opacity: calc(var(--glow, 0) * 0.17); }
+.nerve .spark { fill: oklch(92% 0.04 280); stroke: none; }
 .trail-ink .fine { stroke: oklch(56% 0.013 285.6); }
 .trail-ink .drawn { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.4); }
