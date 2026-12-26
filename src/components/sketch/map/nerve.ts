@@ -169,7 +169,8 @@ export function growNerve(into: Element, laid: Trail, besides: readonly Beside[]
 
   // ── What is lit ──
   let reached = still ? whole : fired.findLast(({ y }) => y <= lit)?.at ?? 0, signal = NaN, rest = 0;
-  const hide = (mark: SVGElement) => mark.setAttribute('visibility', 'hidden'), show = (mark: SVGElement) => mark.removeAttribute('visibility');
+  // Only what changes is written: even writing the same again costs a browser a new look at the mark.
+  const hide = (mark: SVGElement) => { if (!mark.hasAttribute('visibility')) mark.setAttribute('visibility', 'hidden'); }, show = (mark: SVGElement) => { if (mark.hasAttribute('visibility')) mark.removeAttribute('visibility'); };
   function settle() {
     for (const way of ways) {
       const grown = clamp((reached - way.starts) / way.takes);
