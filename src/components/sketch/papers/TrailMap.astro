@@ -6,18 +6,18 @@ import { PENCIL } from '../map/marker';
 import { MARGIN } from '../map/trail';
 import '../map/map.css';
 import { HILL, camp, compass, firTree, hill } from './map';
-interface Props { /** what the trail is: a line that a pencil draws, or a nerve */ goes?: 'signal' | 'pencil' }
+interface Props { /** what shows how far the post is read: a line that a pencil draws, or an indicator of its own (map/indicator.ts) */ goes?: 'own' | 'pencil' }
 const { goes = 'pencil' } = Astro.props;
-const nerve = goes === 'signal';
+const own = goes === 'own';
 ---
 <div class="map" aria-hidden="true">
   <svg class="ink hill" viewBox={`0 0 ${HILL.wide} ${HILL.high}`} width={HILL.wide} height={HILL.high} set:html={hill()} />
   <div class="margin" data-trail-margin>
-    {nerve ? <div data-nerve></div> : <><svg class="trail trail-ink" width={MARGIN}></svg><div class="trees"></div></>}
-    {!nerve && <svg class="marker trail-ink" viewBox="0 0 1 1" set:html={PENCIL} />}
-    {!nerve && [firTree(), camp()].map((drawn) => <template><svg class="tree trail-ink" viewBox="0 0 1 1" set:html={drawn} /></template>)}
+    {own ? <div data-indicator></div> : <><svg class="trail trail-ink" width={MARGIN}></svg><div class="trees"></div></>}
+    {!own && <svg class="marker trail-ink" viewBox="0 0 1 1" set:html={PENCIL} />}
+    {!own && [firTree(), camp()].map((drawn) => <template><svg class="tree trail-ink" viewBox="0 0 1 1" set:html={drawn} /></template>)}
   </div>
-  {!nerve && <svg class="ink compass" viewBox="-30 -30 60 60" width="60" height="60"><g data-needle set:html={compass()} /></svg>}
+  {!own && <svg class="ink compass" viewBox="-30 -30 60 60" width="60" height="60"><g data-needle set:html={compass()} /></svg>}
 </div>
 <script>import '../map/walk';</script>
 <style is:global>

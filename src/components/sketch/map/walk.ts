@@ -1,10 +1,10 @@
 // SKETCH. What goes on along the trail while the page is read. The trail shows
 // how far that is, and is the only thing that goes with the scroll: the pencil
-// draws it down to there, or, where it is a nerve (nerve.ts), it is lit so far.
+// draws it down to there; the EEG post has an indicator of its own (indicator.ts).
 // A drawing it gets to draws itself in, in its own time, goes on moving for as
 // long as it is there, and draws itself out again when the reader leaves it.
 import { DRAWS_IN, DRAWS_OUT } from './clock';
-import { growNerve, type Nerve } from './nerve';
+import { drawIndicator, type Indicator } from './indicator';
 import { MARGIN, layTrail, lineOf, sides, type Trail } from './trail';
 
 /** Where in the window a drawing comes (its top) and goes (its middle, on the way out at the top), in shares of its height; and how far back it has to go to undo that. Under the text, on a phone, it leaves a gap there, so it goes later. */
@@ -21,6 +21,8 @@ const WRITES = 40;
 const PIECE = 480;
 /** Drawings keep this far from each other, px. */
 const APART = 16;
+/** The side of a drawing that is towards the free part of the margin, by where it lies: px from the margin's left. */
+const DRAWINGS = { outside: 50, inside: 114 };
 /** The trail sets a drawing off when it is this share of the way down it, but no further than so many px. */
 const BY = { share: 0.45, most: 62 };
 const cellBy = ({ top, high }: { top: number; high: number }) => top + Math.min(BY.most, high * BY.share);
@@ -39,7 +41,7 @@ interface Piece { from: number; to: number; behind: SVGPathElement; whole: strin
 function start(margin: HTMLElement) {
   const book = margin.closest<HTMLElement>('.place')!, marker = margin.querySelector<SVGSVGElement>('.marker'), needle = book.querySelector<SVGGElement>('[data-needle]');
   const arts = [...book.querySelectorAll<SVGSVGElement>('[data-stop]')], kinds = [...margin.querySelectorAll<HTMLTemplateElement>('template')];
-  let trail: Trail | undefined, nerve: Nerve | undefined, stops: Stop[] = [], pieces: Piece[] = [], trees: { y: number; tree: Element }[] = [];
+  let trail: Trail | undefined, indicator: Indicator | undefined, stops: Stop[] = [], pieces: Piece[] = [], trees: { y: number; tree: Element }[] = [];
   let zoom = 1, head = 0, last = 0, frame = 0, clock = 0;
   /** How far down the trail it has got, and how fast that goes. */
   let at = NaN, speed = 0;
@@ -59,13 +61,13 @@ function start(margin: HTMLElement) {
     // Where two would touch, the lower one gives way.
     if (wide) stops.forEach((stop, i) => { const above = stops[i - 1], short = above ? above.top + above.high + APART - stop.top : 0; if (short > 0) { stop.top += short; stop.art.style.marginTop = `${short}px`; } });
     sides(stops).forEach((outside, i) => { stops[i].outside = outside; stops[i].art.classList.toggle('outside', outside); });
-    if (wide) lay(); else trail = nerve = undefined;
+    if (wide) lay(); else trail = indicator = undefined;
   }
 
   function lay() {
     trail = layTrail(stops, margin.offsetHeight);
-    const cells = margin.querySelector('[data-nerve]');
-    if (cells) { nerve = growNerve(cells, trail, stops.map((stop) => ({ y: cellBy(stop), top: stop.top, foot: stop.top + stop.high })), still); return; }
+    const indicated = margin.querySelector<HTMLElement>('[data-indicator]');
+    if (indicated) { indicator = drawIndicator(indicated, { wide: MARGIN, high: trail.long, portrait: { x: MARGIN / 2, y: -13 }, drawings: stops.map(({ top, high, outside }) => ({ left: outside ? DRAWINGS.outside : 0, right: outside ? MARGIN : DRAWINGS.inside, top, foot: top + high })) }, still); return; }
     const art = margin.querySelector<SVGSVGElement>('.trail')!;
     art.setAttribute('height', String(trail.long)); art.replaceChildren();
     const path = (cls: string, d: string) => { const line = document.createElementNS(SVG, 'path'); line.setAttribute('class', cls); line.setAttribute('d', d); art.append(line); return line; };
@@ -106,7 +108,7 @@ function start(margin: HTMLElement) {
     if (Number.isNaN(at)) at = still ? line : 0;
     const left = line - at, moved = still || Math.abs(left) < THERE ? left : clamp(left * (1 - Math.exp(-dt / FOLLOWS)), -FASTEST * dt, FASTEST * dt);
     at = clamp(at + moved, 0, trail.long); speed = dt > 0 ? moved / dt : 0;
-    nerve?.step(dt, at, top);
+    indicator?.step(dt, at, top);
     if (!marker) return;
     const y = at, x = trail.at(y), going = clamp(Math.abs(speed) / WRITES);
     for (const piece of pieces) {
