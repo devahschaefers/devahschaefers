@@ -1,11 +1,11 @@
-// SKETCH. The reading indicator in the EEG post's margin: a fanning neural
-// network drawn in flat vector ink that fires down the margin as the post is
-// read, from 0 at the head to complete at the foot.
+// SKETCH. The reading indicator in the EEG post's margin: a network of nerve cells
+// in flat ink. A signal runs down it as the post is read, from 0 at the head to
+// the last cell at the end.
 //
 // Units: CSS px from the margin's upper-left corner, y down; seconds.
 
 import { clamp } from '../../forest/world/math';
-import { planNetwork, sampleAxonAtY, type AxonSegment, type NetworkBand } from './network';
+import { planNetwork, strandAtY, type NetworkBand, type Strand } from './network';
 import type { NeuronGeometry } from './neuron';
 
 /** What there is to know about the margin. */
@@ -25,458 +25,142 @@ export interface Indicator {
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** Radius of a synaptic bouton at the tip of an axon terminal branch, px. */
-const BOUTON_R = 1.55;
-/** Radius of each tiny neurotransmitter dot crossing a synaptic cleft, px. */
-const CLEFT_DOT_R = 1.15;
-/** Radius of the crisp action-potential wavefront dot while traveling down an axon, px. */
-const WAVE_TIP_R = 2.15;
-/** Duration of the brief synaptic cleft spark when the wavefront crosses a synapse, s. */
-const SPARK_DURATION = 0.44;
-/** Duration of the subtle concentric firing ring when a neuron soma ignites, s. */
-const RING_DURATION = 0.38;
-/** Period and travel duration of the quiet ambient impulse gliding into the active reading frontier, s. */
-const AMBIENT_CYCLE = 3.2;
-const AMBIENT_TRAVEL = 0.72;
-/** Normalized length of the short leading impulse highlight on an axon (in pathLength=1 units). */
-const IMPULSE_SPAN = 0.14;
-/** Distance within which a parked reading frontier keeps the synaptic cleft dots gently visible, px. */
-const CLEFT_HOLD_BAND = 11;
-/** Vertical fade span over which a neuron soma transitions from dormant to fired as `read` crosses it, px. */
-const SOMA_FADE_HALF = 7;
+/** The bright point where the signal is, px. */
+const SIGNAL_R = 2.15;
+/** The bright stretch behind it, as a part of the strand's length. */
+const GLEAM = 0.14;
+/** The ring that goes out from a cell as it fires: how long it takes, s, and how much it grows. */
+const RING_TIME = 0.38;
+const RING_GROWS = 1.15;
+/** Only a cell this near the reader rings, px, so a jump down the page does not set them all off. */
+const RING_NEAR = 90;
+/** While the page rests, a gleam runs down to the reader once in this time, and takes this long, s. */
+const REST_EVERY = 3.2;
+const REST_RUN = 0.72;
+/** The strands it runs down end within this distance above the reader, px. */
+const REST_REACH = 210;
+/** A slice of the network this far from the reader has nothing left to do, px. */
+const SETTLED = 16;
 
-interface AxonView {
-  seg: AxonSegment;
-  litPath: SVGPathElement;
-  impulsePath: SVGPathElement | null;
-  tipDot: SVGCircleElement | null;
-  arborLit: SVGGElement | null;
-  cleftDots: SVGCircleElement[];
-  /** Cached last-written states for zero-waste dirty checking. */
-  lastOffset: number;
-  lastLitOpacity: number;
-  lastImpulseOffset: number;
-  lastImpulseOpacity: number;
-  lastTipX: number;
-  lastTipY: number;
-  lastTipOpacity: number;
-  lastArborOpacity: number;
-  lastCleftOpacities: number[];
-  /** Countdown (s) for the brief synaptic discharge spark after crossing synapseY. */
-  sparkLeft: number;
-  /** Whether `read` was already past `synapseY` on the previous frame (edge detector for downward crossing). */
-  wasPastSynapse: boolean;
+const tenth = (n: number) => `${Math.round(n * 10) / 10}`;
+
+function draw<K extends keyof SVGElementTagNameMap>(into: SVGElement, tag: K, attributes: Record<string, string>): SVGElementTagNameMap[K] {
+  const mark = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) mark.setAttribute(name, value);
+  into.append(mark);
+  return mark;
 }
 
-interface NeuronView {
-  geom: NeuronGeometry;
-  recvLit: SVGPathElement | null;
-  bodyLit: SVGGElement;
-  ring: SVGCircleElement | null;
-  lastRecvOpacity: number;
-  lastBodyOpacity: number;
-  lastRingProgress: number;
-  ringLeft: number;
-  wasFired: boolean;
+/** Sets one style of a mark, and only when it changes: Firefox repaints for every write, changed or not. */
+function styleOf(mark: SVGElement, name: 'opacity' | 'strokeDashoffset' | 'transform', now: string) {
+  mark.style[name] = now;
+  return (next: string) => { if (next !== now) mark.style[name] = now = next; };
 }
+const share = (n: number) => String(Math.round(n * 100) / 100);
+const along = (n: number) => String(Math.round(n * 1000) / 1000);
 
-interface BandView {
-  band: NetworkBand;
-  axons: AxonView[];
-  neurons: NeuronView[];
-  state: 'dim' | 'active' | 'lit';
-}
+/** Moves on by `dt` with the post read down to `read`. `rest` is how far the resting gleam has run, or -1. */
+type Step = (read: number, dt: number, rest: number) => void;
 
-const fmt = (n: number) => `${Math.round(n * 10) / 10}`;
+/** A strand of ink. */
+function drawStrand(strand: Strand, unlit: SVGElement, lit: SVGElement, still: boolean): Step {
+  const { d, samples, yStart, yEnd, leads } = strand, weight = leads ? 'lead' : 'side';
+  draw(unlit, 'path', { class: `syn-axon-dim ${weight}`, d });
+  const line = (cls: string, dash: string) => {
+    const path = draw(lit, 'path', { class: cls, pathLength: '1', d });
+    path.style.strokeDasharray = dash;
+    return { shown: styleOf(path, 'opacity', '0'), offset: styleOf(path, 'strokeDashoffset', '1') };
+  };
+  const ink = line(`syn-axon-lit ${weight}`, '1 1.05');
+  const gleam = leads && !still ? line('syn-impulse', `${GLEAM} 2`) : null;
+  const point = leads && !still ? draw(lit, 'circle', { class: 'syn-tip', r: String(SIGNAL_R) }) : null;
+  const pointShown = point && styleOf(point, 'opacity', '0'), pointAt = point && styleOf(point, 'transform', 'none');
 
-function svgEl<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs?: Record<string, string>,
-): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag);
-  if (attrs) {
-    for (const [key, value] of Object.entries(attrs)) {
-      el.setAttribute(key, value);
-    }
-  }
-  return el;
-}
-
-function setOpacityIfChanged(el: SVGElement, prev: number, next: number): number {
-  const q = Math.round(next * 100) / 100;
-  if (q === prev) return prev;
-  el.style.opacity = String(q);
-  return q;
-}
-
-function setDashOffsetIfChanged(el: SVGPathElement, prev: number, next: number): number {
-  const q = Math.round(next * 1000) / 1000;
-  if (q === prev) return prev;
-  el.style.strokeDashoffset = String(q);
-  return q;
-}
-
-function buildAxonView(seg: AxonSegment, parent: SVGSVGElement, still: boolean): AxonView {
-  // Dormant axon & terminal arbor (static, never mutated after creation).
-  parent.append(svgEl('path', { class: 'syn-axon-dim', d: seg.d }));
-  if (seg.arbor) {
-    const arborD = [seg.arbor.primaryPath, ...seg.arbor.flankPaths].join('');
-    parent.append(svgEl('path', { class: 'syn-arbor-dim', d: arborD }));
-    for (const [bx, by] of seg.arbor.boutons) {
-      parent.append(svgEl('circle', { class: 'syn-bouton-dim', cx: fmt(bx), cy: fmt(by), r: String(BOUTON_R) }));
-    }
-  }
-
-  // Lit violet axon trace (masked via stroke-dashoffset on pathLength=1).
-  const litPath = svgEl('path', { class: 'syn-axon-lit', pathLength: '1', d: seg.d });
-  litPath.style.strokeDasharray = '1 1.05';
-  litPath.style.strokeDashoffset = '1';
-  litPath.style.opacity = '0';
-  parent.append(litPath);
-
-  // Short bright impulse highlight (animated only when motion is enabled).
-  let impulsePath: SVGPathElement | null = null;
-  let tipDot: SVGCircleElement | null = null;
-  if (!still) {
-    impulsePath = svgEl('path', { class: 'syn-impulse', pathLength: '1', d: seg.d });
-    impulsePath.style.strokeDasharray = `${IMPULSE_SPAN} 2`;
-    impulsePath.style.strokeDashoffset = '1';
-    impulsePath.style.opacity = '0';
-    parent.append(impulsePath);
-
-    tipDot = svgEl('circle', { class: 'syn-tip', cx: '0', cy: '0', r: String(WAVE_TIP_R) });
-    tipDot.style.opacity = '0';
-    parent.append(tipDot);
-  }
-
-  let arborLit: SVGGElement | null = null;
-  const cleftDots: SVGCircleElement[] = [];
-  if (seg.arbor) {
-    const arborD = [seg.arbor.primaryPath, ...seg.arbor.flankPaths].join('');
-    arborLit = svgEl('g', { class: 'syn-arbor-lit-group' });
-    arborLit.style.opacity = '0';
-    arborLit.append(svgEl('path', { class: 'syn-arbor-lit', d: arborD }));
-    for (const [bx, by] of seg.arbor.boutons) {
-      arborLit.append(svgEl('circle', { class: 'syn-bouton-lit', cx: fmt(bx), cy: fmt(by), r: String(BOUTON_R) }));
-    }
-    parent.append(arborLit);
-
-    for (const [cx, cy] of seg.arbor.cleftDots) {
-      const dot = svgEl('circle', { class: 'syn-cleft-dot', cx: fmt(cx), cy: fmt(cy), r: String(CLEFT_DOT_R) });
-      dot.style.opacity = '0';
-      parent.append(dot);
-      cleftDots.push(dot);
-    }
-  }
-
-  return {
-    seg,
-    litPath,
-    impulsePath,
-    tipDot,
-    arborLit,
-    cleftDots,
-    lastOffset: 1,
-    lastLitOpacity: 0,
-    lastImpulseOffset: 1,
-    lastImpulseOpacity: 0,
-    lastTipX: NaN,
-    lastTipY: NaN,
-    lastTipOpacity: 0,
-    lastArborOpacity: 0,
-    lastCleftOpacities: cleftDots.map(() => 0),
-    sparkLeft: 0,
-    wasPastSynapse: false,
+  return (read, _dt, rest) => {
+    const started = read > yStart, done = read >= yEnd, { s, x, y } = strandAtY(samples, read);
+    ink.shown(started ? '1' : '0');
+    ink.offset(along(done ? 0 : 1 - s));
+    if (!gleam || !pointShown || !pointAt) return;
+    const running = started && !done;
+    pointShown(running ? '1' : '0');
+    if (running) {
+      pointAt(`translate(${tenth(x)}px, ${tenth(y)}px)`);
+      gleam.offset(along(-Math.max(0, s - GLEAM)));
+      gleam.shown('0.85');
+    } else if (done && rest >= 0 && yEnd > read - REST_REACH) {
+      gleam.offset(along(GLEAM - rest * (1 + GLEAM)));
+      gleam.shown(share(Math.sin(rest * Math.PI) * 0.72));
+    } else gleam.shown('0');
   };
 }
 
-function buildNeuronView(geom: NeuronGeometry, parent: SVGSVGElement, still: boolean): NeuronView {
-  const recvD = geom.receiverPaths.join('');
-  const dendD = geom.dendritePaths.join('');
-  const twigD = geom.twigPaths.join('');
-
-  // Dormant layer (static, never mutated after creation).
-  if (recvD || dendD) parent.append(svgEl('path', { class: 'syn-dend-dim', d: `${recvD}${dendD}` }));
-  if (twigD) parent.append(svgEl('path', { class: 'syn-twig-dim', d: twigD }));
-  parent.append(svgEl('path', { class: 'syn-soma-dim', d: geom.somaPath }));
-  parent.append(svgEl('circle', { class: 'syn-halo-dim', cx: fmt(geom.nucleus.x), cy: fmt(geom.nucleus.y), r: fmt(geom.nucleus.haloR) }));
-  parent.append(svgEl('circle', { class: 'syn-core-dim', cx: fmt(geom.nucleus.x), cy: fmt(geom.nucleus.y), r: fmt(geom.nucleus.coreR) }));
-
-  // Receiving dendrites light up first, carrying the signal from the cleft down into the soma.
-  let recvLit: SVGPathElement | null = null;
-  if (recvD) {
-    recvLit = svgEl('path', { class: 'syn-dend-lit', d: recvD });
-    recvLit.style.opacity = '0';
-    parent.append(recvLit);
-  }
-
-  // Energized neuron group: soma, nucleus, and radiating dendrites.
-  const bodyLit = svgEl('g', { class: 'syn-neuron-lit' });
-  bodyLit.style.opacity = '0';
-  if (dendD) bodyLit.append(svgEl('path', { class: 'syn-dend-lit', d: dendD }));
-  if (twigD) bodyLit.append(svgEl('path', { class: 'syn-twig-lit', d: twigD }));
-  bodyLit.append(svgEl('path', { class: 'syn-soma-lit', d: geom.somaPath }));
-  bodyLit.append(svgEl('circle', { class: 'syn-halo-lit', cx: fmt(geom.nucleus.x), cy: fmt(geom.nucleus.y), r: fmt(geom.nucleus.haloR) }));
-  bodyLit.append(svgEl('circle', { class: 'syn-core-lit', cx: fmt(geom.nucleus.x), cy: fmt(geom.nucleus.y), r: fmt(geom.nucleus.coreR) }));
-  parent.append(bodyLit);
-
-  // Subtle concentric ring expanding once as the soma fires (skipped under reduced motion).
-  let ring: SVGCircleElement | null = null;
-  if (!still) {
-    ring = svgEl('circle', {
-      class: 'syn-ring',
-      cx: fmt(geom.nucleus.x),
-      cy: fmt(geom.nucleus.y),
-      r: fmt(geom.nucleus.haloR),
-    });
-    ring.style.transformOrigin = `${fmt(geom.nucleus.x)}px ${fmt(geom.nucleus.y)}px`;
-    ring.style.opacity = '0';
-    parent.append(ring);
-  }
-
-  return {
-    geom,
-    recvLit,
-    bodyLit,
-    ring,
-    lastRecvOpacity: 0,
-    lastBodyOpacity: 0,
-    lastRingProgress: -1,
-    ringLeft: 0,
-    wasFired: false,
+/** A cell. It fires as the signal comes down its arms into the middle. */
+function drawNeuron({ x, y, yTop, somaPath, nucleus }: NeuronGeometry, unlit: SVGElement, lit: SVGElement, still: boolean): Step {
+  const spot = { cx: tenth(nucleus.x), cy: tenth(nucleus.y) };
+  const body = (into: SVGElement, state: 'dim' | 'lit') => {
+    draw(into, 'path', { class: `syn-soma-${state}`, d: somaPath });
+    draw(into, 'circle', { class: `syn-halo-${state}`, ...spot, r: tenth(nucleus.haloR) });
+    draw(into, 'circle', { class: `syn-core-${state}`, ...spot, r: tenth(nucleus.coreR) });
   };
+  body(unlit, 'dim');
+  const fired = draw(lit, 'g', {});
+  body(fired, 'lit');
+  const firedShown = styleOf(fired, 'opacity', '0');
+  const ring = still ? null : draw(lit, 'circle', { class: 'syn-ring', ...spot, r: tenth(nucleus.haloR) });
+  if (ring) ring.style.transformOrigin = `${tenth(x)}px ${tenth(y)}px`;
+  const ringShown = ring && styleOf(ring, 'opacity', '0'), ringSize = ring && styleOf(ring, 'transform', 'none');
+  let ringLeft = 0, before = NaN;
+
+  return (read, dt) => {
+    firedShown(share(clamp((read - yTop) / (y - yTop), 0, 1)));
+    if (!ringShown || !ringSize) return;
+    if (before < y && read >= y && read - y < RING_NEAR) ringLeft = RING_TIME;
+    before = read;
+    ringLeft = Math.max(0, ringLeft - dt);
+    const gone = 1 - ringLeft / RING_TIME;
+    ringShown(share((1 - gone) * 0.75));
+    if (ringLeft) ringSize(`scale(${share(1 + gone * RING_GROWS)})`);
+  };
+}
+
+function drawBand(band: NetworkBand, wide: number, stub: string | null, still: boolean) {
+  const top = stub ? Math.min(-20, band.yMin) : band.yMin - 4, high = band.yMax + 4 - top;
+  const picture = document.createElementNS(SVG_NS, 'svg');
+  picture.setAttribute('class', 'synapse-band trail-ink');
+  picture.setAttribute('viewBox', `0 ${tenth(top)} ${tenth(wide)} ${tenth(high)}`);
+  picture.setAttribute('width', tenth(wide));
+  picture.setAttribute('height', tenth(high));
+  picture.style.top = `${tenth(top)}px`;
+  if (stub) draw(picture, 'path', { class: 'syn-stub', d: stub });
+  const unlit = draw(picture, 'g', {}), lit = draw(picture, 'g', {});
+  const steps = [...band.strands.map((strand) => drawStrand(strand, unlit, lit, still)), ...band.neurons.map((neuron) => drawNeuron(neuron, unlit, lit, still))];
+  // Beyond these heights everything in the slice is wholly unlit, or wholly lit with nothing left to run.
+  return { picture, steps, from: band.yMin - SETTLED, to: band.yMax + REST_REACH + SETTLED, settled: '' };
 }
 
 /** Draws the indicator into `into`, an empty element at the margin's upper-left corner. */
 export function drawIndicator(into: HTMLElement, margin: Margin, still: boolean): Indicator {
   into.replaceChildren();
-  if (margin.wide < 48 || margin.high < 60) {
-    return { step() {} };
-  }
+  // On a phone the margin is not there.
+  if (margin.wide < 48 || margin.high < 60) return { step() {} };
 
-  const network = planNetwork(margin);
-  const root = document.createElement('div');
+  const network = planNetwork(margin), root = document.createElement('div');
   root.className = 'synapse-map';
-
-  const bandViews: BandView[] = network.bands.map((band, bandIdx) => {
-    const bandHeight = Math.max(10, band.yMax - band.yMin);
-    const svg = svgEl('svg', {
-      class: 'synapse-band trail-ink',
-      viewBox: `0 ${fmt(band.yMin)} ${fmt(network.wide)} ${fmt(bandHeight)}`,
-      width: fmt(network.wide),
-      height: fmt(bandHeight),
-    });
-    svg.style.top = `${fmt(band.yMin)}px`;
-
-    // Connect the very top of the network visually to the base of the EEG head portrait.
-    if (bandIdx === 0) {
-      svg.append(svgEl('path', { class: 'syn-stub', d: network.portraitStub }));
-    }
-
-    // Draw axons beneath somas so hillocks and dendrites overlap cleanly.
-    const axons = band.axons.map((seg) => buildAxonView(seg, svg, still));
-    const neurons = band.neurons.map((geom) => buildNeuronView(geom, svg, still));
-
-    root.append(svg);
-    return { band, axons, neurons, state: 'dim' };
-  });
-
+  const bands = network.bands.map((band, i) => drawBand(band, network.wide, i === 0 ? network.portraitStub : null, still));
+  root.append(...bands.map(({ picture }) => picture));
   into.append(root);
 
-  let lastRead = NaN;
   let clock = 0;
-
-  function updateAxon(view: AxonView, read: number, dt: number, ambientPhase: number, isFrontierAxon: boolean): boolean {
-    const { seg } = view;
-    const fullyLit = read >= seg.yEnd;
-    const started = read > seg.yStart + 0.25;
-    let animating = false;
-
-    // 1. Lit violet trace along the axon.
-    let progress = 0;
-    let tipX = 0;
-    let tipY = 0;
-    if (fullyLit) {
-      progress = 1;
-      view.lastOffset = setDashOffsetIfChanged(view.litPath, view.lastOffset, 0);
-      view.lastLitOpacity = setOpacityIfChanged(view.litPath, view.lastLitOpacity, 1);
-    } else if (started) {
-      const sample = sampleAxonAtY(seg.samples, read);
-      progress = sample.s;
-      tipX = sample.x;
-      tipY = sample.y;
-      view.lastOffset = setDashOffsetIfChanged(view.litPath, view.lastOffset, 1 - progress);
-      view.lastLitOpacity = setOpacityIfChanged(view.litPath, view.lastLitOpacity, 1);
-    } else {
-      view.lastOffset = setDashOffsetIfChanged(view.litPath, view.lastOffset, 1);
-      view.lastLitOpacity = setOpacityIfChanged(view.litPath, view.lastLitOpacity, 0);
-    }
-
-    // 2. Leading action-potential tip dot and short bright impulse gleam (motion enabled only).
-    if (!still && view.tipDot && view.impulsePath) {
-      if (started && !fullyLit && progress > 0.01) {
-        const qx = Math.round(tipX * 10) / 10;
-        const qy = Math.round(tipY * 10) / 10;
-        if (qx !== view.lastTipX || qy !== view.lastTipY) {
-          view.lastTipX = qx;
-          view.lastTipY = qy;
-          view.tipDot.style.transform = `translate(${qx}px, ${qy}px)`;
-        }
-        view.lastTipOpacity = setOpacityIfChanged(view.tipDot, view.lastTipOpacity, 1);
-
-        // Short leading gleam riding right behind the wavefront tip (clamped so it never passes `progress`).
-        const head = Math.max(0, progress - IMPULSE_SPAN * 0.85);
-        view.lastImpulseOffset = setDashOffsetIfChanged(view.impulsePath, view.lastImpulseOffset, -head);
-        view.lastImpulseOpacity = setOpacityIfChanged(view.impulsePath, view.lastImpulseOpacity, 0.85);
-      } else {
-        view.lastTipOpacity = setOpacityIfChanged(view.tipDot, view.lastTipOpacity, 0);
-        // Subtle periodic impulse shooting down the lit axon immediately leading into the active reading point.
-        if (isFrontierAxon && fullyLit && ambientPhase >= 0 && ambientPhase <= 1) {
-          const head = ambientPhase * (1 + IMPULSE_SPAN) - IMPULSE_SPAN;
-          const fade = Math.sin(ambientPhase * Math.PI);
-          view.lastImpulseOffset = setDashOffsetIfChanged(view.impulsePath, view.lastImpulseOffset, -head);
-          view.lastImpulseOpacity = setOpacityIfChanged(view.impulsePath, view.lastImpulseOpacity, fade * 0.72);
-          animating = true;
-        } else {
-          view.lastImpulseOpacity = setOpacityIfChanged(view.impulsePath, view.lastImpulseOpacity, 0);
-        }
+  return {
+    step(dt, read) {
+      clock += dt;
+      const run = (clock % REST_EVERY) / REST_RUN, rest = !still && run < 1 && read < margin.high - 1 ? run : -1;
+      for (const band of bands) {
+        const settled = read < band.from ? 'unlit' : read > band.to ? 'lit' : '';
+        if (settled && settled === band.settled) continue;
+        band.settled = settled;
+        for (const step of band.steps) step(read, dt, rest);
       }
-    }
-
-    // 3. Terminal arbor + rounded boutons light up as the signal reaches the end of the axon.
-    if (view.arborLit) {
-      const arborAlpha = clamp((read - (seg.yEnd - 12)) / 10, 0, 1);
-      view.lastArborOpacity = setOpacityIfChanged(view.arborLit, view.lastArborOpacity, arborAlpha);
-    }
-
-    // 4. Synaptic cleft discharge sparks when crossing `synapseY` near the frontier (skip off-screen scrollbar jumps).
-    if (seg.synapseY !== undefined && view.cleftDots.length > 0) {
-      const past = read >= seg.synapseY;
-      if (past && !view.wasPastSynapse && !still && read - seg.synapseY < 90) {
-        view.sparkLeft = SPARK_DURATION;
-      }
-      view.wasPastSynapse = past;
-
-      if (view.sparkLeft > 0) {
-        view.sparkLeft = Math.max(0, view.sparkLeft - dt);
-        animating = true;
-      }
-
-      const parkedNear = Math.abs(read - seg.synapseY) <= CLEFT_HOLD_BAND && read > 1;
-      const sparkProgress = view.sparkLeft > 0 ? 1 - view.sparkLeft / SPARK_DURATION : -1;
-
-      for (let i = 0; i < view.cleftDots.length; i++) {
-        let alpha = 0;
-        if (sparkProgress >= 0) {
-          // Staggered sequential flash across the 3 tiny dots bridging the cleft.
-          const peak = 0.2 + i * 0.22;
-          const dist = Math.abs(sparkProgress - peak);
-          alpha = clamp(1 - dist * 2.6, 0, 1);
-        } else if (parkedNear) {
-          alpha = still ? 0.8 : 0.72;
-        }
-        view.lastCleftOpacities[i] = setOpacityIfChanged(view.cleftDots[i], view.lastCleftOpacities[i], alpha);
-      }
-    }
-
-    return animating;
-  }
-
-  function updateNeuron(view: NeuronView, read: number, dt: number): boolean {
-    const { geom } = view;
-    let animating = false;
-
-    // Receiving dendrite ignites right after the synaptic cleft.
-    if (view.recvLit) {
-      const recvAlpha = clamp((read - (geom.yTop + 2)) / 14, 0, 1);
-      view.lastRecvOpacity = setOpacityIfChanged(view.recvLit, view.lastRecvOpacity, recvAlpha);
-    }
-
-    // Soma, nucleus, and radiating dendrites energize smoothly as `read` crosses the soma center.
-    const bodyAlpha = clamp((read - (geom.y - SOMA_FADE_HALF)) / (SOMA_FADE_HALF * 2), 0, 1);
-    view.lastBodyOpacity = setOpacityIfChanged(view.bodyLit, view.lastBodyOpacity, bodyAlpha);
-
-    const fired = read >= geom.y;
-    if (fired && !view.wasFired && !still && read - geom.y < 90) {
-      view.ringLeft = RING_DURATION;
-    }
-    view.wasFired = fired;
-
-    if (!still && view.ring) {
-      if (view.ringLeft > 0) {
-        view.ringLeft = Math.max(0, view.ringLeft - dt);
-        const p = 1 - view.ringLeft / RING_DURATION;
-        const qp = Math.round(p * 100) / 100;
-        if (qp !== view.lastRingProgress) {
-          view.lastRingProgress = qp;
-          const scale = 1 + qp * 1.15;
-          view.ring.style.transform = `scale(${scale.toFixed(2)})`;
-          view.ring.style.opacity = ((1 - qp) * 0.75).toFixed(2);
-        }
-        animating = true;
-      } else if (view.lastRingProgress !== -1) {
-        view.lastRingProgress = -1;
-        view.ring.style.opacity = '0';
-      }
-    }
-
-    return animating;
-  }
-
-  function step(dt: number, read: number, top: number) {
-    const clampedRead = clamp(read, 0, margin.high);
-    const readChanged = Number.isNaN(lastRead) || Math.abs(clampedRead - lastRead) >= 0.05;
-    lastRead = clampedRead;
-    if (!still) clock += dt;
-
-    // Quiet ambient impulse glides once per AMBIENT_CYCLE along the lit axon just above `read` (never at read = 0 or foot).
-    const allowAmbient = !still && clampedRead > 18 && clampedRead < margin.high - 4;
-    const cyclePos = clock % AMBIENT_CYCLE;
-    const ambientPhase = allowAmbient && cyclePos < AMBIENT_TRAVEL ? cyclePos / AMBIENT_TRAVEL : -1;
-    // Keep ambient impulse strictly inside the visible window above `read`.
-    const ambientMinY = Math.max(0, Math.min(clampedRead - 230, top));
-
-    for (const bv of bandViews) {
-      const aboveRead = clampedRead > bv.band.activeEnd + 16;
-      const belowRead = clampedRead < bv.band.activeStart - 16;
-
-      // Fast skip: bands already settled completely above or below `read` do zero work even while scrolling.
-      if (bv.state === 'dim' && belowRead) continue;
-      const bandNeedsAmbient =
-        ambientPhase >= 0 &&
-        bv.band.activeEnd >= ambientMinY &&
-        bv.band.activeStart <= clampedRead;
-      if (bv.state === 'lit' && aboveRead && !bandNeedsAmbient) continue;
-      if (!readChanged && bv.state !== 'active' && !bandNeedsAmbient) continue;
-
-      let stillAnimating = false;
-      for (const ax of bv.axons) {
-        const isFrontier =
-          bandNeedsAmbient &&
-          ax.seg.yEnd <= clampedRead + 8 &&
-          ax.seg.yEnd >= clampedRead - 210 &&
-          ax.seg.yStart >= ambientMinY - 40;
-        if (updateAxon(ax, clampedRead, dt, ambientPhase, isFrontier)) {
-          stillAnimating = true;
-        }
-      }
-      for (const nv of bv.neurons) {
-        if (updateNeuron(nv, clampedRead, dt)) {
-          stillAnimating = true;
-        }
-      }
-
-      if (stillAnimating) {
-        bv.state = 'active';
-      } else if (aboveRead) {
-        bv.state = 'lit';
-      } else if (belowRead) {
-        bv.state = 'dim';
-      } else {
-        bv.state = 'active';
-      }
-    }
-  }
-
-  return { step };
+    },
+  };
 }

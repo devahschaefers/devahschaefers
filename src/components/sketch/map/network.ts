@@ -1,7 +1,6 @@
-// SKETCH. Plans a fanning neural network down the EEG post's right-hand margin.
-// Neurons occupy open gaps (fanning out two-wide where room allows) and free
-// corridors beside margin drawings; smooth S-curved axons weave around every
-// drawing box and end in synaptic terminal arbors facing downstream dendrites.
+// SKETCH. Plans the network of nerve cells down the EEG post's margin: where the
+// cells sit, two side by side where there is room, and the strands between them.
+// Every arm of a cell carries on as a strand to another cell; none ends loose.
 //
 // Units: CSS px from the margin's upper-left corner, y down.
 
@@ -9,84 +8,106 @@ import { clamp, lerp, mulberry32 } from '../../forest/world/math';
 import type { Point } from '../../ink/pen';
 import { curveThrough } from '../../work/trunk';
 import type { Margin } from './indicator';
-import {
-  buildNeuronGeometry,
-  buildTerminalArbor,
-  type Box,
-  type DendriteTarget,
-  type NeuronGeometry,
-  type TerminalArbor,
-} from './neuron';
+import { armTip, buildNeuron, type NeuronGeometry } from './neuron';
 
-/** Deterministic layout seed so resizes keep a stable, harmonious network. */
+/** The same network every time, whatever the size of the window. */
 const NETWORK_SEED = 137;
-/** Horizontal padding kept inside the margin's left (text) and right (page edge) boundaries, px. */
+/** Room kept free at the margin's left (the text) and right (the page's edge), px. */
 const EDGE_LEFT = 14;
 const EDGE_RIGHT = 10;
-/** Clearance kept between neuron/axon routing corridors and every margin drawing box, px. */
+/** Room kept free around every drawing, px. */
 const DRAWING_PAD_X = 12;
 const DRAWING_PAD_Y = 14;
-/** Minimum free corridor width needed to place a neuron soma comfortably, px. */
-const MIN_NEURON_CORRIDOR = 64;
-/** Minimum free corridor width to fan out into two staggered side-by-side neurons, px. */
-const FAN_OUT_CORRIDOR = 124;
-/** Typical vertical spacing between neuron tiers, px. */
-const TIER_STEP_MIN = 148;
-const TIER_STEP_MAX = 184;
-/** Vertical clearance probed above and below a neuron soma (above is taller for receiver dendrites + terminal arbor), px. */
-const SOMA_PROBE_TOP = 38;
-const SOMA_PROBE_FOOT = 28;
-/** Half-window scanned around each target tier height to seek open fanning gaps between drawings, px. */
+/** The narrowest gap a cell sits in, and the narrowest that holds two side by side, px. */
+const ROOM_FOR_ONE = 64;
+const ROOM_FOR_TWO = 124;
+/** The way down from one row of cells to the next, px. */
+const ROW_STEP_MIN = 148;
+const ROW_STEP_MAX = 184;
+/** Free room a cell needs above and below its middle, px. */
+const CELL_ROOM = 34;
+/** How far up and down from its place a row looks for a wider gap, px. */
 const GAP_SEEK_RANGE = 38;
-/** Width of the synaptic cleft between a presynaptic bouton and postsynaptic dendrite tip, px. */
-const SYNAPTIC_CLEFT = 4.6;
-/** Distance above a neuron soma where its receiving dendrite tips wait for incoming synapses, px. */
-const RECEIVER_REACH = 24;
-/** Length of the terminal arbor forks above each synaptic bouton, px. */
-const ARBOR_SPAN = 15;
-/** Vertical sample step when routing an axon around drawings, px. */
-const ROUTE_STEP_Y = 16;
+/** The heights of the first cell, and of the last one above the end of the post, px. */
+const FIRST_CELL_Y = 54;
+const LAST_CELL_ABOVE_END = 24;
+/** The least way from the last row to the final cell, px. */
+const LAST_STEP_MIN = 112;
 
-/** One precomputed point along an axon curve for fast lookup without DOM geometry calls. */
+/** Fewest arms on a cell: with two it would look like a bead on a line. */
+const FEWEST_ARMS = 3;
+/** How far from straight up or down an arm may point, rad: the signal's own arm, and one for a strand out to the side. */
+const LEAD_ARM_CONE = 0.8;
+const SIDE_ARM_TURN = 1.12;
+/** The least angle between two arms on the same side of a cell, rad: wide, so a cell is a star. */
+const ARM_GAP = 1;
+/** How far the signal's arm leans, rad, so its strand sweeps to one side and then the other. */
+const LEAN = 0.5;
+/** How far a strand runs on in the direction of its arm, as a part of its height. */
+const RUN_ON = 0.5;
+
+/** How far out a side strand goes from the cells it is beside, px, and the least that still looks like its own strand. */
+const PASS_BY = [40, 30] as const;
+const PASS_BY_LEAST = 24;
+/** Free height a side strand needs at its farthest, above and below, px. */
+const PASS_BY_ROOM = 20;
+/** Room between a strand and a drawing, and between two strands that both go round it, px. */
+const STRAND_CLEAR = 9;
+const STRANDS_APART = 10;
+/** Room between a strand and the middle of a cell it only passes, px. */
+const CELL_CLEAR = { across: 14, down: 20 };
+/** Two strands may come together this near to an end of either, px. Elsewhere a side strand keeps `STRANDS_APART` from every other. */
+const STRANDS_MEET = 30;
+/** The tightest bend a side strand may make, as a radius, px. */
+const TIGHTEST_BEND = 11;
+/** The spacing of the points a strand is worked out at, px. */
+const STRAND_STEP = 5;
+/** Rounds of straightening for a strand that is pushed aside; by then it no longer moves. */
+const STRAND_ROUNDS = 1500;
+/** How strongly such a strand is drawn back to its own curve, against its stiffness of 1. */
+const CURVE_PULL = 0.003;
+
+/** Height of one slice of the drawing, px. Only the slices near the reader are repainted. */
+const BAND_HIGH = 360;
+
+/** One point along a strand, worked out beforehand so that no frame has to ask the page. */
 export interface PathSample {
   x: number;
   y: number;
-  /** Normalized cumulative arc length in [0, 1]. */
+  /** How far along the strand it lies, 0 to 1. */
   s: number;
 }
 
-/** A continuous axon trunk or collateral branch with precomputed arc-length samples. */
-export interface AxonSegment {
-  id: number;
+/** A line from one cell to another. */
+export interface Strand {
   d: string;
   yStart: number;
   yEnd: number;
   samples: PathSample[];
-  /** Optional terminal arbor + synaptic cleft at the bottom end of this segment. */
-  arbor?: TerminalArbor;
-  /** Vertical coordinate where the synaptic cleft sparks fire, if paired with a downstream neuron. */
-  synapseY?: number;
+  /** Whether the signal's bright point runs down it. The others only fill with ink. */
+  leads: boolean;
 }
 
-/** One vertical render band (its own small <svg>) so scrolling only repaints the active slice. */
+/** One slice of the network, drawn as its own small picture. */
 export interface NetworkBand {
   yMin: number;
   yMax: number;
-  /** Soft activation bounds including spark decay and dendrites. */
-  activeStart: number;
-  activeEnd: number;
   neurons: NeuronGeometry[];
-  axons: AxonSegment[];
+  strands: Strand[];
 }
 
 export interface PlannedNetwork {
   wide: number;
-  high: number;
-  /** Subtle dormant lead-in connecting visually from the EEG portrait's base down to y = 0. */
+  /** From the foot of the portrait to the head of the post. */
   portraitStub: string;
   bands: NetworkBand[];
-  neurons: NeuronGeometry[];
-  axons: AxonSegment[];
+}
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  foot: number;
 }
 
 interface Interval {
@@ -94,21 +115,34 @@ interface Interval {
   right: number;
 }
 
-interface PlannedNode {
-  id: number;
-  tier: number;
+interface Cell {
   x: number;
   y: number;
   scale: number;
-  axonAngle: number;
   seed: number;
-  receivers: DendriteTarget[];
-  children: number[];
 }
 
-const fmt = (n: number) => `${Math.round(n * 10) / 10}`;
+/** A strand before it has a shape. */
+interface Link {
+  from: Cell;
+  to: Cell;
+  /** For a side strand: which side it keeps to and the place it goes out to. */
+  aside?: { on: number; via: Point };
+  /** Whether the signal runs down it. */
+  leads: boolean;
+  /** Which way it leans first, -1, 0 or 1. */
+  lean: number;
+  /** Its place among the strands beside it, from the left. */
+  order: number;
+  /** The directions of its two arms, each pointing out of its cell. */
+  leaves: number;
+  arrives: number;
+  points: Point[];
+}
 
-/** Compute all free horizontal intervals across [EDGE_LEFT, wide - EDGE_RIGHT] avoiding drawings in [y0, y1]. */
+const tenth = (n: number) => `${Math.round(n * 10) / 10}`;
+
+/** The gaps between the drawings, from the text to the page's edge, over the heights y0 to y1. */
 function freeIntervals(
   wide: number,
   drawings: readonly Box[],
@@ -136,7 +170,7 @@ function freeIntervals(
   return intervals;
 }
 
-/** Pick the safest horizontal interval across [y0, y1], preferring one close to `preferX`. */
+/** The gap over the heights y0 to y1 that is nearest to `preferX`. */
 function bestInterval(
   wide: number,
   drawings: readonly Box[],
@@ -213,94 +247,8 @@ function sampleCurveThrough(controlPoints: readonly Point[]): PathSample[] {
   return raw.map(([x, y], i) => ({ x, y, s: dists[i] / denom }));
 }
 
-/**
- * Route an organic S-curved axon from `start` to `end` that leaves smoothly along
- * `startDir` (like the sweeping axons in the reference) and strictly clears every drawing box.
- */
-function routeAxonPoints(
-  start: Point,
-  end: Point,
-  startDir: Point,
-  swing: number,
-  wide: number,
-  drawings: readonly Box[],
-): Point[] {
-  const dy = Math.max(8, end[1] - start[1]);
-  const count = Math.max(4, Math.min(20, Math.round(dy / ROUTE_STEP_Y)));
-  const pts: Point[] = [];
-  const limits: Interval[] = [];
-  let clampedAny = false;
-
-  // Tangent strength scales with vertical run so short collaterals stay supple and long runs sweep gracefully.
-  const leadStrength = Math.min(54, dy * 0.52);
-
-  for (let i = 0; i <= count; i++) {
-    const t = i / count;
-    const y = lerp(start[1], end[1], t);
-    if (i === 0) {
-      pts.push(start);
-      limits.push({ left: start[0], right: start[0] });
-      continue;
-    }
-    if (i === count) {
-      pts.push(end);
-      limits.push({ left: end[0], right: end[0] });
-      continue;
-    }
-    // Cubic Hermite S-curve: leaves with exact C1 tangency along startDir and arrives smoothly at the arbor.
-    const h00 = 2 * t * t * t - 3 * t * t + 1;
-    const h10 = t * t * t - 2 * t * t + t;
-    const h01 = -2 * t * t * t + 3 * t * t;
-    const startSlopeX = (startDir[0] / Math.max(0.35, startDir[1])) * leadStrength;
-    // Envelope sin(pi*t) keeps sWave's derivative strictly 0 at t=0 and t=1, preserving silky C1 tangency.
-    const sWave = Math.sin(t * Math.PI * 2) * Math.sin(t * Math.PI) * swing;
-    const idealX = h00 * start[0] + h10 * startSlopeX + h01 * end[0] + sWave;
-
-    // Look ahead & behind by ROUTE_STEP_Y so diagonals never cut across a drawing corner.
-    const iv = bestInterval(wide, drawings, y - ROUTE_STEP_Y, y + ROUTE_STEP_Y, idealX, 12, DRAWING_PAD_X, 6);
-    const pad = Math.min(5, (iv.right - iv.left) * 0.14);
-    const safeIv = { left: iv.left + pad, right: iv.right - pad };
-    limits.push(safeIv);
-    const clampedX = clamp(idealX, safeIv.left, safeIv.right);
-    if (Math.abs(clampedX - idealX) > 0.5) clampedAny = true;
-    pts.push([clampedX, y]);
-  }
-
-  // Push any waypoint whose neighborhood grazes a drawing corner strictly outside, then smooth gently inside safe corridors.
-  const clampPointOutOfDrawings = (px: number, py: number, lim: Interval): number => {
-    let x = clamp(px, lim.left, lim.right);
-    for (const box of drawings) {
-      if (py >= box.top - 12 && py <= box.foot + 12 && x >= box.left - DRAWING_PAD_X && x <= box.right + DRAWING_PAD_X) {
-        const goLeft = x - box.left < box.right - x;
-        x = goLeft
-          ? Math.max(EDGE_LEFT, box.left - DRAWING_PAD_X)
-          : Math.min(wide - EDGE_RIGHT, box.right + DRAWING_PAD_X);
-        clampedAny = true;
-      }
-    }
-    return x;
-  };
-
-  for (let i = 1; i < pts.length - 1; i++) {
-    pts[i] = [clampPointOutOfDrawings(pts[i][0], pts[i][1], limits[i]), pts[i][1]];
-  }
-
-  // Only relax waypoints gently when clamping occurred (so open-space S-curves keep their full lush sweep,
-  // while drawing-hugging detours round their corners smoothly over several stations!).
-  if (clampedAny) {
-    for (let pass = 0; pass < 12; pass++) {
-      for (let i = 1; i < pts.length - 1; i++) {
-        const avgX = pts[i - 1][0] * 0.3 + pts[i][0] * 0.4 + pts[i + 1][0] * 0.3;
-        pts[i] = [clampPointOutOfDrawings(avgX, pts[i][1], limits[i]), pts[i][1]];
-      }
-    }
-  }
-
-  return pts;
-}
-
-/** Look up the normalized arc-length fraction and (x, y) point on an axon at vertical coordinate `y`. */
-export function sampleAxonAtY(samples: readonly PathSample[], y: number): { s: number; x: number; y: number } {
+/** The point on a strand at the height `y`, and how far along it that is. */
+export function strandAtY(samples: readonly PathSample[], y: number): { s: number; x: number; y: number } {
   const first = samples[0];
   const last = samples[samples.length - 1];
   if (y <= first.y) return { s: 0, x: first.x, y: first.y };
@@ -321,491 +269,262 @@ export function sampleAxonAtY(samples: readonly PathSample[], y: number): { s: n
   return { s: 1, x: last.x, y: last.y };
 }
 
-/** Plan the full fanning neural network for the given margin geometry. */
-export function planNetwork(margin: Margin): PlannedNetwork {
+/** Rows of one or two cells, from under the portrait to the end of the post. */
+function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
   const rng = mulberry32(NETWORK_SEED);
-  const { wide, high, portrait, drawings } = margin;
-  const bounds = { left: EDGE_LEFT, right: wide - EDGE_RIGHT, top: 2, foot: high - 2 };
+  const cell = (x: number, y: number, scale: number): Cell => ({ x, y, scale, seed: Math.floor(rng() * 1e6) });
+  const inside = (gap: Interval, x: number, y: number, scale: number) => cell(clamp(x, gap.left + PASS_BY_LEAST, gap.right - PASS_BY_LEAST), y, scale);
+  const around = (y: number) => [y - CELL_ROOM, y + CELL_ROOM] as const;
 
-  const nodes: PlannedNode[] = [];
-  const tiers: PlannedNode[][] = [];
-  let nextNodeId = 0;
+  const first = bestInterval(wide, drawings, ...around(FIRST_CELL_Y), portrait.x, ROOM_FOR_ONE);
+  const rows = [[inside(first, portrait.x, FIRST_CELL_Y, 1)]];
+  const lastY = high - LAST_CELL_ABOVE_END, lowest = lastY - LAST_STEP_MIN;
 
-  // ── 1. Place Root Neuron below the EEG head portrait ──────────────────────
-  const rootY = clamp(54, 34, Math.max(36, high * 0.25));
-  const rootIv = bestInterval(wide, drawings, rootY - 26, rootY + 26, portrait.x, MIN_NEURON_CORRIDOR);
-  const rootX = clamp(portrait.x, rootIv.left + 26, rootIv.right - 26);
-  const rootNode: PlannedNode = {
-    id: nextNodeId++,
-    tier: 0,
-    x: rootX,
-    y: rootY,
-    scale: 1.0,
-    axonAngle: Math.PI / 2 - 0.5,
-    seed: Math.floor(rng() * 1e6) + 17,
-    receivers: [],
-    children: [],
+  let wanted = FIRST_CELL_Y + ROW_STEP_MIN;
+  let lowerSide = 1;
+  while (wanted < lowest) {
+    let y = wanted, gap: Interval | null = null, best = -Infinity;
+    for (let tryY = wanted - GAP_SEEK_RANGE; tryY <= Math.min(lowest, wanted + GAP_SEEK_RANGE); tryY += 12) {
+      for (const free of freeIntervals(wide, drawings, ...around(tryY))) {
+        const score = free.right - free.left - Math.abs(tryY - wanted) * 0.45;
+        if (score > best) { best = score; gap = free; y = tryY; }
+      }
+    }
+    const room = gap ? gap.right - gap.left : 0;
+    if (!gap || room < ROOM_FOR_ONE) { wanted += 42; continue; }
+
+    const above = rows[rows.length - 1];
+    if (room >= ROOM_FOR_TWO && (above.length === 1 || rng() < 0.6)) {
+      // One a little lower than the other, by turns.
+      const lower = lowerSide * (12 + rng() * 8);
+      lowerSide *= -1;
+      rows.push([-1, 1].map((side) => {
+        const x = gap.left + room * (0.5 + side * 0.27), own = y + side * lower;
+        const free = freeIntervals(wide, drawings, ...around(own)).some((iv) => x >= iv.left + PASS_BY_LEAST && x <= iv.right - PASS_BY_LEAST);
+        return cell(x, free ? own : y, 0.88 + rng() * 0.14);
+      }));
+    } else {
+      const middle = (gap.left + gap.right) / 2, aboveX = above.reduce((sum, { x }) => sum + x, 0) / above.length;
+      const aside = room > ROOM_FOR_TWO ? Math.sign(middle - aboveX || 1) * room * 0.16 : 0;
+      rows.push([inside(gap, middle + aside, y, clamp((room - 16) / 84, 0.82, 1.02))]);
+    }
+    wanted = y + lerp(ROW_STEP_MIN, ROW_STEP_MAX, rng());
+  }
+  const last = bestInterval(wide, drawings, ...around(lastY), wide / 2, ROOM_FOR_ONE);
+  rows.push([inside(last, wide / 2, lastY, 1.04)]);
+  return rows;
+}
+
+interface Arm {
+  link: Link;
+  /** How far from straight on it points, rad, to the right: from down for a strand that leaves, from up for one that arrives. */
+  turn: number;
+}
+
+/** Turns each cell's arms towards where their strands go, and apart from each other. */
+function aimArms(cells: readonly Cell[], links: readonly Link[]) {
+  for (const cell of cells) for (const end of ['from', 'to'] as const) {
+    const arms = links.filter((link) => link[end] === cell).map((link): Arm => {
+      if (link.aside) return { link, turn: link.aside.on * SIDE_ARM_TURN };
+      const other = end === 'from' ? link.to : link.from;
+      // It sweeps out to one side, and comes in from the other.
+      return { link, turn: Math.atan2(other.x - cell.x, Math.abs(other.y - cell.y)) + link.lean * LEAN * (end === 'from' ? 1 : -1) };
+    }).sort((a, b) => a.turn - b.turn);
+    for (let round = 0; round < 40; round++) {
+      for (let i = 1; i < arms.length; i++) {
+        const a = arms[i - 1], b = arms[i], short = ARM_GAP - (b.turn - a.turn);
+        if (short <= 0) continue;
+        // A side arm stays where it is.
+        const share = a.link.leads === b.link.leads ? 0.5 : a.link.leads ? 1 : 0;
+        a.turn -= short * share;
+        b.turn += short * (1 - share);
+      }
+      for (const arm of arms) if (arm.link.leads) arm.turn = clamp(arm.turn, -LEAD_ARM_CONE, LEAD_ARM_CONE);
+    }
+    for (const { link, turn } of arms) if (end === 'from') link.leaves = Math.PI / 2 - turn; else link.arrives = turn - Math.PI / 2;
+  }
+}
+
+/** A bend from `a` to `b` that sets out along `out` and comes in along `into`, both leading down. It never runs back up or past where it is going. */
+function bend(a: Point, out: Point, b: Point, into: Point, aside: boolean): Point[] {
+  const high = b[1] - a[1], across = Math.abs(b[0] - a[0]);
+  const reach = ([dx, dy]: Point) => {
+    const down = (high * RUN_ON) / Math.max(dy, 0.01);
+    return aside && Math.abs(dx) > 0.01 ? Math.min(down, across / Math.abs(dx)) : down;
   };
-  nodes.push(rootNode);
-  tiers.push([rootNode]);
-
-  // ── 2. Place Fanning Tiers down the rest of the margin ────────────────────
-  let cursorY = rootY + TIER_STEP_MIN + rng() * 16;
-  const lastTierLimit = high - 92;
-  let lastFanTwo = false;
-  let staggerSign = 1;
-
-  while (cursorY < lastTierLimit) {
-    // Scan a small vertical window around cursorY to prefer open pockets where the network can fan out 2-wide.
-    let bestY = cursorY;
-    let widest: Interval | null = null;
-    let bestScore = -1;
-    const minProbe = Math.max(rootY + 108, cursorY - GAP_SEEK_RANGE);
-    const maxProbe = Math.min(lastTierLimit, cursorY + GAP_SEEK_RANGE);
-    for (let probeY = minProbe; probeY <= maxProbe; probeY += 12) {
-      const open = freeIntervals(wide, drawings, probeY - SOMA_PROBE_TOP, probeY + SOMA_PROBE_FOOT);
-      const localWidest = open.reduce<Interval | null>(
-        (best, iv) => (!best || iv.right - iv.left > best.right - best.left ? iv : best),
-        null,
-      );
-      if (!localWidest) continue;
-      const span = localWidest.right - localWidest.left;
-      // Favor wide open spaces strongly while staying near the natural vertical rhythm.
-      const score = span - Math.abs(probeY - cursorY) * 0.45;
-      if (score > bestScore) {
-        bestScore = score;
-        widest = localWidest;
-        bestY = probeY;
-      }
-    }
-
-    if (!widest || widest.right - widest.left < MIN_NEURON_CORRIDOR) {
-      cursorY += 42;
-      continue;
-    }
-
-    const span = widest.right - widest.left;
-    const tierIndex = tiers.length;
-    const tierNodes: PlannedNode[] = [];
-    const shouldFanTwo = span >= FAN_OUT_CORRIDOR && (!lastFanTwo || rng() < 0.78);
-
-    if (shouldFanTwo) {
-      const leftX = widest.left + span * (0.24 + (rng() - 0.5) * 0.05);
-      const rightX = widest.left + span * (0.76 + (rng() - 0.5) * 0.05);
-      // Keep staggered heights strictly clear of adjacent drawings (including upper receiver dendrites + terminal arbor).
-      const stagger = 12 + rng() * 8;
-      const tryLeftY = clamp(bestY - staggerSign * stagger, rootY + 95, lastTierLimit);
-      const tryRightY = clamp(bestY + staggerSign * stagger, rootY + 95, lastTierLimit);
-      const leftOpen = freeIntervals(wide, drawings, tryLeftY - SOMA_PROBE_TOP, tryLeftY + SOMA_PROBE_FOOT).some(
-        (iv) => leftX >= iv.left + 22 && leftX <= iv.right - 22,
-      );
-      const rightOpen = freeIntervals(wide, drawings, tryRightY - SOMA_PROBE_TOP, tryRightY + SOMA_PROBE_FOOT).some(
-        (iv) => rightX >= iv.left + 22 && rightX <= iv.right - 22,
-      );
-      const yLeft = leftOpen ? tryLeftY : bestY;
-      const yRight = rightOpen ? tryRightY : bestY;
-      staggerSign *= -1;
-
-      tierNodes.push(
-        {
-          id: nextNodeId++,
-          tier: tierIndex,
-          x: leftX,
-          y: yLeft,
-          scale: 0.86 + rng() * 0.14,
-          axonAngle: Math.PI / 2 - 0.48,
-          seed: Math.floor(rng() * 1e6) + tierIndex * 97 + 1,
-          receivers: [],
-          children: [],
-        },
-        {
-          id: nextNodeId++,
-          tier: tierIndex,
-          x: rightX,
-          y: yRight,
-          scale: 0.85 + rng() * 0.14,
-          axonAngle: Math.PI / 2 + 0.48,
-          seed: Math.floor(rng() * 1e6) + tierIndex * 97 + 2,
-          receivers: [],
-          children: [],
-        },
-      );
-      lastFanTwo = true;
-    } else {
-      const pad = Math.min(34, span * 0.36);
-      const prevCenter = tiers[tierIndex - 1].reduce((s, n) => s + n.x, 0) / tiers[tierIndex - 1].length;
-      const offsetBias = span > 125 ? (prevCenter > wide / 2 ? -0.18 : 0.18) * span : 0;
-      const midX = (widest.left + widest.right) / 2 + offsetBias + (rng() - 0.5) * Math.min(18, span * 0.14);
-      const x = clamp(midX, widest.left + pad, widest.right - pad);
-      const scale = clamp((span - 16) / 84, 0.8, 1.02);
-      tierNodes.push({
-        id: nextNodeId++,
-        tier: tierIndex,
-        x,
-        y: bestY,
-        scale,
-        axonAngle: Math.PI / 2 + (x < wide * 0.5 ? -0.45 : 0.45),
-        seed: Math.floor(rng() * 1e6) + tierIndex * 97 + 3,
-        receivers: [],
-        children: [],
-      });
-      lastFanTwo = false;
-    }
-
-    nodes.push(...tierNodes);
-    tiers.push(tierNodes);
-    cursorY = bestY + lerp(TIER_STEP_MIN, TIER_STEP_MAX, rng());
-  }
-
-  // ── 2b. Add Occasional Interneuron Side-Branches in Long 1->1 Stretches ───
-  // If two consecutive 1-neuron tiers span a generous open pocket with room on the opposite side,
-  // place a compact sister neuron there (strictly clear of all drawings including its upper arbor).
-  for (let t = 0; t < tiers.length - 1; t++) {
-    if (tiers[t].length !== 1 || tiers[t + 1].length !== 1) continue;
-    const upper = tiers[t][0];
-    const lower = tiers[t + 1][0];
-    const gapY = lower.y - upper.y;
-    if (gapY < 162) continue;
-    const midY = (upper.y + lower.y) * 0.52;
-    const open = freeIntervals(wide, drawings, midY - SOMA_PROBE_TOP, midY + SOMA_PROBE_FOOT);
-    const lineX = (upper.x + lower.x) / 2;
-    for (const iv of open) {
-      if (iv.right - iv.left < 126) continue;
-      const candidateX = lineX < wide / 2 ? iv.right - 34 : iv.left + 34;
-      if (Math.abs(candidateX - lineX) < 56) continue;
-      // Ensure the full horizontal envelope around candidateX stays clear of every drawing box.
-      if (candidateX - 28 < iv.left || candidateX + 28 > iv.right) continue;
-      const sister: PlannedNode = {
-        id: nextNodeId++,
-        tier: t,
-        x: candidateX,
-        y: midY,
-        scale: 0.78 + rng() * 0.1,
-        axonAngle: Math.PI / 2 + (candidateX > lower.x ? 0.38 : -0.38),
-        seed: Math.floor(rng() * 1e6) + t * 131 + 9,
-        receivers: [],
-        children: [lower.id],
-      };
-      upper.children.push(sister.id);
-      nodes.push(sister);
-      break;
-    }
-  }
-
-  // ── 3. Wire Fanning Topology Between Consecutive Tiers ────────────────────
-  for (let t = 0; t < tiers.length - 1; t++) {
-    const parents = tiers[t];
-    const children = tiers[t + 1];
-    if (parents.length === 1 && children.length === 2) {
-      parents[0].children.push(children[0].id, children[1].id);
-    } else if (parents.length === 2 && children.length === 1) {
-      parents[0].children.push(children[0].id);
-      parents[1].children.push(children[0].id);
-    } else if (parents.length === 2 && children.length === 2) {
-      parents[0].children.push(children[0].id);
-      parents[1].children.push(children[1].id);
-      if (rng() < 0.45) {
-        if (rng() < 0.5) parents[0].children.push(children[1].id);
-        else parents[1].children.push(children[0].id);
-      }
-    } else {
-      parents[0].children.push(children[0].id);
-    }
-  }
-
-  // Aim each neuron's axon hillock outward into a lush S-curve sweep (like the reference neurons!).
-  let curveFlip = 1;
-  for (const node of nodes) {
-    curveFlip *= -1;
-    if (node.children.length === 0) {
-      const towardOpen = wide / 2 - node.x;
-      node.axonAngle = Math.PI / 2 - clamp(towardOpen / 110, -0.52, 0.52);
-      continue;
-    }
-    const targetX = node.children.reduce((sum, id) => sum + nodes[id].x, 0) / node.children.length;
-    const targetY = node.children.reduce((sum, id) => sum + nodes[id].y, 0) / node.children.length;
-    const direct = Math.atan2(targetY - node.y, targetX - node.x);
-    // Bow outward first (away from the right/left page edge if close to one, otherwise alternating smoothly).
-    const roomRight = wide - EDGE_RIGHT - node.x;
-    const roomLeft = node.x - EDGE_LEFT;
-    const bowSide = roomRight < 46 ? 1 : roomLeft < 46 ? -1 : curveFlip;
-    // Note: decreasing angle from PI/2 tilts right (+x); increasing tilts left (-x).
-    node.axonAngle = clamp(direct + bowSide * 0.48, Math.PI * 0.16, Math.PI * 0.84);
-  }
-
-  // ── 4. Place Synaptic Landing Sites Above Each Receiving Neuron ───────────
-  const synapseMap = new Map<string, { mainBouton: Point; receiverTip: Point; arborOrigin: Point }>();
-
-  const rootReceiverTip: Point = [rootNode.x + (rng() - 0.5) * 4, rootNode.y - RECEIVER_REACH * 0.9];
-  const rootBouton: Point = [rootReceiverTip[0], rootReceiverTip[1] - SYNAPTIC_CLEFT];
-  rootNode.receivers.push({ tip: rootReceiverTip, fromBouton: rootBouton });
-
-  const incomingParents = new Map<number, number[]>();
-  for (const node of nodes) {
-    for (const childId of node.children) {
-      const list = incomingParents.get(childId) ?? [];
-      list.push(node.id);
-      incomingParents.set(childId, list);
-    }
-  }
-
-  for (const child of nodes) {
-    const parents = incomingParents.get(child.id);
-    if (!parents || parents.length === 0) continue;
-    const sortedParents = [...parents].sort((a, b) => nodes[a].x - nodes[b].x);
-    const reach = RECEIVER_REACH * child.scale;
-
-    sortedParents.forEach((parentId, idx) => {
-      const parent = nodes[parentId];
-      let angle: number;
-      if (sortedParents.length === 1) {
-        const approach = Math.atan2(parent.y - child.y, parent.x - child.x);
-        angle = clamp(approach, -Math.PI * 0.78, -Math.PI * 0.22);
-      } else {
-        angle = idx === 0 ? -Math.PI * 0.68 : -Math.PI * 0.32;
-      }
-
-      const ux = Math.cos(angle);
-      const uy = Math.sin(angle);
-      const rawTip: Point = [child.x + ux * reach, child.y + uy * reach];
-      const iv = bestInterval(wide, drawings, rawTip[1] - 8, rawTip[1] + 8, rawTip[0], 14);
-      const receiverTip: Point = [clamp(rawTip[0], iv.left + 4, iv.right - 4), rawTip[1]];
-
-      const dirX = receiverTip[0] - child.x;
-      const dirY = receiverTip[1] - child.y;
-      const dLen = Math.hypot(dirX, dirY) || 1;
-      const nx = dirX / dLen;
-      const ny = dirY / dLen;
-      const mainBouton: Point = [
-        receiverTip[0] + nx * SYNAPTIC_CLEFT,
-        receiverTip[1] + ny * SYNAPTIC_CLEFT,
-      ];
-      const arborOrigin: Point = [
-        clamp(mainBouton[0] + nx * ARBOR_SPAN * 0.65, iv.left + 4, iv.right - 4),
-        mainBouton[1] - ARBOR_SPAN,
-      ];
-
-      child.receivers.push({ tip: receiverTip, fromBouton: mainBouton });
-      synapseMap.set(`${parentId}->${child.id}`, { mainBouton, receiverTip, arborOrigin });
-    });
-  }
-
-  // ── 5. Build All Neuron Geometries ────────────────────────────────────────
-  const neuronGeoms: NeuronGeometry[] = nodes.map((node) =>
-    buildNeuronGeometry({
-      id: node.id,
-      x: node.x,
-      y: node.y,
-      scale: node.scale,
-      axonAngle: node.axonAngle,
-      seed: node.seed,
-      receivers: node.receivers,
-      bounds,
-      avoid: drawings,
-    }),
-  );
-
-  // ── 6. Build All Axons, Smooth Tangential Fan-Outs & Terminal Arbors ──────
-  const axons: AxonSegment[] = [];
-  let nextAxonId = 0;
-
-  const entryX = clamp(portrait.x, EDGE_LEFT + 12, wide - EDGE_RIGHT - 12);
-  const portraitStub = `M${fmt(entryX)} ${fmt(portrait.y)}L${fmt(entryX)} 0`;
-
-  // Entry axon from y = 0 right down to the root neuron's top synaptic bouton.
-  const entryOrigin: Point = [entryX, 0];
-  const entryArborBase: Point = [lerp(entryX, rootBouton[0], 0.65), Math.max(4, rootBouton[1] - 11)];
-  const entryPts = routeAxonPoints(entryOrigin, entryArborBase, [0, 1], 0, wide, drawings);
-  const entryArbor = buildTerminalArbor(entryArborBase, rootBouton, rootReceiverTip, 0.82, 901, bounds, drawings);
-  axons.push({
-    id: nextAxonId++,
-    d: curveThrough(entryPts),
-    yStart: 0,
-    yEnd: rootBouton[1],
-    samples: sampleCurveThrough(entryPts),
-    arbor: entryArbor,
-    synapseY: (rootBouton[1] + rootReceiverTip[1]) / 2,
+  const first = reach(out), second = reach(into);
+  const c1: Point = [a[0] + out[0] * first, a[1] + out[1] * first], c2: Point = [b[0] - into[0] * second, b[1] - into[1] * second];
+  const steps = 48;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps, u = 1 - t, at = (k: 0 | 1) => u ** 3 * a[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t ** 3 * b[k];
+    return [at(0), at(1)];
   });
+}
 
-  // Connect every neuron to its child(ren): lush S-curves for 1->1, smooth tangential branch peel-off for 1->2!
-  for (const node of nodes) {
-    const geom = neuronGeoms[node.id];
-    if (node.children.length === 1) {
-      const childId = node.children[0];
-      const syn = synapseMap.get(`${node.id}->${childId}`)!;
-      // Swing follows the hillock departure side for a single cohesive sweeping S-curve.
-      const swingDir = geom.hillockDir[0] >= 0 ? 1 : -1;
-      const swing = (14 + rng() * 10) * swingDir;
-      const pts = routeAxonPoints(geom.hillockTip, syn.arborOrigin, geom.hillockDir, swing, wide, drawings);
-      const arbor = buildTerminalArbor(
-        syn.arborOrigin,
-        syn.mainBouton,
-        syn.receiverTip,
-        nodes[childId].scale,
-        node.seed + 313,
-        bounds,
-        drawings,
-      );
-      axons.push({
-        id: nextAxonId++,
-        d: curveThrough(pts),
-        yStart: geom.hillockTip[1],
-        yEnd: syn.mainBouton[1],
-        samples: sampleCurveThrough(pts),
-        arbor,
-        synapseY: (syn.mainBouton[1] + syn.receiverTip[1]) / 2,
-      });
-    } else if (node.children.length >= 2) {
-      // Pick the child horizontally closer to this neuron as the primary sweeping axon (avoids sibling crossings),
-      // and peel the collateral smoothly off toward the further child!
-      const childSyns = node.children.map((cid) => ({ cid, syn: synapseMap.get(`${node.id}->${cid}`)! }));
-      const dist0 = Math.abs(childSyns[0].syn.arborOrigin[0] - node.x);
-      const dist1 = Math.abs(childSyns[1].syn.arborOrigin[0] - node.x);
-      const primaryIdx = dist0 <= dist1 ? 0 : 1;
-      const primary = childSyns[primaryIdx];
-      const secondary = childSyns[1 - primaryIdx];
+/**
+ * The shape of a strand: a smooth curve out of one arm and into the other. Where something is in the
+ * way it is pushed aside as a springy wire would be, so it has no corners there either.
+ */
+function layStrand({ from, to, aside, leaves, arrives }: Link, obstacles: readonly Box[], wide: number): Point[] {
+  const start = armTip(from.x, from.y, from.scale, leaves), end = armTip(to.x, to.y, to.scale, arrives);
+  const out: Point = [Math.cos(leaves), Math.sin(leaves)], into: Point = [-Math.cos(arrives), -Math.sin(arrives)], down: Point = [0, 1];
+  const curve = aside ? [...bend(start, out, aside.via, down, true), ...bend(aside.via, down, end, into, true).slice(1)] : bend(start, out, end, into, false);
 
-      const swingDir = geom.hillockDir[0] >= 0 ? 1 : -1;
-      const primaryPts = routeAxonPoints(
-        geom.hillockTip,
-        primary.syn.arborOrigin,
-        geom.hillockDir,
-        swingDir * (16 + rng() * 8),
-        wide,
-        drawings,
-      );
-      const primarySamples = sampleCurveThrough(primaryPts);
-      const primaryArbor = buildTerminalArbor(
-        primary.syn.arborOrigin,
-        primary.syn.mainBouton,
-        primary.syn.receiverTip,
-        nodes[primary.cid].scale,
-        node.seed + primary.cid * 71,
-        bounds,
-        drawings,
-      );
-      axons.push({
-        id: nextAxonId++,
-        d: curveThrough(primaryPts),
-        yStart: geom.hillockTip[1],
-        yEnd: primary.syn.mainBouton[1],
-        samples: primarySamples,
-        arbor: primaryArbor,
-        synapseY: (primary.syn.mainBouton[1] + primary.syn.receiverTip[1]) / 2,
-      });
-
-      // Peel the collateral branch off smoothly from an exact sample on the primary axon where open space starts!
-      const earliestTargetY = secondary.syn.arborOrigin[1] - 32;
-      const rawForkY = Math.min(earliestTargetY, lerp(geom.hillockTip[1], primary.syn.arborOrigin[1], 0.34));
-      // If a drawing blocks crossing at rawForkY, wait until the first clear height below it (when possible).
-      let forkY = rawForkY;
-      for (let probeY = rawForkY; probeY <= earliestTargetY; probeY += 16) {
-        const ivs = freeIntervals(wide, drawings, probeY - 6, probeY + 6);
-        const wideEnough = ivs.some((iv) => iv.right - iv.left >= 120);
-        if (wideEnough) {
-          forkY = probeY;
-          break;
-        }
-      }
-      const forkSample = sampleAxonAtY(primarySamples, forkY);
-      const forkAhead = sampleAxonAtY(primarySamples, forkY + 10);
-      const fdx = forkAhead.x - forkSample.x;
-      const fdy = Math.max(2, forkAhead.y - forkSample.y);
-      const flen = Math.hypot(fdx, fdy) || 1;
-      const collateralDir: Point = [fdx / flen, fdy / flen];
-      const collateralSide = secondary.syn.arborOrigin[0] >= forkSample.x ? 1 : -1;
-      const secPts = routeAxonPoints(
-        [forkSample.x, forkSample.y],
-        secondary.syn.arborOrigin,
-        collateralDir,
-        collateralSide * (14 + rng() * 8),
-        wide,
-        drawings,
-      );
-      const secArbor = buildTerminalArbor(
-        secondary.syn.arborOrigin,
-        secondary.syn.mainBouton,
-        secondary.syn.receiverTip,
-        nodes[secondary.cid].scale,
-        node.seed + secondary.cid * 71,
-        bounds,
-        drawings,
-      );
-      axons.push({
-        id: nextAxonId++,
-        d: curveThrough(secPts),
-        yStart: forkSample.y,
-        yEnd: secondary.syn.mainBouton[1],
-        samples: sampleCurveThrough(secPts),
-        arbor: secArbor,
-        synapseY: (secondary.syn.mainBouton[1] + secondary.syn.receiverTip[1]) / 2,
-      });
+  const high = end[1] - start[1], count = Math.max(8, Math.round(high / STRAND_STEP)), step = high / count;
+  const heights = Array.from({ length: count + 1 }, (_, i) => start[1] + i * step);
+  const own = heights.map((y) => {
+    const i = Math.max(1, curve.findIndex((point) => point[1] >= y - 1e-6)), [x0, y0] = curve[i - 1], [x1, y1] = curve[i];
+    return lerp(x0, x1, y1 > y0 ? clamp((y - y0) / (y1 - y0), 0, 1) : 1);
+  });
+  const free = heights.map((y, i) => bestInterval(wide, obstacles, y - step, y + step, own[i], 12, STRAND_CLEAR, 4));
+  const xs = [...own];
+  const blocked = (i: number) => own[i] < free[i].left - 0.5 || own[i] > free[i].right + 0.5;
+  if (heights.some((_, i) => i > 1 && i < count - 1 && blocked(i))) {
+    for (let round = 0; round < STRAND_ROUNDS; round++) for (let i = 2; i < count - 1; i++) {
+      const rest = (4 * (xs[i - 1] + xs[i + 1]) - xs[i - 2] - xs[i + 2] + CURVE_PULL * own[i]) / (6 + CURVE_PULL);
+      xs[i] = clamp(rest, free[i].left, free[i].right);
     }
   }
+  return heights.map((y, i) => [xs[i], y]);
+}
 
-  // ── 7. Final Terminal Arbors Reaching the Foot of the Post (`y = high`) ───
-  const bottomTier = tiers[tiers.length - 1];
-  const footBoutonY = high - 3;
-  const footArborBaseY = Math.max(bottomTier[0].y + 28, footBoutonY - ARBOR_SPAN);
-  const footIv = bestInterval(wide, drawings, footArborBaseY - 12, high, wide / 2, 24);
-
-  bottomTier.forEach((node, idx) => {
-    const geom = neuronGeoms[node.id];
-    const targetFrac = bottomTier.length === 1 ? 0.5 : idx === 0 ? 0.3 : 0.7;
-    const endX = clamp(lerp(footIv.left + 16, footIv.right - 16, targetFrac), footIv.left + 10, footIv.right - 10);
-    const arborOrigin: Point = [endX, footArborBaseY];
-    const mainBouton: Point = [endX, footBoutonY];
-    const swingDir = geom.hillockDir[0] >= 0 ? 1 : -1;
-    const pts = routeAxonPoints(geom.hillockTip, arborOrigin, geom.hillockDir, swingDir * 16, wide, drawings);
-    const arbor = buildTerminalArbor(arborOrigin, mainBouton, null, 0.96, 777 + idx * 31, bounds, drawings);
-    axons.push({
-      id: nextAxonId++,
-      d: curveThrough(pts),
-      yStart: geom.hillockTip[1],
-      yEnd: footBoutonY,
-      samples: sampleCurveThrough(pts),
-      arbor,
-    });
+/** Whether a side strand lies well: no tight bend, clear of the cells it passes, and of every other strand, crossing none. */
+function liesWell(link: Link, links: readonly Link[], cells: readonly Cell[]): boolean {
+  const { points, from, to } = link, xAt = (line: readonly Point[], y: number) => {
+    const at = (y - line[0][1]) / (line[1][1] - line[0][1]), i = clamp(Math.floor(at), 0, line.length - 2);
+    return lerp(line[i][0], line[i + 1][0], at - i);
+  };
+  for (let i = 1; i < points.length - 1; i++) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = [points[i - 1], points[i], points[i + 1]];
+    const turn = Math.abs(Math.atan2(x2 - x1, y2 - y1) - Math.atan2(x1 - x0, y1 - y0));
+    if (turn * TIGHTEST_BEND > (Math.hypot(x1 - x0, y1 - y0) + Math.hypot(x2 - x1, y2 - y1)) / 2) return false;
+  }
+  if (cells.some(({ x, y }) => points.some(([px, py]) => Math.abs(py - y) < CELL_CLEAR.down && Math.abs(px - x) < CELL_CLEAR.across) && !(x === from.x && y === from.y) && !(x === to.x && y === to.y))) return false;
+  const top = points[0][1], foot = points[points.length - 1][1];
+  return links.every((other) => {
+    if (other === link) return true;
+    const line = other.points, start = Math.max(top, line[0][1]) + STRANDS_MEET, end = Math.min(foot, line[line.length - 1][1]) - STRANDS_MEET;
+    const shared = points.filter(([, y]) => y >= line[0][1] && y <= line[line.length - 1][1]).map(([x, y]) => ({ y, apart: x - xAt(line, y) }));
+    return shared.every(({ y, apart }, i) => (y < start || y > end || Math.abs(apart) >= STRANDS_APART) && (!i || apart * shared[i - 1].apart >= 0));
   });
+}
 
-  // ── 8. Partition Into Compact Vertical SVG Bands for Fast Firefox Repaints ─
-  const BAND_SIZE = 360;
-  const bandCount = Math.max(1, Math.ceil(high / BAND_SIZE));
-  const bands: NetworkBand[] = Array.from({ length: bandCount }, (_, i) => ({
-    yMin: i === 0 ? Math.min(-20, portrait.y - 4) : i * BAND_SIZE,
-    yMax: Math.min(high + 16, (i + 1) * BAND_SIZE),
-    activeStart: high,
-    activeEnd: 0,
-    neurons: [],
-    axons: [],
+/** Joins the cells. Every row leads to the next, and side strands give each cell enough arms, where there is room for them. */
+function joinCells(rows: readonly Cell[][], { wide, drawings }: Margin): Link[] {
+  const cells = rows.flat(), links: Link[] = [];
+  const link = (from: Cell, to: Cell, lean: number, order: number, aside?: Link['aside']): Link =>
+    ({ from, to, aside, leads: !aside, lean, order, leaves: 0, arrives: 0, points: [] });
+  // The first cell also has the arm to the portrait.
+  const arms = (cell: Cell) => links.filter(({ from, to }) => from === cell || to === cell).length + (cell === cells[0] ? 1 : 0);
+  const lay = (of: readonly Link[]) => {
+    for (const one of of) {
+      const passed = cells.filter((cell) => cell !== one.from && cell !== one.to)
+        .map(({ x, y }) => ({ left: x - CELL_CLEAR.across, right: x + CELL_CLEAR.across, top: y - CELL_CLEAR.down, foot: y + CELL_CLEAR.down }));
+      // Of two that go round the same drawing, the farther one leaves room for the nearer.
+      const kept = drawings.map(({ left, right, top, foot }) => ({
+        left: left - (one.leads && one.order === 0 ? STRANDS_APART : 0), right: right + (one.leads && one.order === 1 ? STRANDS_APART : 0), top, foot,
+      }));
+      one.points = layStrand(one, [...kept, ...passed], wide);
+    }
+  };
+
+  let lean = 1;
+  for (let i = 0; i < rows.length - 1; i++) {
+    const row = rows[i], next = rows[i + 1];
+    if (row.length === next.length) row.forEach((from, k) => links.push(link(from, next[k], row.length === 1 ? lean : k ? 1 : -1, k)));
+    else for (const from of row) next.forEach((to, k) => links.push(link(from, to, 0, Math.max(k, row.indexOf(from)))));
+    lean *= -1;
+  }
+  aimArms(cells, links);
+  lay(links);
+
+  /** Joins two cells by a strand out to that side of (x, y), if one lies well there. */
+  const joinAside = (from: Cell, to: Cell, on: number, x: number, y: number): boolean => {
+    if (links.some((other) => other.aside?.on === on && (other.from === from || other.to === to))) return false;
+    const gap = freeIntervals(wide, drawings, y - PASS_BY_ROOM, y + PASS_BY_ROOM, STRAND_CLEAR, 0).find((iv) => x > iv.left && x < iv.right);
+    const room = gap ? (on < 0 ? x - gap.left : gap.right - x) : 0;
+    if (room < PASS_BY_LEAST) return false;
+    // Its arms push the others at both cells aside, so those strands change too.
+    const touched = links.filter((other) => [other.from, other.to].some((cell) => cell === from || cell === to));
+    const before = touched.map(({ leaves, arrives, points }) => ({ leaves, arrives, points }));
+    for (const out of PASS_BY) {
+      const added = link(from, to, 0, 0, { on, via: [x + on * Math.min(out, room), y] });
+      links.push(added);
+      aimArms([from, to], links);
+      lay([...touched, added]);
+      if (liesWell(added, links, cells) && touched.every((other) => other.leads || liesWell(other, links, cells))) return true;
+      links.pop();
+      touched.forEach((other, i) => Object.assign(other, before[i]));
+    }
+    return false;
+  };
+
+  // Past a cell that stands alone, by turns to its left and right.
+  let side = -1;
+  for (let i = 0; i < rows.length - 2; i++) {
+    const [passed, second] = rows[i + 1];
+    if (second) continue;
+    const on = [side, -side].find((way) => {
+      const outer = (row: Cell[]) => row[way > 0 ? row.length - 1 : 0];
+      return joinAside(outer(rows[i]), outer(rows[i + 2]), way, passed.x, passed.y);
+    });
+    // Not past two in a row, or it would be a rope.
+    if (on) { side = -on; i++; }
+  }
+  // A cell still short of an arm gets a second strand to a neighbour.
+  rows.forEach((row, i) => row.forEach((cell, k) => {
+    // Of two side by side, each tries its own outer side first.
+    const first = row.length === 2 ? (k ? 1 : -1) : side;
+    side *= -1;
+    for (const on of [first, -first]) for (const down of [true, false]) {
+      if (arms(cell) >= FEWEST_ARMS) return;
+      for (const other of rows[down ? i + 1 : i - 1] ?? []) {
+        const outer = on > 0 ? Math.max(cell.x, other.x) : Math.min(cell.x, other.x), y = (cell.y + other.y) / 2;
+        if (joinAside(down ? cell : other, down ? other : cell, on, (outer + (cell.x + other.x) / 2) / 2, y)) break;
+      }
+    }
   }));
+  return links;
+}
 
-  const bandFor = (y: number) => bands[clamp(Math.floor(Math.max(0, y) / BAND_SIZE), 0, bandCount - 1)];
-
-  for (const neuron of neuronGeoms) {
-    const band = bandFor(neuron.y);
-    band.neurons.push(neuron);
-    band.yMin = Math.min(band.yMin, neuron.yTop - 10);
-    band.yMax = Math.max(band.yMax, neuron.yFoot + 10);
-    band.activeStart = Math.min(band.activeStart, neuron.yTop - 10);
-    band.activeEnd = Math.max(band.activeEnd, neuron.yFoot + 14);
+export function planNetwork(margin: Margin): PlannedNetwork {
+  const { wide, high, portrait, drawings } = margin;
+  let rows = placeCells(margin), links = joinCells(rows, margin);
+  // Of two side by side, one that finds no room for a third arm is left out.
+  const armsOf = (cell: Cell) => links.filter(({ from, to }) => from === cell || to === cell).length;
+  for (let left = rows.length; left > 0; left--) {
+    const poor = rows.find((row) => row.length === 2 && row.some((cell) => armsOf(cell) < FEWEST_ARMS));
+    if (!poor) break;
+    const [a, b] = poor, out = armsOf(a) < armsOf(b) ? a : b;
+    rows = rows.map((row) => (row === poor ? row.filter((cell) => cell !== out) : row));
+    links = joinCells(rows, margin);
   }
-  for (const axon of axons) {
-    const midY = (axon.yStart + axon.yEnd) / 2;
-    const band = bandFor(midY);
-    band.axons.push(axon);
-    band.yMin = Math.min(band.yMin, axon.yStart - 10);
-    band.yMax = Math.max(band.yMax, axon.yEnd + 24);
-    band.activeStart = Math.min(band.activeStart, axon.yStart - 8);
-    band.activeEnd = Math.max(band.activeEnd, axon.yEnd + 28);
-  }
+  const cells = rows.flat();
 
-  return {
-    wide,
-    high,
-    portraitStub,
-    bands: bands.filter((b) => b.neurons.length > 0 || b.axons.length > 0),
-    neurons: neuronGeoms,
-    axons,
+  const strand = (points: Point[], leads: boolean): Strand => ({
+    d: curveThrough(points), samples: sampleCurveThrough(points), yStart: points[0][1], yEnd: points[points.length - 1][1], leads,
+  });
+  const strands = links.map(({ points, leads }) => strand(points, leads));
+
+  // From the portrait straight into the first cell.
+  const [first] = cells, entry = armTip(first.x, first.y, first.scale, -Math.PI / 2);
+  strands.push(strand([[entry[0], 0], [entry[0], entry[1] / 2], entry], true));
+
+  const neurons = cells.map((cell) => {
+    const arms = links.flatMap((link) => [...(link.from === cell ? [link.leaves] : []), ...(link.to === cell ? [link.arrives] : [])]);
+    if (cell === first) arms.push(-Math.PI / 2);
+    return buildNeuron(cell.x, cell.y, cell.scale, arms, cell.seed);
+  });
+
+  const bands: NetworkBand[] = Array.from({ length: Math.ceil(high / BAND_HIGH) }, () => ({ yMin: Infinity, yMax: -Infinity, neurons: [], strands: [] }));
+  const into = (middle: number, top: number, foot: number) => {
+    const band = bands[clamp(Math.floor(middle / BAND_HIGH), 0, bands.length - 1)];
+    band.yMin = Math.min(band.yMin, top);
+    band.yMax = Math.max(band.yMax, foot);
+    return band;
   };
+  for (const neuron of neurons) into(neuron.y, neuron.yTop, neuron.yFoot).neurons.push(neuron);
+  for (const line of strands) into((line.yStart + line.yEnd) / 2, line.yStart, line.yEnd).strands.push(line);
+
+  return { wide, bands: bands.filter(({ yMax }) => yMax > 0), portraitStub: `M${tenth(entry[0])} ${tenth(portrait.y)}V0` };
 }
