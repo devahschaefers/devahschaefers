@@ -5,20 +5,19 @@
 import { PENCIL } from '../map/marker';
 import { MARGIN } from '../map/trail';
 import '../map/map.css';
-import { FOOT, HILL, camp, cell, compass, firTree, foot, hill } from './map';
+import { HILL, camp, compass, firTree, hill } from './map';
 interface Props { /** what goes down the trail: a pencil that draws it, or a signal, down a nerve */ goes?: 'signal' | 'pencil' }
 const { goes = 'pencil' } = Astro.props;
 const nerve = goes === 'signal';
 ---
 <div class="map" aria-hidden="true">
   <svg class="ink hill" viewBox={`0 0 ${HILL.wide} ${HILL.high}`} width={HILL.wide} height={HILL.high} set:html={hill()} />
-  <div class="margin" data-trail-margin data-nerve={nerve}>
-    <svg class="trail trail-ink" width={MARGIN}></svg>
-    <div class="trees"></div>
+  <div class="margin" data-trail-margin>
+    {nerve ? <div data-nerve></div> : <><svg class="trail trail-ink" width={MARGIN}></svg><div class="trees"></div></>}
     {!nerve && <svg class="marker trail-ink" viewBox="0 0 1 1" set:html={PENCIL} />}
-    {(nerve ? [cell(5), cell(8)] : [firTree(), camp()]).map((drawn) => <template><svg class:list={['tree trail-ink', { cell: nerve }]} viewBox="0 0 1 1" set:html={drawn} /></template>)}
+    {!nerve && [firTree(), camp()].map((drawn) => <template><svg class="tree trail-ink" viewBox="0 0 1 1" set:html={drawn} /></template>)}
   </div>
-  {nerve ? <svg class="trail-ink foot" viewBox={`${-FOOT.wide / 2} 0 ${FOOT.wide} ${FOOT.high}`} width={FOOT.wide} height={FOOT.high} set:html={foot()} /> : <svg class="ink compass" viewBox="-30 -30 60 60" width="60" height="60"><g data-needle set:html={compass()} /></svg>}
+  {!nerve && <svg class="ink compass" viewBox="-30 -30 60 60" width="60" height="60"><g data-needle set:html={compass()} /></svg>}
 </div>
 <script>import '../map/walk';</script>
 <style is:global>
@@ -34,11 +33,7 @@ const nerve = goes === 'signal';
   /* A tree grows out of the ground as the trail comes to it. */
   .map .tree { transform: scale(calc(var(--size) * 0.9), 0); transform-origin: 0 0; opacity: 0; transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.15s; }
   .map .tree.grown { transform: scale(var(--size)); opacity: 1; }
-  /* A nerve cell has no foot to grow from: it opens out. */
-  .map .tree.cell { transform: scale(0); } .map .tree.cell.grown { transform: scale(var(--size)); }
   .map .compass { position: absolute; right: 50px; bottom: 16px; }
-  /* Where the nerve ends: it hangs on the margin's lower edge. */
-  .map .foot { position: absolute; right: 45px; bottom: 26px; }
   .place[data-paper='map'] { --page: min(var(--wide) - 118px, 800px); }
   .place[data-paper='map'] .print { padding-left: 88px; padding-right: 160px; }
   /* What the page is about stands at the head of the trail. */
@@ -48,6 +43,6 @@ const nerve = goes === 'signal';
   @media (max-width: 1023px) {
     .place[data-paper='map'] { --page: calc(var(--wide) - 40px); }
     .place[data-paper='map'] .print { padding-left: 11%; padding-right: 6%; } .place[data-paper='map'] .print .title-page .twig { margin-right: 0; }
-    .map :is(.margin, .compass, .foot) { display: none; } .map .hill { width: 200px; height: auto; }
+    .map :is(.margin, .compass) { display: none; } .map .hill { width: 200px; height: auto; }
   }
 </style>

@@ -17,28 +17,6 @@ function tent(pen: Pen, x: number, y: number) {
 export const firTree = () => { const pen = new Pen(63); fir(pen, 0, 0, 30); return pen.take(); };
 export const camp = () => { const pen = new Pen(12); tent(pen, 0, 0); return pen.take(); };
 
-/** A nerve cell about 0, 0: a body with a nucleus and branches that fork. */
-export function cell(seed: number): string {
-  const pen = new Pen(seed), ARMS = 6, BODY = 5.5, body: Point[] = [];
-  for (let arm = 0; arm < ARMS; arm++) {
-    const a = ((arm + 0.2 * pen.jitter()) / ARMS) * Math.PI * 2, out = (angle: number, far: number): Point => [Math.cos(angle) * far, Math.sin(angle) * far], fork = 11 + pen.random() * 4, bent = a + pen.jitter(0.25);
-    body.push(out(a, BODY * 1.9), out(a + Math.PI / ARMS, BODY * 0.75));
-    pen.line('ink-line', [out(a, BODY), out(bent, fork)], 1.5);
-    for (const side of [-1, 1]) pen.line('fine', [out(bent, fork), out(bent + side * 0.34, fork + 6 + pen.random() * 4)], 1);
-  }
-  // Round: the points only pull at the outline.
-  const middle = (i: number) => { const [ax, ay] = body[i % body.length], [bx, by] = body[(i + 1) % body.length]; return `${((ax + bx) / 2).toFixed(1)} ${((ay + by) / 2).toFixed(1)}`; };
-  pen.add('leafy', `M${middle(0)}${body.map((_, i) => { const [x, y] = body[(i + 1) % body.length]; return `Q${x.toFixed(1)} ${y.toFixed(1)} ${middle(i + 1)}`; }).join('')}Z`);
-  return `${pen.take()}<circle class="violet" r="2"/>`;
-}
-
-/** The nerve's lower end, from 0, 0: it spreads out into knobs. */
-export const FOOT = { wide: 70, high: 58 };
-export function foot(): string {
-  const KNOBS: Point[] = [[-29, 33], [-16, 46], [0, 52], [16, 46], [29, 33]];
-  return KNOBS.map(([x, y]) => `<path class="lit-axon" d="M0 0C0 ${y * 0.45} ${x * 0.75} ${y * 0.35} ${x} ${y}"/><circle data-knob class="knob" cx="${x}" cy="${y}" r="3.2"/>`).join('');
-}
-
 /** Height lines round a hilltop beyond the page's corner. */
 export const HILL = { wide: 330, high: 190 };
 export function hill(): string {

@@ -6,7 +6,7 @@ import { mulberry32 } from '../../forest/world/math';
 
 export const MARGIN = 160;
 /** Where the trail goes past a drawing that lies on the outside, and one on the inside. */
-const LANE = { outside: 28, inside: 134 };
+const LANE = { outside: 26, inside: 136 };
 /** Between stops it swings this far about the middle, once every so many px. */
 const SWING = 24, BEND = 105;
 /** No path is dead straight: it is off by up to this much, in waves this long (px to a radian). */

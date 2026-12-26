@@ -26,17 +26,18 @@ const THERE = 0.4;
 const PIECE = 480;
 /** Drawings keep this far from each other, px. */
 const APART = 16;
-/** A nerve's branch comes to a drawing this share of the way down it. */
-const BRANCH = 0.45;
+/** The nerve cell by a drawing is this share of the way down it, but no further than so many px. */
+const BY = { share: 0.45, most: 62 };
+const cellBy = ({ top, high }: { top: number; high: number }) => top + Math.min(BY.most, high * BY.share);
 /** After a pause (another tab) the clock goes on from where it was: a frame counts for no more than this, s. */
 const LONGEST_FRAME = 0.25;
 /** The pencil leans to the right, and left of the margin's middle, where the drawings are on its right, this much the other way, degrees; it turns within so many px of the middle. */
 const LEFT = -70, TURNS = 30;
 const lean = (x: number) => LEFT * clamp((MARGIN / 2 + TURNS - x) / (2 * TURNS));
+/** A nerve cell without a drawing is lit when it is above this line in the window. */
+const CELLS = 0.72;
 /** The side of a drawing that is towards the trail, by where it lies: px from the margin's left. */
 const DRAWINGS = { outside: 50, inside: 114 };
-/** A drawing starts when the signal is this close to its branch's end, px: the branch leaves the nerve above it. */
-const TOLD_EARLY = 11;
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 
@@ -72,16 +73,14 @@ function start(margin: HTMLElement) {
 
   function lay() {
     trail = layTrail(stops, margin.offsetHeight);
+    const cells = margin.querySelector('[data-nerve]');
+    if (cells) { nerve = growNerve(cells, trail, stops.map((stop) => ({ y: cellBy(stop), top: stop.top, foot: stop.top + stop.high, edge: stop.outside ? DRAWINGS.outside : DRAWINGS.inside })), still, nerve?.reached()); return; }
     const art = margin.querySelector<SVGSVGElement>('.trail')!;
     art.setAttribute('height', String(trail.long)); art.replaceChildren();
     const path = (cls: string, d: string) => { const line = document.createElementNS(SVG, 'path'); line.setAttribute('class', cls); line.setAttribute('d', d); art.append(line); return line; };
     pieces = [];
-    if (!marker) {
-      const edge = (outside: boolean) => (outside ? DRAWINGS.outside : DRAWINGS.inside);
-      nerve = growNerve(art, trail, stops.map(({ top, high, outside }) => ({ y: top + high * BRANCH, edge: edge(outside) })), [...book.querySelectorAll('[data-knob]')], still, nerve?.reached());
-    } else for (let from = 0; from < trail.long; from += PIECE) { const to = Math.min(trail.long, from + PIECE), whole = lineOf(trail, from, to); pieces.push({ from, to, whole, behind: path('drawn', ''), state: '' }); }
-    // Cells are wider than firs: one to a bend.
-    trees = trail.trees.filter((_, i) => marker || i % 2).map(({ x, y, kind, size }) => { const tree = kinds[kind].content.firstElementChild!.cloneNode(true) as SVGElement; tree.setAttribute('style', `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(2)}`); return { y, tree }; });
+    for (let from = 0; from < trail.long; from += PIECE) { const to = Math.min(trail.long, from + PIECE), whole = lineOf(trail, from, to); pieces.push({ from, to, whole, behind: path('drawn', ''), state: '' }); }
+    trees = trail.trees.map(({ x, y, kind, size }) => { const tree = kinds[kind].content.firstElementChild!.cloneNode(true) as SVGElement; tree.setAttribute('style', `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(2)}`); return { y, tree }; });
     margin.querySelector('.trees')!.replaceChildren(...trees.map(({ tree }) => tree));
     // At each stop they wait by the middle of the drawing.
     rests = [SETS_OUT];
@@ -104,10 +103,10 @@ function start(margin: HTMLElement) {
   function draw(dt: number, top: number, high: number): boolean {
     const goes = trail ? GOES.beside : GOES.under;
     let moving = false;
-    for (const stop of stops) {
+    for (const [i, stop] of stops.entries()) {
       const share = (stop.top - top) / high, middle = share + stop.high / 2 / high, back = stop.near ? BACK : 0;
-      // A nerve's signal has to get to it first.
-      const told = !nerve || nerve.reached() >= stop.top + stop.high * BRANCH - TOLD_EARLY;
+      // Its nerve cell has to fire first.
+      const told = !nerve || nerve.told(i);
       stop.near = share < COMES + back;
       stop.here = stop.near && told && middle > goes + (stop.here ? 0 : BACK);
       const drawn = clamp(stop.drawn + (stop.here ? dt / DRAWS_IN : -dt / DRAWS_OUT));
@@ -140,8 +139,8 @@ function start(margin: HTMLElement) {
     last = now; frame = 0; clock += dt;
     const moving = !still && draw(dt, top, high);
     walk(dt, still ? trail?.long ?? 0 : rest);
-    if (trail && nerve) nerve.step(dt, atFoot ? trail.long : Math.max(0, ...stops.filter(({ near }) => near).map((stop) => stop.top + stop.high * BRANCH)), top, (i) => !stops[i].near || (stops[i].top + stops[i].high - top) / high < GOES.beside);
-    const passed = (nerve ? nerve.reached() : at) + 26;
+    if (nerve) nerve.step(dt, Math.max(0, top + high * CELLS, ...stops.filter(({ near }) => near).map(cellBy)), atFoot, top);
+    const passed = at + 26;
     for (const { y, tree } of trees) tree.classList.toggle('grown', y < passed);
     // It settles as they come near, and is never quite at rest.
     if (trail && needle) { const left = trail.long - (Number.isNaN(at) ? 0 : at); needle.style.setProperty('transform', `rotate(${(70 * Math.sin(left / 190) * Math.min(1, left / 260) + (still ? 0 : 4 * Math.sin(clock * 1.3))).toFixed(1)}deg)`); }
