@@ -55,31 +55,3 @@ export function fibres(size: number): string {
   }
   return `<path d="${d}"/>`;
 }
-
-/** How big the tile of drawn paper is, px: tall and wide enough that it is not seen to repeat. */
-export const GRAIN = { wide: 610, high: 730 };
-const LONG_FIBRES = 22, SHORT_FIBRES = 260, HATCHES = 7;
-/** What the pen finds on the paper: long curling fibres, short ones, and patches of a few strokes where the sheet is thicker. */
-export function grain(): string {
-  const pen = new Pen(263), { wide, high } = GRAIN, away = 60;
-  const at = () => [away + pen.random() * (wide - 2 * away), away * 0.4 + pen.random() * (high - away)] as const;
-  const near = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-  const fibre = (long: number) => { const [x, y] = at(), way = pen.random() * Math.PI * 2, dx = Math.cos(way) * long, dy = Math.sin(way) * long, bow = pen.jitter(long * 0.45); return `M${near(x, y)}q${near(dx * 0.5 - (dy / long) * bow, dy * 0.5 + (dx / long) * bow)} ${near(dx, dy)}`; };
-  let long = '', short = '', hatch = '';
-  for (let i = 0; i < LONG_FIBRES; i++) long += fibre(8 + pen.random() * 9);
-  for (let i = 0; i < SHORT_FIBRES; i++) short += fibre(1.2 + pen.random() ** 2 * 5);
-  for (let i = 0; i < HATCHES; i++) { const [x, y] = at(), strokes = 4 + Math.floor(pen.random() * 6); for (let k = 0; k < strokes; k++) { const reach = (11 + pen.random() * 13) * Math.sin(((k + 1) / (strokes + 1)) * Math.PI); hatch += `M${near(x + k * 4.6 + pen.jitter(0.8), y + pen.jitter(2))}l${near(reach * 0.8, -reach)}`; } }
-  return `<path class="hatch" d="${hatch}"/><path class="long" d="${long}"/><path class="short" d="${short}"/>`;
-}
-
-/** Strokes across an edge that lies in shade, longest and closest at the edge: a tile `wide` by `high` px, out of its left side. */
-export function edgeShade({ wide, high, gap, slant }: { wide: number; high: number; gap: number; slant: number }, seed: number): string {
-  const pen = new Pen(seed);
-  let d = '';
-  // Strokes swell and thin out along the edge, so that the shade has no beat.
-  for (let y = slant; y < high - 1; y += gap * (0.65 + pen.random() * 0.7)) {
-    const swell = 0.62 + 0.38 * Math.sin((y / high) * Math.PI * 2 + seed), reach = swell * (0.35 + 0.65 * pen.random());
-    d += `M0 ${y.toFixed(1)}l${(wide * reach).toFixed(1)} ${(-slant * reach + pen.jitter(0.8)).toFixed(1)}`;
-  }
-  return `<path d="${d}"/>`;
-}
