@@ -30,6 +30,14 @@
 .trail-ink .leafy { fill: oklch(27% 0.0105 285.6); }
 .trail-ink .dark { fill: oklch(20% 0.0075 285.6); }
 .trail-ink .violet { stroke: var(--color-pop); fill: oklch(31% 0.036 274); }
-.trail-ink .ahead { stroke-dasharray: 1 6; opacity: 0.55; }
-.trail-ink .behind { stroke: var(--color-text-secondary); stroke-width: calc(var(--line) * 1.5); stroke-dasharray: 5 5; }
+/* The nerve (nerve.ts). */
+.trail-ink .fine { stroke: oklch(56% 0.013 285.6); }
+.trail-ink .axon { stroke: oklch(50% 0.014 285.6); }
+.trail-ink .sheath { fill: oklch(28.5% 0.0115 285.6); stroke: oklch(52% 0.014 285.6); stroke-width: calc(var(--line) * 0.85); }
+.trail-ink .lit-axon { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.3); }
+.trail-ink .knob { fill: oklch(31% 0.036 274); stroke: var(--color-pop); transform-box: fill-box; transform-origin: center; }
+.trail-ink .speck { fill: var(--color-pop); stroke: none; opacity: 0; }
+.trail-ink .glow { stroke: var(--color-pop); stroke-width: calc(var(--line) * 3.4); opacity: 0.8; }
+.trail-ink .head { stroke: oklch(94% 0.025 285.6); stroke-width: calc(var(--line) * 3.4); }
+.trail-ink .halo { fill: var(--color-pop); stroke: none; opacity: 0.28; }
 .trail-ink .drawn { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.4); }

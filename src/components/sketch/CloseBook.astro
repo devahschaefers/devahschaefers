@@ -12,7 +12,7 @@ import Printed from './papers/Printed.astro';
 import Storybook from './papers/Storybook.astro';
 import Torn from './papers/Torn.astro';
 import TrailMap from './papers/TrailMap.astro';
-interface Props { head?: string; paper?: Paper; goes?: 'hiker' | 'pencil' }
+interface Props { head?: string; paper?: Paper; goes?: 'signal' | 'pencil' }
 const { head, paper = 'worn', goes } = Astro.props;
 const drawn = pieces(), light = await lightOnPaper();
 const worn = await wear();

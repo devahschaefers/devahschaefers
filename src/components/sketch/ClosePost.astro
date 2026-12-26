@@ -18,7 +18,7 @@ const { post, slug, root, paper } = Astro.props;
 const { Content } = await render(post);
 ---
 <Layout title={`Sketch — ${post.data.title}`} current="blogs" place="blogs">
-  <Book paper={paper} goes={slug === 'resume-editing-agent' ? 'pencil' : 'hiker'}>
+  <Book paper={paper} goes={slug === 'neurotech-eeg' ? 'signal' : 'pencil'}>
     <a class="link-internal" href={root} data-astro-reload>← Contents</a>
     <article>
       <header class="closeup">
