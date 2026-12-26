@@ -1,15 +1,19 @@
 ---
 // SKETCH. Which sketch this is, and the others; not part of the design.
+import { PAPERS } from './papers/list';
 const { now } = Astro.props as { now: string };
-const all = [['nailed', 'Work 1'], ['scraps', 'Work 2'], ['letter', 'Work 3'], ['closeup', 'Book']];
-const to: Record<string, string> = { nailed: '/sketch/nailed/classroom-scraper', scraps: '/sketch/scraps/classroom-scraper', letter: '/sketch/letter/classroom-scraper', closeup: '/sketch/closeup/neurotech-eeg' };
+const all = [['nailed', 'Work 1'], ['scraps', 'Work 2'], ['letter', 'Work 3'], ['closeup', 'Last book'], ...PAPERS.map(({ key, name }, i) => [key, `${i + 1} ${name}`])];
+// Another paper shows the page that is being read now.
+const page = Astro.url.pathname.match(/^\/sketch\/(?:closeup|paper\/[^/]+)\/([^/]+)/)?.[1] ?? '';
+const reading = /^\/sketch\/(closeup|paper)/.test(Astro.url.pathname);
+const to: Record<string, string> = { nailed: '/sketch/nailed/classroom-scraper', scraps: '/sketch/scraps/classroom-scraper', letter: '/sketch/letter/classroom-scraper', closeup: `/sketch/closeup/${reading ? page : 'neurotech-eeg'}`, ...Object.fromEntries(PAPERS.map(({ key }) => [key, `/sketch/paper/${key}/${reading ? page : 'neurotech-eeg'}`])) };
 ---
-<nav class="mark" aria-label="Sketches">{all.map(([key, name]) => <a href={to[key]} data-astro-reload class:list={[key === now && 'on']}>{name}</a>)}</nav>
+<nav class="mark" aria-label="Sketches">{all.filter(([key]) => !reading || key === 'closeup' || PAPERS.some((paper) => paper.key === key)).map(([key, name]) => <a href={to[key]} data-astro-reload class:list={[key === now && 'on']}>{name}</a>)}</nav>
 <script>
   // The real trips know nothing of these pages: leave them by an ordinary load.
   document.querySelectorAll('[data-trail] a').forEach((a) => a.setAttribute('data-astro-reload', ''));
 </script>
 <style>
-  .mark { position: fixed; right: 0.5rem; bottom: 0.4rem; z-index: 60; display: flex; gap: 0.6rem; padding: 0.15rem 0.5rem; background: var(--color-bg); border-radius: 4px; font-size: 0.55rem; }
+  .mark { position: fixed; right: 0.5rem; bottom: 0.4rem; z-index: 60; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; padding: 0.15rem 0.5rem; background: var(--color-bg); border-radius: 4px; font-size: 0.55rem; }
   .mark a { color: var(--color-text-muted); text-decoration: none; } .mark a.on { color: var(--color-pop); }
 </style>

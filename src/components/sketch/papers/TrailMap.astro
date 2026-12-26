@@ -1,0 +1,32 @@
+---
+// SKETCH. Paper: a trail map that has been folded into a pocket and out again. Its
+// panels catch the light by turns; the trail runs down the free margin.
+import { HILL, TRAIL, compass, hill, trail } from './map';
+/** How high a panel is, px, and enough of them for the longest post. */
+const PANEL = 430, PANELS = 16, TRAILS = 7;
+---
+<div class="map" aria-hidden="true">
+  <div class="panels">{Array.from({ length: PANELS }, (_, i) => <i style={`height:${PANEL}px`} class:list={[i % 2 && 'odd']} />)}</div>
+  <svg class="ink hill" viewBox={`0 0 ${HILL.wide} ${HILL.high}`} width={HILL.wide} height={HILL.high} set:html={hill()} />
+  <div class="margin">{Array.from({ length: TRAILS }, (_, i) => <svg class="ink" viewBox={`0 0 ${TRAIL.wide} ${TRAIL.high}`} width={TRAIL.wide} height={TRAIL.high} style={`top:${i * TRAIL.high}px`} set:html={trail()} />)}</div>
+  <svg class="ink compass" viewBox="-30 -30 60 60" width="60" height="60" set:html={compass()} />
+</div>
+<style>
+  .map { position: absolute; inset: 0 0 14px; pointer-events: none; overflow: hidden; }
+  .panels { position: absolute; inset: 0; }
+  /* Four flat tones, one to a panel. The creases between them are inked in the margins only: no line runs through the words. */
+  .panels i { position: relative; display: block; background: linear-gradient(90deg, oklch(32.4% 0.012 285.6) 50%, oklch(30.2% 0.0114 285.6) 50%); }
+  .panels i.odd { background: linear-gradient(90deg, oklch(29.4% 0.0112 285.6) 50%, oklch(31.4% 0.0116 285.6) 50%); }
+  .panels i::before, .panels i::after { content: ''; position: absolute; bottom: 0; right: 0; width: 7%; border-bottom: calc(1px / var(--zoom)) solid oklch(48% 0.012 285.6); }
+  .panels i::before { right: auto; left: 0; width: 10%; }
+  .panels i:first-child::before { left: 50%; top: 0; bottom: auto; width: 0; height: 58px; border: 0; border-left: calc(1px / var(--zoom)) solid oklch(48% 0.012 285.6); }
+  .hill { position: absolute; top: 0; right: 0; overflow: hidden !important; opacity: 0.75; }
+  .margin { position: absolute; top: 210px; right: 4px; bottom: 92px; overflow: hidden; width: 74px; }
+  .margin svg { position: absolute; left: 0; }
+  .map :global(.way) { stroke-dasharray: 5 5; stroke: var(--color-text-secondary); stroke-width: calc(1.3 * var(--ink-w)); }
+  .map :global(.leafy) { fill: oklch(27% 0.0105 285.6); } .map :global(.dark) { fill: oklch(20% 0.0075 285.6); } .map :global(.north) { fill: var(--color-pop); }
+  .map :global(.violet) { stroke: var(--color-pop); stroke-width: calc(1.6 * var(--ink-w)); }
+  :global(.place[data-paper='map'] .print) { padding-right: 11.5%; }
+  .compass { position: absolute; right: 14px; bottom: 20px; }
+  @media (max-width: 639px) { :global(.place[data-paper='map'] .print) { padding-right: 6%; } .margin, .compass { display: none; } .hill { width: 200px; height: auto; } }
+</style>

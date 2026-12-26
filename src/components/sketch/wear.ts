@@ -60,7 +60,9 @@ const PIECES = {
 type Piece = keyof typeof PIECES;
 
 /** PNGs made at build time: Firefox would draw an SVG again at every scroll. */
-export async function wear(): Promise<Record<Piece, string>> {
+let worn: Promise<Record<Piece, string>> | undefined;
+export const wear = () => (worn ??= draw());
+async function draw(): Promise<Record<Piece, string>> {
   const pen = new Pen(41);
   const steps = STEPS.map((step) => `<path fill-rule="evenodd" fill="${step.tone}" d="M0 0H${WIDE}V${HIGH}H0Z${outline(step, pen)}"/>`).join('');
   const lines = FOLD_LINES.map(([x, dark]) => `<path d="M${x} 0V${HIGH}" stroke="${INK}" stroke-width="${PEN}" opacity="${dark}"/>`).join('');

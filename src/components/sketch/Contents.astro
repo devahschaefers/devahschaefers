@@ -3,14 +3,14 @@
 import Thing from '../work/Thing.astro';
 import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
 import { getCollection } from 'astro:content';
-const { book } = Astro.props as { book: 'closeup' };
+const { root } = Astro.props as { root: string };
 const posts = groupWorkPosts(await getCollection('work')).posts.filter((post) => post.data.published).sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
 const words = (text = '') => text.split(/\s+/).length;
 const rows = posts.map((post) => ({ post, slug: getWorkPostSlug(post), minutes: Math.max(1, Math.round(words(post.body) / 230)) }));
 ---
-<ol class:list={['contents', book]}>
+<ol class="contents closeup">
   {rows.map(({ post, slug, minutes }) => (
-    <li><a href={`/sketch/${book}/${slug}`} data-astro-reload>
+    <li><a href={`${root}/${slug}`} data-astro-reload>
       <span class="thing"><Thing slug={slug} /></span>
       <span class="entry">
         <span class="line"><b>{post.data.title}</b><i aria-hidden="true"></i><em>{minutes} min</em></span>

@@ -13,7 +13,9 @@ const LEAN = 0.62;
 /** Where each shaft enters at the top, how wide it is and how wide its soft edge is, in picture widths; and how strong it is. */
 const SHAFTS = [{ at: 0.3, wide: 0.17, soft: 0.05, strong: 0.05 }, { at: 0.56, wide: 0.07, soft: 0.04, strong: 0.038 }];
 
-export async function lightOnPaper(): Promise<string> {
+let lit: Promise<string> | undefined;
+export const lightOnPaper = () => (lit ??= draw());
+async function draw(): Promise<string> {
   const band = (from: number, wide: number, strong: number) => `<path d="M${from * WIDE} 0h${wide * WIDE}l${LEAN * WIDE} ${HIGH}h${-wide * WIDE}Z" fill="${LIGHT}" opacity="${strong}"/>`;
   // It comes in at the top and is gone at the foot, so that no edge shows where the picture repeats. A soft edge is a pile of narrower and narrower bands.
   const LAYERS = 6;

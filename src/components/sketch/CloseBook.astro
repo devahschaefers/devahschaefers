@@ -1,18 +1,24 @@
 ---
 // SKETCH. Leaning in over the right-hand page of the book. The page lies flat.
-// It is paper by its worn, darker edges (wear.ts), the forest's light on it
+// `paper` says how it is drawn (papers/); what follows is the `worn` one: it is paper by its worn, darker edges (wear.ts), the forest's light on it
 // (light.ts) and a corner that has turned; nothing is drawn behind the words.
 import BookWood from './BookWood.astro';
 import { LIGHT_HIGH, lightOnPaper } from './light';
 import { FOOT, HEAD, PAST, REACH, pieces } from './leaves';
 import { WEAR, wear } from './wear';
-interface Props { head?: string }
-const { head } = Astro.props;
+import type { Paper } from './papers/list';
+import Branches from './papers/Branches.astro';
+import Printed from './papers/Printed.astro';
+import Storybook from './papers/Storybook.astro';
+import Torn from './papers/Torn.astro';
+import TrailMap from './papers/TrailMap.astro';
+interface Props { head?: string; paper?: Paper }
+const { head, paper = 'worn' } = Astro.props;
 const drawn = pieces(), light = await lightOnPaper();
 const worn = await wear();
 const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
 ---
-<div class="place">
+<div class="place" data-paper={paper}>
   <BookWood />
   <div class="book">
     <svg class="ink piece head" viewBox={box(-10, HEAD + 10)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.head} />
@@ -20,6 +26,9 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink piece foot" viewBox={box(0, FOOT)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.foot} />
     <i class="leaf left" aria-hidden="true"></i>
     <i class="leaf right" aria-hidden="true"></i>
+    {paper === 'branches' && <Branches />}{paper === 'printed' && <Printed />}{paper === 'storybook' && <Storybook />}{paper === 'torn' && <Torn />}{paper === 'map' && <TrailMap />}
+    {(paper === 'storybook' || paper === 'map') && <i class="page-line" aria-hidden="true"></i>}
+    {paper !== 'worn' && <i class="fold-shade" aria-hidden="true"></i>}
     <svg class="ink corner" viewBox="0 0 34 34" aria-hidden="true"><path class="next" d="M0 0H34V34Z" /><path class="shade" d="M0 0L34 34L4 37Z" /><path class="flap" d="M0 0Q1.500 14 0.600 28Q0.700 31.500 4 31.600Q19 31.500 34 34Z" /></svg>
     <div class="print">
       {head && <p class="running"><span>{head}</span></p>}
@@ -54,6 +63,16 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .leaf::before { content: ''; position: absolute; inset: var(--turn) 0; background: var(--left) 0 0 / var(--turn) calc(var(--runHigh) * var(--worn-size, 1px)), var(--right) 100% 0 / var(--turn) calc(var(--runHigh) * var(--worn-size, 1px)); background-repeat: no-repeat round; }
   .leaf::after { content: ''; position: absolute; inset: 0; color: var(--forest-ink, var(--color-text-muted)); border: calc(1px / var(--zoom)) solid currentColor; border-left: 0; }
   .leaf.left { left: -100%; right: 100%; transform: scaleX(-1); }
+  /* The papers in ink: one flat tone under their drawing, and the fold's shade over it. */
+  .place { --page-tone: oklch(31% 0.0115 285.6); }
+  .place:not([data-paper='worn']) .leaf { background: var(--page-tone); } .place:not([data-paper='worn']) .leaf::before { display: none; }
+  /* These two print right up to the page's edge, over its line: draw it again. */
+  .page-line { position: absolute; inset: 0 0 14px; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); border: calc(1px / var(--zoom)) solid currentColor; border-left: 0; }
+  .fold-shade { position: absolute; inset: 0 auto 14px -64px; width: 128px; pointer-events: none; background: linear-gradient(90deg, transparent, oklch(19% 0.007 285.6 / 0.9) 50%, transparent); }
+  .place[data-paper='torn'] { --page-tone: oklch(32% 0.0118 285.6); }
+  .place[data-paper='printed'] .leaf { background: oklch(27% 0.0105 285.6); }
+  .place:is([data-paper='branches'], [data-paper='printed'], [data-paper='storybook'], [data-paper='torn'], [data-paper='map']) .corner { display: none; }
+  .place[data-paper='torn'] .leaf.right::after { right: 28px; border-right: 0; border-bottom: 0; }
   .corner { position: absolute; top: 0; right: 0; width: 34px; height: 34px; pointer-events: none; }
   .corner .next { fill: oklch(24.5% 0.0095 285.6); } .corner .shade { fill: oklch(24.5% 0.0095 285.6); stroke: none; } .corner .flap { fill: oklch(36% 0.0125 285.6); }
   .print { position: relative; min-height: calc(var(--high) - 9rem); padding: 2.6rem 9.5% 6.2rem 12.5%; }

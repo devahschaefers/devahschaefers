@@ -1,0 +1,28 @@
+---
+// SKETCH. Paper: the book lies under the trees. A bough hangs in over the head of the
+// page, and further down twigs have fallen into its free margin, each with its flat shade.
+import { bough } from './plants';
+/** x from the page's right edge, y from its upper one. The bough comes from beyond the top of the window. */
+const HEAD_BOUGH = bough({ from: [200, -195], angle: 2.5, long: 730, bend: 0.8, thick: 9, twigs: 10, reach: 0.21, leafLong: 40, violet: 22, seed: 71 });
+const FALLEN = [
+  bough({ from: [-34, 0], angle: 1.8, long: 116, bend: -0.5, thick: 2, twigs: 1, reach: 0.34, leafLong: 21, violet: 4, seed: 19 }),
+  bough({ from: [-44, 0], angle: 1.35, long: 104, bend: 0.55, thick: 2, twigs: 1, reach: 0.34, leafLong: 20, seed: 47 }),
+];
+/** How far down the page a twig lies, px, over and over to the foot of the longest post. */
+const FIRST = 760, APART = 830, COUNT = 7;
+---
+<div class="boughs" aria-hidden="true">
+  <svg class="ink bough" viewBox="0 0 1 1" set:html={HEAD_BOUGH} />
+  <div class="fallen">{Array.from({ length: COUNT }, (_, i) => <svg class="ink bough" viewBox="0 0 1 1" style={`top:${FIRST + APART * i}px`} set:html={FALLEN[i % FALLEN.length]} />)}</div>
+</div>
+<style>
+  .boughs, .fallen { position: absolute; inset: 0; pointer-events: none; }
+  .fallen { inset: 0 0 14px; overflow: hidden; }
+  .bough { position: absolute; top: 0; right: 0; width: 1px; height: 1px; }
+  .bough :global(.shade path) { fill: oklch(25% 0.0098 285.6); stroke: none; }
+  .bough :global(.wood) { fill: oklch(24% 0.009 285.6); }
+  .bough :global(.leafy) { fill: oklch(28% 0.0115 285.6); }
+  .bough :global(.violet) { stroke: var(--color-pop); }
+  @media (max-width: 639px) { .bough { scale: 0.5; } .fallen { display: none; } }
+  :global(.place[data-paper='branches'] .print .twig) { display: none; }
+</style>

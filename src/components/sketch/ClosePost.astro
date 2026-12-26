@@ -1,0 +1,42 @@
+---
+// SKETCH: one post in the close-up book. `root` is where its contents page is.
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import ProseTable from '../ProseTable.astro';
+import Thing from '../work/Thing.astro';
+import Book from './CloseBook.astro';
+import Mark from './Mark.astro';
+import TornSlip from './papers/TornSlip.astro';
+import type { Paper } from './papers/list';
+interface Props { post: CollectionEntry<'work'>; slug: string; root: string; paper?: Paper }
+const { post, slug, root, paper } = Astro.props;
+const { Content } = await render(post);
+---
+<Layout title={`Sketch — ${post.data.title}`} current="blogs" place="blogs">
+  <Book paper={paper}>
+    <a class="link-internal" href={root} data-astro-reload>← Contents</a>
+    <article>
+      <header class="closeup">
+        {paper === 'torn' && <TornSlip />}
+        <div class="top"><div><h1>{post.data.title}</h1><p>{post.data.context}</p></div><span class="plate"><Thing slug={slug} /></span></div>
+        <span class="rule"></span>
+      </header>
+      <div class="work-post"><Content components={{ table: ProseTable }} /></div>
+      <p class="folio"><a class="link-internal" href={root} data-astro-reload>← Contents</a></p>
+    </article>
+  </Book>
+  <Mark now={paper ?? 'closeup'} />
+</Layout>
+<style>
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 0.4rem; }
+  h1 { font-size: 1.05rem; font-weight: 600; line-height: 1.35; color: var(--color-text); }
+  p { font-size: 0.72rem; color: oklch(74% 0.09 270); }
+  .rule { display: block; height: 1rem; margin-bottom: 1rem; border-bottom: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
+  .folio { margin-top: 2.4rem; }
+  .link-internal { font-size: 0.72rem; }
+  .plate { flex: none; width: 6.4rem; color: var(--forest-ink, var(--color-text-muted)); }
+  .plate :global(.drawing) { width: 100%; height: auto; }
+  .closeup h1 { font-size: 1.35rem; } .closeup p { font-size: 0.84rem; } .closeup .plate { width: 10rem; margin-right: 1.5rem; }
+  @media (max-width: 1023px) { .plate { width: 4.5rem !important; margin: 0 !important; } h1 { font-size: 1.05rem !important; } }
+</style>
