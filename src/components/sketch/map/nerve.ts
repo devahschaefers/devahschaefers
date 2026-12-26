@@ -1,222 +1,142 @@
-// SKETCH. The EEG post's trail is a chain of nerve cells (neuron.ts), one beside
-// every drawing and more where the way is long. From each a single line runs on
-// down the page, its axon, and forks just short of the next. A signal shoots
-// down to the drawing the reader has got to: down the axon, out into its ends,
-// over the gap, in along the dendrites, and the cell fires and sets its drawing
-// off. After that signals go on coming by for as long as they read.
-//
-// Where a signal is, is told in seconds from the head of the chain. All that is
-// lit follows from that: nothing here has a clock of its own.
+// SKETCH. The EEG post's trail is a nerve, and shows how far the post is read:
+// it is lit down to where the reader is. It is one line from the head of the
+// page to its foot, through a few simple cells (neuron.ts) on the way. While
+// they read on, signals shoot down it to that place.
 //
 // Units: CSS px in the margin, y down; seconds.
 import type { Point } from '../../ink/pen';
-import { BODY, REACH, flowing, growCell, tapered } from './neuron';
+import { SPAN, neuron, outlined } from './neuron';
 import { MARGIN, type Trail } from './trail';
 
-/** Down an axon, px a second. */
-const PACE = 430;
-/** How long the rest of its way takes from one cell to the next: into the ends, over the gap, in to the body, and until the cell sends it on. */
-const INTO_ENDS = 0.13, OVER = 0.12, INWARDS = 0.18, FIRES = 0.08;
-/** A first signal goes so many times as fast, and faster by this much for every second it still has to go. It draws back faster still. */
-const HURRY = 1.3, FURTHER = 1.5, DRAWS_BACK = 7;
-/** From one signal to the next. */
-const REST = 0.9;
-/** The light of a signal, px: its bright head and the glow behind. */
-const HEAD = 11, TRAILS = 46;
-/** A cell flares up in this time and dies down in this. */
-const FLARES = 0.07, FADES = 0.8;
-
-/** Between two drawings this far apart there is room for a cell in the open, px, and for one more for every so many px on top. */
-const OPEN = 165, ONE_MORE = 215;
-/** The nerve keeps clear of a drawing by this much, above and below it. */
-const PAST = { above: 6, below: 12 };
-/** The size of a cell: this many px of way give it size 1; the least, the most beside a drawing and the most in the open, where it also needs room to swing over. */
-const ROOM = 92, SMALLEST = 0.7, BESIDE = 1.02, ALONE = 1.65, SWINGS = 34;
-/** The nerve goes straight down on from this far above a cell to this far below it, for size 1; in between it swings over, this many px down for one to the side at least. */
-const UPRIGHT = { above: 42, below: 18 }, GENTLE = 1.6;
-/** An axon winds: once for every so many px, by up to this much, less where it is short. */
-const WINDS = 150, WINDING = 8.5, SHORT = 0.085;
-/** Cells with the margin to themselves stand this far to one side of its middle, by turns. */
-const ASIDE = 24;
-/** How near a cell comes to the page's edge, to the words and to its drawing, px. */
-const KEEPS_OFF = { edge: 6, words: 3, drawing: 5 };
-/** The ends of an axon, for size 1: where they lie round the next cell (radians from straight up), how far beyond its dendrites, and how far above those it forks. */
-const ENDS = [-0.86, -0.3, 0.26, 0.8], GAP = 4.5, FORKS = 17;
-/** Half as wide as an axon is, where it leaves the cell and further on; its ends are thinner. The first stretch, in which it thins, is this long. */
-const AXON = { root: 2.6, half: 1.15, ends: 0.8 }, THINS = 15;
-const BULB = 1.65;
-/** The nerve comes out of the picture at its head this far above the trail, and its last ends lie on an arc this wide and high. */
-const ROOT = 13, SPRAY = { ends: 6, wide: 66, high: 40 };
+/** The radius of a cell's body beside a drawing, and where the margin is free, by the room there. */
+const BODY = { beside: 7, least: 8.5, most: 13 };
+/** A gap between two drawings this high has a cell, and one this high two. Cells are at least this far apart. */
+const GAP = { one: 125, two: 420 }, APART = 175;
+/** The nerve is in its lane this far before a drawing and after it. */
+const PAST = 8;
+/** The axon leaves a cell in a bow to the side: this wide and this long, in radii. After that it winds, by up to this much, half a wave for every so many px. */
+const BOW = { wide: 1.75, long: 7 }, WINDS = { by: 7.5, share: 0.075, every: 95 };
+/** A cell in a gap stands under the lane the nerve comes from, moved in by a share of the room there, px; and that share of the way down it, so that the nerve can cross over below. It keeps this far from the margin's sides. */
+const INWARDS = { share: 0.22, least: 8, most: 46 }, DOWN = 0.3, KEEPS_OFF = 4;
+/** Corners in the line are rounded over this far, px, so many times. */
+const ROUNDS = { over: 22, times: 3 };
+/** The size of the ends at the foot. */
+const FOOT = 11;
+/** Its line is told every so many px. */
+const STEP = 2;
+/** It comes out of the picture at its head this far above the trail. */
+const ROOT = 13;
+/** A signal: px a second, its bright head and the glow behind, px; and from one to the next, s. */
+const PACE = 560, HEAD = 13, TRAILS = 60, REST = 1.5;
+/** A cell flares up as light gets to it and dies down in this time, ms. */
+const FLARES = 900;
+/** It is drawn in pieces this high, so that only the one the reader is at is painted again. */
+const PIECE = 400;
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** What a cell stands beside. `edge`: the side of the drawing that is towards the nerve. */
-export interface Beside { y: number; top: number; foot: number; edge: number }
-/** A line that light goes along. `laid`: the part of the nerve that is lit for good once it has. */
-interface Way { line: string; long: number; starts: number; takes: number; into: Element; laid?: SVGElement; grown: number; pulse?: SVGElement[] }
-interface Spark { mark: SVGElement; from: Point; to: Point; starts: number; takes: number }
-/** What flares up when it is reached and stays lit. */
-interface Spot { mark: SVGElement; flares: SVGElement[]; at: number; lit: boolean; dark: boolean }
-
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
-const add = (to: Element, name: string, cls: string, attributes: Record<string, string | number> = {}) => { const mark = document.createElementNS(SVG, name) as SVGElement; mark.setAttribute('class', cls); for (const [key, value] of Object.entries(attributes)) mark.setAttribute(key, typeof value === 'number' ? value.toFixed(2) : value); to.append(mark); return mark; };
+const add = (to: Element, name: string, cls: string, attributes: Record<string, string> = {}) => { const mark = document.createElementNS(SVG, name) as SVGElement; mark.setAttribute('class', cls); for (const [key, value] of Object.entries(attributes)) mark.setAttribute(key, value); to.append(mark); return mark; };
+const box = (to: Element, cls: string, top: number, high: number) => { const made = document.createElement('div'); made.className = cls; made.style.cssText = `top:${top}px;height:${high}px`; to.append(made); return made; };
 
+/** A drawing it goes past. `y`: where a cell beside it would be. */
+export interface Beside { y: number; top: number; foot: number }
+interface Cell { x: number; y: number; r: number; side: number }
 export interface Nerve {
-  /** Whether the signal has got to what stands beside the nerve there. */
-  told: (beside: number) => boolean;
-  /** `goal`: it should have got to every cell above this height; `foot`: and to the end. `top`: the window's upper edge. All px down the nerve. */
-  step: (dt: number, goal: number, foot: boolean, top: number) => void;
-  /** How far down it has got, px, for when the page is laid out anew. */
-  reached: () => number;
+  /** Lights it down to `y`, and lets signals run there from the window's upper edge, `top`. */
+  step: (dt: number, y: number, top: number) => void;
 }
 
-interface Place { y: number; x: number; beside: number; size: number; from: number; to: number }
-/** Where the cells are, and the way from one to the next, past the drawings. */
-function layNerve(laid: Trail, besides: readonly Beside[]): { places: Place[]; at: (y: number) => number } {
-  const places: Place[] = [];
-  let side = 1, last = 0;
-  besides.forEach(({ y, top, foot }, beside) => {
-    const open = top - PAST.above - last, count = open < OPEN ? 0 : 1 + Math.floor((open - OPEN) / ONE_MORE), each = open / count;
-    for (let i = 0; i < count; i++) {
-      const size = clamp((each - 2 * SWINGS) / (UPRIGHT.above + UPRIGHT.below), SMALLEST, ALONE), middle = last + each * (i + 0.5) + ((UPRIGHT.above - UPRIGHT.below) / 2) * size;
-      places.push({ y: middle, beside: -1, x: MARGIN / 2 + (side = -side) * ASIDE, size, from: middle - UPRIGHT.above * size, to: middle + UPRIGHT.below * size });
-    }
-    const near = Math.min(y - (besides[beside - 1]?.y ?? -ROOT), (besides[beside + 1]?.y ?? laid.long) - y), size = clamp(near / ROOM, SMALLEST, BESIDE);
-    places.push({ y, beside, x: laid.at(y), size, from: Math.min(top - PAST.above, y - UPRIGHT.above * size), to: last = Math.max(foot + PAST.below, y + UPRIGHT.below * size) });
-  });
-  const knots = [{ y: 0, x: laid.at(0) }, ...places.flatMap(({ x, from, to }) => [{ y: from, x }, { y: to, x }]), { y: laid.long, x: MARGIN / 2 }];
-  // Where two cells are so near that it would have to jump, it swings over a little closer to both. It does not come nearer to a cell than its ends do.
-  for (let i = 1; i < knots.length; i += 2) {
-    const above = knots[i - 1], below = knots[i], short = Math.abs(below.x - above.x) * GENTLE - (below.y - above.y), over = places[(i - 1) / 2 - 1], next = places[(i - 1) / 2];
-    if (short > 0) { if (over) above.y = Math.max(over.y + BODY, above.y - short / 2); if (next) below.y = Math.min(next.y - UPRIGHT.above * next.size, below.y + short / 2); }
+/** Where the cells are: wherever there is room for one, and beside a drawing where it would be long without. */
+function placeCells(laid: Trail, besides: readonly Beside[]): Cell[] {
+  const cells: Omit<Cell, 'side'>[] = [], high = SPAN.above + SPAN.below;
+  let last = 0, lane = laid.at(0);
+  for (const { y, top, foot } of besides) {
+    const gap = top - last, count = gap > GAP.two ? 2 : gap > GAP.one ? 1 : 0, each = gap / count;
+    for (let i = 0; i < count; i++) { const r = clamp(each / (high * 1.5), BODY.least, BODY.most); const inwards = Math.sign(MARGIN / 2 - lane) * Math.min(Math.abs(MARGIN / 2 - lane), clamp((each - GAP.one) * INWARDS.share, INWARDS.least, INWARDS.most)), off = SPAN.aside * r + KEEPS_OFF; cells.push({ r, x: clamp(lane + inwards, off, MARGIN - off), y: last + each * i + PAST + SPAN.above * r + Math.max(0, each - PAST - high * r) * DOWN }); }
+    last = foot; lane = laid.at(y);
   }
-  knots.forEach((knot, i) => { if (i) knot.y = Math.max(knot.y, knots[i - 1].y + 1); });
-  return { places, at(y) {
-    const next = Math.max(1, knots.findIndex((knot) => knot.y >= y)), a = knots[next - 1], b = knots[next], t = clamp((y - a.y) / (b.y - a.y));
-    return a.x + (b.x - a.x) * t * t * (3 - 2 * t);
-  } };
+  for (const { y } of besides) if (y > APART / 2 && laid.long - y > APART * 0.6 && cells.every((cell) => Math.abs(cell.y - y) > APART)) cells.push({ r: BODY.beside, x: laid.at(y), y });
+  // The axon leaves to the side where it has to go next.
+  let side = 1;
+  return cells.sort((a, b) => a.y - b.y).map((cell, i) => { const next = Math.min(cells[i + 1]?.y ?? Infinity, besides.find(({ top }) => top > cell.y)?.y ?? Infinity), way = (Number.isFinite(next) ? laid.at(next) : MARGIN / 2) - cell.x; side = Math.abs(way) > cell.r * 2 ? Math.sign(way) : -side; return { ...cell, side }; });
 }
 
-/** Out of a fork to one side and down to its end. */
-function bow([ax, ay]: Point, [bx, by]: Point): Point[] {
-  const STEPS = 8, mix = (a: number, b: number, c: number, d: number, t: number) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d;
-  return Array.from({ length: STEPS + 1 }, (_, i): Point => [mix(ax, ax + (bx - ax) * 0.5, bx, bx, i / STEPS), mix(ay, ay + (by - ay) * 0.3, ay + (by - ay) * 0.45, by, i / STEPS)]);
+/** Takes the corners off a line. Its ends stay where they are. */
+function rounded(points: Point[]): Point[] {
+  const most = Math.round(ROUNDS.over / 2 / STEP);
+  for (let time = 0; time < ROUNDS.times; time++) points = points.map(([, y], i) => { const over = Math.min(most, i, points.length - 1 - i); let sum = 0; for (let j = i - over; j <= i + over; j++) sum += points[j][0]; return [sum / (2 * over + 1), y]; });
+  return points;
 }
 
-/** Draws the nerve into `into`. `still`: all is lit, and nothing runs. `lit`: how far it was before. */
-export function growNerve(into: Element, laid: Trail, besides: readonly Beside[], still: boolean, lit = 0): Nerve {
-  const { places, at } = layNerve(laid, besides);
+/** Draws the nerve into `into`. `still`: no signals run down it, and nothing flares. */
+export function growNerve(into: Element, laid: Trail, besides: readonly Beside[], still: boolean): Nerve {
+  const cells = placeCells(laid, besides), shape = neuron(), placed = ({ x, y, r, side }: Cell) => ([px, py]: Point): Point => [x + px * r * side, y + py * r];
+
+  // ── The one line, from head to foot ──
+  /** Through every cell upright and past every drawing in its lane; from one to the next in a bend. */
+  const knots = [{ y: 0, x: laid.at(0) }, ...cells.map((cell) => ({ from: cell.y - SPAN.above * cell.r, to: cell.y + cell.r, x: cell.x })), ...besides.map(({ y, top, foot }) => ({ from: top - PAST, to: foot + PAST, x: laid.at(y) }))].flatMap((one) => ('from' in one ? [{ y: one.from, x: one.x }, { y: one.to, x: one.x }] : [one])).concat({ y: laid.long, x: MARGIN / 2 }).sort((a, b) => a.y - b.y);
+  const base = (y: number) => { const next = Math.max(1, knots.findIndex((knot) => knot.y >= y)), a = knots[next - 1], b = knots[next === 0 ? 1 : next], t = clamp((y - a.y) / Math.max(1, b.y - a.y)); return a.x + (b.x - a.x) * t * t * (3 - 2 * t); };
+  function axon(from: Point, to: Point, cell?: Cell): Point[] {
+    const long = to[1] - from[1], bow = cell ? Math.min(BOW.long * cell.r, long * 0.6) : 0, rest = long - bow, waves = Math.max(1, Math.round(rest / WINDS.every)), by = Math.min(WINDS.by, rest * WINDS.share), side = cell?.side ?? 1;
+    // The base line may be off from where it begins and ends: that is made up for on the way.
+    const [offAtFirst, offAtLast] = [from[0] - base(from[1]), to[0] - base(to[1])];
+    return rounded(Array.from({ length: Math.ceil(long / STEP) + 1 }, (_, i): Point => {
+      const y = Math.min(to[1], from[1] + i * STEP), t = (y - from[1]) / long, down = y - from[1];
+      const aside = cell && down < bow ? BOW.wide * cell.r * Math.sin(Math.PI * (down / bow) ** 0.62) : -by * Math.sin((Math.PI * waves * (down - bow)) / rest);
+      return [base(y) + offAtFirst * (1 - t) ** 2 + offAtLast * t ** 2 + side * aside, y];
+    }));
+  }
+  const line: Point[] = [], axons: Point[][] = [];
+  let from: Point = [laid.at(0), -ROOT], before: Cell | undefined;
+  for (const cell of cells) {
+    const put = placed(cell), stretch = axon(from, put(shape.forks), before);
+    axons.push(stretch); line.push(...stretch, ...shape.through.map(put));
+    from = [cell.x, cell.y]; before = cell;
+  }
+  // At the foot it ends as it does above every cell, only with nothing to touch.
+  const foot = placed({ x: MARGIN / 2, y: laid.long - shape.down.at(-1)![1] * FOOT, r: FOOT, side: 1 }), end = axon(from, foot(shape.forks), before); axons.push(end); line.push(...end, ...shape.down.map(foot));
+  const onLine = (y: number): Point => { let low = 0, high = line.length - 1; while (high - low > 1) { const middle = (low + high) >> 1; if (line[middle][1] <= y) low = middle; else high = middle; } const [ax, ay] = line[low], [bx, by] = line[high], t = clamp((y - ay) / Math.max(0.01, by - ay)); return [ax + (bx - ax) * t, Math.max(ay, Math.min(y, by))]; };
+
+  // ── Drawn twice, waiting and lit; of the lit one as much shows as is read ──
   into.replaceChildren();
-  const ways: Way[] = [], sparks: Spark[] = [], spots: Spot[] = [], fired: { y: number; beside: number; at: number }[] = [], starts: { y: number; at: number }[] = [];
-  let clock = 0, wound = 1;
+  const bodies = cells.map((cell) => { const put = placed(cell); return { cell, d: outlined(shape.shapes.map((points) => points.map(put))), bulbs: shape.bulbs.map(({ at, r }) => ({ at: put(at), r: r * cell.r })) }; });
+  const strokes = axons.map((points) => ({ top: points[0][1], foot: points.at(-1)![1], d: `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}` }));
+  function draw(to: Element, top: number, high: number) {
+    const art = add(to, 'svg', 'trail-ink', { viewBox: `0 ${top} ${MARGIN} ${high}`, width: String(MARGIN), height: String(high) }), within = (from: number, till: number) => till > top && from < top + high;
+    for (const { top: from, foot, d } of strokes) if (within(from - 4, foot + 4)) add(art, 'path', 'axon', { d });
+    if (top + high > laid.long - FOOT * SPAN.above) { add(art, 'path', 'flesh', { d: outlined(shape.ends.map((points) => points.map(foot))) }); for (const { at, r } of shape.bulbs) { const [cx, cy] = foot(at); add(art, 'circle', 'flesh', { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (r * FOOT).toFixed(2) }); } }
+    for (const { cell: { x, y, r }, d, bulbs } of bodies) if (within(y - (SPAN.above + 1) * r, y + (SPAN.below + 1) * r)) {
+      add(art, 'path', 'flesh', { d });
+      for (const { at: [cx, cy], r: wide } of bulbs) add(art, 'circle', 'flesh', { cx: cx.toFixed(2), cy: cy.toFixed(2), r: wide.toFixed(2) });
+      add(art, 'circle', 'nucleus', { cx: x.toFixed(2), cy: y.toFixed(2), r: (r * 0.4).toFixed(2) });
+    }
+  }
+  const pieces: { top: number; high: number; lit: HTMLElement; shown: number }[] = [];
+  for (let top = -Math.ceil(ROOT); top < laid.long; top += PIECE) { const high = Math.min(PIECE, laid.long + 6 - top); draw(box(into, 'nerve', top, high), top, high); const lit = box(into, 'nerve lit', top, 0); draw(lit, top, high); pieces.push({ top, high, lit, shown: 0 }); }
+  const flares = bodies.map(({ cell: { x, y, r }, d }) => { const far = (SPAN.above + 1) * r, holds = box(into, 'nerve flare', y - far, far * 2), art = add(holds, 'svg', 'trail-ink', { viewBox: `0 ${y - far} ${MARGIN} ${far * 2}`, width: String(MARGIN), height: String(far * 2) }); add(art, 'path', 'flesh', { d }); add(art, 'circle', 'nucleus', { cx: String(x), cy: String(y), r: (r * 0.4).toFixed(2) }); return { y, holds }; });
+  const flare = (from: number, to: number) => { if (still) return; for (const { y, holds } of flares) if (y > from && y <= to) holds.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.1 }, { opacity: 0 }], { duration: FLARES, easing: 'ease-out' }); };
+  /** What goes along it lies in a small drawing of its own that is moved along. */
+  const runs = box(into, 'nerve runs', 0, 1), light = add(runs, 'svg', 'trail-ink', { viewBox: '0 0 1 1', width: '1', height: '1' }), glow = add(light, 'path', 'glow'), head = add(light, 'path', 'head');
+  const here = box(into, 'nerve here', 0, 1), spot = add(here, 'svg', 'trail-ink', { viewBox: '0 0 1 1', width: '1', height: '1' }); add(spot, 'circle', 'halo', { r: '8' }); add(spot, 'circle', 'spot', { r: '3' });
+  const stretch = (from: number, to: number) => { if (to - from < 0.5) return ''; let d = ''; for (let y = from; ; y = Math.min(to, y + STEP)) { const [x] = onLine(y); d += `${d ? 'L' : 'M'}${x.toFixed(2)} ${(y - to).toFixed(2)}`; if (y >= to) return d; } };
 
-  /** The points of an axon from one height to another. It leaves the cell to one side and winds. */
-  function axon(from: Point, to: Point): Point[] {
-    const long = to[1] - from[1], STEP = 5, count = Math.max(3, Math.round(long / STEP)), winds = Math.max(1, Math.round(long / WINDS)), far = Math.min(WINDING, long * SHORT) * (wound = -wound);
-    return Array.from({ length: count + 1 }, (_, i): Point => { const t = i / count, y = from[1] + long * t; return [(i === 0 ? from[0] : i === count ? to[0] : at(Math.max(0, y))) + far * Math.sin(t * winds * Math.PI * 2) * (1 - t ** 5), y]; });
-  }
-  const lengthOf = (points: readonly Point[]) => points.reduce((sum, [x, y], i) => (i ? sum + Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) : 0), 0);
-  /** A line of the nerve: grey, over it its lit double, and over that its light. */
-  function lay(points: readonly Point[], cls: string, art: { behind: Element; light: Element }, from: number, takes: number) {
-    const line = flowing(points); add(art.behind, 'path', cls, { d: line });
-    ways.push({ line, long: lengthOf(points), starts: from, takes, into: art.light, laid: add(art.behind, 'path', `${cls} lit`, { d: line, pathLength: '1', visibility: 'hidden' }), grown: 0 });
-  }
-  function spot(mark: SVGElement, flares: SVGElement[], when: number) { flares.forEach((flare) => flare.setAttribute('visibility', 'hidden')); spots.push({ mark, flares, at: when, lit: false, dark: true }); }
-  function piece(from: number, to: number) {
-    const high = to - from, art = add(into, 'svg', 'trail-ink nerve', { viewBox: `0 ${from.toFixed(1)} ${MARGIN} ${high.toFixed(1)}`, width: String(MARGIN), height: high.toFixed(1), style: `top:${from.toFixed(1)}px` });
-    return { art, behind: add(art, 'g', ''), light: add(art, 'g', '') };
-  }
-  /** The ends an axon forks into, each with its bulb. */
-  function forks(art: ReturnType<typeof piece>, from: Point, bulbs: Point[], size: number) {
-    for (const [x, y] of bulbs) {
-      lay(bow(from, [x, y]), 'end', art, clock, INTO_ENDS);
-      spot(add(art.art, 'circle', 'bulb', { cx: x, cy: y, r: BULB * size }), [add(art.art, 'circle', 'halo', { cx: x, cy: y, r: BULB * size * 2.4 })], clock + INTO_ENDS);
-    }
-    clock += INTO_ENDS;
-  }
-
-  let leaves: Point = [laid.at(0), -ROOT];
-  const plans = places.map((place) => { const { x, y, size } = place, far = (REACH + GAP) * size, ends = ENDS.map((a): Point => [x + Math.sin(a) * far, y - Math.cos(a) * far]); return { ...place, ends, fork: [x, y - (REACH + GAP + FORKS) * size] as Point }; });
-  plans.forEach(({ x, y, size, beside, ends, fork }, i) => {
-    // Comes in: the axon of the one before.
-    const art = piece(leaves[1] - 20, y + REACH * size + 20), points = axon(leaves, fork), long = lengthOf(points);
-    starts.push({ y: leaves[1], at: clock });
-    lay(points, 'axon', art, clock, long / PACE); clock += long / PACE;
-    const { edge } = besides[beside] ?? {}, room: [number, number] = [x - (edge !== undefined && edge < x ? edge + KEEPS_OFF.drawing : KEEPS_OFF.words), (edge !== undefined && edge > x ? edge - KEEPS_OFF.drawing : MARGIN - KEEPS_OFF.edge) - x];
-    const inRoom = ends.map(([ex, ey]): Point => [clamp(ex, x - room[0], x + room[1]), ey]);
-    forks(art, fork, inRoom, size);
-    for (const [ex, ey] of inRoom) { const share = 0.3; sparks.push({ mark: add(art.art, 'circle', 'spark', { r: 0.95 * size, visibility: 'hidden' }), from: [ex, ey], to: [ex + (x - ex) * share, ey + (y - ey) * share], starts: clock, takes: OVER }); }
-    clock += OVER;
-    // The cell, and the first stretch of its own axon, in which that gets thin.
-    const next = plans[i + 1], after = wound, goes = axon([x, y], next?.fork ?? [MARGIN / 2, laid.long]); wound = after;
-    const first = goes.filter(([, gy]) => gy - y < BODY * size + THINS), [ax, ay] = first.at(-1)!, down = Math.atan2(ay - y, ax - x), cell = growCell(i * 7 + 3, x, y, size, down, room), outline = `${cell.outline}${tapered(first, AXON.root * size, AXON.half)}`, sends = clock + INWARDS;
-    const body = add(art.art, 'g', 'body');
-    add(body, 'path', 'flesh', { d: outline });
-    const lamp = add(body, 'path', 'lamp', { d: outline }), halos = [2.1, 3.4].map((far) => add(art.art, 'circle', 'halo', { cx: x, cy: y, r: BODY * size * far }));
-    for (const line of cell.inwards) ways.push({ line, long: REACH * size, starts: clock, takes: INWARDS, into: body, grown: 0 });
-    spot(body, [lamp, ...halos], sends);
-    add(art.art, 'circle', 'nucleus', { cx: x, cy: y, r: BODY * 0.5 * size }); add(art.art, 'circle', 'nucleolus', { cx: x + 0.4 * size, cy: y - 0.3 * size, r: BODY * 0.2 * size });
-    fired.push({ y, beside, at: sends });
-    clock = sends + FIRES; leaves = [x, y];
-  });
-  // The last axon goes to the foot of the page.
-  const foot: Point = [MARGIN / 2, laid.long], end = piece(leaves[1] - 20, foot[1] + SPRAY.high + 10), points = axon(leaves, foot), long = lengthOf(points);
-  starts.push({ y: leaves[1], at: clock });
-  lay(points, 'axon', end, clock, long / PACE); clock += long / PACE;
-  forks(end, foot, Array.from({ length: SPRAY.ends }, (_, i): Point => { const fan = (i / (SPRAY.ends - 1)) * 2 - 1; return [foot[0] + (fan * SPRAY.wide) / 2, foot[1] + SPRAY.high * (1 - 0.5 * fan * fan)]; }), 1.3);
-  // Each cell lies over the axon that leaves it.
-  into.replaceChildren(...[...into.children].reverse());
-  const whole = clock;
-
-  // ── What is lit ──
-  let reached = still ? whole : fired.findLast(({ y }) => y <= lit)?.at ?? 0, signal = NaN, rest = 0;
-  // Only what changes is written: even writing the same again costs a browser a new look at the mark.
-  const hide = (mark: SVGElement) => { if (!mark.hasAttribute('visibility')) mark.setAttribute('visibility', 'hidden'); }, show = (mark: SVGElement) => { if (mark.hasAttribute('visibility')) mark.removeAttribute('visibility'); };
-  function settle() {
-    for (const way of ways) {
-      const grown = clamp((reached - way.starts) / way.takes);
-      if (!way.laid || grown === way.grown) continue;
-      way.grown = grown;
-      if (grown === 0) hide(way.laid); else { show(way.laid); if (grown === 1) way.laid.removeAttribute('stroke-dasharray'); else way.laid.setAttribute('stroke-dasharray', `${grown.toFixed(4)} 2`); }
-    }
-    for (const one of spots) { const on = one.at <= reached; if (on !== one.lit) one.mark.classList.toggle('lit', one.lit = on); }
-  }
-  /** The signal as it is at `now`. Nothing starts past `reached`. */
-  function shine(now: number) {
-    for (const way of ways) {
-      const gone = (now - way.starts) / way.takes, tail = TRAILS / way.long;
-      if (!(gone > 0 && gone < 1 + tail) || way.starts >= reached) { way.pulse?.forEach((mark) => mark.remove()); way.pulse = undefined; continue; }
-      way.pulse ??= ['glow', 'head'].map((cls) => add(way.into, 'path', cls, { d: way.line, pathLength: '1' }));
-      [tail, HEAD / way.long].forEach((share, i) => {
-        const low = clamp(gone - share), high = clamp(gone), mark = way.pulse![i];
-        if (high - low < 0.002) hide(mark); else { show(mark); mark.setAttribute('stroke-dasharray', `${(high - low).toFixed(4)} 3`); mark.setAttribute('stroke-dashoffset', (-low).toFixed(4)); }
-      });
-    }
-    for (const { mark, from: [ax, ay], to: [bx, by], starts, takes } of sparks) {
-      const t = (now - starts) / takes;
-      if (!(t > 0 && t < 1.2) || starts > reached) { hide(mark); continue; }
-      show(mark); mark.setAttribute('cx', (ax + (bx - ax) * clamp(t)).toFixed(2)); mark.setAttribute('cy', (ay + (by - ay) * clamp(t)).toFixed(2));
-    }
-    for (const one of spots) {
-      const since = now - one.at, dark = !(since > 0 && since < FLARES + FADES) || one.at > reached;
-      if (dark) { if (!one.dark) one.flares.forEach(hide); one.dark = true; continue; }
-      const glow = since < FLARES ? since / FLARES : clamp(1 - (since - FLARES) / FADES) ** 2;
-      for (const flare of one.flares) { if (one.dark) show(flare); flare.style.setProperty('--glow', glow.toFixed(3)); }
-      one.dark = false;
-    }
-  }
-  settle();
-
+  let read = NaN, signal = NaN, rest = REST;
   return {
-    told: (beside) => reached >= (fired.find((cell) => cell.beside === beside)?.at ?? 0),
-    reached: () => fired.findLast(({ at }) => at <= reached)?.y ?? 0,
-    step(dt, goalY, atFoot, top) {
+    step(dt, y, top) {
+      const to = clamp(y, -ROOT, laid.long);
+      if (to !== read) {
+        flare(Number.isNaN(read) ? to : read, to); read = to;
+        for (const piece of pieces) { const shown = clamp(to + (to >= laid.long ? 6 : 0) - piece.top, 0, piece.high); if (shown !== piece.shown) piece.lit.style.height = `${(piece.shown = shown).toFixed(2)}px`; }
+        here.style.transform = `translate(${onLine(to)[0].toFixed(2)}px, ${to.toFixed(2)}px)`;
+      }
       if (still) return;
-      const goal = atFoot ? whole : fired.findLast(({ y }) => y <= goalY)?.at ?? 0, left = Math.abs(goal - reached);
-      if (goal < reached) { reached = Math.max(goal, reached - dt * (DRAWS_BACK + left * FURTHER)); signal = NaN; rest = REST; settle(); shine(NaN); return; }
-      if (goal > reached) { reached = Math.min(goal, reached + dt * (HURRY + left * FURTHER)); signal = reached; settle(); shine(signal); return; }
-      if (Number.isNaN(signal)) { rest -= dt; if (rest > 0) return; signal = starts.findLast(({ y }) => y < top)?.at ?? 0; }
-      signal += dt; shine(signal);
-      if (signal > reached + FADES + FLARES) { signal = NaN; rest = REST; }
+      if (Number.isNaN(signal)) { rest -= dt; if (rest > 0) return; signal = Math.max(-ROOT, Math.min(top, read)); }
+      const went = signal; signal += dt * PACE;
+      flare(went, Math.min(signal, read));
+      const low = Math.max(-ROOT, signal - TRAILS), high = Math.min(read, signal);
+      if (low >= read) { signal = NaN; rest = REST; glow.removeAttribute('d'); head.removeAttribute('d'); return; }
+      runs.style.transform = `translateY(${high.toFixed(2)}px)`;
+      glow.setAttribute('d', stretch(low, high)); head.setAttribute('d', stretch(Math.max(low, signal - HEAD), high));
     },
   };
 }

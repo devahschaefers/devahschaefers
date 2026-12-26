@@ -30,19 +30,17 @@
 .trail-ink .leafy { fill: oklch(27% 0.0105 285.6); }
 .trail-ink .dark { fill: oklch(20% 0.0075 285.6); }
 .trail-ink .violet { stroke: var(--color-pop); fill: oklch(31% 0.036 274); }
-/* The nerve (nerve.ts, neuron.ts): flat shapes, grey until a signal has been there, then in the pen's violet. */
-.nerve { --cell: oklch(41% 0.013 285.6); position: absolute; left: 0; pointer-events: none; }
-.nerve .axon { stroke: var(--cell); stroke-width: 2.3px; }
-.nerve .end { stroke: var(--cell); stroke-width: 1.6px; }
-.nerve :is(.flesh, .bulb) { fill: var(--cell); stroke: none; transition: fill 0.35s; }
-.nerve .lit { --cell: oklch(58% 0.098 275); }
-.nerve .nucleus { fill: oklch(22% 0.02 280); stroke: none; }
-.nerve .nucleolus { fill: oklch(74% 0.09 277); stroke: none; }
-.nerve .glow { stroke: oklch(78% 0.1 277); stroke-width: 2.3px; opacity: 0.75; }
-.nerve .head { stroke: oklch(95% 0.02 285.6); stroke-width: 2px; }
-.nerve .body :is(.glow, .head) { stroke-width: 1.2px; }
-.nerve .lamp { fill: oklch(88% 0.065 279); stroke: none; opacity: var(--glow, 0); }
-.nerve .halo { fill: var(--color-pop); stroke: none; opacity: calc(var(--glow, 0) * 0.17); }
-.nerve .spark { fill: oklch(92% 0.04 280); stroke: none; }
+/* The nerve (nerve.ts, neuron.ts): flat shapes, grey, and in the pen's violet as far as the post is read. */
+.nerve { --cell: oklch(40% 0.013 285.6); position: absolute; left: 0; width: 160px; overflow: hidden; pointer-events: none; }
+.nerve.lit { --cell: oklch(60% 0.105 275); }
+.nerve.flare { --cell: oklch(90% 0.055 279); opacity: 0; }
+.nerve:is(.runs, .here) { width: 1px; overflow: visible; }
+.nerve .axon { stroke: var(--cell); stroke-width: 2.5px; }
+.nerve .flesh { fill: var(--cell); stroke: none; }
+.nerve .nucleus { fill: oklch(24% 0.03 280); stroke: none; }
+.nerve .glow { stroke: oklch(78% 0.1 277); stroke-width: 2.5px; opacity: 0.75; }
+.nerve .head { stroke: oklch(96% 0.02 285.6); stroke-width: 2.5px; }
+.nerve .spot { fill: oklch(96% 0.02 285.6); stroke: none; }
+.nerve .halo { fill: var(--color-pop); stroke: none; opacity: 0.28; }
 .trail-ink .fine { stroke: oklch(56% 0.013 285.6); }
 .trail-ink .drawn { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.4); }

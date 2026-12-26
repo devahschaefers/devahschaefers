@@ -1,32 +1,27 @@
-// SKETCH. What goes on along the trail while the page is read. Scrolling only
-// says where the reader is. A drawing they get to draws itself in, in its own
-// time, goes on moving for as long as it is there, and draws itself out again
-// when they leave it. The pencil goes on to the stop they are at and waits
-// there; where the trail is a nerve (nerve.ts), a signal shoots down to it and
-// is what sets the drawing off.
+// SKETCH. What goes on along the trail while the page is read. The trail shows
+// how far that is, and is the only thing that goes with the scroll: the pencil
+// draws it down to there, or, where it is a nerve (nerve.ts), it is lit so far.
+// A drawing it gets to draws itself in, in its own time, goes on moving for as
+// long as it is there, and draws itself out again when the reader leaves it.
 import { DRAWS_IN, DRAWS_OUT } from './clock';
 import { growNerve, type Nerve } from './nerve';
 import { MARGIN, layTrail, lineOf, sides, type Trail } from './trail';
 
 /** Where in the window a drawing comes (its top) and goes (its middle, on the way out at the top), in shares of its height; and how far back it has to go to undo that. Under the text, on a phone, it leaves a gap there, so it goes later. */
 const COMES = 0.8, GOES = { beside: 0.13, under: 0.02 }, BACK = 0.05;
-/** Where in the window the walk is, at the head of the page and at its foot: a stop above this line is walked to. */
-const READING = { first: 0.56, last: 0.8 };
-/** Between two stops further apart than this it rests on the way, px. */
-const REST = 190;
-/** Before the first stop it waits this far down, clear of the picture at the trail's head, px. */
-const SETS_OUT = 40;
-/** The pencil's pace, px a second; it slows down over the last px (a second's way is this many times what is left). Further behind than `FAR` it hurries, by this much for each px. */
-const WALK = 78, SLOWS = 3.2, FAR = 150, HURRY = 1.6;
-/** It takes about this long to get going, s. */
-const STARTS = 0.16;
+/** Where in the window the trail has got to while the post is read, in shares of its height. At the foot of the page it has got to its end. */
+const READING = 0.68;
+/** It follows the scroll softly, so that the clicks of a wheel do not show, s; but goes no faster than this, px a second. */
+const FOLLOWS = 0.13, FASTEST = 9000;
 /** Closer than this it is there, px. */
-const THERE = 0.4;
+const THERE = 0.2;
+/** Slower than this, px a second, the pencil begins to hover. */
+const WRITES = 40;
 /** The trail is drawn in pieces this high, so that only the one being walked is painted again. */
 const PIECE = 480;
 /** Drawings keep this far from each other, px. */
 const APART = 16;
-/** The nerve cell by a drawing is this share of the way down it, but no further than so many px. */
+/** The trail sets a drawing off when it is this share of the way down it, but no further than so many px. */
 const BY = { share: 0.45, most: 62 };
 const cellBy = ({ top, high }: { top: number; high: number }) => top + Math.min(BY.most, high * BY.share);
 /** After a pause (another tab) the clock goes on from where it was: a frame counts for no more than this, s. */
@@ -34,10 +29,6 @@ const LONGEST_FRAME = 0.25;
 /** The pencil leans to the right, and left of the margin's middle, where the drawings are on its right, this much the other way, degrees; it turns within so many px of the middle. */
 const LEFT = -70, TURNS = 30;
 const lean = (x: number) => LEFT * clamp((MARGIN / 2 + TURNS - x) / (2 * TURNS));
-/** A nerve cell without a drawing is lit when it is above this line in the window. */
-const CELLS = 0.72;
-/** The side of a drawing that is towards the trail, by where it lies: px from the margin's left. */
-const DRAWINGS = { outside: 50, inside: 114 };
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 
@@ -48,9 +39,9 @@ interface Piece { from: number; to: number; behind: SVGPathElement; whole: strin
 function start(margin: HTMLElement) {
   const book = margin.closest<HTMLElement>('.place')!, marker = margin.querySelector<SVGSVGElement>('.marker'), needle = book.querySelector<SVGGElement>('[data-needle]');
   const arts = [...book.querySelectorAll<SVGSVGElement>('[data-stop]')], kinds = [...margin.querySelectorAll<HTMLTemplateElement>('template')];
-  let trail: Trail | undefined, nerve: Nerve | undefined, stops: Stop[] = [], rests: number[] = [], pieces: Piece[] = [], trees: { y: number; tree: Element }[] = [];
+  let trail: Trail | undefined, nerve: Nerve | undefined, stops: Stop[] = [], pieces: Piece[] = [], trees: { y: number; tree: Element }[] = [];
   let zoom = 1, head = 0, last = 0, frame = 0, clock = 0;
-  /** The pencil: how far down the trail, and how fast (up it is below 0). */
+  /** How far down the trail it has got, and how fast that goes. */
   let at = NaN, speed = 0;
   /** For who wants no motion all is drawn from the start, and nothing goes down the trail. */
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,7 +65,7 @@ function start(margin: HTMLElement) {
   function lay() {
     trail = layTrail(stops, margin.offsetHeight);
     const cells = margin.querySelector('[data-nerve]');
-    if (cells) { nerve = growNerve(cells, trail, stops.map((stop) => ({ y: cellBy(stop), top: stop.top, foot: stop.top + stop.high, edge: stop.outside ? DRAWINGS.outside : DRAWINGS.inside })), still, nerve?.reached()); return; }
+    if (cells) { nerve = growNerve(cells, trail, stops.map((stop) => ({ y: cellBy(stop), top: stop.top, foot: stop.top + stop.high })), still); return; }
     const art = margin.querySelector<SVGSVGElement>('.trail')!;
     art.setAttribute('height', String(trail.long)); art.replaceChildren();
     const path = (cls: string, d: string) => { const line = document.createElementNS(SVG, 'path'); line.setAttribute('class', cls); line.setAttribute('d', d); art.append(line); return line; };
@@ -82,31 +73,25 @@ function start(margin: HTMLElement) {
     for (let from = 0; from < trail.long; from += PIECE) { const to = Math.min(trail.long, from + PIECE), whole = lineOf(trail, from, to); pieces.push({ from, to, whole, behind: path('drawn', ''), state: '' }); }
     trees = trail.trees.map(({ x, y, kind, size }) => { const tree = kinds[kind].content.firstElementChild!.cloneNode(true) as SVGElement; tree.setAttribute('style', `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;--size:${size.toFixed(2)}`); return { y, tree }; });
     margin.querySelector('.trees')!.replaceChildren(...trees.map(({ tree }) => tree));
-    // At each stop they wait by the middle of the drawing.
-    rests = [SETS_OUT];
-    for (const y of [...stops.map(({ top, high }) => top + high * 0.6), trail.long]) {
-      const from = rests.at(-1)!, parts = Math.max(1, Math.round((y - from) / REST));
-      for (let part = 1; part <= parts; part++) rests.push(from + ((y - from) * part) / parts);
-    }
   }
 
-  /** Browsers differ in whether scrollHeight is in the zoomed px that scrollY is in. */
-  const pageScale = () => document.documentElement.getBoundingClientRect().height / Math.max(1, document.documentElement.offsetHeight);
-  /** The window's upper edge on the trail, and where on it the pencil should be waiting. */
+  /** The window's upper edge on the trail, its height, and how far down the trail the reader is. */
   function reader() {
-    const over = document.documentElement.scrollHeight * pageScale() - innerHeight, scrolled = clamp(scrollY / Math.max(1, over)), top = -margin.parentElement!.getBoundingClientRect().top / zoom - head, high = innerHeight / zoom;
-    const line = top + high * (READING.first + (READING.last - READING.first) * scrolled), atFoot = !!trail && trail.long < top + high * COMES;
-    return { top, high, rest: trail ? (atFoot ? trail.long : rests.findLast((y) => y <= line) ?? SETS_OUT) : 0, atFoot };
+    const over = Math.max(1, document.documentElement.getBoundingClientRect().height - innerHeight), scrolled = clamp(scrollY / over), top = -margin.parentElement!.getBoundingClientRect().top / zoom - head, high = innerHeight / zoom;
+    if (!trail) return { top, high, line: 0 };
+    // The share of the window it is at moves over to where the trail's end will be.
+    const atFoot = clamp((trail.long - (top + (over * (1 - scrolled)) / zoom)) / high);
+    return { top, high, line: Math.min(trail.long, top + high * (READING + (atFoot - READING) * scrolled)) };
   }
 
   /** Who comes, who goes and how far they are with it. Whether anything still moves. */
   function draw(dt: number, top: number, high: number): boolean {
     const goes = trail ? GOES.beside : GOES.under;
     let moving = false;
-    for (const [i, stop] of stops.entries()) {
+    for (const stop of stops) {
       const share = (stop.top - top) / high, middle = share + stop.high / 2 / high, back = stop.near ? BACK : 0;
-      // Its nerve cell has to fire first.
-      const told = !nerve || nerve.told(i);
+      // The trail has to get there first.
+      const told = !trail || at >= cellBy(stop) - (stop.here ? BACK * high : 0);
       stop.near = share < COMES + back;
       stop.here = stop.near && told && middle > goes + (stop.here ? 0 : BACK);
       const drawn = clamp(stop.drawn + (stop.here ? dt / DRAWS_IN : -dt / DRAWS_OUT));
@@ -116,16 +101,14 @@ function start(margin: HTMLElement) {
     return moving;
   }
 
-  function walk(dt: number, rest: number) {
-    if (!trail || !marker) return;
-    if (Number.isNaN(at) || still) at = rest;
-    at = Math.min(at, trail.long);
-    const left = rest - at, far = Math.abs(left), way = Math.sign(left);
-    const wanted = far < THERE ? 0 : way * (clamp(far * SLOWS, 6, WALK) + Math.max(0, far - FAR) * HURRY);
-    speed += (wanted - speed) * (1 - Math.exp(-dt / STARTS));
-    const moved = clamp(speed * dt, -far, far) * (Math.sign(speed) === way ? 1 : 0);
-    at = far < THERE ? rest : at + moved;
-    const y = clamp(at, 0, trail.long), x = trail.at(y), going = clamp(Math.abs(speed) / (WALK * 0.5));
+  function walk(dt: number, line: number, top: number) {
+    if (!trail) return;
+    if (Number.isNaN(at)) at = still ? line : 0;
+    const left = line - at, moved = still || Math.abs(left) < THERE ? left : clamp(left * (1 - Math.exp(-dt / FOLLOWS)), -FASTEST * dt, FASTEST * dt);
+    at = clamp(at + moved, 0, trail.long); speed = dt > 0 ? moved / dt : 0;
+    nerve?.step(dt, at, top);
+    if (!marker) return;
+    const y = at, x = trail.at(y), going = clamp(Math.abs(speed) / WRITES);
     for (const piece of pieces) {
       const state = y >= piece.to ? 'after' : y <= piece.from ? 'before' : 'on';
       if (state === piece.state && (state !== 'on' || moved === 0)) continue;
@@ -135,11 +118,10 @@ function start(margin: HTMLElement) {
   }
 
   function step(now: number) {
-    const dt = Math.min(LONGEST_FRAME, (now - last) / 1000), { top, high, rest, atFoot } = reader();
+    const dt = Math.min(LONGEST_FRAME, (now - last) / 1000), { top, high, line } = reader();
     last = now; frame = 0; clock += dt;
     const moving = !still && draw(dt, top, high);
-    walk(dt, still ? trail?.long ?? 0 : rest);
-    if (nerve) nerve.step(dt, Math.max(0, top + high * CELLS, ...stops.filter(({ near }) => near).map(cellBy)), atFoot, top);
+    walk(dt, line, top);
     const passed = at + 26;
     for (const { y, tree } of trees) tree.classList.toggle('grown', y < passed);
     // It settles as they come near, and is never quite at rest.

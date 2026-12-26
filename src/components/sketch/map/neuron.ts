@@ -1,55 +1,60 @@
-// SKETCH. How a nerve cell is drawn: one flat shape, a body with dendrites all
-// round it that taper and fork once, and a dark nucleus. No two are the same.
+// SKETCH. The shape of a nerve cell, as simple as it can be: a plump body, six
+// thick arms that each fork once, and a dot for its nucleus. The line that comes
+// down to it ends in three twigs, and two of those touch its arms, so that one
+// line can be followed through the whole chain.
 //
-// Units: CSS px, y down.
-import { mulberry32 } from '../../forest/world/math';
+// Units: radii of the body, from its middle, x to the side its axon leaves, y down.
 import type { Point } from '../../ink/pen';
 
+/** An arm: where it points, degrees (0 is the axon's side, 90 is down), how far to its fork and how far its two prongs go on. */
+const ARMS = [
+  { way: -138, trunk: 1.75, prongs: [0.95, 1.15] }, { way: -88, trunk: 1.8, prongs: [0.8, 1.1] }, { way: -34, trunk: 1.75, prongs: [1.05, 0.8] },
+  { way: 178, trunk: 1.8, prongs: [0.8, 1] }, { way: 130, trunk: 1.7, prongs: [0.8, 0.95] }, { way: 86, trunk: 1.65, prongs: [0.9, 0.7] },
+];
+/** The prongs go off to either side by this much, degrees. */
+const FORK = 34;
+/** Half widths: of an arm at the body, at its fork and at its tips; of the ends of the line above. */
+const THICK = { root: 0.42, fork: 0.17, tip: 0.1, twig: 0.115 };
+const BULB = 0.27;
+/** The arm the line above is joined to, and which of its prongs; and the arm that a second twig touches. */
+const JOINED = { arm: 0, prong: 1 }, TOUCHED = { arm: 1, prong: 1 };
+/** Where the line above forks, and where its third twig ends. */
+const FORKS: Point = [-0.35, -5.3], LOOSE: Point = [-2.15, -3.75];
+/** How far the whole shape goes from the body's middle. */
+export const SPAN = { above: -FORKS[1], below: 2.75, aside: 2.85 };
+
 const num = (n: number) => n.toFixed(2);
-/** A round line through points, as quadratics from middle to middle. */
-export function flowing(points: readonly Point[]): string {
-  const last = points.length - 1, middle = ([ax, ay]: Point, [bx, by]: Point) => `${num((ax + bx) / 2)} ${num((ay + by) / 2)}`;
-  let d = `M${num(points[0][0])} ${num(points[0][1])}`;
-  for (let i = 1; i < last; i++) d += `Q${num(points[i][0])} ${num(points[i][1])} ${i === last - 1 ? `${num(points[last][0])} ${num(points[last][1])}` : middle(points[i], points[i + 1])}`;
-  return last < 2 ? `${d}L${num(points[last][0])} ${num(points[last][1])}` : d;
-}
-/** The outline round a line that gets thinner from `thick` to `thin` (both half widths). */
-export function tapered(points: readonly Point[], thick: number, thin: number): string {
+const at = ([x, y]: Point, degrees: number, far: number): Point => [x + Math.cos((degrees * Math.PI) / 180) * far, y + Math.sin((degrees * Math.PI) / 180) * far];
+/** Points on the curve from a over b (bent towards it) to c. */
+export const bent = (a: Point, b: Point, c: Point, steps = 12): Point[] => Array.from({ length: steps + 1 }, (_, i): Point => { const t = i / steps, u = 1 - t; return [u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]]; });
+/** The outline round a line that goes from `thick` to `thin` (half widths), with a round end. */
+function tapered(points: readonly Point[], thick: number, thin: number): Point[][] {
   const left: Point[] = [], right: Point[] = [], last = points.length - 1;
   points.forEach(([x, y], i) => {
-    const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(last, i + 1)], long = Math.hypot(bx - ax, by - ay) || 1, half = thin + (thick - thin) * (1 - i / last) ** 1.5;
+    const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(last, i + 1)], long = Math.hypot(bx - ax, by - ay) || 1, half = thin + (thick - thin) * (1 - i / last) ** 1.7;
     left.push([x + ((by - ay) / long) * half, y - ((bx - ax) / long) * half]); right.unshift([x - ((by - ay) / long) * half, y + ((bx - ax) / long) * half]);
   });
-  return `${flowing(left)}A${num(thin)} ${num(thin)} 0 0 1 ${flowing(right).slice(1)}Z`;
+  const [[bx, by], [ax, ay]] = [points[last - 1], points[last]], long = Math.hypot(ax - bx, ay - by) || 1;
+  return [[...left, [ax + ((ax - bx) / long) * thin, ay + ((ay - by) / long) * thin], ...right]];
 }
 
-/** A body's radius, and how far its dendrites reach from its middle, for size 1. */
-export const BODY = 6.5, REACH = 20;
-/** Its dendrites: so many, all round but for this much to each side of the axon, radians. Each starts and ends this thick (half widths). */
-const DENDRITES = 8, FREE = 0.62, THICK = 1.9, THIN = 0.42;
-/** They fork at about this share of their length, by this much to each side, radians. */
-const FORKS = 0.58, WIDE = 0.42;
+export interface Neuron { /** closed outlines */ shapes: Point[][]; /** round spots: middle and radius */ bulbs: { at: Point; r: number }[]; /** where the line above comes to an end */ forks: Point; /** the way on from there through the twig that touches, an arm and the body */ through: Point[]; /** only the ends of the line above: their outlines, and the way down the longest */ ends: Point[][]; down: Point[] }
 
-export interface Shape { outline: string; /** the ways in from the tips of the dendrites to the middle */ inwards: string[] }
-
-/** A cell about x, y. `down`: which way its axon leaves, radians. `room`: how far it may reach to its left and right, px. */
-export function growCell(seed: number, x: number, y: number, size: number, down: number, [left, right]: readonly [left: number, right: number]): Shape {
-  const rng = mulberry32(seed), about = (amount: number) => (rng() - 0.5) * 2 * amount, R = BODY * size, parts: string[] = [], inwards: string[] = [], ways: number[] = [];
-  const at = (from: Point, way: number, far: number): Point => [from[0] + Math.cos(way) * far, from[1] + Math.sin(way) * far];
-  for (let i = 0; i < DENDRITES; i++) {
-    const way = down + FREE + ((Math.PI * 2 - 2 * FREE) * (i + 0.5 + about(0.2))) / DENDRITES, across = Math.cos(way), space = across < 0 ? left / -across : right / Math.max(across, 1e-6);
-    const reach = Math.min(REACH * size * (0.86 + rng() * 0.26), space), bend = about(0.3), root = at([x, y], way, R * 0.6), fork = at([x, y], way + bend * 0.4, reach * FORKS);
-    ways.push(way);
-    parts.push(tapered([root, at([x, y], way, (R * 0.6 + reach * FORKS) / 2), fork], THICK * size, THIN * 1.7 * size));
-    // One branch goes on, the other is shorter.
-    const longer = rng() < 0.5 ? 1 : -1;
-    for (const side of [1, -1]) {
-      const turn = way + bend + side * WIDE * (0.8 + rng() * 0.5), long = reach * (1 - FORKS) * (side === longer ? 1.05 : 0.7), tip = at(fork, turn, long), bow = at(fork, turn + side * 0.25, long * 0.5);
-      parts.push(tapered([fork, bow, tip], THIN * 1.7 * size, THIN * size));
-      if (side === longer) inwards.push(flowing([tip, bow, fork, root, [x, y]]));
-    }
-  }
-  const ROUND = 48, body = Array.from({ length: ROUND }, (_, i): Point => { const a = (i / ROUND) * Math.PI * 2, out = Math.max(0, ...[...ways, down].map((way) => Math.exp(-((Math.atan2(Math.sin(a - way), Math.cos(a - way)) / 0.2) ** 2)))); return at([x, y], a, R * (0.86 + 0.42 * out)); });
-  parts.push(`${flowing([...body, body[0]])}Z`);
-  return { outline: parts.join(''), inwards };
+export function neuron(): Neuron {
+  const shapes: Point[][] = [], arms = ARMS.map(({ way, trunk, prongs }, i) => {
+    const turn = i % 2 ? 9 : -9, root = at([0, 0], way, 0.55), fork = at([0, 0], way + turn, trunk), stem = bent(root, at([0, 0], way - turn, trunk * 0.6), fork);
+    shapes.push(...tapered(stem, THICK.root, THICK.fork));
+    return { stem, prongs: prongs.map((far, side) => { const off = way + (side ? 1 : -1) * FORK, prong = bent(fork, at(fork, off, far * 0.6), at(fork, off - (side ? 1 : -1) * 16, far)); shapes.push(...tapered(prong, THICK.fork, THICK.tip)); return prong; }) };
+  });
+  // The body is drawn out a little towards each arm.
+  const ROUND = 48;
+  shapes.push(Array.from({ length: ROUND }, (_, i): Point => { const a = (i / ROUND) * 360, near = Math.max(0, ...[...ARMS.map(({ way }) => way), 32].map((way) => { const off = ((a - way + 540) % 360) - 180; return Math.exp(-((off / 17) ** 2)); })); return at([0, 0], a, 0.93 + 0.27 * near); }));
+  // The ends of the line above.
+  const tip = ({ arm, prong }: typeof JOINED) => arms[arm].prongs[prong].at(-1)!, joined = tip(JOINED), touched = tip(TOUCHED);
+  const down = bent(FORKS, [FORKS[0] - 0.1, (FORKS[1] + joined[1]) / 2], joined), over = bent(FORKS, [touched[0] + 0.25, FORKS[1] + 0.55], touched), loose = bent(down[4], [LOOSE[0] + 0.7, down[4][1] + 0.35], LOOSE);
+  const ends = [down, over, loose].flatMap((twig) => tapered(twig, THICK.twig * 1.2, THICK.twig));
+  return { shapes: [...shapes, ...ends], ends, down, bulbs: [joined, touched, LOOSE].map((middle) => ({ at: middle, r: BULB })), forks: FORKS, through: [...down, ...[...arms[JOINED.arm].prongs[JOINED.prong]].reverse(), ...[...arms[JOINED.arm].stem].reverse(), [0, 0]] };
 }
+
+/** Outlines as path data. */
+export const outlined = (shapes: readonly (readonly Point[])[]) => shapes.map((points) => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}Z`).join('');

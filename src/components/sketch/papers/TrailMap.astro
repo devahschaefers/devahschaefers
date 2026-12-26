@@ -6,7 +6,7 @@ import { PENCIL } from '../map/marker';
 import { MARGIN } from '../map/trail';
 import '../map/map.css';
 import { HILL, camp, compass, firTree, hill } from './map';
-interface Props { /** what goes down the trail: a pencil that draws it, or a signal, down a nerve */ goes?: 'signal' | 'pencil' }
+interface Props { /** what the trail is: a line that a pencil draws, or a nerve */ goes?: 'signal' | 'pencil' }
 const { goes = 'pencil' } = Astro.props;
 const nerve = goes === 'signal';
 ---
@@ -33,6 +33,8 @@ const nerve = goes === 'signal';
   /* A tree grows out of the ground as the trail comes to it. */
   .map .tree { transform: scale(calc(var(--size) * 0.9), 0); transform-origin: 0 0; opacity: 0; transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.15s; }
   .map .tree.grown { transform: scale(var(--size)); opacity: 1; }
+  /* The trail shows how far the post is read; the bookmark's end, going past, looked like a second sign of that. */
+  .place[data-paper='map'] .ribbon { display: none; }
   .map .compass { position: absolute; right: 50px; bottom: 16px; }
   .place[data-paper='map'] { --page: min(var(--wide) - 118px, 800px); }
   .place[data-paper='map'] .print { padding-left: 88px; padding-right: 160px; }
