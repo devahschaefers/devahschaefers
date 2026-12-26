@@ -6,6 +6,8 @@ import Layout from '../../layouts/Layout.astro';
 import ProseTable from '../ProseTable.astro';
 import Thing from '../work/Thing.astro';
 import Book from './CloseBook.astro';
+import Heading2 from './map/Heading2.astro';
+import Heading3 from './map/Heading3.astro';
 import Mark from './Mark.astro';
 import TornSlip from './papers/TornSlip.astro';
 import type { Paper } from './papers/list';
@@ -14,7 +16,7 @@ const { post, slug, root, paper } = Astro.props;
 const { Content } = await render(post);
 ---
 <Layout title={`Sketch — ${post.data.title}`} current="blogs" place="blogs">
-  <Book paper={paper}>
+  <Book paper={paper} goes={slug === 'resume-editing-agent' ? 'pencil' : 'hiker'}>
     <a class="link-internal" href={root} data-astro-reload>← Contents</a>
     <article>
       <header class="closeup">
@@ -22,7 +24,7 @@ const { Content } = await render(post);
         <div class="top"><div><h1>{post.data.title}</h1><p>{post.data.context}</p></div><span class="plate"><Thing slug={slug} /></span></div>
         <span class="rule"></span>
       </header>
-      <div class="work-post"><Content components={{ table: ProseTable }} /></div>
+      <div class="work-post"><Content components={{ table: ProseTable, ...(paper === 'map' && { h2: Heading2, h3: Heading3 }) }} /></div>
       <p class="folio"><a class="link-internal" href={root} data-astro-reload>← Contents</a></p>
     </article>
   </Book>

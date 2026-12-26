@@ -1,0 +1,44 @@
+// SKETCH. What the drawings beside the sections are drawn on. Every mark has its
+// turn, a share of the drawing's time: `--p` goes from 0 to 1 as the reader
+// passes it (walk.ts), and the marks draw themselves in one after another
+// (map.css). `--go` goes on counting for as long as they read on, for what
+// keeps moving. Without the script both are at their end and all is there.
+//
+// Units: CSS px, y down; a drawing is WIDE wide.
+import { mulberry32 } from '../../forest/world/math';
+import type { Point } from '../../ink/pen';
+import { curveThrough } from '../../work/trunk';
+
+export const WIDE = 100;
+/** When a mark starts and ends, in shares of the drawing's time. */
+export type Turn = readonly [from: number, to: number];
+export interface Drawing { high: number; draw: (plate: Plate) => void }
+
+const num = (n: number) => `${Math.round(n * 10) / 10}`;
+export const straight = (points: readonly Point[], closed = false) => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}${closed ? 'Z' : ''}`;
+export const smooth = (points: readonly Point[]) => curveThrough(points);
+export const circle = (x: number, y: number, r: number) => `M${num(x)} ${num(y - r)}a${r} ${r} 0 1 1 -0.01 0Z`;
+/** `count` + 1 points from t = 0 to 1. */
+export const along = (count: number, at: (t: number) => Point): Point[] => Array.from({ length: count + 1 }, (_, i) => at(i / count));
+
+export class Plate {
+  private out = '';
+  private readonly rng: () => number;
+  constructor(seed: number) { this.rng = mulberry32(seed); }
+
+  /** A number within `amount` of 0. */
+  about(amount: number) { return (this.rng() - 0.5) * 2 * amount; }
+  raw(svg: string) { this.out += svg; return this; }
+  /** A line that is drawn from its start to its end. */
+  line(d: string, [from, to]: Turn, cls = '') { return this.raw(`<path class="draws ${cls}" pathLength="1" style="--from:${from};--long:${num((to - from) * 100)}" d="${d}"/>`); }
+  /** The same round a flat piece, which is filled as its outline closes. */
+  shape(d: string, turn: Turn, cls = '') { return this.line(d, turn, `filled ${cls}`); }
+  /** Something small that is there all at once. */
+  dot(x: number, y: number, r: number, at: number, cls = '') { return this.raw(`<circle class="comes ${cls}" style="--from:${at}" cx="${num(x)}" cy="${num(y)}" r="${r}"/>`); }
+  word(text: string, x: number, y: number, at: number, cls = '') { return this.raw(`<text class="comes ${cls}" style="--from:${at}" x="${num(x)}" y="${num(y)}">${text}</text>`); }
+  /** What is drawn in `draw` moves together: `transform` is CSS and may use --p and --go. */
+  moving(transform: string, [x, y]: Point, draw: () => void) { this.raw(`<g style="transform-origin:${num(x)}px ${num(y)}px;transform:${transform}">`); draw(); return this.raw('</g>'); }
+  svg() { return this.out; }
+}
+/** --p's way through a turn, 0 to 1, for a `moving` transform. */
+export const during = ([from, to]: Turn) => `clamp(0, (var(--p) - ${from}) / ${num((to - from) * 100)} * 100, 1)`;

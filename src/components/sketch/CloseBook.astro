@@ -12,8 +12,8 @@ import Printed from './papers/Printed.astro';
 import Storybook from './papers/Storybook.astro';
 import Torn from './papers/Torn.astro';
 import TrailMap from './papers/TrailMap.astro';
-interface Props { head?: string; paper?: Paper }
-const { head, paper = 'worn' } = Astro.props;
+interface Props { head?: string; paper?: Paper; goes?: 'hiker' | 'pencil' }
+const { head, paper = 'worn', goes } = Astro.props;
 const drawn = pieces(), light = await lightOnPaper();
 const worn = await wear();
 const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
@@ -26,7 +26,7 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink piece foot" viewBox={box(0, FOOT)} preserveAspectRatio="none" aria-hidden="true" set:html={drawn.foot} />
     <i class="leaf left" aria-hidden="true"></i>
     <i class="leaf right" aria-hidden="true"></i>
-    {paper === 'branches' && <Branches />}{paper === 'printed' && <Printed />}{paper === 'storybook' && <Storybook />}{paper === 'torn' && <Torn />}{paper === 'map' && <TrailMap />}
+    {paper === 'branches' && <Branches />}{paper === 'printed' && <Printed />}{paper === 'storybook' && <Storybook />}{paper === 'torn' && <Torn />}{paper === 'map' && <TrailMap goes={goes} />}
     {(paper === 'storybook' || paper === 'map') && <i class="page-line" aria-hidden="true"></i>}
     {paper !== 'worn' && <i class="fold-shade" aria-hidden="true"></i>}
     <svg class="ink corner" viewBox="0 0 34 34" aria-hidden="true"><path class="next" d="M0 0H34V34Z" /><path class="shade" d="M0 0L34 34L4 37Z" /><path class="flap" d="M0 0Q1.500 14 0.600 28Q0.700 31.500 4 31.600Q19 31.500 34 34Z" /></svg>
