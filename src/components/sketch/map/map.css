@@ -32,3 +32,34 @@
 .trail-ink .violet { stroke: var(--color-pop); fill: oklch(31% 0.036 274); }
 .trail-ink .fine { stroke: oklch(56% 0.013 285.6); }
 .trail-ink .drawn { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.4); }
+
+/* Neural reading indicator in the EEG post's margin (map/indicator.ts). */
+[data-indicator] { position: absolute; inset: 0; }
+.synapse-map { position: relative; width: 100%; height: 100%; }
+.synapse-band { position: absolute; left: 0; overflow: visible; contain: layout style; }
+
+.synapse-band .syn-stub { stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 0.95); opacity: 0.62; }
+
+.synapse-band .syn-axon-dim { stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 1.3); opacity: 0.78; }
+.synapse-band .syn-axon-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.75); }
+.synapse-band .syn-impulse { stroke: oklch(92% 0.035 272); stroke-width: calc(var(--line) * 2.05); stroke-linecap: round; }
+.synapse-band .syn-tip { fill: oklch(92% 0.03 285.6); stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.15); }
+
+.synapse-band .syn-arbor-dim { stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 0.95); opacity: 0.78; }
+.synapse-band .syn-arbor-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.15); }
+.synapse-band .syn-bouton-dim { fill: oklch(26% 0.01 285.6); stroke: currentColor; stroke-width: calc(var(--line) * 0.85); opacity: 0.82; }
+.synapse-band .syn-bouton-lit { fill: var(--color-pop); stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.9); }
+.synapse-band .syn-cleft-dot { fill: oklch(92% 0.03 285.6); stroke: none; }
+
+.synapse-band .syn-dend-dim { stroke: currentColor; stroke-width: calc(var(--line) * 0.95); opacity: 0.72; }
+.synapse-band .syn-dend-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.15); }
+.synapse-band .syn-twig-dim { stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 0.72); opacity: 0.68; }
+.synapse-band .syn-twig-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.85); opacity: 0.9; }
+
+.synapse-band .syn-soma-dim { fill: oklch(26% 0.01 285.6); stroke: currentColor; stroke-width: calc(var(--line) * 1.05); opacity: 0.84; }
+.synapse-band .syn-soma-lit { fill: oklch(31% 0.036 274); stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.3); }
+.synapse-band .syn-halo-dim { fill: none; stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 0.72); opacity: 0.72; }
+.synapse-band .syn-core-dim { fill: currentColor; stroke: none; opacity: 0.76; }
+.synapse-band .syn-halo-lit { fill: oklch(36% 0.055 272); stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.8); opacity: 0.9; }
+.synapse-band .syn-core-lit { fill: oklch(92% 0.03 285.6); stroke: none; }
+.synapse-band .syn-ring { fill: none; stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.9); }

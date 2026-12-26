@@ -67,7 +67,23 @@ function start(margin: HTMLElement) {
   function lay() {
     trail = layTrail(stops, margin.offsetHeight);
     const indicated = margin.querySelector<HTMLElement>('[data-indicator]');
-    if (indicated) { indicator = drawIndicator(indicated, { wide: MARGIN, high: trail.long, portrait: { x: MARGIN / 2, y: -13 }, drawings: stops.map(({ top, high, outside }) => ({ left: outside ? DRAWINGS.outside : 0, right: outside ? MARGIN : DRAWINGS.inside, top, foot: top + high })) }, still); return; }
+    if (indicated) {
+      const marginBox = margin.getBoundingClientRect();
+      const marginWide = margin.offsetWidth || MARGIN;
+      const plateBox = book.querySelector('.plate, .twig')?.getBoundingClientRect();
+      const portrait = plateBox
+        ? { x: (plateBox.left + plateBox.width / 2 - marginBox.left) / zoom, y: (plateBox.bottom - marginBox.top) / zoom }
+        : { x: marginWide / 2, y: -13 };
+      const drawings = stops.map(({ art, top, high, outside }) => {
+        const box = art.getBoundingClientRect();
+        if (box.width > 0) {
+          return { left: (box.left - marginBox.left) / zoom, right: (box.right - marginBox.left) / zoom, top, foot: top + high };
+        }
+        return { left: outside ? DRAWINGS.outside : 0, right: outside ? marginWide : DRAWINGS.inside, top, foot: top + high };
+      });
+      indicator = drawIndicator(indicated, { wide: marginWide, high: trail.long, portrait, drawings }, still);
+      return;
+    }
     const art = margin.querySelector<SVGSVGElement>('.trail')!;
     art.setAttribute('height', String(trail.long)); art.replaceChildren();
     const path = (cls: string, d: string) => { const line = document.createElementNS(SVG, 'path'); line.setAttribute('class', cls); line.setAttribute('d', d); art.append(line); return line; };
