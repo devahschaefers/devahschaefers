@@ -39,7 +39,9 @@
 .synapse-band { position: absolute; left: 0; overflow: visible; contain: layout style; }
 .synapse-band :is(.syn-stub, .syn-axon-dim) { stroke: oklch(50% 0.013 285.6); stroke-width: calc(var(--line) * 1.2); }
 .synapse-band .syn-axon-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.65); }
-.synapse-band .side { stroke-width: calc(var(--line) * 1.2); }
+.synapse-band .beside { stroke-width: calc(var(--line) * 1.35); }
+.synapse-band .back { stroke-width: calc(var(--line) * 1.1); }
+.synapse-band .twig { stroke-width: calc(var(--line) * 0.85); }
 .synapse-band .syn-impulse { stroke: oklch(92% 0.035 272); stroke-width: calc(var(--line) * 2.05); stroke-linecap: round; }
 .synapse-band .syn-tip { fill: oklch(92% 0.03 285.6); stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.15); }
 .synapse-band .syn-soma-dim { fill: oklch(26% 0.01 285.6); stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 1.05); }

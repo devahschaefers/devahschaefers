@@ -5,8 +5,9 @@
 // Units: CSS px from the margin's upper-left corner, y down; seconds.
 
 import { clamp } from '../../forest/world/math';
-import { planNetwork, strandAtY, type NetworkBand, type Strand } from './network';
+import { planNetwork, strandAtY, type NetworkBand, type Signal, type Strand } from './network';
 import type { NeuronGeometry } from './neuron';
+import type { Tuft } from './tuft';
 
 /** What there is to know about the margin. */
 export interface Margin {
@@ -62,9 +63,8 @@ const along = (n: number) => String(Math.round(n * 1000) / 1000);
 /** Moves on by `dt` with the post read down to `read`. `rest` is how far the resting gleam has run, or -1. */
 type Step = (read: number, dt: number, rest: number) => void;
 
-/** A strand of ink. */
-function drawStrand(strand: Strand, unlit: SVGElement, lit: SVGElement, still: boolean): Step {
-  const { d, samples, yStart, yEnd, leads } = strand, weight = leads ? 'lead' : 'side';
+/** A line of ink, and the bright stretch that runs down it. */
+function drawStrand({ d, samples, yStart, yEnd, weight }: Strand, unlit: SVGElement, lit: SVGElement, still: boolean): Step {
   draw(unlit, 'path', { class: `syn-axon-dim ${weight}`, d });
   const line = (cls: string, dash: string) => {
     const path = draw(lit, 'path', { class: cls, pathLength: '1', d });
@@ -72,19 +72,14 @@ function drawStrand(strand: Strand, unlit: SVGElement, lit: SVGElement, still: b
     return { shown: styleOf(path, 'opacity', '0'), offset: styleOf(path, 'strokeDashoffset', '1') };
   };
   const ink = line(`syn-axon-lit ${weight}`, '1 1.05');
-  const gleam = leads && !still ? line('syn-impulse', `${GLEAM} 2`) : null;
-  const point = leads && !still ? draw(lit, 'circle', { class: 'syn-tip', r: String(SIGNAL_R) }) : null;
-  const pointShown = point && styleOf(point, 'opacity', '0'), pointAt = point && styleOf(point, 'transform', 'none');
+  const gleam = weight !== 'back' && !still ? line('syn-impulse', `${GLEAM} 2`) : null;
 
   return (read, _dt, rest) => {
-    const started = read > yStart, done = read >= yEnd, { s, x, y } = strandAtY(samples, read);
-    ink.shown(started ? '1' : '0');
+    const done = read >= yEnd, { s } = strandAtY(samples, read);
+    ink.shown(read > yStart ? '1' : '0');
     ink.offset(along(done ? 0 : 1 - s));
-    if (!gleam || !pointShown || !pointAt) return;
-    const running = started && !done;
-    pointShown(running ? '1' : '0');
-    if (running) {
-      pointAt(`translate(${tenth(x)}px, ${tenth(y)}px)`);
+    if (!gleam) return;
+    if (read > yStart && !done) {
       gleam.offset(along(-Math.max(0, s - GLEAM)));
       gleam.shown('0.85');
     } else if (done && rest >= 0 && yEnd > read - REST_REACH) {
@@ -92,6 +87,32 @@ function drawStrand(strand: Strand, unlit: SVGElement, lit: SVGElement, still: b
       gleam.shown(share(Math.sin(rest * Math.PI) * 0.72));
     } else gleam.shown('0');
   };
+}
+
+/** The bright point of a signal, on its way from one cell to the next. */
+function drawSignal({ samples, yStart, yEnd }: Signal, lit: SVGElement): Step {
+  const point = draw(lit, 'circle', { class: 'syn-tip', r: String(SIGNAL_R) });
+  const shown = styleOf(point, 'opacity', '0'), at = styleOf(point, 'transform', 'none');
+  return (read) => {
+    const running = read > yStart && read < yEnd;
+    shown(running ? '1' : '0');
+    if (!running) return;
+    const { x, y } = strandAtY(samples, read);
+    at(`translate(${tenth(x)}px, ${tenth(y)}px)`);
+  };
+}
+
+/** The fork in an arm. It comes alight all together as the signal comes by. */
+function drawTuft({ stem, twigs, yTop, yFoot }: Tuft, unlit: SVGElement, lit: SVGElement): Step {
+  const both = (into: SVGElement, state: 'dim' | 'lit') => {
+    draw(into, 'path', { class: `syn-axon-${state} twig`, d: twigs });
+    draw(into, 'path', { class: `syn-axon-${state} back`, d: stem });
+  };
+  both(unlit, 'dim');
+  const fired = draw(lit, 'g', {});
+  both(fired, 'lit');
+  const shown = styleOf(fired, 'opacity', '0');
+  return (read) => shown(share(clamp((read - yTop) / (yFoot - yTop), 0, 1)));
 }
 
 /** A cell. It fires as the signal comes down its arms into the middle. */
@@ -133,7 +154,12 @@ function drawBand(band: NetworkBand, wide: number, stub: string | null, still: b
   picture.style.top = `${tenth(top)}px`;
   if (stub) draw(picture, 'path', { class: 'syn-stub', d: stub });
   const unlit = draw(picture, 'g', {}), lit = draw(picture, 'g', {});
-  const steps = [...band.strands.map((strand) => drawStrand(strand, unlit, lit, still)), ...band.neurons.map((neuron) => drawNeuron(neuron, unlit, lit, still))];
+  const steps = [
+    ...band.strands.map((strand) => drawStrand(strand, unlit, lit, still)),
+    ...band.tufts.map((tuft) => drawTuft(tuft, unlit, lit)),
+    ...band.neurons.map((neuron) => drawNeuron(neuron, unlit, lit, still)),
+    ...(still ? [] : band.signals.map((signal) => drawSignal(signal, lit))),
+  ];
   // Beyond these heights everything in the slice is wholly unlit, or wholly lit with nothing left to run.
   return { picture, steps, from: band.yMin - SETTLED, to: band.yMax + REST_REACH + SETTLED, settled: '' };
 }
