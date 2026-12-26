@@ -5,7 +5,7 @@
 import BookWood from './BookWood.astro';
 import { LIGHT_HIGH, lightOnPaper } from './light';
 import { FOOT, HEAD, PAST, REACH, pieces } from './leaves';
-import { WEAR, WEAR_SHARP, wear } from './wear';
+import { WEAR, wear } from './wear';
 interface Props { head?: string }
 const { head } = Astro.props;
 const drawn = pieces(), light = await lightOnPaper();
@@ -28,7 +28,7 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     <svg class="ink ribbon" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true"><path class="ink-ribbon" d="M18 0C20 260 72 420 62 640S40 900 58 1000L88 1000C72 900 96 780 92 640S46 260 46 0Z" /></svg>
   </div>
 </div>
-<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000, worn, corner: WEAR.corner, slice: WEAR.corner * WEAR_SHARP, light, lightHigh: `${LIGHT_HIGH}px` }}>
+<style define:vars={{ headHigh: `${HEAD}px`, footHigh: `${FOOT}px`, past: `${PAST}px`, reach: REACH / 1000, ...worn, corner: WEAR.corner, runHigh: WEAR.high - 2 * WEAR.corner, light, lightHigh: `${LIGHT_HIGH}px` }}>
   .place {
     --high: calc(100dvh / var(--zoom)); --wide: calc(100vw / var(--zoom));
     --page: min(var(--wide) - 118px, 790px); --spine: max(84px, 50% - 0.47 * var(--page));
@@ -42,7 +42,16 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .piece.foot { bottom: calc(-1 * var(--past)); height: var(--footHigh); }
   .book :global(.board) { fill: oklch(22% 0.008 285.6); }
   .book :global(.under) { fill: oklch(24.5% 0.0095 285.6); stroke-opacity: 0.62; }
-  .leaf { position: absolute; inset: 0 0 14px; pointer-events: none; background: var(--light) 0 0 / 100% var(--lightHigh); border-image: var(--worn) var(--slice) / calc(var(--corner) * var(--worn-size, 1px)) round; }
+  .leaf {
+    --turn: calc(var(--corner) * var(--worn-size, 1px)); --run: calc(100% - 2 * var(--turn)) var(--turn);
+    position: absolute; inset: 0 0 14px; pointer-events: none;
+    background:
+      var(--topLeft) 0 0 / var(--turn) var(--turn), var(--topRight) 100% 0 / var(--turn) var(--turn), var(--footLeft) 0 100% / var(--turn) var(--turn), var(--footRight) 100% 100% / var(--turn) var(--turn),
+      var(--top) 50% 0 / var(--run), var(--foot) 50% 100% / var(--run), var(--light) 0 0 / 100% var(--lightHigh);
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-y;
+  }
+  /* The sides, between the corners: a whole number of runs, so that they meet the corners. */
+  .leaf::before { content: ''; position: absolute; inset: var(--turn) 0; background: var(--left) 0 0 / var(--turn) calc(var(--runHigh) * var(--worn-size, 1px)), var(--right) 100% 0 / var(--turn) calc(var(--runHigh) * var(--worn-size, 1px)); background-repeat: no-repeat round; }
   .leaf::after { content: ''; position: absolute; inset: 0; color: var(--forest-ink, var(--color-text-muted)); border: calc(1px / var(--zoom)) solid currentColor; border-left: 0; }
   .leaf.left { left: -100%; right: 100%; transform: scaleX(-1); }
   .corner { position: absolute; top: 0; right: 0; width: 34px; height: 34px; pointer-events: none; }
@@ -70,5 +79,5 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
     :global(.trail--corner .board[data-board='classes']) { left: 62px; }
   }
   @media (max-width: 1023px) { .place { --page: calc(var(--wide) - 40px); --spine: 26px; padding-top: 2.4rem; } .print { padding: 2.4rem 6% 5rem 11%; } .ribbon { width: 14px; } }
-  @media (max-width: 639px) { .leaf { --worn-size: 0.42px; } .corner { width: 24px; height: 24px; } }
+  @media (max-width: 639px) { .leaf { --worn-size: 0.4px; } .corner { width: 24px; height: 24px; } }
 </style>

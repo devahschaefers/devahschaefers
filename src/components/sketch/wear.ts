@@ -2,8 +2,9 @@
 // steps with a worn outline, and darker still where it goes into the fold,
 // with a few lines beside it.
 //
-// It is one picture used as a border image: the corners stay as they are, and
-// the runs between them repeat down a page of any length. So each outline has
+// One picture, cut into its corners and the runs between them; the runs at the
+// sides repeat down a page of any length. (Not a CSS border image: Firefox puts
+// its right side in the wrong place on a zoomed page.) So each outline has
 // to leave a run where it came in, which is why it is made of whole waves.
 import sharp from 'sharp';
 import { Pen, type Point } from '../ink/pen';
@@ -11,7 +12,7 @@ import { Pen, type Point } from '../ink/pen';
 /** The picture, and the corners that do not repeat, CSS px. */
 export const WEAR = { wide: 840, high: 1000, corner: 120 };
 /** Picture px to a CSS px: sharp at the page's zoom on a screen of double density. */
-export const WEAR_SHARP = 3;
+const SHARP = 3;
 const { wide: WIDE, high: HIGH, corner: CORNER } = WEAR;
 /** Whole waves along one run. The short ones are what makes the edge look worn. */
 const WAVES = [1, 2, 3, 5, 8, 13, 19];
@@ -50,11 +51,22 @@ function outline({ edge, waver: much, fold }: (typeof STEPS)[number], pen: Pen):
   return `M${sides.map((points, i) => points.map(text).join('L') + turns[i]).join('L')}Z`;
 }
 
-/** Made into a PNG at build time: Firefox draws an SVG border again at every scroll. */
-export async function wear(): Promise<string> {
+/** The pieces, by the side or corner of the page they lie on: x, y, width and height in the picture, px. */
+const PIECES = {
+  topLeft: [0, 0, CORNER, CORNER], top: [CORNER, 0, WIDE - 2 * CORNER, CORNER], topRight: [WIDE - CORNER, 0, CORNER, CORNER],
+  left: [0, CORNER, CORNER, HIGH - 2 * CORNER], right: [WIDE - CORNER, CORNER, CORNER, HIGH - 2 * CORNER],
+  footLeft: [0, HIGH - CORNER, CORNER, CORNER], foot: [CORNER, HIGH - CORNER, WIDE - 2 * CORNER, CORNER], footRight: [WIDE - CORNER, HIGH - CORNER, CORNER, CORNER],
+} as const;
+type Piece = keyof typeof PIECES;
+
+/** PNGs made at build time: Firefox would draw an SVG again at every scroll. */
+export async function wear(): Promise<Record<Piece, string>> {
   const pen = new Pen(41);
   const steps = STEPS.map((step) => `<path fill-rule="evenodd" fill="${step.tone}" d="M0 0H${WIDE}V${HIGH}H0Z${outline(step, pen)}"/>`).join('');
   const lines = FOLD_LINES.map(([x, dark]) => `<path d="M${x} 0V${HIGH}" stroke="${INK}" stroke-width="${PEN}" opacity="${dark}"/>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE * WEAR_SHARP}" height="${HIGH * WEAR_SHARP}" viewBox="0 0 ${WIDE} ${HIGH}">${steps}${lines}</svg>`;
-  return `url(data:image/png;base64,${(await sharp(Buffer.from(svg)).png({ palette: true, compressionLevel: 9 }).toBuffer()).toString('base64')})`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDE * SHARP}" height="${HIGH * SHARP}" viewBox="0 0 ${WIDE} ${HIGH}">${steps}${lines}</svg>`;
+  const whole = await sharp(Buffer.from(svg)).png().toBuffer();
+  const cut = async ([left, top, width, height]: readonly number[]) => sharp(whole).extract({ left: left * SHARP, top: top * SHARP, width: width * SHARP, height: height * SHARP }).png({ palette: true, compressionLevel: 9 }).toBuffer();
+  const pieces = await Promise.all(Object.entries(PIECES).map(async ([name, box]) => [name, `url(data:image/png;base64,${(await cut(box)).toString('base64')})`]));
+  return Object.fromEntries(pieces);
 }
