@@ -70,6 +70,8 @@ const box = (y: number, high: number) => `${-REACH} ${y} ${REACH * 2} ${high}`;
   .page-line { position: absolute; inset: 0 0 14px; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); border: calc(1px / var(--zoom)) solid currentColor; border-left: 0; }
   .fold-shade { position: absolute; inset: 0 auto 14px -64px; width: 128px; pointer-events: none; background: linear-gradient(90deg, transparent, oklch(19% 0.007 285.6 / 0.9) 50%, transparent); }
   .place[data-paper='torn'] { --page-tone: oklch(32% 0.0118 285.6); }
+  /* The light is the forest's: it stays in the window and the page goes by under it. (Scrolled along with the page, Firefox needs 3 ms a frame more for it.) */
+  .place[data-paper='map'] .leaf::before { display: block; position: sticky; inset: 0 auto auto; height: min(100%, 100lvh / var(--zoom)); background: var(--light) 0 0 / 100% 100% no-repeat; }
   .place[data-paper='printed'] .leaf { background: oklch(27% 0.0105 285.6); }
   .place:is([data-paper='branches'], [data-paper='printed'], [data-paper='storybook'], [data-paper='torn'], [data-paper='map']) .corner { display: none; }
   .place[data-paper='torn'] .leaf.right::after { right: 28px; border-right: 0; border-bottom: 0; }

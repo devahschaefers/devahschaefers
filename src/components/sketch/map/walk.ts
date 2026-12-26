@@ -13,12 +13,15 @@ const GIVE = 110, CLOSE = 0.3;
 const PIECE = 480;
 /** A drawing starts this far before the reader is level with its top, and has come when they have passed this share of it. */
 const EARLY = 30, DRAWN_AT = 0.85;
+/** Drawings keep this far from each other, px. */
+const APART = 16;
 /** `--go` counts one for this many px read. */
 const GO = 60;
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-interface Stop { art: SVGSVGElement; top: number; high: number; outside: boolean; said: string }
+/** `moves`: something in the drawing goes on moving, by `--go`. */
+interface Stop { art: SVGSVGElement; top: number; high: number; outside: boolean; moves: boolean; drawn: string; gone: string }
 interface Piece { from: number; to: number; behind: SVGPathElement; whole: string; state: 'before' | 'on' | 'after' | '' }
 
 function start(margin: HTMLElement) {
@@ -37,7 +40,10 @@ function start(margin: HTMLElement) {
     const from = book.querySelector('.plate, .twig'), base = margin.parentElement!.getBoundingClientRect(), wide = margin.offsetWidth > 0;
     head = from ? (from.getBoundingClientRect().bottom - base.top) / zoom + 14 : 300;
     margin.style.top = `${head}px`;
-    stops = arts.map((art) => { const box = art.getBoundingClientRect(); return { art, top: (box.top - base.top) / zoom - head, high: box.height / zoom, outside: true, said: '' }; });
+    arts.forEach((art) => art.style.removeProperty('margin-top'));
+    stops = arts.filter((art) => art.getBoundingClientRect().height > 0).map((art) => { const box = art.getBoundingClientRect(); return { art, top: (box.top - base.top) / zoom - head, high: box.height / zoom, outside: true, moves: art.innerHTML.includes('--go'), drawn: '', gone: '' }; });
+    // Where two would touch, the lower one gives way.
+    if (wide) stops.forEach((stop, i) => { const before = stops[i - 1], short = before ? before.top + before.high + APART - stop.top : 0; if (short > 0) { stop.top += short; stop.art.style.marginTop = `${short}px`; } });
     sides(stops).forEach((outside, i) => { stops[i].outside = outside; stops[i].art.classList.toggle('outside', outside); });
     if (wide) lay(); else trail = undefined;
     at = NaN;
@@ -63,11 +69,12 @@ function start(margin: HTMLElement) {
   const pageScale = () => document.documentElement.getBoundingClientRect().height / Math.max(1, document.documentElement.offsetHeight);
 
   function show() {
+    // Only what is new is written, and only on drawings in the window: each write paints one again.
     if (!still) for (const stop of stops) {
-      const p = clamp((at - stop.top + EARLY) / (stop.high * DRAWN_AT + EARLY)), seen = Math.abs(at - stop.top) * zoom < innerHeight * 1.2, say = `${p.toFixed(3)} ${p > 0 && seen ? ((at - stop.top) / GO).toFixed(2) : 'still'}`;
-      if (say === stop.said) continue;
-      stop.said = say; stop.art.style.setProperty('--p', p.toFixed(3));
-      if (p > 0 && seen) stop.art.style.setProperty('--go', ((at - stop.top) / GO).toFixed(2));
+      const past = at - stop.top, inWindow = past > -innerHeight / zoom && past < innerHeight / zoom + stop.high;
+      const drawn = clamp((past + EARLY) / (stop.high * DRAWN_AT + EARLY)).toFixed(3), gone = (past / GO).toFixed(2);
+      if (drawn !== stop.drawn) stop.art.style.setProperty('--p', stop.drawn = drawn);
+      if (stop.moves && inWindow && +drawn > 0 && gone !== stop.gone) stop.art.style.setProperty('--go', stop.gone = gone);
     }
     if (!trail) return;
     const y = Math.min(trail.long, Math.max(0, at)), x = trail.at(y);

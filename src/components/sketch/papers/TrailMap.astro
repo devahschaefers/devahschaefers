@@ -1,18 +1,15 @@
 ---
-// SKETCH. Paper: a trail map that has been folded into a pocket and out again. The
-// trail runs down the free margin from stop to stop, one beside each section
-// (map/Section.astro), and is walked as the page is read (map/walk.ts).
+// SKETCH. Paper: a trail map, lying in the forest's light (../light.ts). The
+// trail runs down the free margin from stop to stop, one beside what it is about
+// (map/StopArt.astro), and is walked as the page is read (map/walk.ts).
 import { HIKER, PENCIL } from '../map/marker';
 import { MARGIN } from '../map/trail';
 import '../map/map.css';
 import { HILL, camp, compass, firTree, hill } from './map';
 interface Props { /** who goes down the trail */ goes?: 'hiker' | 'pencil' }
 const { goes = 'hiker' } = Astro.props;
-/** How high a panel is, px, and enough of them for the longest post. */
-const PANEL = 430, PANELS = 18;
 ---
 <div class="map" aria-hidden="true">
-  <div class="panels">{Array.from({ length: PANELS }, (_, i) => <i style={`height:${PANEL}px`} class:list={[i % 2 && 'odd']} />)}</div>
   <svg class="ink hill" viewBox={`0 0 ${HILL.wide} ${HILL.high}`} width={HILL.wide} height={HILL.high} set:html={hill()} />
   <div class="margin" data-trail-margin>
     <svg class="trail trail-ink" width={MARGIN}></svg>
@@ -25,12 +22,6 @@ const PANEL = 430, PANELS = 18;
 <script>import '../map/walk';</script>
 <style is:global>
   .map { position: absolute; inset: 0 0 14px; pointer-events: none; overflow: hidden; }
-  .map .panels { position: absolute; inset: 0; }
-  /* Four flat tones, one to a panel. The creases between them are inked at the page's sides only: no line runs through the words. */
-  .map .panels i { position: relative; display: block; background: linear-gradient(90deg, oklch(32.4% 0.012 285.6) 50%, oklch(30.2% 0.0114 285.6) 50%); }
-  .map .panels i.odd { background: linear-gradient(90deg, oklch(29.4% 0.0112 285.6) 50%, oklch(31.4% 0.0116 285.6) 50%); }
-  .map .panels i::before { content: ''; position: absolute; bottom: 0; left: 0; width: 9%; border-bottom: calc(1px / var(--zoom)) solid oklch(48% 0.012 285.6); }
-  .map .panels i:first-child::before { left: 50%; top: 0; bottom: auto; width: 0; height: 58px; border: 0; border-left: calc(1px / var(--zoom)) solid oklch(48% 0.012 285.6); }
   .map .hill { position: absolute; top: 0; right: 0; overflow: hidden !important; opacity: 0.6; }
   .map .margin { position: absolute; top: 300px; right: 0; bottom: 84px; width: 160px; }
   .map .trail { position: absolute; left: 0; top: 0; }

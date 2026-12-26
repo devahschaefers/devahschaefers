@@ -13,6 +13,9 @@ export const WIDE = 100;
 /** When a mark starts and ends, in shares of the drawing's time. */
 export type Turn = readonly [from: number, to: number];
 export interface Drawing { high: number; draw: (plate: Plate) => void }
+/** A drawing at a passage: one of the paragraphs or points of a list, the one that has these words. `down`: this share of the way down it. */
+export interface AtPassage { says: string; down?: number; drawing: Drawing }
+export interface PostDrawings { headings: Record<string, Drawing>; passages: AtPassage[] }
 
 const num = (n: number) => `${Math.round(n * 10) / 10}`;
 export const straight = (points: readonly Point[], closed = false) => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}${closed ? 'Z' : ''}`;

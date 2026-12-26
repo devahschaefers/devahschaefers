@@ -9,6 +9,8 @@ export const MARGIN = 160;
 const LANE = { outside: 28, inside: 134 };
 /** Between stops it swings this far about the middle, once every so many px. */
 const SWING = 24, BEND = 105;
+/** No path is dead straight: it is off by up to this much, in waves this long (px to a radian). */
+const WOBBLE = 2.6, WOBBLES = 21;
 /** It is in its lane this far before a drawing and after it. */
 const CLEAR = 22;
 /** A bend this far from any stop has trees. */
@@ -51,7 +53,7 @@ export function layTrail(stops: readonly Passed[], long: number): Trail {
   bends.push({ y: Math.max(long, bends.at(-1)!.y + 1), x: MARGIN / 2 });
   const at = (y: number) => {
     const next = Math.max(1, bends.findIndex((bend) => bend.y >= y)), a = bends[next - 1], b = bends[next], t = Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y)));
-    return a.x + (b.x - a.x) * t * t * (3 - 2 * t);
+    return a.x + (b.x - a.x) * t * t * (3 - 2 * t) + WOBBLE * Math.sin(y / WOBBLES);
   };
   return { long, at, trees: trees.sort((a, b) => a.y - b.y) };
 }

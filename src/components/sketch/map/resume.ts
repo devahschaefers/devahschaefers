@@ -1,13 +1,15 @@
-// SKETCH. Beside the sections of the resume agent's post, by their headings' ids.
-import { circle, during, straight, type Drawing, type Plate, type Turn } from './plate';
+// SKETCH. Beside the resume agent's post: a drawing at a heading, by its id, or
+// at a passage, by some words that stand in it.
+import { arrow, bullet, cross, sheet, tick } from './pieces';
+import { circle, during, type Drawing, type PostDrawings } from './plate';
 
-/** A sheet of paper with a turned corner, and lines of writing from `top` down. */
-function sheet(plate: Plate, x: number, y: number, wide: number, high: number, turn: Turn, cls = '') {
-  const FOLD = Math.min(9, wide * 0.22);
-  return plate.shape(straight([[x, y], [x + wide - FOLD, y], [x + wide, y + FOLD], [x + wide, y + high], [x, y + high]], true), turn, cls).line(`M${x + wide - FOLD} ${y}V${y + FOLD}H${x + wide}`, [turn[1] - 0.03, turn[1] + 0.03], `fine ${cls}`);
-}
-const bullet = (plate: Plate, x: number, y: number, long: number, turn: Turn, cls = '') => plate.dot(x, y, 1.2, turn[0], cls.includes('violet') ? 'lit' : 'inked').line(`M${x + 5} ${y}h${long}`, turn, cls);
-const tick = (plate: Plate, x: number, y: number, turn: Turn) => plate.line(`M${x} ${y}l3 4l6 -9`, turn, 'violet strong');
+/** Hours go by. */
+const time: Drawing = { high: 76, draw(plate) {
+  const X = 50, Y = 38;
+  plate.shape(circle(X, Y, 34), [0, 0.35]);
+  for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6, out = (r: number) => `${(X + Math.sin(a) * r).toFixed(1)} ${(Y - Math.cos(a) * r).toFixed(1)}`; plate.line(`M${out(i % 3 ? 29 : 26)}L${out(31)}`, [0.25 + i * 0.02, 0.35 + i * 0.02], i % 3 ? 'fine' : ''); }
+  plate.moving('rotate(calc(60deg + var(--go) * 0.15rad))', [X, Y], () => plate.line(`M${X} ${Y}V${Y - 16}`, [0.5, 0.65], 'strong')).moving('rotate(calc(var(--go) * 1.8rad))', [X, Y], () => plate.line(`M${X} ${Y + 5}V${Y - 25}`, [0.6, 0.8], 'violet strong')).dot(X, Y, 2.2, 0.6, 'lit');
+} };
 
 /** Three resumes that say much the same are pushed together into one. */
 const problem: Drawing = { high: 112, draw(plate) {
@@ -19,6 +21,14 @@ const problem: Drawing = { high: 112, draw(plate) {
       for (let row = 0; row < 5; row++) plate.line(`M33 ${41 + row * 8 + (i === 2 ? 4 : 0)}h${[32, 27, 33, 24, 30][row]}`, [at + 0.2, at + 0.32], row === 1 || row === 3 ? 'violet' : 'fine');
     });
   });
+} };
+
+/** To get it onto one page the letters are made smaller, and smaller. */
+const shrunk: Drawing = { high: 92, draw(plate) {
+  plate.raw([[4, 34, 30], [46, 34, 20], [74, 34, 12], [92, 34, 6]].map(([x, y, size], i) => `<text class="comes sized${i === 3 ? ' violet' : ''}" style="--from:${0.05 + i * 0.12};--size:${size}px" x="${x}" y="${y}">A</text>`).join(''));
+  arrow(plate, [4, 44], [97, 44], [0.35, 0.6], 'fine');
+  plate.line('M8 56h50', [0.5, 0.62]).line('M8 67h44', [0.56, 0.68]).line('M8 78h48', [0.62, 0.74]);
+  plate.line('M4 71L60 63', [0.74, 0.84], 'violet strong').line('M4 82L62 74', [0.8, 0.9], 'violet strong');
 } };
 
 /** One word too many, and a whole line is spent on it. */
@@ -34,17 +44,43 @@ const formatting: Drawing = { high: 124, draw(plate) {
   plate.word('1 page', 59, 119, 0.92, 'middle');
 } };
 
-/** Every line is boxed and measured where it was really printed, and passes or does not. */
-const verifier: Drawing = { high: 128, draw(plate) {
-  sheet(plate, 4, 4, 70, 98, [0, 0.22]);
-  const LINES = [48, 52, 45, 50, 47];
-  LINES.forEach((long, i) => {
-    const y = 20 + i * 17, at = 0.2 + i * 0.13;
-    bullet(plate, 12, y, long, [0.1 + i * 0.03, 0.24 + i * 0.03]);
-    plate.line(`M8 ${y - 6}H${20 + long}V${y + 6}H8Z`, [at, at + 0.12], 'violet fine'); tick(plate, 82, y + 1, [at + 0.12, at + 0.17]);
-  });
-  plate.moving(`translateY(calc(${during([0.18, 0.88])} * 87px))`, [39, 12], () => plate.line('M0 12H78', [0.14, 0.18], 'violet'));
-  plate.line('M12 109v8M57 109v8M12 113H57M16 110.500L12 113L16 115.500M53 110.500L57 113L53 115.5', [0.85, 0.97]).word('&#8805; 75%', 62, 117, 0.95);
+/** The source is printed, and only then looked at. */
+const compiled: Drawing = { high: 66, draw(plate) {
+  sheet(plate, 2, 6, 38, 50, [0, 0.25]).word('.tex', 7, 24, 0.2).line('M7 33h18M11 39h20M11 45h14', [0.2, 0.4], 'fine');
+  arrow(plate, [44, 31], [57, 31], [0.4, 0.55]);
+  sheet(plate, 61, 6, 38, 50, [0.5, 0.72], 'violet').word('PDF', 67, 24, 0.7, 'violet').line('M66 33h26M66 39h22M66 45h25', [0.7, 0.9], 'fine');
+} };
+
+/** Every line is boxed where it was really printed. */
+const boxes: Drawing = { high: 80, draw(plate) {
+  sheet(plate, 14, 3, 72, 74, [0, 0.22]);
+  [48, 52, 45].forEach((long, i) => { const y = 20 + i * 19, at = 0.25 + i * 0.15; bullet(plate, 24, y, long, [0.1 + i * 0.03, 0.24 + i * 0.03]); plate.line(`M19 ${y - 6}H${31 + long}V${y + 6}H19Z`, [at, at + 0.14], 'violet'); });
+  plate.moving('translateY(calc(31px + 31px * sin(var(--go) * 0.9rad)))', [50, 7], () => plate.line('M6 7H94', [0.16, 0.24], 'violet strong'));
+} };
+
+/** Rule one: one page, not two. */
+const onePage: Drawing = { high: 56, draw(plate) {
+  sheet(plate, 4, 4, 34, 46, [0, 0.25]).line('M9 17h20M9 23h22M9 29h18M9 35h21M9 41h16', [0.2, 0.4], 'fine'); tick(plate, 16, 54, [0.4, 0.5]);
+  sheet(plate, 62, 4, 34, 46, [0.45, 0.65], 'faint').line('M67 17h12', [0.6, 0.7], 'fine'); cross(plate, 79, 32, [0.72, 0.88]);
+  plate.word('1', 46, 31, 0.5, 'violet');
+} };
+/** Rule two: a bullet stays on its line. */
+const oneLine: Drawing = { high: 46, draw(plate) {
+  bullet(plate, 5, 9, 66, [0, 0.3]); tick(plate, 84, 10, [0.3, 0.42]);
+  bullet(plate, 5, 29, 70, [0.35, 0.6]).line('M10 41h13', [0.6, 0.72], 'violet strong'); cross(plate, 89, 35, [0.74, 0.9]);
+} };
+/** Rule three: and fills three quarters of it. */
+const wideEnough: Drawing = { high: 58, draw(plate) {
+  plate.line('M4 4V46M96 4V46', [0, 0.2], 'fine').line('M73 0V46', [0.15, 0.35], 'violet dotted');
+  plate.line('M4 12H88', [0.25, 0.5], 'thick'); plate.line('M4 32H36', [0.45, 0.65], 'thick violet');
+  plate.moving('translateX(calc(4px + 4px * sin(var(--go) * 2rad)))', [0, 0], () => arrow(plate, [42, 32], [60, 32], [0.65, 0.8], 'violet'));
+  plate.word('75%', 73, 57, 0.8, 'middle violet');
+} };
+/** What is wrong is found again in the source, and the best places to cut are ranked. */
+const ranked: Drawing = { high: 104, draw(plate) {
+  plate.shape('M14 3H98V101H14Z', [0, 0.25], 'dark');
+  const LINES = [[0, 46], [6, 62], [6, 54], [6, 66], [0, 40], [6, 58], [6, 64], [6, 48]], WORST = [3, 6, 1];
+  LINES.forEach(([inwards, long], i) => { const rank = WORST.indexOf(i), y = 13 + i * 11.2; plate.line(`M${22 + inwards} ${y}h${long}`, [0.15 + i * 0.04, 0.3 + i * 0.04], rank < 0 ? 'fine' : rank ? 'violet' : 'violet thick'); if (rank >= 0) plate.word(String(rank + 1), 3, y + 3.2, 0.6 + rank * 0.12, 'violet'); });
 } };
 
 /** Edit, print, check, and round again. */
@@ -86,6 +122,26 @@ const next: Drawing = { high: 104, draw(plate) {
   });
 } };
 
-export const RESUME: Record<string, Drawing> = {
-  'the-problem': problem, 'formatting-is-the-hard-part': formatting, 'a-deterministic-verifier': verifier, 'closing-the-loop': loop, 'the-workspace': workspace, 'whats-next': next,
+/** A letter to go with it. */
+const letter: Drawing = { high: 74, draw(plate) {
+  plate.shape('M12 28L50 6L88 28V72H12Z', [0, 0.25], 'dark');
+  plate.moving(`translateY(calc(${during([0.35, 0.7])} * -14px))`, [50, 40], () => { plate.shape('M22 24H78V64H22Z', [0.2, 0.4], 'violet').line('M29 32h20', [0.35, 0.45], 'violet strong').line('M29 39h40M29 45h36', [0.38, 0.55], 'violet'); });
+  plate.shape('M12 28L50 54L88 28V72H12Z', [0.3, 0.5]).line('M12 72L42 49M88 72L58 49', [0.45, 0.6], 'fine');
+} };
+
+/** In the time that one took, ten. */
+const tenfold: Drawing = { high: 78, draw(plate) {
+  sheet(plate, 2, 24, 20, 27, [0, 0.15]).line('M6 34h11M6 39h12M6 44h9', [0.1, 0.2], 'fine'); arrow(plate, [27, 38], [37, 38], [0.18, 0.28]);
+  for (let i = 0; i < 10; i++) { const at = 0.26 + i * 0.05; sheet(plate, 42 + (i % 5) * 8.5, 10 + Math.floor(i / 5) * 30 + (i % 5) * 1.5, 18, 24, [at, at + 0.12], i === 9 ? 'violet' : ''); }
+  plate.word('10x', 4, 70, 0.8, 'violet');
+} };
+
+export const RESUME: PostDrawings = {
+  headings: { 'the-problem': time, 'formatting-is-the-hard-part': formatting, 'a-deterministic-verifier': compiled, 'closing-the-loop': loop, 'the-workspace': workspace, 'whats-next': next },
+  passages: [
+    { says: 'those base resumes overlap', down: 0.42, drawing: problem }, { says: 'shrink the font until', drawing: shrunk },
+    { says: 'to recover the bounding box', down: 0.3, drawing: boxes },
+    { says: 'it enforces a few hard rules', drawing: onePage }, { says: 'each bullet must render as', drawing: oneLine }, { says: 'must fill at least 75%', drawing: wideEnough },
+    { says: 'the exact source line that', down: 0.2, drawing: ranked }, { says: 'It can also draft', down: 0.7, drawing: letter }, { says: 'roughly 10x', drawing: tenfold },
+  ],
 };

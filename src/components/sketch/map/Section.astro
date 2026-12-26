@@ -1,20 +1,13 @@
 ---
-// SKETCH. A section's heading with its stop on the trail: in the margin beside it, or under it where there is no margin.
-import { stopAt } from './stops';
-import './map.css';
+// SKETCH. A section's heading, with its stop on the trail if it has one.
+import StopArt from './StopArt.astro';
+import { stopAtHeading } from './stops';
 interface Props { id?: string; level: 'h2' | 'h3' }
 const { id = '', level: Heading } = Astro.props;
-const stop = stopAt(id);
+const stop = stopAtHeading(id);
 ---
-<div class="section">
-  <Heading id={id}><slot /></Heading>
-  {stop && <svg class="stop-art outside" data-stop aria-hidden="true" viewBox={`0 0 ${stop.wide} ${stop.high}`} width={stop.wide} height={stop.high} set:html={stop.svg} />}
-</div>
+<div class="section"><Heading id={id}><slot /></Heading>{stop && <StopArt {...stop} />}</div>
 <style>
   .section { position: relative; }
   .section > :is(h2, h3) { margin-top: 1.65rem; }
-  /* The margin's lanes: the drawing in one, the trail in the other ; which is which depends on the room there is (trail.ts). */
-  .stop-art { position: absolute; top: 0; left: calc(100% + 14px); }
-  .stop-art.outside { left: calc(100% + 50px); }
-  @media (max-width: 1023px) { .stop-art, .stop-art.outside { position: static; margin: 1rem auto 0.4rem; } }
 </style>

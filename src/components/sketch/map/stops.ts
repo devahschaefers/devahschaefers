@@ -1,15 +1,25 @@
-// SKETCH. The stops along the trail of a post: which drawing lies beside which section.
+// SKETCH. The stops along the trail of a post: which drawing lies beside which heading or passage.
 import { NEUROTECH } from './neurotech';
 import { Plate, WIDE, type Drawing } from './plate';
 import { RESUME } from './resume';
 
-const POSTS: Record<string, Drawing>[] = [NEUROTECH, RESUME];
-export interface Stop { svg: string; wide: number; high: number }
-/** The stop at the section whose heading has this id. */
-export function stopAt(id: string): Stop | undefined {
-  const post = POSTS.find((drawings) => id in drawings);
-  if (!post) return undefined;
-  const index = Object.keys(post).indexOf(id), plate = new Plate(index + 11);
-  post[id].draw(plate);
-  return { svg: plate.svg(), wide: WIDE, high: post[id].high };
+const POSTS = [NEUROTECH, RESUME];
+export interface Stop { svg: string; wide: number; high: number; /** % of the way down what it stands beside */ down: number }
+
+/** Any number: what is uneven in a drawing hangs on it. */
+const SEED = 12;
+function stop({ high, draw }: Drawing, down = 0): Stop {
+  const plate = new Plate(SEED);
+  draw(plate);
+  return { svg: plate.svg(), wide: WIDE, high, down: down * 100 };
+}
+
+export function stopAtHeading(id: string): Stop | undefined {
+  const drawing = POSTS.map(({ headings }) => headings[id]).find(Boolean);
+  return drawing && stop(drawing);
+}
+/** `html`: the passage. */
+export function stopAtPassage(html: string): Stop | undefined {
+  const words = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), found = POSTS.flatMap(({ passages }) => passages).find(({ says }) => words.includes(says));
+  return found && stop(found.drawing, found.down);
 }

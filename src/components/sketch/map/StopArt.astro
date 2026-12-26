@@ -1,0 +1,13 @@
+---
+// SKETCH. One stop on the trail: a drawing in the margin beside what it stands in, or under it where there is no margin.
+import type { Stop } from './stops';
+import './map.css';
+const { svg, wide, high, down } = Astro.props as Stop;
+---
+<svg class="stop-art outside" data-stop aria-hidden="true" viewBox={`0 0 ${wide} ${high}`} width={wide} height={high} style={`--down:${down}%`} set:html={svg} />
+<style>
+  /* The margin's lanes: the drawing in one, the trail in the other; which is which depends on the room there is (trail.ts). */
+  .stop-art { position: absolute; top: var(--down); left: calc(100% + 14px); }
+  .stop-art.outside { left: calc(100% + 50px); }
+  @media (max-width: 1023px) { .stop-art, .stop-art.outside { position: static; margin: 1rem auto 0.4rem; } }
+</style>

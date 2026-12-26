@@ -10,6 +10,7 @@
 .stop-art .fine { stroke-width: calc(var(--line) * 0.75); }
 .stop-art .fine:not(.violet) { stroke: oklch(56% 0.013 285.6); }
 .stop-art .strong { stroke-width: calc(var(--line) * 1.9); }
+.stop-art .thick { stroke-width: calc(var(--line) * 5); stroke-linecap: butt; }
 .stop-art .faint { stroke: oklch(48% 0.012 285.6); fill: none; }
 /* A dotted line cannot also be drawn by its dashes: it comes all at once. */
 .stop-art .dotted { stroke-dasharray: 0.02 0.03; stroke-dashoffset: 0; opacity: var(--t); }
@@ -18,6 +19,7 @@
 .stop-art .lit { fill: var(--color-pop); stroke: none; }
 .stop-art text, .stop-art text.violet { font: 500 9px var(--font-mono, monospace); fill: var(--color-text-secondary); stroke: none; }
 .stop-art text.violet { fill: var(--color-pop); }
+.stop-art text.sized { font-size: var(--size); }
 .stop-art text.middle { text-anchor: middle; }
 
 .trail-ink .leafy { fill: oklch(27% 0.0105 285.6); }

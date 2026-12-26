@@ -1,0 +1,15 @@
+---
+// SKETCH. A paragraph or a point of a list, with its stop on the trail if it has one.
+import StopArt from './StopArt.astro';
+import { stopAtPassage } from './stops';
+interface Props { as: 'p' | 'li' }
+const { as: Tag } = Astro.props;
+const html = await Astro.slots.render('default');
+const stop = stopAtPassage(html);
+---
+<Tag class:list={[stop && 'passage']}><Fragment set:html={html} />{stop && <StopArt {...stop} />}</Tag>
+<style>
+  .passage { position: relative; }
+  /* Between the points of a list there is no room for one on a phone. */
+  @media (max-width: 1023px) { li.passage > :global(.stop-art) { display: none; } }
+</style>
