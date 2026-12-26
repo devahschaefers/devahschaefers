@@ -49,11 +49,11 @@ const PANEL = 430, PANELS = 18;
   .place[data-paper='map'] .print { padding-left: 88px; padding-right: 160px; }
   /* What the page is about stands at the head of the trail. */
   .place[data-paper='map'] .print header .plate { width: 138px; margin-right: -149px; }
-  .place[data-paper='map'] .print .twig { margin-right: -124px; }
+  .place[data-paper='map'] .print .title-page .twig { margin-right: -124px; }
   @media (min-width: 2100px) { .place[data-paper='map'] { --page: 930px; } }
   @media (max-width: 1023px) {
     .place[data-paper='map'] { --page: calc(var(--wide) - 40px); }
-    .place[data-paper='map'] .print { padding-left: 11%; padding-right: 6%; } .place[data-paper='map'] .print .twig { margin-right: 0; }
+    .place[data-paper='map'] .print { padding-left: 11%; padding-right: 6%; } .place[data-paper='map'] .print .title-page .twig { margin-right: 0; }
     .map .margin, .map .compass { display: none; } .map .hill { width: 200px; height: auto; }
   }
 </style>

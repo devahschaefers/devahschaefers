@@ -27,6 +27,9 @@ function start(margin: HTMLElement) {
   const [near, far] = ['near', 'far'].map((name) => marker.querySelector(`[data-${name}]`));
   let trail: Trail | undefined, stops: Stop[] = [], pieces: Piece[] = [], trees: { y: number; tree: Element }[] = [];
   let zoom = 1, head = 0, at = NaN, last = 0, frame = 0, facing = 1;
+  /** For who wants no motion all is drawn from the start, and nobody walks. */
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  margin.toggleAttribute('data-still', still);
 
   /** From a rect's px to the page's own, which `html { zoom }` makes larger. */
   function measure() {
@@ -60,7 +63,7 @@ function start(margin: HTMLElement) {
   const pageScale = () => document.documentElement.getBoundingClientRect().height / Math.max(1, document.documentElement.offsetHeight);
 
   function show() {
-    for (const stop of stops) {
+    if (!still) for (const stop of stops) {
       const p = clamp((at - stop.top + EARLY) / (stop.high * DRAWN_AT + EARLY)), seen = Math.abs(at - stop.top) * zoom < innerHeight * 1.2, say = `${p.toFixed(3)} ${p > 0 && seen ? ((at - stop.top) / GO).toFixed(2) : 'still'}`;
       if (say === stop.said) continue;
       stop.said = say; stop.art.style.setProperty('--p', p.toFixed(3));
@@ -82,7 +85,7 @@ function start(margin: HTMLElement) {
   }
 
   function step(now: number) {
-    const to = reader(), dt = Math.min(50, now - last);
+    const to = still ? trail?.long ?? 0 : reader(), dt = Math.min(50, now - last);
     last = now; frame = 0;
     at = Number.isNaN(at) || Math.abs(to - at) < CLOSE ? to : at + (to - at) * (1 - Math.exp(-dt / GIVE));
     show();
@@ -94,8 +97,4 @@ function start(margin: HTMLElement) {
 }
 
 const margin = document.querySelector<HTMLElement>('[data-trail-margin]');
-// Without motion everything stays drawn, and the trail is laid but not walked.
-if (margin) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) margin.dataset.still = '';
-  start(margin);
-}
+if (margin) start(margin);
