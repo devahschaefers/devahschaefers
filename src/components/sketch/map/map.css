@@ -1,5 +1,5 @@
-/* SKETCH. How what is drawn along the trail comes and moves (map/plate.ts). `--p`
-   and `--go` are set by map/walk.ts; without it everything is drawn. */
+/* SKETCH. How what is drawn along the trail comes, moves and goes (map/plate.ts).
+   `--p` and `--go` are set by map/walk.ts; without it everything is drawn, and still. */
 .stop-art, .trail-ink { --line: calc(1px / var(--zoom)); display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; color: var(--forest-ink, var(--color-text-muted)); }
 .stop-art { --p: 1; --go: 2; }
 .stop-art .draws { --t: clamp(0, (var(--p) - var(--from)) / var(--long) * 100, 1); stroke-dasharray: 1; stroke-dashoffset: calc(1px - 1px * var(--t)); opacity: calc(var(--t) * 60); }
@@ -14,6 +14,11 @@
 .stop-art .faint { stroke: oklch(48% 0.012 285.6); fill: none; }
 /* A dotted line cannot also be drawn by its dashes: it comes all at once. */
 .stop-art .dotted { stroke-dasharray: 0.02 0.03; stroke-dashoffset: 0; opacity: var(--t); }
+/* The dots of this one go along it. */
+.stop-art .marches { stroke-dashoffset: calc(var(--go) * -0.1px); }
+/* A short stretch of light, on its way along a line; between two of them it is off the line. */
+.stop-art .gleam { --long: 0.16; stroke: var(--color-pop); stroke-width: calc(var(--line) * 2); stroke-linecap: butt; stroke-dasharray: var(--long) 1.04; stroke-dashoffset: calc(1px * var(--long) - 1.2px * max(0, var(--go) - var(--start)) / var(--every)); opacity: calc(var(--alive, 0) * clamp(0, (var(--p) - var(--from) + 0.02) * 60, 1)); }
+.stop-art .gleam.light { stroke: oklch(92% 0.03 285.6); }
 .stop-art .comes { opacity: clamp(0, (var(--p) - var(--from)) * 25, 1); }
 .stop-art .inked { fill: currentColor; stroke: none; }
 .stop-art .lit { fill: var(--color-pop); stroke: none; }

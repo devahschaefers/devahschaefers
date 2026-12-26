@@ -1,13 +1,15 @@
 // SKETCH. What the drawings beside the sections are drawn on. Every mark has its
-// turn, a share of the drawing's time: `--p` goes from 0 to 1 as the reader
-// passes it (walk.ts), and the marks draw themselves in one after another
-// (map.css). `--go` goes on counting for as long as they read on, for what
-// keeps moving. Without the script both are at their end and all is there.
+// turn, a share of the drawing's time: `--p` goes from 0 to 1 when the reader
+// gets to it (walk.ts), and the marks draw themselves in one after another
+// (map.css); it goes back to 0 when they leave. `--go` counts the seconds it has
+// been there, for what keeps moving: every drawing has something that does.
+// Without the script all is there, and still.
 //
 // Units: CSS px, y down; a drawing is WIDE wide.
 import { mulberry32 } from '../../forest/world/math';
 import type { Point } from '../../ink/pen';
 import { curveThrough } from '../../work/trunk';
+import { DRAWS_IN } from './clock';
 
 export const WIDE = 100;
 /** When a mark starts and ends, in shares of the drawing's time. */
@@ -36,6 +38,8 @@ export class Plate {
   line(d: string, [from, to]: Turn, cls = '') { return this.raw(`<path class="draws ${cls}" pathLength="1" style="--from:${from};--long:${num((to - from) * 100)}" d="${d}"/>`); }
   /** The same round a flat piece, which is filled as its outline closes. */
   shape(d: string, turn: Turn, cls = '') { return this.line(d, turn, `filled ${cls}`); }
+  /** A gleam that runs along a line over and over, from share `after` of the drawing's time on. `every`: seconds from one to the next. */
+  gleam(d: string, after: number, every = 3, cls = '') { return this.raw(`<path class="gleam ${cls}" pathLength="1" style="--from:${after};--start:${num(after * DRAWS_IN)};--every:${every}" d="${d}"/>`); }
   /** Something small that is there all at once. */
   dot(x: number, y: number, r: number, at: number, cls = '') { return this.raw(`<circle class="comes ${cls}" style="--from:${at}" cx="${num(x)}" cy="${num(y)}" r="${r}"/>`); }
   word(text: string, x: number, y: number, at: number, cls = '') { return this.raw(`<text class="comes ${cls}" style="--from:${at}" x="${num(x)}" y="${num(y)}">${text}</text>`); }
@@ -43,5 +47,9 @@ export class Plate {
   moving(transform: string, [x, y]: Point, draw: () => void) { this.raw(`<g style="transform-origin:${num(x)}px ${num(y)}px;transform:${transform}">`); draw(); return this.raw('</g>'); }
   svg() { return this.out; }
 }
+/** To and fro between -1 and 1 for a `moving` transform, starting at 0. `every`: seconds to get back; `late`: how far behind, in shares of that. */
+export const sway = (every: number, late = 0) => `sin(var(--go) * ${num((360 / every))}deg - ${num(late * 360)}deg)`;
+/** 0, and for a moment 1, once `every` so many seconds. */
+export const beat = (every: number, late = 0) => `clamp(0, ${sway(every, late)} * 4 - 3, 1)`;
 /** --p's way through a turn, 0 to 1, for a `moving` transform. */
 export const during = ([from, to]: Turn) => `clamp(0, (var(--p) - ${from}) / ${num((to - from) * 100)} * 100, 1)`;
