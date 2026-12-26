@@ -11,7 +11,8 @@ const CORNER = sprig({ from: [13, 13], angle: 0.1, long: 62, bend: -0.12, leaves
 </div>
 <style>
   .plate-mark { position: absolute; inset: 24px 26px 38px 54px; pointer-events: none; background: oklch(32% 0.0118 285.6); border: calc(1px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); }
-  .plate-mark::before { content: ''; position: absolute; inset: 5px; border: calc(0.7px / var(--zoom)) solid var(--forest-ink, var(--color-text-muted)); opacity: 0.6; }
+  /* A solid tone, not a see-through one: Firefox would make a layer as large as the page for it. */
+  .plate-mark::before { content: ''; position: absolute; inset: 5px; border: calc(1px / var(--zoom)) solid oklch(46% 0.013 285.6); }
   .sprig { position: absolute; left: -9px; top: -9px; width: 96px; height: 96px; transform-origin: 50% 50%; }
   .sprig.right { left: auto; right: -9px; transform: scaleX(-1); } .sprig.foot { top: auto; bottom: -9px; transform: scaleY(-1); } .sprig.right.foot { transform: scale(-1); }
   .sprig :global(.leafy), .sprig :global(.wood) { fill: oklch(32% 0.0118 285.6); }
