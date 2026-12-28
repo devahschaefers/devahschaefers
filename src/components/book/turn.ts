@@ -4,15 +4,15 @@
 // into upright strips, each hinged on the one before, so that it bends as paper
 // does and the words on it are the page's own.
 //
-// The old page is held in front of the new one (trip/aside.ts), and the free
-// edge of the leaf wipes it away: however far down either has been read, what
-// the leaf has passed over is the new page.
+// The old page is held in front of the new one (trip/aside.ts). To the left of
+// the leaf's free edge is the list, to the right of it the post, however long
+// either is and however far down it has been read.
 
 import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { clamp, smoothstep } from '../forest/world/math';
 import { dropLeft, leftBehind, setAside } from '../trip/aside';
 import type { Turn } from '../trip/places';
-import { frame } from '../trip/planes';
+import { frame, type Frame } from '../trip/planes';
 import { EYE_AWAY, PAGE_WIDTH } from './open-book';
 
 const STRIPS = 9;
@@ -38,28 +38,30 @@ function leafAt(t: number) {
 /** The angles of the strips, each on the one before, radians: the first is the hinge's own. */
 function bendAt(t: number) {
   const { over, ahead } = leafAt(t), hinge = over * Math.PI, edge = clamp(hinge + ahead, 0, Math.PI), each = (edge - hinge) / (STRIPS - 1);
-  /** How far from the fold its free edge is, in page widths: 1 to the right, -1 to the left. */
-  const reach = Array.from({ length: STRIPS }, (_, i) => Math.cos(hinge + i * each)).reduce((sum, wide) => sum + wide / STRIPS, 0);
+  const sum = (of: (angle: number) => number) => Array.from({ length: STRIPS }, (_, i) => of(hinge + i * each)).reduce((all, one) => all + one / STRIPS, 0);
+  /** How far from the fold its free edge is seen, in page widths: 1 to the right, -1 to the left. The nearer to the eye it stands, the further out. */
+  const reach = sum(Math.cos) / (1 - (sum(Math.sin) * PAGE_WIDTH) / EYE_AWAY);
   return { over, hinge, each, reach };
 }
 
-/** One side of the leaf: what is on `page`, behind the slot of one strip. */
-function side(page: HTMLElement, isBack: boolean, at: number, wide: number, high: number, cut: number): HTMLElement {
+/** One side of the leaf: a page where it is in the window (`box`, CSS px), behind the slot of one strip, which begins `at` so far across it. */
+function side(page: HTMLElement, box: DOMRect, isBack: boolean, at: number): HTMLElement {
   const slot = document.createElement('div'), copy = page.cloneNode(true) as HTMLElement;
   slot.className = isBack ? 'page-leaf-side page-leaf-side--back' : 'page-leaf-side';
   for (const el of copy.querySelectorAll('[id]')) el.removeAttribute('id');
-  Object.assign(copy.style, { position: 'absolute', left: px(-at), right: 'auto', top: px(-cut), width: px(wide), height: px(high) });
+  Object.assign(copy.style, { position: 'absolute', left: px(-at), right: 'auto', top: px(box.top), bottom: 'auto', width: px(box.width), height: px(box.height) });
   slot.append(copy);
   return slot;
 }
 
-/** The leaf, lying on the right-hand page of the list as far as that is in the window, and the ribbon on top of it: that is in the fold, where the leaf hardly moves. */
-function cutLeaf(list: HTMLElement, zoom: number) {
-  const front = list.querySelector<HTMLElement>('[data-right-page]')!, back = list.querySelector<HTMLElement>('[data-left-page]')!, ribbon = list.querySelector<HTMLElement>('[data-ribbon]')!.cloneNode(true) as HTMLElement;
-  const box = front.getBoundingClientRect(), top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom), wide = box.width / zoom, high = (bottom - top) / zoom;
-  const leaf = document.createElement('div'), hinge = document.createElement('div'), strip = wide / STRIPS, cut = (top - box.top) / zoom, whole = box.height / zoom;
+/** The leaf, lying on the right-hand page of the list, with the left-hand one of the post on its back; and the ribbon over it: that is in the fold, where the leaf hardly moves. */
+function cutLeaf(list: HTMLElement, post: HTMLElement, { zoom, W, H }: Frame) {
+  const front = list.querySelector<HTMLElement>('[data-right-page]')!, back = post.querySelector<HTMLElement>('[data-left-page]')!;
+  const boxOf = (page: HTMLElement) => { const { left, top, width, height } = page.getBoundingClientRect(); return new DOMRect(left / zoom, top / zoom, width / zoom, height / zoom); };
+  const box = boxOf(front), backBox = boxOf(back), wide = box.width, high = H / zoom, strip = wide / STRIPS;
+  const leaf = document.createElement('div'), hinge = document.createElement('div');
   leaf.className = 'page-leaf';
-  Object.assign(leaf.style, { left: px(box.left / zoom), top: px(top / zoom), width: px(wide), height: px(high), perspective: px((EYE_AWAY * wide) / PAGE_WIDTH) });
+  Object.assign(leaf.style, { left: px(box.left), width: px(wide), height: px(high), perspective: px((EYE_AWAY * wide) / PAGE_WIDTH) });
   hinge.className = 'page-leaf-hinge';
   leaf.append(hinge);
   const strips: HTMLElement[] = [];
@@ -67,21 +69,21 @@ function cutLeaf(list: HTMLElement, zoom: number) {
     const el = document.createElement('div'), own = strip + (i < STRIPS - 1 ? OVERLAP : 0);
     el.className = 'page-leaf-strip';
     Object.assign(el.style, { left: px(i ? strip : 0), width: px(own), height: px(high) });
-    el.append(side(front, false, i * strip, wide, whole, cut), side(back, true, wide - i * strip - own, wide, whole, cut));
+    el.append(side(front, box, false, i * strip), side(back, backBox, true, wide - i * strip - own));
     holder.append(el);
     strips.push(el);
     holder = el;
   }
-  const over = document.createElement('div');
+  const over = document.createElement('div'), ribbon = list.querySelector<HTMLElement>('[data-ribbon]')!.cloneNode(false) as HTMLElement;
   over.className = 'page-leaf';
-  Object.assign(over.style, { left: px(box.left / zoom), top: px(box.top / zoom), width: px(wide), height: px(whole) });
+  Object.assign(over.style, { left: px(box.left), top: px(box.top), width: px(wide), height: px(box.height) });
   over.append(ribbon);
   // The measures and inks that the copies go by are the place's.
   const inPlace = list.cloneNode(false) as HTMLElement;
   inPlace.removeAttribute('data-book-place');
   inPlace.style.display = 'contents';
   inPlace.append(leaf, over);
-  return { holder: inPlace, strips, left: box.left / zoom, wide };
+  return { holder: inPlace, strips, left: box.left, wide, right: W / zoom };
 }
 
 /** When what is on the page now has been painted. */
@@ -97,7 +99,7 @@ const READS_ON = ['wheel', 'touchmove', 'keydown'] as const;
 async function play(way: 'over' | 'back') {
   const here = place(document), [left] = leftBehind(), there = left && place(left);
   if (!here || !left || !there) { delete root.dataset.turning; dropLeft(); return; }
-  const list = way === 'over' ? there : here, { zoom, W } = frame();
+  const [list, post] = way === 'over' ? [there, here] : [here, there], size = frame();
   let isOver = false, holder: Element | null = null;
   const playing: Animation[] = [];
   const readsOn = (event: Event) => { if (!(event instanceof WheelEvent) || event.deltaY) finish?.(); };
@@ -113,16 +115,20 @@ async function play(way: 'over' | 'back') {
   // The new page is painted under the old one first.
   await painted();
   if (isOver) return;
-  const cut = cutLeaf(list, zoom), { strips } = cut, duration = SECONDS[way] * 1000;
+  const cut = cutLeaf(list, post, size), { strips } = cut, duration = SECONDS[way] * 1000;
   holder = cut.holder;
   document.body.append(holder);
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => bendAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   strips.forEach((strip, i) => playing.push(strip.animate(moments.map(({ hinge, each }) => ({ transform: `rotateY(${(-(i ? each : hinge)).toFixed(5)}rad)` })), { duration, fill: 'both', easing: 'linear' })));
-  const beyond = W / zoom - cut.left - cut.wide;
-  playing.push(left.animate(moments.map(({ reach, over }) => {
-    const edge = px(cut.left + cut.wide * reach + beyond * (1 - smoothstep(0, BEYOND_PAGE, over)));
-    return { clipPath: way === 'over' ? `inset(0 calc(100% - ${edge}) 0 0)` : `inset(0 0 0 ${edge})` };
-  }), { duration, fill: 'both', easing: 'linear' }));
+  // Of the list only what is to the left of the leaf's free edge, of the post only what is to the right of it.
+  const book = here.querySelector<HTMLElement>('[data-open-book]')!, bookLeft = book.getBoundingClientRect().left / size.zoom, beyond = cut.right - cut.left - cut.wide;
+  const edges = moments.map(({ reach, over }) => cut.left + cut.wide * reach + beyond * (1 - smoothstep(0, BEYOND_PAGE, over)));
+  /** `el`, whose left is at `left`, cut off at the leaf's edge. */
+  const wipe = (el: Element, left: number, keepsRight: boolean) => playing.push(el.animate(edges.map((edge) => ({
+    clipPath: keepsRight ? `inset(-100vh -100vw -100vh ${px(edge - left)})` : `inset(-100vh calc(100% - ${px(edge - left)}) -100vh -100vw)`,
+  })), { duration, fill: 'both', easing: 'linear' }));
+  wipe(left, 0, way === 'back');
+  wipe(book, bookLeft, way === 'over');
   // It takes the browser a moment to paint the leaf: the time does not run until it is there.
   for (const animation of playing) animation.pause();
   await painted();

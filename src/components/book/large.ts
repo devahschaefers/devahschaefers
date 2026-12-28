@@ -130,16 +130,17 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
     points.forEach(([x, y], i) => (i ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y)));
     if (closed) ctx!.closePath();
   };
-  const face = (points: readonly V2[], fill: string) => {
+  /** `edges`: how much its outline shows. */
+  const face = (points: readonly V2[], fill: string, edges = 1) => {
     if (!ctx) return;
     path(points, true);
     ctx.fillStyle = fill; ctx.fill();
-    ctx.strokeStyle = inks.ink; ctx.lineWidth = pen * EDGE; ctx.stroke();
+    ctx.strokeStyle = inks.ink; ctx.lineWidth = pen * EDGE; ctx.globalAlpha = edges; ctx.stroke(); ctx.globalAlpha = 1;
   };
-  const line = (points: readonly V2[], fine = true, closed = false) => {
+  const line = (points: readonly V2[], { fine = true, closed = false, shows = 1 } = {}) => {
     if (!ctx) return;
     path(points, closed);
-    ctx.strokeStyle = inks.ink; ctx.lineWidth = pen * (fine ? FINE : EDGE); ctx.globalAlpha = fine ? FINE_SHOWS : 1; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = inks.ink; ctx.lineWidth = pen * (fine ? FINE : EDGE); ctx.globalAlpha = shows * (fine ? FINE_SHOWS : 1); ctx.stroke(); ctx.globalAlpha = 1;
   };
   const run = (from: number, to: number, point: (at: number) => V2) => Array.from({ length: STEPS + 1 }, (_, i) => point(from + ((to - from) * i) / STEPS));
   /** Whether the side of something at `point` that looks along `normal` is turned to the eye (both in the book's axes). */
@@ -152,9 +153,9 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
     const { raised, hinge } = halves[side], cos = Math.cos(raised), sin = Math.sin(raised);
     return [side * ((isPoint ? hinge : 0) + along * cos - off * sin), up, along * sin + off * cos];
   };
-  const outside = (side: Side, looks: V3, middle: V3, outline: () => V2[], fill: string, then?: () => void) => {
+  const outside = (side: Side, looks: V3, middle: V3, outline: () => V2[], fill: string, then?: () => void, edges = 1) => {
     if (!ctx || !isSeen(side3(side, looks, false), side3(side, middle, true))) return;
-    face(outline(), fill);
+    face(outline(), fill, edges);
     then?.();
   };
   const ALONG: V3 = [1, 0, 0], UP: V3 = [0, 1, 0], DOWN: V3 = [0, -1, 0], IN: V3 = [0, 0, 1], OUT: V3 = [0, 0, -1];
@@ -169,7 +170,7 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
     outside(side, ALONG, [FORE, half, 0], slab([FORE, FOOT, back], [FORE, HEAD, back], [FORE, HEAD, 0], [FORE, FOOT, 0]), inks.board);
     outside(side, IN, [middle, half, 0], slab([from, HEAD, 0], [from, FOOT, 0], [FORE, FOOT, 0], [FORE, HEAD, 0]), inks.board, () => {
       const inset = 0.62;
-      line(slab([from, FOOT + inset, 0], [FORE - inset, FOOT + inset, 0], [FORE - inset, HEAD - inset, 0], [from, HEAD - inset, 0])());
+      line(slab([from, FOOT + inset, 0], [FORE - inset, FOOT + inset, 0], [FORE - inset, HEAD - inset, 0], [from, HEAD - inset, 0])(), { shows: 1 - pose.asRead });
     });
     outside(side, OUT, [middle, half, back], slab([from, FOOT, back], [from, HEAD, back], [FORE, HEAD, back], [FORE, FOOT, back]), inks.paper, () => cover(side));
   };
@@ -177,27 +178,33 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
   /** What is tooled into the outside of a board. */
   const cover = (side: Side) => {
     const at = ([along, up]: readonly [number, number]) => on(side, along, up, -BOARD_THICK), cx = LEAF_MIDDLE.along, cy = LEAF_MIDDLE.up * high;
-    line([at([HINGE_LINE, FOOT + 0.4]), at([HINGE_LINE, HEAD - 0.4])], false);
+    line([at([HINGE_LINE, FOOT + 0.4]), at([HINGE_LINE, HEAD - 0.4])], { fine: false });
     const left = BORDER.from, right = PAGE_WIDTH - BORDER.side, low = BORDER.in, top = high - BORDER.in;
-    line([at([left, low]), at([right, low]), at([right, top]), at([left, top])], true, true);
+    line([at([left, low]), at([right, low]), at([right, top]), at([left, top])], { closed: true });
     if (side < 0) return;
     // Only one of the two has the leaf (the right one, open towards the reader): two bows from its stalk to its tip.
     const bow = (way: number) => run(0, 1, (t) => at([cx + way * 5.2 * Math.sin(Math.PI * t ** 0.85), cy + mix(-9, 12, t)]));
-    line([...bow(-1), ...bow(1).reverse()], false, true);
+    line([...bow(-1), ...bow(1).reverse()], { fine: false, closed: true });
     for (const vein of [[[0, -14], [0, 9]], [[-4, 1.5], [0, -3], [4, 1.5]], [[-3, 6], [0, 2.5], [3, 6]]] as V2[][]) line(vein.map(([x, y]) => at([cx + x, cy + y])));
   };
 
   const leaves = (side: Side) => {
     const { deep, dip } = halves[side], wide = PAGE_WIDTH, middle = wide / 2, half = high / 2, top = surface(wide, deep, dip), spread = spreadOf(side);
+    /** Open flat, one sheet's edge runs on round the corner: no line across the lot of them there. */
+    const corners = 1 - pose.asRead;
     /** The edge of the leaf that lies at this share of the depth, at the head (1) or the foot (0). */
     const along = (end: 0 | 1, share: number) => { const out = spread * (1 - share), up = end ? high : -out; return run(0, wide + out, (a) => on(side, a, up, surface(a, deep, dip) * share)); };
     for (const [end, looks] of [[1, UP], [0, [0, -top, spread]]] as const) {
-      outside(side, looks, [middle, end * high, deep / 2], () => [...along(end, 1), ...along(end, 0).reverse()], inks.under, () => { for (let i = 1; i < SHEETS; i++) line(along(end, i / SHEETS).slice(1)); });
+      outside(side, looks, [middle, end * high, deep / 2], () => [...along(end, 1), ...along(end, 0).reverse()], inks.under, () => {
+        for (let i = 1; i < SHEETS; i++) line(along(end, i / SHEETS).slice(pose.asRead ? 0 : 1));
+        line(along(end, 0), { fine: false });
+      }, corners);
     }
     const fore = (up: number, share: number) => on(side, wide + spread * (1 - share), up - (up ? 0 : spread * (1 - share)), top * share);
     outside(side, [top, 0, spread], [wide, half, top / 2], () => [fore(0, 0), fore(high, 0), fore(high, 1), fore(0, 1)], inks.under, () => {
       for (let i = 1; i < SHEETS; i++) line([fore(0, i / SHEETS), fore(high, i / SHEETS)]);
-    });
+      line([fore(0, 0), fore(high, 0)], { fine: false });
+    }, corners);
     outside(side, IN, [middle, half, top], () => [...along(0, 1), ...along(1, 1).reverse()], inks.paper, () => lookAsRead(side));
   };
 
@@ -218,7 +225,7 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
       ctx!.fillStyle = tone; ctx!.fill('evenodd');
     }
     ctx!.globalAlpha = 1;
-    line(page, false, true);
+    line(page, { fine: false, closed: true });
   };
 
   const open = Math.min(halves[1].dip, halves[-1].dip);
@@ -234,7 +241,7 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
     if (turned.length < 2) return;
     const round = (up: number) => run(turned[0], turned.at(-1)!, (t) => spineAt(t, up));
     face([...round(FOOT), ...round(HEAD).reverse()], isHollow ? inks.board : inks.night);
-    if (!isHollow) for (const band of BANDS) for (const wide of [0, BAND_WIDE]) line(round(high * band + wide), false);
+    if (!isHollow) for (const band of BANDS) for (const wide of [0, BAND_WIDE]) line(round(high * band + wide), { fine: false });
   };
 
   const ribbon = () => {

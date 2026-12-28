@@ -446,9 +446,9 @@ html:not([data-trip]) .flying, .flying[hidden] { display: none; }
 html[data-turning] .left-behind { z-index: 6; }
 /* The wood is the new page's: twice over, its lines would be darker. */
 html[data-turning] .left-behind [data-stand] { visibility: hidden; }
-.page-leaf { position: fixed; z-index: 7; perspective-origin: 0 50%; pointer-events: none; }
+.page-leaf { position: fixed; top: 0; z-index: 7; perspective-origin: 0 50%; pointer-events: none; }
 .page-leaf-hinge, .page-leaf-strip { transform-style: preserve-3d; }
 .page-leaf-hinge { width: 0; height: 100%; transform-origin: 0 50%; }
 .page-leaf-strip { position: absolute; top: 0; transform-origin: 0 50%; }
-.page-leaf-side { position: absolute; inset: 0; overflow: hidden; background: var(--paper); backface-visibility: hidden; }
+.page-leaf-side { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; }
 .page-leaf-side--back { transform: rotateY(180deg); }
