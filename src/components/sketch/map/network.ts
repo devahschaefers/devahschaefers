@@ -58,6 +58,8 @@ const RUN_OUT = { least: 60, most: 92 };
 const LESS_ROOM = [1, 0.75, 0.5, 0.3] as const;
 /** The most arms a cell has, with the one its line comes in by and the one it goes out by. */
 const ARMS_MOST = 3;
+/** How many times over the last cell looks for room for its second arm, on every side. */
+const TRIES_FOR_LAST_CELL = 12;
 /** How often a cell that has fewer grows a side arm, if there is room for one: a cell that is alone in its row, and one of two. */
 const ARM_GROWS = { alone: 0.7, paired: 0.25 };
 /** How often the line parts to a row of two cells, and how often another such row follows. There are never three. */
@@ -418,12 +420,15 @@ function xAt(line: readonly Point[], y: number): number {
 /** The side arms that run straight back into the chain: at most one to a cell, and only where there is room for it. */
 function growBacks(rows: readonly Cell[][], links: readonly Link[], drawings: readonly Box[], wide: number): Back[] {
   const backs: Back[] = [], cells = rows.flat();
-  for (const row of rows) for (const cell of row) {
+  // The last cell has only the arm its line comes in by and must have another, so it is the first to look for room.
+  for (const row of [rows[rows.length - 1], ...rows.slice(0, -1)]) for (const cell of row) {
     const rng = mulberry32(cell.seed), arms = links.filter(({ from, to }) => from === cell || to === cell).length + (cell === cells[0] ? 1 : 0);
-    // The last cell has only the arm its line comes in by, and always gets another.
     if (arms >= ARMS_MOST || (arms > 1 && rng() > (row.length === 1 ? ARM_GROWS.alone : ARM_GROWS.paired))) continue;
     const [firstDown, firstOn] = [rng() < 0.5 ? 1 : -1, rng() < 0.5 ? 1 : -1];
-    for (const [down, on] of [[firstDown, firstOn], [firstDown, -firstOn], [-firstDown, firstOn], [-firstDown, -firstOn]]) {
+    const ways = [[firstDown, firstOn], [firstDown, -firstOn], [-firstDown, firstOn], [-firstDown, -firstOn]];
+    // Each try turns out a little different.
+    const tries = arms > 1 ? ways : Array.from({ length: TRIES_FOR_LAST_CELL }, () => ways).flat();
+    for (const [down, on] of tries) {
       const turn = on * lerp(SIDE_ARM_TURN.least, SIDE_ARM_TURN.most, rng()), rejoins = Math.max(lerp(REJOINS.least, REJOINS.most, rng()), down > 0 ? 0 : FORK_REACH + ABOVE_FORK), run = lerp(RUN_OUT.least, RUN_OUT.most, rng());
       const own = links.filter((link) => (down > 0 ? link.from : link.to) === cell), angle = down > 0 ? downwards(turn) : upwards(turn);
       // Not where a line to a cell beside the chain already goes out on that side.

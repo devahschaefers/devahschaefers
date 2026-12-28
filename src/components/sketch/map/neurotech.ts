@@ -1,6 +1,7 @@
 // SKETCH. The drawings in the EEG post. There is one to a section at most, and it
 // lies where the text uses it: beside the title, in a paragraph, or as the mark of
-// a point in a list.
+// a point in a list. One beside a title must make sense to a reader who has only
+// got as far as that title; what needs more goes to the paragraph that tells it.
 import type { Point } from '../../ink/pen';
 import { angle, capped, heel, phases } from './pieces';
 import { along, beat, circle, during, smooth, straight, sway, type Drawing, type Plate, type PostDrawings, type Turn } from './plate';
@@ -22,17 +23,6 @@ const electrodes: Drawing = { wide: 100, high: 86, draw(plate) {
 
 // ── Beside the titles ──────────────────────────────────────────────────────
 
-/** An eye blinks, and the signal beside it jumps. */
-const blink: Drawing = { wide: STRIP, high: 40, draw(plate) {
-  const EYE: Point = [22, 20], EVERY = 5, BLINKS = [0.28, 0.72];
-  plate.moving(`scaleY(clamp(0.08, 1.9 + 2 * ${sway(EVERY)}, 1))`, EYE, () => {
-    plate.shape('M2 20Q22 0 42 20Q22 40 2 20Z', [0, 0.25]).shape(circle(...EYE, 6.5), [0.15, 0.3], 'dark').dot(24, 18, 1.8, 0.3, 'lit');
-  });
-  const jump = (t: number) => BLINKS.reduce((sum, at) => sum - 15 * Math.exp(-(((t - at) / 0.02) ** 2)) + 7 * Math.exp(-(((t - at - 0.045) / 0.018) ** 2)), 0);
-  const signal = straight(along(76, (t): Point => [54 + 184 * t, 22 + plate.about(3.2) + jump(t)]));
-  plate.line(signal, [0.25, 0.95]).gleam(signal, 1, EVERY);
-} };
-
 /** The noise goes into a sieve and comes out as a wave. */
 const cleaning: Drawing = { wide: STRIP, high: 44, draw(plate) {
   const MIDDLE = 22, MOUTH = 92, NECK = 124, SPOUT = 136;
@@ -45,36 +35,33 @@ const cleaning: Drawing = { wide: STRIP, high: 44, draw(plate) {
   plate.line(clean, [0.55, 1], 'violet').gleam(clean, 1, 3, 'light');
 } };
 
-/** The leg's angle swings; what the model says of it does not. */
-const flatGuess: Drawing = { wide: STRIP, high: 44, draw(plate) {
-  const LONG = 200, SWINGS = 4, stride = (t: number) => 23 - 13 * Math.sin(t * TURN * SWINGS) - 6 * Math.sin(t * TURN * SWINGS * 2 + 0.9);
-  const truth = smooth(along(80, (t): Point => [2 + LONG * t, stride(t)])), guess = smooth(along(24, (t): Point => [2 + LONG * t, 23 - 1.6 * Math.sin(t * TURN * SWINGS)]));
-  plate.line(truth, [0, 0.55]).gleam(truth, 0.95, 4).line(guess, [0.5, 0.9], 'violet').gleam(guess, 0.95, 4, 'light').word('mean', LONG + 9, 26, 0.88, 'violet');
-} };
-
 /** Two people to learn from, then eight. */
 const eightPeople: Drawing = { wide: STRIP, high: 36, draw(plate) {
   const COUNT = 8, AT_FIRST = 2;
   for (let i = 0; i < COUNT; i++) plate.moving(`translateY(calc(-2.5px * ${beat(6, i / 14)}))`, [0, 0], () => capped(plate, 14 + i * 29, 20, i < AT_FIRST ? i * 0.08 : 0.3 + i * 0.06, i < AT_FIRST));
 } };
 
-/** Eight people walked; for six the heel was heard. */
-const footprints: Drawing = { wide: STRIP, high: 40, draw(plate) {
-  const COUNT = 8, LOST = [3, 6];
-  for (let i = 0; i < COUNT; i++) {
-    const left = i % 2 === 0, lost = LOST.includes(i), at = i * 0.1;
-    plate.raw(`<g transform="translate(${16 + i * 24} ${left ? 11 : 29}) rotate(${left ? -84 : -96}) scale(0.8)">`);
-    // The steps are taken again, one after another.
-    plate.moving(lost ? 'none' : `scale(calc(1 + 0.2 * ${beat(5, i / 10)}))`, [0, 2], () => {
-      plate.shape('M-6 -7Q0 -9 6 -7Q5 -13 0 -13Q-5 -13 -6 -7Z', [at, at + 0.08], lost ? 'faint' : 'violet').shape('M-5.5 -4Q0 -6 5.5 -4C4.5 1 9 4 7.5 10C6 16.5 -6 16.5 -7 10C-8 4 -4.5 1 -5.5 -4Z', [at + 0.04, at + 0.15], lost ? 'faint' : '');
-      if (!lost) for (const dy of [3, 7, 11]) plate.line(`M-4.5 ${dy}h9`, [at + 0.1, at + 0.16], 'fine');
-    });
-    plate.raw('</g>');
+// ── In the text ────────────────────────────────────────────────────────────
+
+/** An eye blinks, and every channel under it jumps. */
+const blink: Drawing = { wide: 112, high: 98, draw(plate) {
+  const EYE: Point = [56, 18], EVERY = 5, CHANNELS = 3, BLINK_AT = 0.6;
+  plate.moving(`scaleY(clamp(0.08, 1.9 + 2 * ${sway(EVERY)}, 1))`, EYE, () => {
+    plate.shape('M34 18Q56 -4 78 18Q56 40 34 18Z', [0, 0.25]).shape(circle(...EYE, 7), [0.15, 0.3], 'dark').dot(58, 16, 1.9, 0.3, 'lit');
+  });
+  for (let i = 0; i < CHANNELS; i++) {
+    const jump = (t: number) => 14 * Math.exp(-(((t - BLINK_AT) / 0.035) ** 2)) - 6 * Math.exp(-(((t - BLINK_AT - 0.09) / 0.03) ** 2));
+    const signal = straight(along(48, (t): Point => [3 + 106 * t, 54 + i * 18 + plate.about(3) - jump(t)])), middle = i === 1;
+    plate.line(signal, [0.25 + i * 0.1, 0.75 + i * 0.1], middle ? 'violet' : '').gleam(signal, 1, EVERY, middle ? 'light' : '');
   }
-  plate.word('6 of 8', 205, 23, 0.9, 'violet');
 } };
 
-// ── In the text ────────────────────────────────────────────────────────────
+/** The leg's angle swings; what the model says of it does not. */
+const flatGuess: Drawing = { wide: 340, high: 64, draw(plate) {
+  const LONG = 290, MIDDLE = 33, SWINGS = 4, stride = (t: number) => MIDDLE - 19 * Math.sin(t * TURN * SWINGS) - 9 * Math.sin(t * TURN * SWINGS * 2 + 0.9);
+  const truth = smooth(along(96, (t): Point => [2 + LONG * t, stride(t)])), guess = smooth(along(32, (t): Point => [2 + LONG * t, MIDDLE - 2 * Math.sin(t * TURN * SWINGS)]));
+  plate.line(truth, [0, 0.55]).gleam(truth, 0.95, 4).line(guess, [0.5, 0.9], 'violet').gleam(guess, 0.95, 4, 'light').word('mean', LONG + 10, MIDDLE + 3, 0.88, 'violet');
+} };
 
 /** The end of a stride is the start of the next: a hand goes round, and its height and breadth run off as two waves with no jump in them. */
 const roundAndRound: Drawing = { wide: 380, high: 72, draw(plate) {
@@ -143,10 +130,12 @@ function stones(count: number, violet: (i: number) => boolean): Drawing {
 }
 
 export const NEUROTECH: PostDrawings = {
-  headings: { 'eeg-data-is-not-fun': blink, 'cleaning-up-the-signal': cleaning, 'getting-a-baseline': flatGuess, 'the-dataset-problem': eightPeople, 'where-it-landed': footprints },
+  headings: { 'cleaning-up-the-signal': cleaning, 'the-dataset-problem': eightPeople },
   headingsPlace: 'title',
   passages: [
     { says: 'relies on invasive, intracranial electrodes', place: 'wrapped', drawing: electrodes },
+    { says: 'buried under eye blinks', place: 'wrapped', drawing: blink },
+    { says: 'almost exclusively predicting the', place: 'below', drawing: flatGuess },
     { says: 'Phase is circular', place: 'below', drawing: roundAndRound },
     { says: 'binary heel-strike output', place: 'mark', drawing: sprout(heel, 0) }, { says: '4-class gait-phase prediction', place: 'mark', drawing: sprout(phases, 1) }, { says: 'predicted joint angle', place: 'mark', drawing: sprout(angle, 2, true) },
     { says: 'Train the TCN on heel-strike detection', place: 'mark', drawing: stones(1, () => true) }, { says: 'Freeze the TCN', place: 'mark', drawing: stones(2, (i) => i === 1) }, { says: 'Unfreeze everything', place: 'mark', drawing: stones(3, () => true) },
