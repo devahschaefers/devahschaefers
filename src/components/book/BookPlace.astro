@@ -14,7 +14,7 @@ import sceneryInk from './scenery.css?raw';
 interface Props { /** It runs out at the foot of the window however far it is read: its own foot is never seen. */ isEndless?: boolean }
 const { isEndless = false } = Astro.props;
 const hasMargin = Astro.slots.has('margin');
-const pieces = Object.entries(openBook()), end = ribbonEnd();
+const book = openBook(), { middle } = book, pieces = Object.entries(book), end = ribbonEnd();
 const sizes = (piece: (typeof pieces)[number][1]) => { const { left, wide, from, high } = pieceSize(piece); return `--left:${left};--wide-of-page:${wide};--from:${from};--high-of-page:${high}`; };
 const paper = { ...(await wornEdges()), light: await lightOnPaper(), wornCorner: WEAR.corner / WEAR.wide, wornRun: (WEAR.high - 2 * WEAR.corner) / WEAR.wide };
 const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wide / PAGE_WIDTH, ribbonEnd: (RIBBON.out + RIBBON.notch) / PAGE_WIDTH };
@@ -31,6 +31,17 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
       <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
     </div>
   ))}
+  {/* The same pages once more, standing still behind the book: pulled past its end, the window lets the book go up for a moment, and it still has no foot. */}
+  {isEndless && (
+    <div class="runs-on">
+      <div class="book">
+        <svg class="ink piece piece--middle" viewBox={pieceBox(middle)} style={sizes(middle)} preserveAspectRatio="none" set:html={middle.ink} />
+        <div class="left-page"><i class="paper"><i class="worn"></i></i></div>
+        <div class="right-page"><i class="paper"><i class="light"></i><i class="worn"></i></i></div>
+        <div class="ribbon"></div>
+      </div>
+    </div>
+  )}
   </div>
 
   {/* While a page turns, only what is on one side of the leaf is seen through it (turn.ts). */}
@@ -83,6 +94,9 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
 
   .is-endless { --page-long: max(100% + 3 * var(--board-out), 100lvh / var(--zoom)); padding-bottom: 0; }
   .scene { position: fixed; inset: 0; overflow: clip; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); }
+  /* Only the lower half of the window has it: pulled past its head, the book is seen to begin where it does. Its own foot is well below the window. */
+  .runs-on { --below-window: calc(0.2 * var(--page)); --page-long: calc(100lvh / var(--zoom) + var(--below-window)); position: absolute; inset: 0 0 calc(-1 * var(--below-window)); clip-path: inset(calc(50lvh / var(--zoom)) 0 0); }
+  :global(html:is([data-trip], [data-turning])) .runs-on, :global(.left-behind) .runs-on { visibility: hidden; }
   .stand { position: absolute; bottom: 0; width: 0; height: 0; }
   .stand--ground { left: 50%; }
   .stand--trunk { right: var(--trunk-in); }

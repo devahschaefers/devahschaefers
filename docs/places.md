@@ -362,6 +362,8 @@ All pages of a book are of one size, so the book's edges may not jump at a
 turn. The list therefore never shows its foot (`isEndless`): its page runs out
 of the window as a post's does. Where the old page is read some way down, it
 glides as the leaf lifts to where the new one lies (`glideOf()`).
+Pulled past its end by a trackpad, the window lifts the page off its foot for a moment, and what stands
+still behind it shows: there `.runs-on` has the same pages once more. It is hidden on trips and turns.
 
 **While a post is read** (`post/reading.ts`):
 
