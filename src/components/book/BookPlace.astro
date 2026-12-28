@@ -16,9 +16,11 @@ const pieces = Object.entries(openBook()), end = ribbonEnd();
 const sizes = (piece: (typeof pieces)[number][1]) => { const { left, wide, from, high } = pieceSize(piece); return `--left:${left};--wide-of-page:${wide};--from:${from};--high-of-page:${high}`; };
 const paper = { ...(await wornEdges()), light: await lightOnPaper(), wornCorner: WEAR.corner / WEAR.wide, wornRun: (WEAR.high - 2 * WEAR.corner) / WEAR.wide };
 const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wide / PAGE_WIDTH, ribbonEnd: (RIBBON.out + RIBBON.notch) / PAGE_WIDTH };
+/** On the place alone, from where all in it has them: define:vars would write every picture out on every element. */
+const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => `--${name}:${value}`).join(';');
 ---
 
-<div class:list={['place', hasMargin && 'has-margin']} data-book-place>
+<div class:list={['place', hasMargin && 'has-margin']} data-book-place style={measures}>
   <style is:inline set:html={sceneryInk}></style>
   <div class="scene" aria-hidden="true">
   {/* Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */}
@@ -45,7 +47,7 @@ const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wi
   </div>
 </div>
 
-<style define:vars={{ ...paper, ...ribbon }}>
+<style>
   .place {
     --line: calc(1px / var(--zoom));
     --high: calc(100dvh / var(--zoom));
