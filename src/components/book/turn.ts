@@ -44,6 +44,20 @@ function bendAt(t: number) {
   return { over, hinge, each, reach };
 }
 
+/**
+ * Whether the reader sees the front of each strip: the eye is right above the fold. Told here and not by
+ * backface-visibility, with which Safari shows the back of the leaf through its front.
+ */
+function frontsSeen({ hinge, each }: { hinge: number; each: number }): boolean[] {
+  const long = PAGE_WIDTH / STRIPS;
+  let across = 0, up = 0;
+  return Array.from({ length: STRIPS }, (_, i) => {
+    const angle = hinge + i * each, isSeen = Math.sin(angle) * across + Math.cos(angle) * (EYE_AWAY - up) > 0;
+    across += long * Math.cos(angle); up += long * Math.sin(angle);
+    return isSeen;
+  });
+}
+
 /** One side of the leaf: a page where it is in the window (`box`, CSS px), behind the slot of one strip, which begins `at` so far across it. */
 function side(page: HTMLElement, box: DOMRect, isBack: boolean, at: number): HTMLElement {
   const slot = document.createElement('div'), copy = page.cloneNode(true) as HTMLElement;
@@ -59,13 +73,11 @@ function cutLeaf(list: HTMLElement, post: HTMLElement, { zoom, W, H }: Frame) {
   const front = list.querySelector<HTMLElement>('[data-right-page]')!, back = post.querySelector<HTMLElement>('[data-left-page]')!;
   const boxOf = (page: HTMLElement) => { const { left, top, width, height } = page.getBoundingClientRect(); return new DOMRect(left / zoom, top / zoom, width / zoom, height / zoom); };
   const box = boxOf(front), backBox = boxOf(back), wide = box.width, high = H / zoom, strip = wide / STRIPS;
-  const leaf = document.createElement('div'), hinge = document.createElement('div');
+  const leaf = document.createElement('div');
   leaf.className = 'page-leaf';
   Object.assign(leaf.style, { left: px(box.left), width: px(wide), height: px(high), perspective: px((EYE_AWAY * wide) / PAGE_WIDTH) });
-  hinge.className = 'page-leaf-hinge';
-  leaf.append(hinge);
   const strips: HTMLElement[] = [];
-  for (let i = 0, holder = hinge; i < STRIPS; i++) {
+  for (let i = 0, holder = leaf; i < STRIPS; i++) {
     const el = document.createElement('div'), own = strip + (i < STRIPS - 1 ? OVERLAP : 0);
     el.className = 'page-leaf-strip';
     Object.assign(el.style, { left: px(i ? strip : 0), width: px(own), height: px(high) });
@@ -122,6 +134,8 @@ async function play(way: 'over' | 'back') {
   for (const sign of READS_ON) addEventListener(sign, readsOn, { passive: true });
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => bendAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   strips.forEach((strip, i) => playing.push(strip.animate(moments.map(({ hinge, each }) => ({ transform: `rotateY(${(-(i ? each : hinge)).toFixed(5)}rad)` })), { duration, fill: 'both', easing: 'linear' })));
+  const fronts = moments.map(frontsSeen);
+  strips.forEach((strip, i) => [true, false].forEach((isFront, side) => playing.push(strip.children[side].animate(fronts.map((seen) => ({ opacity: Number(seen[i] === isFront), easing: 'step-end' })), { duration, fill: 'both' }))));
   // Of the list only what is to the left of the leaf's free edge, of the post only what is to the right of it.
   const beyond = cut.right - cut.left - cut.wide;
   const edges = moments.map(({ reach, over }) => cut.left + cut.wide * reach + beyond * (1 - smoothstep(0, BEYOND_PAGE, over)));
