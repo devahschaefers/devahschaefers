@@ -23,9 +23,9 @@ import type { Point } from './swarm';
 
 /** Canvas px to a screen px, at most. */
 const DENSITY = 1.25;
-/** Back to front. */
+/** Back to front. The owl is not among them: it sits on the name, and comes with it. */
 const DRAWINGS = '[data-wood], [data-forest-trunks], [data-forest-belongings], [data-trail] svg, .perch-log .log svg, .campfire .part:not(.flame):not(.steam)';
-const CANVASES = ['canopy', 'canopygl', 'pecker', 'owl', 'ground', 'grass'].map((slot) => `[data-slot="${slot}"] canvas`).join();
+const CANVASES = ['canopy', 'canopygl', 'pecker', 'ground', 'grass'].map((slot) => `[data-slot="${slot}"] canvas`).join();
 /** The night's ground is darker than the page's, and green-gold darker than white: screened with itself this much a line, faint or strong, is just as bright as on the page, and only its colour is another. */
 const AS_BRIGHT = 0.7;
 /** Firefly light on bark, and firelight. */

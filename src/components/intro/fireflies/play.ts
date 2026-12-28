@@ -89,6 +89,8 @@ export async function playFireflies(stage: Stage, { seconds, moments, coming, st
 
   const heading = stage.find('[data-words] h1')!, later = (el: Element, at: number, opacity = 1) => stage.animate(el, { opacity: [0, opacity] }, { at, for: WORDS.for, easing: 'ease-out' });
   [...heading.parentElement!.children].filter((el) => el.tagName !== 'SCRIPT').forEach((el, i) => later(el, seconds - WORDS.before + i * WORDS.apart));
+  const owl = stage.find('[data-plane="owl"]');
+  if (owl) later(owl, seconds - WORDS.before);
   const links = stage.find('.perch-log > div');
   if (links) later(links, seconds - WORDS.before, Number(getComputedStyle(links).opacity));
 

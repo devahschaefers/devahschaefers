@@ -28,7 +28,7 @@ async function after(size, query, act) {
   const context = await browser.newContext(WINDOWS[size]), page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.addInitScript(() => { document.hasFocus = () => true; });
+  await page.addInitScript(() => { document.hasFocus = () => true; document.addEventListener('forest:owl-landed', () => { window.owlLanded = true; }); });
   await page.goto(`${server.url}/?${query}&forest=hour:22,season:summer,weather:clear`);
   await page.waitForSelector('[data-forest].is-ready');
   if (query !== 'intro=0') {
@@ -38,6 +38,9 @@ async function after(size, query, act) {
   // What is over stays over, also if the review bar (or anyone) still asks it for a moment.
   await page.evaluate(() => { window.intro?.seek(1); window.intro?.play(1); });
   await page.waitForTimeout(2600);
+  // The owl flies from the name to its board, which gives for a moment.
+  await page.waitForFunction(() => window.owlLanded, null, { timeout: 20000 });
+  await page.waitForTimeout(1300);
   const at = await page.evaluate(state);
   await page.addStyleTag({ content: '.forest-slot, .campfire { visibility: hidden !important } .forest-slot * { visibility: hidden !important }' });
   await page.mouse.move(1, 1);
