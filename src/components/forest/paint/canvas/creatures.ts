@@ -43,6 +43,13 @@ const HOOT_SECONDS = 1.1;
 const HOOT_X = 27;
 const HOOT_Y = 6;
 const HOOT_DRIFT = 12;
+/** A wing's shoulder, WING_X either side and WING_Y up; it turns by WING_TURN radians from level to straight up, and unfolds from WING_FOLDED of its length. In flight it leans about its middle, LEAN_Y up. */
+const WING_X = 13;
+const WING_Y = -40;
+const WING_TURN = 1.35;
+const WING_FOLDED = 0.3;
+const WING_SHOWS = 0.02;
+const LEAN_Y = -34;
 /** Pose rounding: the yaw at YAW_DETAIL units per radian of the owl, a blink at BLINK_DETAIL, a squash at SQUASH_DETAIL. */
 const YAW_DETAIL = 50;
 const BLINK_DETAIL = 10;
@@ -103,7 +110,7 @@ export class CreaturePainter {
     const s = o[2], r = (v: number, unit: number) => Math.round(v * unit / q);
     const age = t - owl.hootAt;
     const [dx, dy] = this.gaze(pointerX, pointerY);
-    return `${r(owl.x, 1)} ${r(owl.y, 1)} ${r(owl.yaw, YAW_DETAIL * s)} ${r(owl.blink, BLINK_DETAIL * s)} ${r(owl.squash, SQUASH_DETAIL * s)} ${r(dx, s)} ${r(dy, s)} ${age >= 0 && age < HOOT_SECONDS ? t : ''}`;
+    return `${r(owl.x, 1)} ${r(owl.y, 1)} ${r(owl.yaw, YAW_DETAIL * s)} ${r(owl.blink, BLINK_DETAIL * s)} ${r(owl.squash, SQUASH_DETAIL * s)} ${r(dx, s)} ${r(dy, s)} ${(age >= 0 && age < HOOT_SECONDS) || owl.inFlight ? t : ''}`;
   }
 
   drawOwl(ctx: CanvasRenderingContext2D, ink: string, alpha: number, pointerX: number, pointerY: number, t: number) {
@@ -115,6 +122,18 @@ export class CreaturePainter {
       const squash = owl.squash;
       ctx.save(); ctx.translate(owl.x, owl.y); ctx.scale(scale * (1 + (1 - squash) * SQUASH_WIDENS), scale * squash);
       ctx.globalAlpha = alpha * style.OWL_ALPHA;
+      if (owl.inFlight) {
+        const { lean, spread, lift } = owl.inFlight;
+        ctx.translate(0, LEAN_Y); ctx.rotate(lean); ctx.translate(0, -LEAN_Y);
+        for (const side of [-1, 1]) {
+          if (spread < WING_SHOWS) continue;
+          ctx.save();
+          ctx.translate(side * WING_X, WING_Y); ctx.scale(side, 1); ctx.rotate(-lift * WING_TURN);
+          ctx.scale(WING_FOLDED + (1 - WING_FOLDED) * spread, 1);
+          inkPart(ctx, masters.owl.part('wing'), palette, ink);
+          ctx.restore();
+        }
+      }
       placePart(ctx, masters.owl.part('body'), palette, ink, 0, 0, 0, puff, 1);
       ctx.translate(yaw * HEAD_SHIFT, HEAD_UP); ctx.rotate(yaw * HEAD_TILT);
       ctx.scale(1 - Math.abs(yaw) * HEAD_NARROW, 1);

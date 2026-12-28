@@ -1,12 +1,13 @@
 // The owl: sits on a limb (or on the board the page gives it), turns its head
-// after the cursor, blinks, hops between boards when the page changes, and
-// hoots when clicked. State only; paint/canvas/creatures.ts draws it.
+// after the cursor, blinks, hops between boards when the page changes, flies to
+// one that is far off (owl-flight.ts), and hoots when clicked. State only; paint/canvas/creatures.ts draws it.
 //
 // Units: screen px, seconds; the owl's own drawing is in master units (its
 // scale is screen px per unit).
 
 import type { Flora } from './flora';
 import { clamp, signedNoise } from './math';
+import { OwlFlight, type FlightPose } from './owl-flight';
 
 /** Its size on a limb, and on a board (at least BOARD_MIN), per unit of zoom. */
 export const LIMB_SCALE = 0.68;
@@ -51,6 +52,8 @@ const HIT_UNIT = 11;
 const HIT_HALF_WIDTH = 1.4;
 const HIT_UP = 4.8;
 const HIT_DOWN = 0.5;
+/** Down from a flight, it hoots after so many s. */
+const HOOTS_AFTER_LANDING = 0.55;
 /** A pointer further left than this is none (the page parks it at -9999). */
 export const NO_POINTER = -1000;
 
@@ -81,9 +84,16 @@ export class Owl {
   private hopTime = -1;
   private hopSeconds = 0.5;
   private hopHeight = 0;
+  // The flight it is on, how far into it (s), and how it looks right now.
+  private flight: OwlFlight | null = null;
+  private flightTime = 0;
+  inFlight: FlightPose | null = null;
+  /** s until it hoots, or -1 */
+  private hootsIn = -1;
   private point = new Float32Array(2);
 
-  constructor(private flora: Flora) {}
+  /** `landed`: called when it comes down from a flight. */
+  constructor(private flora: Flora, private landed: () => void) {}
 
   /** Where it is and how big: [x, y, scale], or null with no perch. */
   place(): [number, number, number] | null {
@@ -104,10 +114,10 @@ export class Owl {
     const moved = Math.abs(x - this.perchX) > PERCH_SLOP || Math.abs(y - this.perchY) > PERCH_SLOP;
     this.perchX = x; this.perchY = y;
     if (!was || !hop) {
-      if (this.hopTime < 0) { this.x = x; this.y = y; }
+      if (this.hopTime < 0 && !this.flight) { this.x = x; this.y = y; }
       return;
     }
-    if (!moved) return;
+    if (!moved || this.flight) return;
     this.hopFromX = this.x; this.hopFromY = this.y;
     const distance = Math.hypot(x - this.hopFromX, y - this.hopFromY);
     this.hopSeconds = clamp(HOP_SECONDS + distance / HOP_PX_PER_S, HOP_MIN, HOP_MAX);
@@ -115,8 +125,24 @@ export class Owl {
     this.hopTime = 0;
   }
 
+  /** Fly from where it is to a perch the page chose. */
+  flyTo(x: number, y: number) {
+    this.flight = new OwlFlight(this.x, this.y, x, y, this.flora.layout.zoom);
+    this.flightTime = 0;
+    this.hopTime = -1;
+    this.perchX = x; this.perchY = y;
+  }
+
+  /** It is on its perch at once, whatever it was doing. */
+  settle() {
+    this.flight = this.inFlight = null;
+    this.hopTime = this.hootsIn = -1;
+    this.squash = 1;
+    if (this.perchSet) { this.x = this.perchX; this.y = this.perchY; }
+  }
+
   /** Back to the limb (no nav on the page, or reduced motion on a phone). */
-  clearPerch() { this.perchSet = false; this.hopTime = -1; }
+  clearPerch() { this.settle(); this.perchSet = false; }
 
   /** Hoot if (x, y) hits it; returns whether it did. */
   click(x: number, y: number, t: number): boolean {
@@ -129,9 +155,19 @@ export class Owl {
   }
 
   /** Follow its perch: the board the page gave it (hopping between boards), else the limb as it sways. */
-  perch(dt: number) {
+  perch(dt: number, t: number) {
     const F = this.flora;
-    if (this.perchSet) {
+    if (this.hootsIn >= 0 && (this.hootsIn -= dt) < 0) this.hootAt = t;
+    if (this.flight) {
+      this.flightTime += dt;
+      const pose = this.flight.at(this.flightTime, this.perchX, this.perchY);
+      this.inFlight = pose;
+      this.x = pose.x; this.y = pose.y; this.squash = pose.squash;
+      if (this.flightTime < this.flight.seconds) return;
+      this.settle();
+      this.hootsIn = HOOTS_AFTER_LANDING;
+      this.landed();
+    } else if (this.perchSet) {
       if (this.hopTime >= 0) {
         this.hopTime += dt;
         const f = clamp(this.hopTime / this.hopSeconds, 0, 1);
@@ -156,7 +192,7 @@ export class Owl {
   /** Turn toward the cursor (or look about) and blink now and then. */
   look(dt: number, t: number, pointerX: number) {
     const layout = this.flora.layout;
-    const target = pointerX > NO_POINTER ? clamp((pointerX - this.x) / (layout.W * YAW_REACH), -1, 1) : signedNoise(t * IDLE_YAW_RATE) * IDLE_YAW;
+    const target = this.inFlight ? this.inFlight.yaw : pointerX > NO_POINTER ? clamp((pointerX - this.x) / (layout.W * YAW_REACH), -1, 1) : signedNoise(t * IDLE_YAW_RATE) * IDLE_YAW;
     this.yaw += (target - this.yaw) * Math.min(1, dt * YAW_EASE);
     if (this.blinkTime < 0 && t > this.nextBlink) {
       this.blinkTime = 0;

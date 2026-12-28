@@ -144,6 +144,17 @@ const pl = plank();
     }
   }
   document.addEventListener('astro:page-load', initTrail);
+
+  // The owl comes down on the board you are at: it gives, about its nail. The
+  // phone's plank, nailed at both ends, only sinks a little.
+  const GIVES = { duration: 900, turns: [0, -4, 2.2, -1.2, 0.5, 0], sinks: [0, 2.2, -0.9, 0.4, 0] };
+  document.addEventListener('forest:owl-landed', () => {
+    const trail = document.querySelector<HTMLElement>('body > [data-trail]'), board = trail?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!trail || !board) return;
+    const isPost = getComputedStyle(trail).position === 'fixed', way = board.classList.contains('board--l') ? 1 : -1;
+    if (isPost) board.animate(GIVES.turns.map((turn) => ({ transform: `rotate(${turn * way}deg)`, easing: 'ease-in-out' })), GIVES.duration);
+    else trail.animate(GIVES.sinks.map((px) => ({ transform: `translateY(${px}px)`, easing: 'ease-in-out' })), GIVES.duration);
+  });
 </script>
 
 <style>

@@ -33,6 +33,8 @@ export type { Viewport } from './present/pinch';
 export interface SceneOut extends StageOut, PresenterOut {
   /** the tier the governor settled on, and whether a try above failed */
   tier(t: number, lock: boolean): void;
+  /** the owl has come down on its board from a flight */
+  owlLanded(): void;
 }
 
 /** A phone-width layout (fewer, smaller trees) is under this many px wide. */
@@ -48,7 +50,7 @@ const PROFILE_FRAMES = 20;
 const MB = 1048576;
 
 export class Scene {
-  readonly world = new World();
+  readonly world: World;
   private stage: Stage;
   private presenter: Presenter;
   private governor: Governor;
@@ -62,9 +64,9 @@ export class Scene {
   private scrollY = 0;
   // the trail (Nav.astro): fingerpost in the gutter or plank at the top
   private trailMode: 'post' | 'plank' | 'none' = 'none';
-  private plankPerchX = 0;
-  private plankPerchY = 0;
-  private plankScroll = 0;
+  /** where the owl's perch was when the page was measured, and how far the page was scrolled then; null: it is not on the page, but on the post */
+  private pagePerch: { x: number; y: number; scrollY: number } | null = null;
+  private owlOnName = false;
   private last = 0;
   private raf = 0;
   private running = false;
@@ -79,6 +81,7 @@ export class Scene {
   constructor(readonly reduce: boolean, private readonly offThread: boolean, palette: Palette, page: PageInfo,
     saved: [number, boolean], cpuComposited: boolean, out: SceneOut,
     canopy: CanopyOpts = { gl: true, tile: DEFAULT_GL_TILE }, private readonly fixedStep = 0, clearing = true) {
+    this.world = new World(() => out.owlLanded());
     this.presenter = new Presenter(out);
     this.stage = new Stage(palette, this.presenter, canopy, out, reduce);
     this.stage.clearingSeen = clearing;
@@ -174,29 +177,29 @@ export class Scene {
     layout.colL = this.page.colL; layout.colR = this.page.colR;
   }
 
-  /** Where the owl's plank is now, when it rides one: it scrolls with the page. */
-  private plankPerch(): [number, number] | null {
-    return this.trailMode === 'plank' ? [this.plankPerchX, this.plankPerchY + this.plankScroll - this.scrollY] : null;
+  /** Where the owl's perch is now, when it scrolls with the page: the plank, or the name on the home page. */
+  private movingPerch(): [number, number] | null {
+    const perch = this.pagePerch;
+    return perch && [perch.x, perch.y + perch.scrollY - this.scrollY];
   }
 
   /**
    * Seat the owl on the active board (or the plank above the active word)
    * and aim the key beam at the hero. `hop` when the scene persisted across
-   * a navigation, so the owl jumps to the board you chose.
+   * a navigation, so the owl jumps to the board you chose. From the name on
+   * the home page, where it waits at first, it flies.
    */
   private syncTrail(hop: boolean) {
     let mode = this.page.trail;
     if (mode !== this.trailMode) { this.build(); mode = this.trailMode; }
     this.stage.owlOnPlank = mode === 'plank';
     const perch = this.page.perch, owl = this.world.creatures.owl;
-    if (!perch || mode === 'none') {
-      owl.clearPerch();
-    } else if (mode === 'post') {
-      owl.setPerch(perch[0], perch[1], hop);
-    } else {
-      this.plankPerchX = perch[0]; this.plankPerchY = perch[1]; this.plankScroll = this.scrollY;
-      owl.setPerch(perch[0], perch[1], hop);
-    }
+    const flies = this.owlOnName && !this.page.owlOnName && hop;
+    this.owlOnName = this.page.owlOnName;
+    this.pagePerch = perch && (mode === 'plank' || this.owlOnName) ? { x: perch[0], y: perch[1], scrollY: this.scrollY } : null;
+    if (!perch || mode === 'none') owl.clearPerch();
+    else if (flies) owl.flyTo(perch[0], perch[1]);
+    else owl.setPerch(perch[0], perch[1], hop);
     const hero = this.page.hero;
     if (hero) this.world.sky.focus(hero[0], hero[1]);
     else this.world.sky.focus(NaN, 0);
@@ -227,6 +230,12 @@ export class Scene {
     if (this.reduce) this.scrolled();
   }
 
+  /** The visitor sets off while the owl is not on its board yet: it is there at once. */
+  settleOwl() {
+    this.world.creatures.owl.settle();
+    if (!this.running) this.draw();
+  }
+
   /** Board hover: the woodpecker answers with a few taps. */
   peck() { this.world.creatures.pecker.peck(); }
 
@@ -235,7 +244,7 @@ export class Scene {
    * the plank scrolls, so repaint (no simulation step) as the page moves.
    */
   private scrolled() {
-    const perch = this.plankPerch();
+    const perch = this.movingPerch();
     if (!this.reduce || !perch) return;
     const { world } = this;
     world.creatures.owl.setPerch(perch[0], perch[1], false);
@@ -372,11 +381,11 @@ export class Scene {
     this.governor.judge(work, gap, this.offThread);
   };
 
-  private step(dt: number) { this.world.step(dt, this.scrollY, this.reading(), this.plankPerch()); }
+  private step(dt: number) { this.world.step(dt, this.scrollY, this.reading(), this.movingPerch()); }
 
   /** Reduced motion: settle the scene and paint a single frame. */
   private still() {
-    this.world.still(this.scrollY, this.reading(), this.plankPerch());
+    this.world.still(this.scrollY, this.reading(), this.movingPerch());
     this.stage.softNow();
     this.draw();
   }

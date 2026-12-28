@@ -9,7 +9,7 @@ import { Scene, type CanopyOpts, type SceneOut, type StillScenery, type Viewport
 import type { Surface } from './surface';
 import type { Overrides } from '../world/weather';
 
-export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect', 'loseGl'] as const;
+export const CALLS = ['summonBear', 'summonFox', 'summonDeer', 'peck', 'quality', 'profile', 'inspect', 'loseGl', 'settleOwl'] as const;
 export type CallName = (typeof CALLS)[number];
 
 export type ToScene =
@@ -38,6 +38,8 @@ export type FromScene =
   | { type: 'ink'; ink: string; dimming: string }
   | { type: 'tier'; t: number; lock: boolean }
   | { type: 'ready' }
+  /** the owl has come down on its board from a flight */
+  | { type: 'owl-landed' }
   | { type: 'svg'; svg: StillScenery }
   | { type: 'grow'; want: [SlotName, number][] }
   | { type: 'frame'; boxes: Float32Array | null; seq: number; haze: number }
@@ -49,6 +51,7 @@ export function sceneHandler(post: (m: FromScene, transfer?: Transferable[]) => 
     ink: (ink, dimming) => post({ type: 'ink', ink, dimming }),
     tier: (t, lock) => post({ type: 'tier', t, lock }),
     ready: () => post({ type: 'ready' }),
+    owlLanded: () => post({ type: 'owl-landed' }),
     svg: (svg) => post({ type: 'svg', svg }),
     grow: (want) => post({ type: 'grow', want }),
     frame: (boxes, seq, haze) => post({ type: 'frame', boxes, seq, haze }, boxes ? [boxes.buffer] : []),

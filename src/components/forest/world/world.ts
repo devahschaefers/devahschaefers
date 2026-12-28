@@ -68,6 +68,8 @@ export class World {
   private lastScrollY = 0;
   private scrollSpeed = 0;
 
+  constructor(private readonly owlLanded: () => void) {}
+
   /** Grow the world for a layout (a new one on every resize). */
   build(layout: Layout) {
     this.layout = layout;
@@ -75,7 +77,7 @@ export class World {
     this.wood = growWood(layout, this.flora.innerTrunk(1).footX);
     this.sky = new Sky(layout);
     this.particles = new Particles(this.flora);
-    this.creatures = new Creatures(this.flora);
+    this.creatures = new Creatures(this.flora, this.owlLanded);
     this.bear = new Bear(this.flora);
     // The canopy's pose before the wind has moved it, to lay out its canvases by.
     this.flora.simulate(this.t, 0, this.weather.wind, this.pointerX, this.pointerY);
@@ -86,10 +88,10 @@ export class World {
 
   /**
    * One step of dt s. `scrollY` is where the page is scrolled to, `reading`
-   * how far through it the reader is (0-1), and `plankPerch` where the owl's
-   * plank is now, when it rides one.
+   * how far through it the reader is (0-1), and `movingPerch` where the
+   * owl's perch is now, when it scrolls with the page.
    */
-  step(dt: number, scrollY: number, reading: number, plankPerch: [number, number] | null) {
+  step(dt: number, scrollY: number, reading: number, movingPerch: [number, number] | null) {
     this.t += dt;
     this.lastStep = dt;
     const { t, weather } = this;
@@ -103,18 +105,17 @@ export class World {
     let shake = 0;
     for (let i = 0; i < this.flora.shake.length; i++) shake += this.flora.shake[i];
     this.particles.update(dt, t, weather, shake);
-    // The plank scrolls with the page; the owl rides it.
-    if (plankPerch) this.creatures.owl.setPerch(plankPerch[0], plankPerch[1], false);
+    if (movingPerch) this.creatures.owl.setPerch(movingPerch[0], movingPerch[1], false);
     this.creatures.pecker.climb(reading);
     this.creatures.update(dt, t, weather, this.pointerX, this.pointerY);
     this.bear.update(dt, t);
   }
 
   /** Settle a still frame (reduced motion): a few steps from a fixed time, and some leaves in the air. */
-  still(scrollY: number, reading: number, plankPerch: [number, number] | null) {
+  still(scrollY: number, reading: number, movingPerch: [number, number] | null) {
     this.t = STILL_AT;
     this.lastScrollY = scrollY;
-    for (let i = 0; i < STILL_STEPS; i++) this.step(STILL_STEP, scrollY, reading, plankPerch);
+    for (let i = 0; i < STILL_STEPS; i++) this.step(STILL_STEP, scrollY, reading, movingPerch);
     const layout = this.layout;
     for (let i = 0; i < STILL_LEAVES; i++) {
       this.particles.shower(Math.random() * layout.W, Math.random() * layout.H * STILL_LEAVES_TOP, 1, this.weather.season === 'winter' ? Falling.Snow : Falling.Leaf);

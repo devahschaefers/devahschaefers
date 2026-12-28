@@ -22,8 +22,10 @@ export interface PageInfo {
   /** the nav: fingerpost in the gutter (post), plank at the top (plank), or none */
   trail: 'post' | 'plank' | 'none';
   postX: number;
-  /** the active board's perch, and where the key sunbeam lands (the hero) */
+  /** where the owl sits: the active board's perch, or the name on the home page, where it waits at first (`owlOnName`) */
   perch: [number, number] | null;
+  owlOnName: boolean;
+  /** where the key sunbeam lands (the hero) */
   hero: [number, number] | null;
   scrollY: number;
   /** scrollable distance, or 0 when the page is too short to read through */
@@ -59,7 +61,8 @@ export function scrollMax(): number {
 /** Where the page that is up now is. */
 export const placeOf = (): Place => document.querySelector<HTMLElement>('body > main')?.dataset.place ?? CLEARING;
 
-export function measurePage(stage: HTMLElement): PageInfo {
+/** `owlWaits`: the owl has not flown to the signpost yet, and sits on the name if the page has it. */
+export function measurePage(stage: HTMLElement, owlWaits: boolean): PageInfo {
   const rect = stage.getBoundingClientRect();
   const W = Math.round(rect.width), H = Math.round(rect.height);
   const zoom = clamp(stage.offsetWidth ? rect.width / stage.offsetWidth : 1, MIN_ZOOM, MAX_ZOOM);
@@ -100,13 +103,15 @@ export function measurePage(stage: HTMLElement): PageInfo {
     read = [r.left + pad('padding-left'), r.top + pad('padding-top'), r.right - pad('padding-right'), r.bottom - pad('padding-bottom')];
   }
 
-  const p = document.querySelector<HTMLElement>('body > [data-trail] [data-board][aria-current="page"] [data-perch]')?.getBoundingClientRect();
+  const name = owlWaits && trail !== 'none' ? document.querySelector<HTMLElement>('body > main [data-name-perch]') : null;
+  const p = (name ?? document.querySelector<HTMLElement>('body > [data-trail] [data-board][aria-current="page"] [data-perch]'))?.getBoundingClientRect();
   const h = document.querySelector<HTMLElement>('body > main [data-hero]')?.getBoundingClientRect();
 
   return {
     W, H, zoom, dpr: window.devicePixelRatio || 1,
     colL, colR, trail, postX,
     perch: p ? [p.left, p.top] : null,
+    owlOnName: !!name,
     hero: h ? [h.left + h.width * HERO_ACROSS, h.top + h.height * HERO_DOWN] : null,
     scrollY: window.scrollY,
     scrollMax: scrollMax(),

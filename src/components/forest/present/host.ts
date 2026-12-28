@@ -17,6 +17,9 @@ const PINCH_SETTLED_MS = 200;
 /** A resize is measured once the window has been still this long, ms. */
 const RESIZE_SETTLED_MS = 160;
 
+/** The owl sits on the name this long before it flies to the signpost, ms. */
+const OWL_WAITS_MS = 1700;
+
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The scene draws in a worker wherever the browser can hand it canvases,
@@ -181,7 +184,9 @@ function receive(m: FromScene) {
     for (const el of document.querySelectorAll('[data-forest], [data-forest-front]')) el.classList.add('is-ready');
     hasDrawn = true;
     onAway();
-  } else if (m.type === 'reply') {
+    watchOwl();
+  } else if (m.type === 'owl-landed') document.dispatchEvent(new CustomEvent('forest:owl-landed'));
+  else if (m.type === 'reply') {
     replies.get(m.id)?.(m.v);
     replies.delete(m.id);
   }
@@ -204,7 +209,7 @@ async function start(stage: HTMLElement) {
   const pal = readPalette();
   document.querySelector<HTMLElement>('[data-forest-haze]')?.style.setProperty('--haze', `${pal.inkSoftRGB.r},${pal.inkSoftRGB.g},${pal.inkSoftRGB.b}`);
   const init = {
-    type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage),
+    type: 'init' as const, reduce: reduceMotion, pal, page: measurePage(stage, owlWaits),
     saved: savedTier(), cpu: cpuComposited(), overrides: { ...overrides }, run: !away, canopy, step, clearing: placeOf() === CLEARING,
   };
   if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') {
@@ -317,7 +322,28 @@ function onAway() {
   if (isAway() === away) return;
   away = !away;
   document.documentElement.classList.toggle('is-away', away);
-  send({ type: 'run', on: !away && !travelling && !held });
+  run();
+}
+/** The scene's loop goes while somebody is looking and nothing else has the picture. */
+const isLive = () => !away && !travelling && !held;
+function run() {
+  send({ type: 'run', on: isLive() });
+  watchOwl();
+}
+
+// ── The owl first sits on the name, on the home page, and then flies over to
+//    the signpost: a visitor's eye goes with it to the ways on from here. Once
+//    a load, and only once it has been seen sitting there.
+let owlWaits = !reduceMotion, owlTimer = 0;
+function watchOwl() {
+  window.clearTimeout(owlTimer);
+  if (owlWaits && hasDrawn && isLive()) owlTimer = window.setTimeout(sendOwlOff, OWL_WAITS_MS);
+}
+function sendOwlOff() {
+  // An intro is about to begin, or has not taken its cover off yet.
+  if ('intro' in document.documentElement.dataset) { watchOwl(); return; }
+  owlWaits = false;
+  relayout(true);
 }
 
 // ── On the way between the clearing and the Work tree (components/trip):
@@ -326,7 +352,11 @@ function onAway() {
 let travelling = false;
 /** `clearing`: whether it is seen on the way, and once there. */
 function onDepart({ clearing }: { clearing: boolean }) {
+  // Wherever the owl is, on the way it is on its board.
+  if (owlWaits) { owlWaits = false; relayout(); }
+  call('settleOwl');
   travelling = true;
+  watchOwl();
   send({ type: 'run', on: false });
   send({ type: 'clearing', seen: clearing });
 }
@@ -335,7 +365,7 @@ function onArrive({ clearing }: { clearing: boolean }) {
   send({ type: 'clearing', seen: clearing });
   // The page changed on the way.
   relayout(true);
-  send({ type: 'run', on: !away && !held });
+  run();
 }
 
 // ── The intro (components/intro) moves things over and in the clearing: the
@@ -343,7 +373,7 @@ function onArrive({ clearing }: { clearing: boolean }) {
 let held = false;
 function onHold({ on }: { on: boolean }) {
   held = on;
-  send({ type: 'run', on: !away && !travelling && !held });
+  run();
 }
 
 // The page moved under the scene: re-measure (debounced for resizes).
@@ -353,7 +383,7 @@ function relayout(hop = false) {
   const z = zoom, h = stageH;
   measureZoom();
   if (z !== zoom || h !== stageH) for (const id of boxOf.keys()) place(id);
-  send({ type: 'layout', page: measurePage(driver.stage), hop });
+  send({ type: 'layout', page: measurePage(driver.stage, owlWaits), hop });
 }
 
 // A new screen density without a resize (the window dragged to another

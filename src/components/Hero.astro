@@ -11,6 +11,8 @@ const name = 'Devah';
           {name.split('').map((ch) => (
             <span class="wave-letter" aria-hidden="true">{ch}</span>
           ))}
+          {/* The owl sits here at first, between the D and the h (forest/present/host.ts). */}
+          <span class="name-perch" data-name-perch aria-hidden="true"></span>
         </span>
       </h1>
       {/* Time-aware greeting, set while the document is still parsing so the
@@ -152,6 +154,7 @@ const name = 'Devah';
   }
 
   .hero-name {
+    position: relative;
     font-family: var(--font-body);
     font-style: normal;
     font-size: 1em;
@@ -160,6 +163,9 @@ const name = 'Devah';
     display: inline-block;
     cursor: default;
   }
+
+  /* As high as the small letters: so far above the middle of the line. */
+  .name-perch { position: absolute; left: 50%; top: calc(50% - 0.19em); width: 0; height: 0; }
 
   /* Per-letter wave — each letter is wrapped in a .wave-letter span */
   .wave-letter {

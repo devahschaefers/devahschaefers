@@ -18,9 +18,9 @@ export class Creatures {
   readonly fireflies: Fireflies;
   readonly butterflies: Butterflies;
 
-  constructor(flora: Flora) {
+  constructor(flora: Flora, owlLanded: () => void) {
     const layout = flora.layout;
-    this.owl = new Owl(flora);
+    this.owl = new Owl(flora, owlLanded);
     this.pecker = new Pecker(flora);
     this.fox = new Fox(layout);
     this.deer = new Deer(layout);
@@ -32,7 +32,7 @@ export class Creatures {
   click(x: number, y: number, t: number): boolean { return this.owl.click(x, y, t); }
 
   update(dt: number, t: number, weather: Weather, pointerX: number, pointerY: number) {
-    this.owl.perch(dt);
+    this.owl.perch(dt, t);
     this.pecker.move(dt);
     this.owl.look(dt, t, pointerX);
     this.pecker.tap(dt, t);
@@ -44,7 +44,7 @@ export class Creatures {
 
   inspect() {
     const { owl, fox, deer } = this;
-    return { owl: { x: owl.x, y: owl.y, yaw: owl.yaw, blink: owl.blink },
+    return { owl: { x: owl.x, y: owl.y, yaw: owl.yaw, blink: owl.blink, flies: !!owl.inFlight },
       fox: { state: fox.state, x: fox.x, phase: fox.phase },
       deer: { state: deer.state, x: deer.x, dip: deer.dip }, peck: this.pecker.tapTime };
   }
