@@ -41,13 +41,10 @@ const own = goes === 'own';
   /* What the page is about stands at the head of the trail. */
   .place[data-paper='map'] .print header .plate { width: 138px; margin-right: -149px; }
   .place[data-paper='map'] .print .title-page .twig { margin-right: -124px; }
-  /* Dedicated margin room for posts with their own reading indicator (keeping the text column the same width). */
+  /* A post with an indicator of its own has no drawings in the margin, so the words get some of its room. */
   .place[data-paper='map']:has([data-indicator]) { --page: min(var(--wide) - 86px, 844px); --spine: max(66px, 50% - 0.47 * var(--page)); }
-  .place[data-paper='map']:has([data-indicator]) .print { padding-left: 76px; padding-right: 204px; }
-  .place[data-paper='map']:has([data-indicator]) .map .margin { width: 204px; bottom: 48px; }
-  .place[data-paper='map']:has([data-indicator]) .print header .plate { width: 138px; margin-right: -171px; }
-  .place[data-paper='map']:has([data-indicator]) .stop-art { width: 88px; height: auto; left: calc(100% + 14px); }
-  .place[data-paper='map']:has([data-indicator]) .stop-art.outside { left: calc(100% + 108px); }
+  .place[data-paper='map']:has([data-indicator]) .print { padding-left: 76px; }
+  .place[data-paper='map']:has([data-indicator]) .map .margin { bottom: 48px; }
   @media (min-width: 2100px) {
     .place[data-paper='map'] { --page: 930px; }
     .place[data-paper='map']:has([data-indicator]) { --page: 974px; }
@@ -59,8 +56,6 @@ const own = goes === 'own';
     .place[data-paper='map'] .print,
     .place[data-paper='map']:has([data-indicator]) .print { padding-left: 11%; padding-right: 6%; }
     .place[data-paper='map'] .print .title-page .twig { margin-right: 0; }
-    .place[data-paper='map']:has([data-indicator]) .stop-art,
-    .place[data-paper='map']:has([data-indicator]) .stop-art.outside { width: 100px; left: auto; }
     .map :is(.margin, .compass) { display: none; } .map .hill { width: 200px; height: auto; }
   }
 </style>

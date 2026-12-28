@@ -1,15 +1,20 @@
 ---
-// SKETCH. A paragraph or a point of a list, with its stop on the trail if it has one.
+// SKETCH. A paragraph or a point of a list, with its drawing if it has one.
 import StopArt from './StopArt.astro';
 import { stopAtPassage } from './stops';
 interface Props { as: 'p' | 'li' }
 const { as: Tag } = Astro.props;
 const html = await Astro.slots.render('default');
-const stop = stopAtPassage(html);
+const stop = stopAtPassage(html), place = stop?.place;
+// The words before the drawing, and the ones after it.
+const cut = place === 'wrapped' || place === 'mark' ? 0 : typeof place === 'object' ? html.indexOf(place.after) + place.after.length : html.length;
 ---
-<Tag class:list={[stop && 'passage']}><Fragment set:html={html} />{stop && <StopArt {...stop} />}</Tag>
+<Tag class:list={[stop && 'passage', place === 'mark' && 'marked']}><Fragment set:html={html.slice(0, cut)} />{stop && <StopArt {...stop} />}<Fragment set:html={html.slice(cut)} /></Tag>
 <style>
   .passage { position: relative; }
-  /* Between the points of a list there is no room for one on a phone. */
-  @media (max-width: 1023px) { li.passage > :global(.stop-art) { display: none; } }
+  /* Its drawing stands where the list has its marks. */
+  .marked { list-style: none; margin-left: -1.25rem; padding-left: 62px; min-height: 26px; }
+  .marked + .marked { margin-top: 0.7rem; }
+  /* Between the points of a list there is no room for one from the margin on a phone. */
+  @media (max-width: 1023px) { li.passage > :global(.stop-art.margin) { display: none; } }
 </style>

@@ -1,14 +1,15 @@
 // SKETCH. What goes on along the trail while the page is read. The trail shows
 // how far that is, and is the only thing that goes with the scroll: the pencil
 // draws it down to there; the EEG post has an indicator of its own (indicator.ts).
-// A drawing it gets to draws itself in, in its own time, goes on moving for as
-// long as it is there, and draws itself out again when the reader leaves it.
+// A drawing in the margin that it gets to, or one among the words that comes into
+// view, draws itself in, in its own time, goes on moving for as long as it is
+// there, and draws itself out again when the reader leaves it.
 import { DRAWS_IN, DRAWS_OUT } from './clock';
 import { drawIndicator, type Indicator } from './indicator';
 import { MARGIN, layTrail, lineOf, sides, type Trail } from './trail';
 
-/** Where in the window a drawing comes (its top) and goes (its middle, on the way out at the top), in shares of its height; and how far back it has to go to undo that. Under the text, on a phone, it leaves a gap there, so it goes later. */
-const COMES = 0.8, GOES = { beside: 0.13, under: 0.02 }, BACK = 0.05;
+/** Where in the window a drawing comes (its top) and goes (its middle, on the way out at the top), in shares of its height; and how far back it has to go to undo that. Among the words it would leave a gap, so there it comes sooner and goes later. */
+const COMES = { margin: 0.8, text: 0.92 }, GOES = { margin: 0.13, text: 0.02 }, BACK = 0.05;
 /** Where in the window the trail has got to while the post is read, in shares of its height. At the foot of the page it has got to its end. */
 const READING = 0.68;
 /** It follows the scroll softly, so that the clicks of a wheel do not show, s; but goes no faster than this, px a second. */
@@ -38,6 +39,8 @@ const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n))
 interface Stop { art: SVGSVGElement; top: number; high: number; outside: boolean; near: boolean; here: boolean; drawn: number; alive: number }
 interface Piece { from: number; to: number; behind: SVGPathElement; whole: string; state: 'before' | 'on' | 'after' | '' }
 
+const inMargin = (art: SVGSVGElement) => art.dataset.stop === 'margin';
+
 function start(margin: HTMLElement) {
   const book = margin.closest<HTMLElement>('.place')!, marker = margin.querySelector<SVGSVGElement>('.marker'), needle = book.querySelector<SVGGElement>('[data-needle]');
   const arts = [...book.querySelectorAll<SVGSVGElement>('[data-stop]')], kinds = [...margin.querySelectorAll<HTMLTemplateElement>('template')];
@@ -56,16 +59,18 @@ function start(margin: HTMLElement) {
     const from = book.querySelector('.plate, .twig'), base = margin.parentElement!.getBoundingClientRect(), wide = margin.offsetWidth > 0, before = new Map(stops.map((stop) => [stop.art, stop]));
     head = from ? (from.getBoundingClientRect().bottom - base.top) / zoom + 14 : 300;
     margin.style.top = `${head}px`;
-    arts.forEach((art) => art.style.removeProperty('margin-top'));
+    arts.filter(inMargin).forEach((art) => art.style.removeProperty('margin-top'));
     stops = arts.filter((art) => art.getBoundingClientRect().height > 0).map((art) => { const box = art.getBoundingClientRect(); return { near: false, here: false, drawn: 0, alive: 0, ...before.get(art), art, top: (box.top - base.top) / zoom - head, high: box.height / zoom, outside: true }; });
     // Where two would touch, the lower one gives way.
-    if (wide) stops.forEach((stop, i) => { const above = stops[i - 1], short = above ? above.top + above.high + APART - stop.top : 0; if (short > 0) { stop.top += short; stop.art.style.marginTop = `${short}px`; } });
-    sides(stops).forEach((outside, i) => { stops[i].outside = outside; stops[i].art.classList.toggle('outside', outside); });
-    if (wide) lay(); else trail = indicator = undefined;
+    const margined = stops.filter(({ art }) => inMargin(art));
+    if (wide) margined.forEach((stop, i) => { const above = margined[i - 1], short = above ? above.top + above.high + APART - stop.top : 0; if (short > 0) { stop.top += short; stop.art.style.marginTop = `${short}px`; } });
+    sides(margined).forEach((outside, i) => { margined[i].outside = outside; margined[i].art.classList.toggle('outside', outside); });
+    if (wide) lay(margined); else trail = indicator = undefined;
   }
 
-  function lay() {
-    trail = layTrail(stops, margin.offsetHeight);
+  /** `margined`: the drawings that lie in the margin with the trail. */
+  function lay(margined: readonly Stop[]) {
+    trail = layTrail(margined, margin.offsetHeight);
     const indicated = margin.querySelector<HTMLElement>('[data-indicator]');
     if (indicated) {
       const marginBox = margin.getBoundingClientRect();
@@ -74,7 +79,7 @@ function start(margin: HTMLElement) {
       const portrait = plateBox
         ? { x: (plateBox.left + plateBox.width / 2 - marginBox.left) / zoom, y: (plateBox.bottom - marginBox.top) / zoom }
         : { x: marginWide / 2, y: -13 };
-      const drawings = stops.map(({ art, top, high, outside }) => {
+      const drawings = margined.map(({ art, top, high, outside }) => {
         const box = art.getBoundingClientRect();
         if (box.width > 0) {
           return { left: (box.left - marginBox.left) / zoom, right: (box.right - marginBox.left) / zoom, top, foot: top + high };
@@ -104,14 +109,14 @@ function start(margin: HTMLElement) {
 
   /** Who comes, who goes and how far they are with it. Whether anything still moves. */
   function draw(dt: number, top: number, high: number): boolean {
-    const goes = trail ? GOES.beside : GOES.under;
     let moving = false;
     for (const stop of stops) {
+      const lies = trail && inMargin(stop.art) ? 'margin' : 'text';
       const share = (stop.top - top) / high, middle = share + stop.high / 2 / high, back = stop.near ? BACK : 0;
-      // The trail has to get there first.
-      const told = !trail || at >= cellBy(stop) - (stop.here ? BACK * high : 0);
-      stop.near = share < COMES + back;
-      stop.here = stop.near && told && middle > goes + (stop.here ? 0 : BACK);
+      // In the margin the trail has to get there first.
+      const told = lies === 'text' || at >= cellBy(stop) - (stop.here ? BACK * high : 0);
+      stop.near = share < COMES[lies] + back;
+      stop.here = stop.near && told && middle > GOES[lies] + (stop.here ? 0 : BACK);
       const drawn = clamp(stop.drawn + (stop.here ? dt / DRAWS_IN : -dt / DRAWS_OUT));
       if (drawn !== stop.drawn) stop.art.style.setProperty('--p', (stop.drawn = drawn).toFixed(4));
       if (drawn > 0) { stop.alive += dt; stop.art.style.setProperty('--go', stop.alive.toFixed(3)); moving = true; } else stop.alive = 0;

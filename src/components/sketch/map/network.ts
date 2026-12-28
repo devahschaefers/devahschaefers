@@ -58,9 +58,10 @@ const RUN_OUT = { least: 60, most: 92 };
 const LESS_ROOM = [1, 0.75, 0.5, 0.3] as const;
 /** The most arms a cell has, with the one its line comes in by and the one it goes out by. */
 const ARMS_MOST = 3;
-/** How often a cell that has fewer grows a side arm, if there is room for one. */
-const ARM_GROWS = 0.7;
-/** How often a row of two cells follows another. There are never three. */
+/** How often a cell that has fewer grows a side arm, if there is room for one: a cell that is alone in its row, and one of two. */
+const ARM_GROWS = { alone: 0.7, paired: 0.25 };
+/** How often the line parts to a row of two cells, and how often another such row follows. There are never three. */
+const PARTS = 0.5;
 const PAIR_AGAIN = 0.35;
 /** Room between a side arm and a drawing or an edge, px: along its forked part, and after it. */
 const ARM_CLEAR = { forked: 11, line: 6 };
@@ -322,7 +323,7 @@ function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
 
     const above = rows[rows.length - 1], beforeThat = rows[rows.length - 2];
     // A cell where two lines have just met has all its arms, so the line does not part there again.
-    const mayPart = beforeThat?.length !== 2 && (above.length === 1 || rng() < PAIR_AGAIN);
+    const mayPart = beforeThat?.length !== 2 && rng() < (above.length === 1 ? PARTS : PAIR_AGAIN);
     if (room >= ROOM_FOR_TWO && mayPart) {
       // One a little lower than the other, by turns.
       const lower = lowerSide * (12 + rng() * 8);
@@ -415,12 +416,12 @@ function xAt(line: readonly Point[], y: number): number {
 }
 
 /** The side arms that run straight back into the chain: at most one to a cell, and only where there is room for it. */
-function growBacks(cells: readonly Cell[], links: readonly Link[], drawings: readonly Box[], wide: number): Back[] {
-  const backs: Back[] = [];
-  for (const cell of cells) {
+function growBacks(rows: readonly Cell[][], links: readonly Link[], drawings: readonly Box[], wide: number): Back[] {
+  const backs: Back[] = [], cells = rows.flat();
+  for (const row of rows) for (const cell of row) {
     const rng = mulberry32(cell.seed), arms = links.filter(({ from, to }) => from === cell || to === cell).length + (cell === cells[0] ? 1 : 0);
     // The last cell has only the arm its line comes in by, and always gets another.
-    if (arms >= ARMS_MOST || (arms > 1 && rng() > ARM_GROWS)) continue;
+    if (arms >= ARMS_MOST || (arms > 1 && rng() > (row.length === 1 ? ARM_GROWS.alone : ARM_GROWS.paired))) continue;
     const [firstDown, firstOn] = [rng() < 0.5 ? 1 : -1, rng() < 0.5 ? 1 : -1];
     for (const [down, on] of [[firstDown, firstOn], [firstDown, -firstOn], [-firstDown, firstOn], [-firstDown, -firstOn]]) {
       const turn = on * lerp(SIDE_ARM_TURN.least, SIDE_ARM_TURN.most, rng()), rejoins = Math.max(lerp(REJOINS.least, REJOINS.most, rng()), down > 0 ? 0 : FORK_REACH + ABOVE_FORK), run = lerp(RUN_OUT.least, RUN_OUT.most, rng());
@@ -470,7 +471,7 @@ export function planNetwork(margin: Margin): PlannedNetwork {
   const { wide, high, portrait, drawings } = margin;
   const rows = placeCells(margin), cells = rows.flat(), links = joinRows(rows);
   for (const link of links) link.points = layLine(link, drawings, wide);
-  const backs = growBacks(cells, links, drawings, wide);
+  const backs = growBacks(rows, links, drawings, wide);
 
   const tufts: Tuft[] = [], strands: Strand[] = [], signals: Signal[] = [];
   const add = (points: Point[], weight: Weight) => {

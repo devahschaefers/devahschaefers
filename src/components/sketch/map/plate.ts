@@ -5,7 +5,7 @@
 // been there, for what keeps moving: every drawing has something that does.
 // Without the script all is there, and still.
 //
-// Units: CSS px, y down; a drawing is WIDE wide.
+// Units: CSS px, y down; a drawing in the margin is WIDE wide.
 import { mulberry32 } from '../../forest/world/math';
 import type { Point } from '../../ink/pen';
 import { curveThrough } from '../../work/trunk';
@@ -14,10 +14,17 @@ import { DRAWS_IN } from './clock';
 export const WIDE = 100;
 /** When a mark starts and ends, in shares of the drawing's time. */
 export type Turn = readonly [from: number, to: number];
-export interface Drawing { high: number; draw: (plate: Plate) => void }
-/** A drawing at a passage: one of the paragraphs or points of a list, the one that has these words. `down`: this share of the way down it. */
-export interface AtPassage { says: string; down?: number; drawing: Drawing }
-export interface PostDrawings { headings: Record<string, Drawing>; passages: AtPassage[] }
+/** `wide`: WIDE without it. `high`: 'passage' for as high as the passage it is in; then a percentage in it is one of that. */
+export interface Drawing { wide?: number; high: number | 'passage'; draw: (plate: Plate) => void }
+/**
+ * Where a drawing lies: in the page's margin; beside the title of a section; in a corner of a paragraph, with
+ * the words running round it; below a paragraph; in place of the mark of a point in a list; or in the line
+ * itself, after this piece of its HTML.
+ */
+export type Place = 'margin' | 'title' | 'wrapped' | 'below' | 'mark' | { after: string };
+/** A drawing at a passage: one of the paragraphs or points of a list, the one that has these words. `down`: in the margin, this share of the way down it. */
+export interface AtPassage { says: string; down?: number; place?: Place; drawing: Drawing }
+export interface PostDrawings { headings: Record<string, Drawing>; headingsPlace?: 'margin' | 'title'; passages: AtPassage[] }
 
 const num = (n: number) => `${Math.round(n * 10) / 10}`;
 export const straight = (points: readonly Point[], closed = false) => `M${points.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}${closed ? 'Z' : ''}`;

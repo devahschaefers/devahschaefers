@@ -1,24 +1,18 @@
-// SKETCH. Beside the EEG post: a drawing at a heading, by its id, or at a
-// passage, by some words that stand in it.
+// SKETCH. The drawings in the EEG post. There is one to a section at most, and it
+// lies where the text uses it: beside the title, in a paragraph, or as the mark of
+// a point in a list.
 import type { Point } from '../../ink/pen';
-import { angle, arrow, capped, cross, heel, phases, pressed, trace } from './pieces';
-import { along, beat, circle, during, smooth, straight, sway, type Drawing, type Plate, type PostDrawings } from './plate';
+import { angle, capped, heel, phases } from './pieces';
+import { along, beat, circle, during, smooth, straight, sway, type Drawing, type Plate, type PostDrawings, type Turn } from './plate';
 
-const TAU = Math.PI * 2;
+const TURN = Math.PI * 2;
+/** A drawing beside a title, px. */
+const STRIP = 240;
 
 // ── What it is about ───────────────────────────────────────────────────────
 
-/** A thought goes from the head to a knee that swings. */
-const intent: Drawing = { high: 104, draw(plate) {
-  capped(plate, 22, 18, 0, true);
-  const thought = smooth(along(18, (t): Point => [36 + 34 * t, 14 + 30 * t * t + 4 * Math.sin(t * TAU * 2.5)]));
-  plate.line(thought, [0.25, 0.55], 'violet').gleam(thought, 0.9, 2, 'light');
-  plate.shape('M62 44L82 46L79 70H64Z', [0.45, 0.65]);
-  plate.moving(`rotate(calc(-22deg + 24deg * ${sway(4)}))`, [71, 70], () => plate.shape('M65 70L67 92Q66 97 70 98H86Q87 93 78 91L78 70Z', [0.6, 0.85]).shape(circle(71.5, 70, 4.5), [0.75, 0.9], 'violet'));
-} };
-
 /** One electrode goes in through the skull; the other only rests on it. */
-const outside: Drawing = { high: 86, draw(plate) {
+const electrodes: Drawing = { wide: 100, high: 86, draw(plate) {
   plate.line('M4 70Q50 16 96 70', [0, 0.3], 'strong').line('M10 78Q50 30 90 78', [0.1, 0.35], 'fine');
   plate.line('M20 84Q24 72 32 76Q34 62 44 68Q50 56 58 67Q68 62 70 75Q78 73 80 84', [0.25, 0.55]);
   plate.shape('M29 14H33V68L31 74L29 68Z', [0.45, 0.65], 'dark').line('M31 14Q30 4 20 4', [0.6, 0.7]).word('in', 38, 22, 0.65);
@@ -26,250 +20,137 @@ const outside: Drawing = { high: 86, draw(plate) {
   plate.gleam('M31 68V14Q30 4 20 4', 0.88, 2.4).gleam('M67 48Q72 30 90 28', 0.88, 3.4, 'light');
 } };
 
-// ── EEG Data Is Not Fun ────────────────────────────────────────────────────
+// ── Beside the titles ──────────────────────────────────────────────────────
 
-/** An eye blinks, and every channel under it jumps. */
-const noise: Drawing = { high: 122, draw(plate) {
-  plate.moving(`scaleY(clamp(0.08, 1.9 + 2 * ${sway(5)}, 1))`, [50, 20], () => {
-    plate.shape('M26 20Q50 -2 74 20Q50 42 26 20Z', [0, 0.25]).shape(circle(50, 20, 8), [0.15, 0.3], 'dark').dot(52, 18, 2, 0.3, 'lit');
+/** An eye blinks, and the signal beside it jumps. */
+const blink: Drawing = { wide: STRIP, high: 40, draw(plate) {
+  const EYE: Point = [22, 20], EVERY = 5, BLINKS = [0.28, 0.72];
+  plate.moving(`scaleY(clamp(0.08, 1.9 + 2 * ${sway(EVERY)}, 1))`, EYE, () => {
+    plate.shape('M2 20Q22 0 42 20Q22 40 2 20Z', [0, 0.25]).shape(circle(...EYE, 6.5), [0.15, 0.3], 'dark').dot(24, 18, 1.8, 0.3, 'lit');
   });
-  for (const [x, y, dx, dy] of [[30, 8, -4, -6], [42, 2, -2, -6], [58, 2, 2, -6], [70, 8, 4, -6]]) plate.line(`M${x} ${y}l${dx} ${dy}`, [0.2, 0.3], 'fine');
-  const CHANNELS = 5, BLINK = 0.6;
-  for (let i = 0; i < CHANNELS; i++) {
-    const y = 56 + i * 15, turn: [number, number] = [0.25 + i * 0.08, 0.68 + i * 0.08];
-    const wave = along(46, (t): Point => [4 + 92 * t, y + plate.about(3.6) - 15 * Math.exp(-(((t - BLINK) / 0.035) ** 2)) + 7 * Math.exp(-(((t - BLINK - 0.09) / 0.03) ** 2))]);
-    plate.line(straight(wave), turn, i === 2 ? 'violet' : '').gleam(straight(wave), 1, 5, i === 2 ? 'light' : '');
-  }
+  const jump = (t: number) => BLINKS.reduce((sum, at) => sum - 15 * Math.exp(-(((t - at) / 0.02) ** 2)) + 7 * Math.exp(-(((t - at - 0.045) / 0.018) ** 2)), 0);
+  const signal = straight(along(76, (t): Point => [54 + 184 * t, 22 + plate.about(3.2) + jump(t)]));
+  plate.line(signal, [0.25, 0.95]).gleam(signal, 1, EVERY);
 } };
 
-// ── Cleaning Up The Signal ─────────────────────────────────────────────────
-
 /** The noise goes into a sieve and comes out as a wave. */
-const cleaning: Drawing = { high: 146, draw(plate) {
-  const noisy = straight(along(34, (t): Point => [50 + plate.about(17) * (0.4 + 0.6 * t), 2 + 48 * t])), clean = smooth(along(22, (t): Point => [50 + 13 * Math.sin(t * TAU * 1.75) * Math.min(1, t * 5), 92 + 52 * t]));
+const cleaning: Drawing = { wide: STRIP, high: 44, draw(plate) {
+  const MIDDLE = 22, MOUTH = 92, NECK = 124, SPOUT = 136;
+  const noisy = straight(along(40, (t): Point => [2 + (MOUTH - 2) * t, MIDDLE + plate.about(15) * (0.35 + 0.65 * t)]));
+  const clean = smooth(along(30, (t): Point => [SPOUT + (STRIP - 2 - SPOUT) * t, MIDDLE + 10 * Math.sin(t * TURN * 2) * Math.min(1, t * 5)]));
   plate.line(noisy, [0, 0.35]).gleam(noisy, 0.4, 3);
-  plate.shape('M14 50H86L60 80V92H40V80Z', [0.25, 0.5]);
-  for (let i = 0; i < 6; i++) plate.line(`M${22 + i * 10} 50L${40 + i * 4} 78`, [0.4, 0.55], 'fine').line(`M${19 + i * 4.4} ${55 + i * 4.6}H${81 - i * 4.4}`, [0.4, 0.55], 'fine');
+  plate.shape(`M${MOUTH} 2V42L${NECK} 28H${SPOUT}V16H${NECK}Z`, [0.25, 0.5]);
+  for (let i = 1; i < 5; i++) plate.line(`M${MOUTH} ${2 + i * 8}L${NECK} ${16 + i * 2.4}`, [0.4, 0.55], 'fine');
+  for (let i = 1; i < 5; i++) { const x = MOUTH + i * 6.4, half = 20 - i * 2.8; plate.line(`M${x} ${MIDDLE - half}V${MIDDLE + half}`, [0.4, 0.55], 'fine'); }
   plate.line(clean, [0.55, 1], 'violet').gleam(clean, 1, 3, 'light');
 } };
 
-/** The heel comes down at every peak, and a stride is cut into its phases. */
-const peaks: Drawing = { high: 76, draw(plate) {
-  const PEAKS = [20, 50, 80], curve = (x: number) => 46 - PEAKS.reduce((sum, at) => sum + 28 * Math.exp(-(((x - at) / 7.5) ** 2)), 0);
-  const EVERY = 3.6, ankle = smooth(along(48, (t): Point => [3 + 94 * t, curve(3 + 94 * t)]));
-  plate.line(ankle, [0, 0.45]).gleam(ankle, 0.75, EVERY);
-  PEAKS.forEach((x, i) => plate.moving(`scale(calc(1 + 0.4 * ${beat(EVERY, i * 0.27)}))`, [x, 18], () => plate.dot(x, 18, 3.2, 0.42 + i * 0.1, 'lit')).line(`M${x} 24V62`, [0.45 + i * 0.1, 0.55 + i * 0.1], 'violet dotted'));
-  for (let i = 0; i < 8; i++) plate.line(`M${20 + i * 7.5} 58h7.5v10h-7.5z`, [0.6 + i * 0.03, 0.72 + i * 0.03], i % 4 === 0 ? 'violet' : 'fine');
-} };
-
-// ── Getting A Baseline ─────────────────────────────────────────────────────
-
-/** The whole idea: a second of EEG goes in, an angle comes out. */
-const regression: Drawing = { high: 64, draw(plate) {
-  plate.shape('M3 14H41V50H3Z', [0, 0.25]);
-  for (const y of [22, 32, 42]) { const channel = trace(plate, 7, y, 30, 3, 14); plate.line(channel, [0.15, 0.4], y === 32 ? 'violet' : '').gleam(channel, 0.9, 2.5, y === 32 ? 'light' : ''); }
-  arrow(plate, [46, 32], [63, 32], [0.4, 0.55]); angle(plate, 82, 32, [0.5, 0.9]);
-} };
-
-/** A net slides over the electrodes; a chain of cells remembers what it saw. */
-const cnnLstm: Drawing = { high: 108, draw(plate) {
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 9; col++) plate.dot(10 + col * 10, 7 + row * 9, 1.3, 0.02 + (row + col) * 0.02, 'inked');
-  plate.moving(`translateX(calc(30px + 30px * ${sway(6)}))`, [0, 0], () => plate.line('M5 2H35V30H5Z', [0.25, 0.4], 'violet strong'));
-  plate.line('M50 48V62M46 58L50 63L54 58', [0.4, 0.5]);
-  for (let i = 0; i < 4; i++) { const x = 4 + i * 25, at = 0.48 + i * 0.1; plate.shape(`M${x} 68H${x + 17}V84H${x}Z`, [at, at + 0.12], i === 3 ? 'violet' : ''); if (i < 3) plate.line(`M${x + 17} 76h8`, [at + 0.08, at + 0.14]); }
-  plate.gleam('M4 68H96', 0.95, 3, 'light');
-  plate.word('CNN', 78, 60, 0.35).word('LSTM', 38, 102, 0.85);
-} };
-
 /** The leg's angle swings; what the model says of it does not. */
-const mean: Drawing = { high: 104, draw(plate) {
-  plate.line('M10 4V88H97', [0, 0.2]).line('M7 9L10 4L13 9M92 85L97 88L92 91', [0.15, 0.22], 'fine');
-  const stride = (t: number) => 46 - 24 * Math.sin(t * TAU * 2.5) - 11 * Math.sin(t * TAU * 5 + 0.9);
-  const truth = smooth(along(40, (t): Point => [14 + 80 * t, stride(t)])), guess = smooth(along(12, (t): Point => [14 + 80 * t, 46 - 2 * Math.sin(t * TAU * 2.5)]));
-  plate.line(truth, [0.2, 0.65]).gleam(truth, 0.95, 3.5).line(guess, [0.6, 0.9], 'violet').gleam(guess, 0.95, 3.5, 'light').word('mean', 73, 101, 0.88, 'violet').word('angle', 12, 101, 0.5);
+const flatGuess: Drawing = { wide: STRIP, high: 44, draw(plate) {
+  const LONG = 200, SWINGS = 4, stride = (t: number) => 23 - 13 * Math.sin(t * TURN * SWINGS) - 6 * Math.sin(t * TURN * SWINGS * 2 + 0.9);
+  const truth = smooth(along(80, (t): Point => [2 + LONG * t, stride(t)])), guess = smooth(along(24, (t): Point => [2 + LONG * t, 23 - 1.6 * Math.sin(t * TURN * SWINGS)]));
+  plate.line(truth, [0, 0.55]).gleam(truth, 0.95, 4).line(guess, [0.5, 0.9], 'violet').gleam(guess, 0.95, 4, 'light').word('mean', LONG + 9, 26, 0.88, 'violet');
 } };
 
-// ── The Dataset Problem ────────────────────────────────────────────────────
-
-/** Two people to learn from, and room for more. */
-const two: Drawing = { high: 40, draw(plate) {
-  capped(plate, 24, 20, 0, true); capped(plate, 58, 20, 0.25, true);
-  plate.moving(`translateY(calc(-3px * ${sway(3)})) rotate(calc(12deg * ${sway(6)}))`, [87, 23], () => plate.word('?', 84, 26, 0.75));
+/** Two people to learn from, then eight. */
+const eightPeople: Drawing = { wide: STRIP, high: 36, draw(plate) {
+  const COUNT = 8, AT_FIRST = 2;
+  for (let i = 0; i < COUNT; i++) plate.moving(`translateY(calc(-2.5px * ${beat(6, i / 14)}))`, [0, 0], () => capped(plate, 14 + i * 29, 20, i < AT_FIRST ? i * 0.08 : 0.3 + i * 0.06, i < AT_FIRST));
 } };
-
-/** Then eight, walking on a treadmill. */
-const eight: Drawing = { high: 136, draw(plate) {
-  for (let i = 0; i < 8; i++) capped(plate, 13 + (i % 4) * 25, 15 + Math.floor(i / 4) * 31, i < 2 ? 0 : 0.08 + i * 0.06, i < 2);
-  plate.shape('M12 124H80Q86 124 86 129Q86 134 80 134H12Q6 134 6 129Q6 124 12 124Z', [0.55, 0.72], 'dark').line('M80 124L88 88H78', [0.65, 0.78]);
-  for (const [way, cls] of [[-1, 'fine'], [1, '']] as const) plate.moving(`rotate(calc(${way * 24}deg * ${sway(1.7)}))`, [46, 104], () => plate.line('M46 104V123h5', [0.7, 0.82], cls).line('M46 90L50 100', [0.72, 0.82], cls));
-  plate.shape('M43 88H49L49.5 105H42.5Z', [0.68, 0.8]).shape(circle(47, 81, 5), [0.75, 0.88]).line('M42 80Q42 75 47 75.5Q52 76 52 80', [0.82, 0.92], 'violet strong');
-} };
-
-// ── What We Tried ──────────────────────────────────────────────────────────
-
-/** Each team's way has its board on a post. `turned`: how crooked it hangs, degrees. */
-function board(plate: Plate, name: string, way: 1 | -1, violet: boolean, turned = 0) {
-  plate.moving(`rotate(calc(${turned}deg * ${during([0.3, 0.5])}))`, [50, 11], () => {
-    plate.shape(straight(([[-34, -8.5], [32, -9], [41, 0], [32, 8.5], [-34, 9]] as Point[]).map(([x, y]): Point => [50 + way * x, 11 + y]), true), [0, 0.25], violet ? 'violet' : '');
-    plate.word(name, 50, 14.2, 0.22, `middle${violet ? ' violet' : ''}`);
-  });
-}
-/** Squeezed through a narrow waist, only what matters is left. */
-const autoencoder: Drawing = { high: 80, draw(plate) {
-  board(plate, 'autoencoder', 1, true);
-  plate.shape('M8 29L42 45V59L8 75Z', [0.25, 0.5]).shape('M92 29L58 45V59L92 75Z', [0.5, 0.75]).shape('M45 43H55V61H45Z', [0.4, 0.6], 'violet');
-  const given = trace(plate, 12, 52, 22, 8, 14), kept = smooth(along(12, (t): Point => [66 + 22 * t, 52 - 6 * Math.sin(t * TAU * 1.5)]));
-  plate.line(given, [0.45, 0.6]).gleam(given, 0.92, 2.8).line(kept, [0.7, 0.92], 'violet').gleam(kept, 1, 2.8, 'light');
-} };
-/** What it was shown it learns by heart; on anything else it gets worse. */
-const overfit: Drawing = { high: 80, draw(plate) {
-  board(plate, '1D ResNet', -1, false, -7);
-  plate.line('M10 28V76H96', [0.25, 0.4]);
-  const train = 'M12 34C26 60 46 68 92 71', val = 'M12 36C28 54 44 56 58 49S80 37 92 34';
-  plate.line(train, [0.4, 0.75]).gleam(train, 0.92, 3).line(val, [0.5, 0.88], 'violet').gleam(val, 0.92, 3, 'light').word('train', 64, 65, 0.7).word('val', 72, 33, 0.85, 'violet');
-} };
-/** An older recipe out of a paper: one filter along time, one across the channels. */
-const paperCnn: Drawing = { high: 80, draw(plate) {
-  board(plate, 'CNN', 1, false);
-  plate.shape('M4 28H36V78H4Z', [0.2, 0.4]).line('M9 35h16', [0.35, 0.42], 'strong').line('M9 43h22M9 48h20M9 53h22M9 58h17M9 67h22M9 72h14', [0.38, 0.55], 'fine');
-  arrow(plate, [40, 53], [50, 53], [0.5, 0.6]);
-  for (let i = 0; i < 5; i++) plate.line(`M56 ${33 + i * 10}H98`, [0.5 + i * 0.03, 0.65 + i * 0.03], 'fine');
-  plate.moving(`translateX(calc(13px + 13px * ${sway(5)}))`, [0, 0], () => plate.line('M56 29H70V37H56Z', [0.65, 0.78], 'violet').line('M60 42H66V78H60Z', [0.72, 0.88], 'violet'));
-} };
-
-// ── A few realizations ─────────────────────────────────────────────────────
-
-/** A seat on one leg falls over. */
-const oneLeg: Drawing = { high: 74, draw(plate) {
-  plate.moving(`rotate(calc(9deg * ${sway(3)}))`, [50, 58], () => plate.shape('M46 24H54L52 58H48Z', [0.2, 0.45]).shape('M20 14H80V24H20Z', [0, 0.25], 'dark'));
-  plate.line('M14 58H86', [0.4, 0.6], 'fine').word('angle', 50, 71, 0.55, 'middle').line('M12 16Q6 22 9 30M88 16Q94 22 91 30', [0.7, 0.9], 'violet');
-} };
-/** On three it stands. */
-const threeLegs: Drawing = { high: 74, draw(plate) {
-  [[22, 14, 'phase'], [50, 50, 'angle'], [78, 86, 'heel']].forEach(([top, foot, name], i) => { const x = top as number, y = foot as number, cls = i === 1 ? '' : 'violet'; plate.shape(`M${x - 4} 24H${x + 4}L${y + 2} 58H${y - 2}Z`, [0.2 + i * 0.12, 0.45 + i * 0.12], cls).word(name as string, y, 71, 0.45 + i * 0.12, `middle ${cls}`); });
-  for (const [foot, top] of [[14, 22], [50, 50], [86, 78]]) plate.gleam(`M${foot} 58L${top} 24`, 0.9, 2.6, 'light');
-  plate.shape('M12 14H88V24H12Z', [0, 0.25], 'dark').line('M2 58H98', [0.6, 0.85], 'fine');
-} };
-
-/** The end of a stride is the start of the next: round a circle, and the wave that makes. */
-const phase: Drawing = { high: 122, draw(plate) {
-  const X = 50, Y = 36, R = 29;
-  plate.shape(circle(X, Y, R), [0, 0.35]);
-  for (let i = 0; i < 4; i++) { const a = (i * TAU) / 4, out = (r: number) => `${X + Math.cos(a) * r} ${Y + Math.sin(a) * r}`; plate.line(`M${out(R - 5)}L${out(R + 4)}`, [0.3, 0.42], 'fine'); }
-  plate.moving('rotate(calc(var(--go) * 90deg))', [X, Y], () => plate.line(`M${X} ${Y}V${Y - R}`, [0.35, 0.5], 'violet').dot(X, Y - R, 3.6, 0.48, 'lit')).dot(X, Y, 1.5, 0.35, 'inked');
-  const wave = (start: number) => smooth(along(26, (t): Point => [6 + 88 * t, 96 - 14 * Math.sin(t * TAU * 1.5 + start)]));
-  plate.line('M4 96H97', [0.45, 0.55], 'fine').line(wave(0), [0.5, 0.9], 'violet').line(wave(TAU / 4), [0.55, 0.95]).gleam(wave(0), 1, 4, 'light').gleam(wave(TAU / 4), 1, 4).word('sin', 6, 121, 0.85, 'violet').word('cos', 78, 121, 0.9);
-} };
-
-// ── The Final Model ────────────────────────────────────────────────────────
-
-/** One tree: the channels are its roots, and it bears a heel, a phase and an angle. */
-const tree: Drawing = { high: 156, draw(plate) {
-  for (let i = 0; i < 9; i++) { const x = 10 + i * 10; plate.line(`M${x} 154Q${x + (50 - x) * 0.25} 134 ${50 + (x - 50) * 0.09} 118`, [i * 0.02, 0.25 + i * 0.02], 'fine'); }
-  plate.shape('M44 120Q47 104 45.5 88Q40 70 20 52L23 49.5Q42 62 48.5 76L48.5 38H51.5L51.5 76Q58 62 77 49.5L80 52Q60 70 54.5 88Q53 104 56 120Z', [0.2, 0.6], 'dark');
-  plate.word('TCN', 60, 104, 0.45);
-  for (const way of ['M50 120V76Q42 60 22 50', 'M50 120V38', 'M50 120V76Q58 60 78 50']) plate.gleam(way, 0.95, 3);
-  heel(plate, 16, 38, [0.5, 0.78]); phases(plate, 50, 22, [0.56, 0.84]); angle(plate, 84, 38, [0.62, 0.88]);
-  // Phase is told to the angle.
-  plate.line('M65 20Q76 16 81 22M77.5 21.5L81 22L81.5 18', [0.88, 0.97], 'violet');
-} };
-
-/** Every layer looks twice as far back as the one under it. */
-const dilated: Drawing = { high: 84, draw(plate) {
-  const COLS = 8, LAYERS = [8, 30, 52, 74], at = (col: number) => 7 + col * 12.3;
-  for (let layer = 1; layer < LAYERS.length; layer++) {
-    const reach = 2 ** (LAYERS.length - 1 - layer), seen = layer === 1 ? [7] : layer === 2 ? [7, 3] : [7, 5, 3, 1];
-    for (const col of seen) for (const from of [col, col - reach]) plate.line(`M${at(from)} ${LAYERS[layer]}L${at(col)} ${LAYERS[layer - 1]}`, [0.7 - layer * 0.15, 0.95 - layer * 0.15], 'violet');
-  }
-  // What was heard long ago gets to the last cell, by two ways.
-  const climb = (cols: number[]) => straight(cols.map((col, i): Point => [at(col), LAYERS[3 - i]]));
-  plate.gleam(climb([0, 1, 3, 7]), 1, 3, 'light').gleam(climb([7, 7, 7, 7]), 1, 3, 'light');
-  LAYERS.forEach((y, layer) => { for (let col = 0; col < COLS; col++) { const top = layer === 0 && col === COLS - 1; plate.shape(circle(at(col), y, top ? 4.5 : 2.8), [0.45 - layer * 0.12, 0.6 - layer * 0.12], top ? 'violet' : ''); } });
-} };
-
-/** The heel is not told to the angle: they only grow from the same root. */
-const notFed: Drawing = { high: 84, draw(plate) {
-  heel(plate, 18, 18, [0, 0.3]); angle(plate, 82, 18, [0.1, 0.4]);
-  plate.line('M36 18H64', [0.4, 0.5], 'dotted'); pressed(plate, [50, 18], 2.6, 0, () => cross(plate, 50, 18, [0.5, 0.6]));
-  for (const way of ['M50 74C50 54 22 58 18 34', 'M50 74C50 54 78 58 82 34']) plate.line(way, [0.55, 0.85]).gleam(way, 0.92, 2.6);
-  plate.shape(circle(50, 74, 7), [0.7, 0.88], 'violet').word('TCN', 62, 78, 0.85, 'violet');
-} };
-
-/** The stages of training are stones, each laid on the ones before. `count` of them lie here; the last has just come down. */
-const STONES = [{ x: 50, half: 38, deep: 12 }, { x: 53, half: 27, deep: 11 }, { x: 48, half: 17, deep: 10 }];
-const STONE_HIGH = 23;
-function stones(plate: Plate, high: number, count: number, violet: (i: number) => boolean) {
-  plate.line(`M4 ${high - 1}Q50 ${high - 6} 97 ${high - 1}`, [0, 0.2]);
-  STONES.slice(0, count).forEach(({ x, half, deep }, i) => {
-    const y = high - 15 - i * STONE_HIGH, at = 0.08 + i * 0.12, last = i === count - 1, start = last ? 0.4 : at, cls = violet(i) ? 'violet' : '';
-    plate.moving(last ? `translateY(calc(-14px * (1 - ${during([0.62, 0.82])}))) rotate(calc(2.2deg * ${sway(3.4)}))` : 'none', [x, y + (last ? deep : 0)], () => {
-      plate.shape(`M${x - half} ${y + 3}Q${x - half + 2} ${y - deep} ${x - half * 0.3} ${y - deep}Q${x + half * 0.9} ${y - deep - 2} ${x + half} ${y}Q${x + half - 2} ${y + deep} ${x} ${y + deep - 0.5}Q${x - half + 1} ${y + deep} ${x - half} ${y + 3}Z`, [start, start + 0.22], cls).word(String(i + 1), x, y + 3.5, start + 0.2, `middle ${cls}`);
-    });
-  });
-}
-const first: Drawing = { high: 32, draw: (plate) => stones(plate, 32, 1, () => true) };
-/** The first is frozen while the second is laid. */
-const second: Drawing = { high: 58, draw(plate) {
-  stones(plate, 58, 2, (i) => i === 1);
-  plate.moving('rotate(calc(var(--go) * 24deg))', [76, 43], () => { for (let i = 0; i < 3; i++) plate.raw(`<g transform="rotate(${i * 60} 76 43)">`).line('M76 36.5V49.5M74 38.5L76 40.5L78 38.5M74 47.5L76 45.5L78 47.5', [0.7, 0.88], 'violet').raw('</g>'); });
-} };
-const third: Drawing = { high: 84, draw: (plate) => stones(plate, 84, 3, () => true) };
-
-// ── Where It Landed ────────────────────────────────────────────────────────
 
 /** Eight people walked; for six the heel was heard. */
-const landed: Drawing = { high: 122, draw(plate) {
-  const LOST = [3, 6];
-  for (let i = 0; i < 8; i++) {
-    const left = i % 2 === 0, x = left ? 36 : 66, y = 11 + i * 13.6, lost = LOST.includes(i), at = i * 0.11;
-    plate.raw(`<g transform="translate(${x} ${y}) rotate(${left ? 8 : -8}) scale(0.8)">`);
+const footprints: Drawing = { wide: STRIP, high: 40, draw(plate) {
+  const COUNT = 8, LOST = [3, 6];
+  for (let i = 0; i < COUNT; i++) {
+    const left = i % 2 === 0, lost = LOST.includes(i), at = i * 0.1;
+    plate.raw(`<g transform="translate(${16 + i * 24} ${left ? 11 : 29}) rotate(${left ? -84 : -96}) scale(0.8)">`);
     // The steps are taken again, one after another.
     plate.moving(lost ? 'none' : `scale(calc(1 + 0.2 * ${beat(5, i / 10)}))`, [0, 2], () => {
-    plate.shape('M-6 -7Q0 -9 6 -7Q5 -13 0 -13Q-5 -13 -6 -7Z', [at, at + 0.08], lost ? 'faint' : 'violet').shape('M-5.5 -4Q0 -6 5.5 -4C4.5 1 9 4 7.5 10C6 16.5 -6 16.5 -7 10C-8 4 -4.5 1 -5.5 -4Z', [at + 0.04, at + 0.15], lost ? 'faint' : '');
-    if (!lost) for (const dy of [3, 7, 11]) plate.line(`M-4.5 ${dy}h9`, [at + 0.1, at + 0.16], 'fine');
+      plate.shape('M-6 -7Q0 -9 6 -7Q5 -13 0 -13Q-5 -13 -6 -7Z', [at, at + 0.08], lost ? 'faint' : 'violet').shape('M-5.5 -4Q0 -6 5.5 -4C4.5 1 9 4 7.5 10C6 16.5 -6 16.5 -7 10C-8 4 -4.5 1 -5.5 -4Z', [at + 0.04, at + 0.15], lost ? 'faint' : '');
+      if (!lost) for (const dy of [3, 7, 11]) plate.line(`M-4.5 ${dy}h9`, [at + 0.1, at + 0.16], 'fine');
     });
     plate.raw('</g>');
   }
-  plate.word('6 of 8', 0, 121, 0.9, 'violet');
+  plate.word('6 of 8', 205, 23, 0.9, 'violet');
 } };
 
-/** How often it names the right quarter of a stride, and how often a guess would. */
-const accuracy: Drawing = { high: 86, draw(plate) {
-  const X = 50, Y = 40, R = 32, HIT = 0.728, CHANCE = 0.25, on = (share: number, r = R) => { const a = share * TAU - TAU / 4; return `${(X + Math.cos(a) * r).toFixed(1)} ${(Y + Math.sin(a) * r).toFixed(1)}`; };
-  plate.shape(circle(X, Y, R), [0, 0.3]).shape(circle(X, Y, R - 9), [0.1, 0.35]);
-  const share = `M${on(0, R - 4.5)}A${R - 4.5} ${R - 4.5} 0 1 1 ${on(HIT, R - 4.5)}`;
-  plate.line(share, [0.3, 0.8], 'violet thick').gleam(share, 0.9, 3.2, 'light').line(`M${on(CHANCE, R - 11)}L${on(CHANCE, R + 5)}`, [0.7, 0.8], 'strong');
-  plate.word('72.8%', X, Y + 3.2, 0.78, 'middle violet').word('25%', 88, Y + 16, 0.8);
+// ── In the text ────────────────────────────────────────────────────────────
+
+/** The end of a stride is the start of the next: a hand goes round, and its height and breadth run off as two waves with no jump in them. */
+const roundAndRound: Drawing = { wide: 380, high: 72, draw(plate) {
+  const X = 34, Y = 36, R = 27, WAVES_FROM = 84, WAVES_LONG = 260, WAVE = 92, A_ROUND = 4;
+  plate.shape(circle(X, Y, R), [0, 0.3]);
+  for (let i = 0; i < 4; i++) { const a = (i * TURN) / 4, out = (r: number) => `${X + Math.cos(a) * r} ${Y + Math.sin(a) * r}`; plate.line(`M${out(R - 5)}L${out(R + 4)}`, [0.25, 0.35], 'fine'); }
+  plate.moving(`rotate(calc(var(--go) * ${-360 / A_ROUND}deg))`, [X, Y], () => plate.line(`M${X} ${Y}h${R}`, [0.3, 0.45], 'violet').dot(X + R, Y, 3.4, 0.42, 'lit')).dot(X, Y, 1.5, 0.3, 'inked');
+  plate.line(`M${WAVES_FROM} ${Y}h${WAVES_LONG}`, [0.4, 0.6], 'fine');
+  const wave = (start: number) => smooth(along(72, (t): Point => { const x = -WAVE + (WAVES_LONG + WAVE) * t; return [x, Y - R * Math.sin(start - (x / WAVE) * TURN)]; }));
+  // A picture of its own, so that the waves are cut off where they start and end.
+  plate.raw(`<svg x="${WAVES_FROM}" y="0" width="${WAVES_LONG}" height="72">`);
+  plate.moving(`translateX(calc(mod(var(--go), ${A_ROUND}) * ${WAVE / A_ROUND}px))`, [0, 0], () => plate.line(wave(TURN / 4), [0.5, 0.95]).line(wave(0), [0.45, 0.9], 'violet'));
+  plate.raw('</svg>');
+  // The hand's height is where the wave sets out.
+  plate.moving(`translateY(calc(${-R}px * sin(var(--go) * ${360 / A_ROUND}deg)))`, [0, 0], () => plate.dot(WAVES_FROM, Y, 2.6, 0.5, 'lit'));
+  plate.word('sin', WAVES_FROM + WAVES_LONG + 10, 29, 0.85, 'violet').word('cos', WAVES_FROM + WAVES_LONG + 10, 49, 0.9);
 } };
 
-/** Eight trees in the same ground: most do well, two lag, one never came up. */
-const people: Drawing = { high: 68, draw(plate) {
-  const HIGH = [46, 50, 26, 48, 4, 52, 30, 47];
-  HIGH.forEach((high, i) => {
-    const x = 9 + i * 11.8, foot = 60 - (i % 2) * 3, at = i * 0.09, half = Math.min(6, high * 0.16), stub = high < 10;
-    if (stub) { plate.line(`M${x - 3} ${foot}v-5l6 -1v6`, [at, at + 0.2], 'violet').line(`M${x - 4} ${foot - 12}l8 -4`, [at + 0.15, at + 0.25], 'violet dotted'); return; }
+/** How often it names the right quarter of a stride. */
+const accuracy: Drawing = { wide: 16, high: 16, draw(plate) {
+  const MIDDLE = 8, R = 6, HIT = 0.728, a = HIT * TURN - TURN / 4;
+  plate.line(circle(MIDDLE, MIDDLE, R), [0, 0.3], 'fine').line(`M${MIDDLE} ${MIDDLE - R}A${R} ${R} 0 1 1 ${(MIDDLE + Math.cos(a) * R).toFixed(1)} ${(MIDDLE + Math.sin(a) * R).toFixed(1)}`, [0.3, 1], 'violet thick');
+} };
+
+/** The top, for now, and higher ground behind it. Before it stand eight trees: most did well, two lag, one never came up. */
+const summit: Drawing = { wide: 300, high: 96, draw(plate) {
+  const FOOT = 90, TREES = [46, 50, 26, 48, 4, 52, 30, 47], PEAK = 188;
+  plate.line(`M2 ${FOOT + 1}Q90 ${FOOT - 5} ${PEAK + 4} ${FOOT}`, [0, 0.4], 'fine');
+  TREES.forEach((high, i) => {
+    const x = 16 + i * 21, foot = FOOT - 1 - (i % 2) * 2, at = i * 0.07, half = Math.min(6.5, high * 0.17);
+    if (high < 10) { plate.line(`M${x - 3} ${foot}v-5l6 -1v6`, [at, at + 0.2], 'violet'); return; }
     plate.moving(`skewX(calc(3deg * ${sway(4.5, i * 0.07)}))`, [x, foot], () => plate.line(`M${x} ${foot}v${-high * 0.2}`, [at, at + 0.1]).shape(`M${x - half} ${foot - high * 0.18}L${x} ${foot - high * 0.62}L${x + half} ${foot - high * 0.18}Z`, [at + 0.05, at + 0.2]).shape(`M${x - half * 0.75} ${foot - high * 0.48}L${x} ${foot - high}L${x + half * 0.75} ${foot - high * 0.48}Z`, [at + 0.12, at + 0.28]));
   });
-  plate.line('M1 63Q50 56 99 63', [0, 0.4], 'fine');
+  plate.raw(`<g transform="translate(${PEAK} 0)">`);
+  plate.line('M44 62L66 34L74 42L84 28L108 60', [0.3, 0.55], 'fine').shape('M1 90L24 60L31 66L46 40L58 58L64 54L88 90Z', [0.2, 0.6]).line('M46 40L43 54L49 60L45 70M24 60L23 69L28 74', [0.5, 0.65], 'fine');
+  plate.line('M46 40V10', [0.6, 0.75], 'strong').moving(`skewY(calc(7deg * ${sway(2.4)}))`, [46, 17], () => plate.shape('M46 10L70 17L46 25Z', [0.72, 0.92], 'violet'));
+  plate.raw('</g>');
 } };
 
-/** The top, for now, and higher ground behind it. */
-const summit: Drawing = { high: 92, draw(plate) {
-  plate.line('M44 62L66 34L74 42L84 28L99 50', [0.1, 0.4], 'fine').shape('M1 90L24 60L31 66L46 40L58 58L64 54L88 90Z', [0, 0.45]).line('M46 40L43 54L49 60L45 70M24 60L23 69L28 74', [0.35, 0.55], 'fine');
-  plate.line('M46 40V10', [0.5, 0.65], 'strong').moving(`skewY(calc(7deg * ${sway(2.4)}))`, [46, 17], () => plate.shape('M46 10L70 17L46 25Z', [0.62, 0.85], 'violet'));
-} };
+// ── As the marks of a list ─────────────────────────────────────────────────
+
+/** What the model says grows from one stem, a sprout to each point of the list. `STEM_ABOVE`: how far it reaches up to the point before, px. */
+const STEM_X = 5, SPROUT: Point = [31, 12], SPROUT_SIZE = 0.8, STEM_ABOVE = 12;
+function sprout(sign: (plate: Plate, x: number, y: number, turn: Turn) => unknown, order: number, last = false): Drawing {
+  return { wide: 46, high: 'passage', draw(plate) {
+    const [x, y] = SPROUT, from = order * 0.15, branch = `M${STEM_X} ${-STEM_ABOVE}C${STEM_X} ${y - 4} ${STEM_X + 3} ${y} ${x - 14 * SPROUT_SIZE} ${y}`;
+    if (!last) plate.raw(`<svg y="0" overflow="visible" height="100%"><line class="draws" pathLength="1" style="--from:${from};--long:30" x1="${STEM_X}" y1="${-STEM_ABOVE}" x2="${STEM_X}" y2="100%"/></svg>`);
+    plate.line(branch, [from + 0.1, from + 0.35]).gleam(branch, 0.95, 3);
+    plate.raw(`<g transform="translate(${x} ${y}) scale(${SPROUT_SIZE})">`); sign(plate, 0, 0, [from + 0.3, from + 0.6]); plate.raw('</g>');
+  } };
+}
+
+/** The stages of training are stones, each laid on the ones before. The first is frozen while the second is laid. */
+const STONES = [{ x: 24, half: 22 }, { x: 25, half: 16 }, { x: 23, half: 11 }], STONE_HIGH = 16;
+function stones(count: number, violet: (i: number) => boolean): Drawing {
+  const high = count * STONE_HIGH + 4;
+  return { wide: 48, high, draw(plate) {
+    STONES.slice(0, count).forEach(({ x, half }, i) => {
+      const foot = high - 2 - i * STONE_HIGH, top = foot - STONE_HIGH + 1, last = i === count - 1, start = last ? 0.35 : i * 0.12, cls = violet(i) ? 'violet' : '';
+      plate.moving(last ? `translateY(calc(-9px * (1 - ${during([0.6, 0.8])}))) rotate(calc(2deg * ${sway(3.4)}))` : 'none', [x, foot], () => {
+        plate.shape(`M${x - half} ${foot - 5}Q${x - half + 1} ${top} ${x - half * 0.3} ${top}Q${x + half * 0.9} ${top - 1} ${x + half} ${foot - 7}Q${x + half - 1} ${foot} ${x} ${foot}Q${x - half} ${foot} ${x - half} ${foot - 5}Z`, [start, start + 0.22], cls);
+        if (last) plate.word(String(count), x, foot - 4, start + 0.2, `middle ${cls}`);
+      });
+    });
+  } };
+}
 
 export const NEUROTECH: PostDrawings = {
-  headings: { 'eeg-data-is-not-fun': noise, 'cleaning-up-the-signal': cleaning, 'getting-a-baseline': regression, 'the-dataset-problem': two, 'the-final-model': tree, 'where-it-landed': landed },
+  headings: { 'eeg-data-is-not-fun': blink, 'cleaning-up-the-signal': cleaning, 'getting-a-baseline': flatGuess, 'the-dataset-problem': eightPeople, 'where-it-landed': footprints },
+  headingsPlace: 'title',
   passages: [
-    { says: 'infer how their leg is moving', drawing: intent }, { says: 'relies on invasive, intracranial electrodes', drawing: outside },
-    { says: 'peaks in the smoothed ankle trajectory', drawing: peaks },
-    { says: 'a simple CNN-LSTM', drawing: cnnLstm }, { says: 'almost exclusively predicting the', drawing: mean },
-    { says: 'multiple treadmill-walking trials', drawing: eight },
-    { says: 'self-supervised autoencoder', drawing: autoencoder }, { says: 'Another team tried', drawing: overfit }, { says: 'a very specific CNN architecture', drawing: paperCnn },
-    { says: 'could not be the only supervision signal', drawing: oneLeg }, { says: 'The better framing was multi-task', drawing: threeLegs }, { says: 'Phase is circular', drawing: phase },
-    { says: 'The core model is a', drawing: dilated }, { says: 'Heel-strike plays a quieter role', drawing: notFed },
-    { says: 'Train the TCN on heel-strike detection', drawing: first }, { says: 'Freeze the TCN', drawing: second }, { says: 'Unfreeze everything', drawing: third },
-    { says: '72.8% mean accuracy', drawing: accuracy }, { says: 'collapsed to near zero', drawing: people }, { says: 'The main lesson was', drawing: summit },
+    { says: 'relies on invasive, intracranial electrodes', place: 'wrapped', drawing: electrodes },
+    { says: 'Phase is circular', place: 'below', drawing: roundAndRound },
+    { says: 'binary heel-strike output', place: 'mark', drawing: sprout(heel, 0) }, { says: '4-class gait-phase prediction', place: 'mark', drawing: sprout(phases, 1) }, { says: 'predicted joint angle', place: 'mark', drawing: sprout(angle, 2, true) },
+    { says: 'Train the TCN on heel-strike detection', place: 'mark', drawing: stones(1, () => true) }, { says: 'Freeze the TCN', place: 'mark', drawing: stones(2, (i) => i === 1) }, { says: 'Unfreeze everything', place: 'mark', drawing: stones(3, () => true) },
+    { says: '72.8% mean accuracy', place: { after: '72.8% mean accuracy</strong>' }, drawing: accuracy },
+    { says: 'The main lesson was', place: 'below', drawing: summit },
   ],
 };
