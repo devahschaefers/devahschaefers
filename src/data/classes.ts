@@ -1,8 +1,8 @@
 export interface Course {
   code: string;
   title: string;
-  units: number;
-  grade: string;
+  units?: number;
+  grade?: string;
   taughtAt?: { name: string; url: string };
 }
 
@@ -13,14 +13,23 @@ export interface Semester {
 }
 
 export const semesters: Semester[] = [
-  // {
-  //   id: 'summer-2026',
-  //   label: 'Summer 2026',
-  //   courses: [
-  //     { code: 'ANTHRO 2AC', title: 'Introduction to Archaeology', units: 4.0, grade: 'EPN' },
-  //     { code: 'COMPSCI 61C', title: 'Great Ideas of Computer Architecture', units: 4.0, grade: 'GRD' },
-  //   ],
-  // },
+  {
+    id: 'fall-2026',
+    label: 'Fall 2026',
+    courses: [
+      { code: 'CYPLAN 98', title: 'Special Group Study' },
+      { code: 'DATA C101', title: 'Data Engineering' },
+      { code: 'DATA 197', title: 'Field Studies in Data Science' },
+      { code: 'EECS 126', title: 'Probability and Random Processes' },
+    ],
+  },
+  {
+    id: 'summer-2026',
+    label: 'Summer 2026',
+    courses: [
+      { code: 'COMPSCI 61C', title: 'Great Ideas of Computer Architecture', units: 4.0, grade: 'GRD' },
+    ],
+  },
   {
     id: 'spring-2026',
     label: 'Spring 2026',

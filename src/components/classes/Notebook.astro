@@ -8,8 +8,8 @@ import { coil, COIL_WIDE, coilRound, COVER, cover, coverInside } from './noteboo
 import { datedSemesters } from './semesters';
 
 const semesters = datedSemesters();
-/** The first page holds the heading and the newest two. */
-const ON_FIRST_PAGE = 2;
+/** The first page holds the heading and the newest three. */
+const ON_FIRST_PAGE = 3;
 const pages = [semesters.slice(0, ON_FIRST_PAGE), semesters.slice(ON_FIRST_PAGE)];
 /** The wire is drawn longer than any page and cut off at its foot. */
 const LONGEST = 1900;
