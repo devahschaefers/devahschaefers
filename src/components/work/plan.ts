@@ -37,7 +37,13 @@ export interface PlannedPiece extends WorkPiece {
   /** the top of the name tag under the limb */
   tagY: number;
 }
-export interface PlannedYear { year: number; top: number; bottom: number }
+export interface PlannedYear {
+  year: number;
+  top: number;
+  /** under the first of its months: here its date is cut */
+  dateTop: number;
+  bottom: number;
+}
 export interface WorkPlan {
   kind: PlanKind;
   years: PlannedYear[];
@@ -54,8 +60,10 @@ export interface WorkPlan {
 const LATEST_YEAR = 2026;
 
 interface Shape {
-  /** each year's height, newest first: long empty stretches are shorter, never out of order */
-  yearHeights: Record<number, number>;
+  /** how high each year's twelve months are, newest first: long empty stretches are shorter, never out of order */
+  monthsHeights: Record<number, number>;
+  /** the room for a year's date, below its months: what was done that year stands above it */
+  dateRoom: number;
   /** the first year's top */
   top: number;
   /** what is left of the first year (its months before the oldest piece are cut off) */
@@ -72,16 +80,16 @@ interface Shape {
 
 const SHAPES: Record<PlanKind, Shape> = {
   wide: {
-    yearHeights: { 2026: 240, 2025: 620, 2024: 300, 2023: 250, 2022: 235, 2021: 150 },
-    top: 150, ground: 110, footHalf: 64, topHalf: 52, standX: 186,
+    monthsHeights: { 2026: 230, 2025: 620, 2024: 260, 2023: 220, 2022: 200, 2021: 50 },
+    dateRoom: 70, top: 90, ground: 100, footHalf: 64, topHalf: 52, standX: 186,
     limbLength: 268, limbFootWidth: 25, limbTipWidth: 3.6,
-    limbAt: { 'neurotech-eeg': 306, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1122, cubesat: 1402 },
+    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1186, cubesat: 1512 },
   },
   narrow: {
-    yearHeights: { 2026: 420, 2025: 1200, 2024: 440, 2023: 250, 2022: 250, 2021: 160 },
-    top: 60, ground: 90, footHalf: 25, topHalf: 20, standX: 172,
+    monthsHeights: { 2026: 360, 2025: 1000, 2024: 345, 2023: 235, 2022: 205, 2021: 40 },
+    dateRoom: 78, top: 60, ground: 90, footHalf: 25, topHalf: 20, standX: 172,
     limbLength: 268, limbFootWidth: 15, limbTipWidth: 2.8,
-    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 655, 'open-project-platform': 880, 'chess-rag': 1330, 'classroom-scraper': 1815, cubesat: 2030 },
+    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 590, 'open-project-platform': 815, 'chess-rag': 1203, 'classroom-scraper': 1690, cubesat: 1876 },
   },
 };
 
@@ -129,16 +137,17 @@ export function planWork(kind: PlanKind): WorkPlan {
   const shape = SHAPES[kind];
   const years: PlannedYear[] = [];
   let y = shape.top;
-  for (let year = LATEST_YEAR; year in shape.yearHeights; year--) {
-    years.push({ year, top: y, bottom: y + shape.yearHeights[year] });
-    y += shape.yearHeights[year];
+  for (let year = LATEST_YEAR; year in shape.monthsHeights; year--) {
+    const dateTop = y + shape.monthsHeights[year], bottom = dateTop + shape.dateRoom;
+    years.push({ year, top: y, dateTop, bottom });
+    y = bottom;
   }
   // The oldest piece begins partway through its year; the months before it are below ground.
   const footY = y + shape.ground;
   /** The y of a point in time: months run up the trunk, January lowest. */
   const at = ([year, month]: Month, share: number) => {
-    const { top, bottom } = years.find((entry) => entry.year === year)!;
-    return bottom - (bottom - top) * (month - 1 + share) / MONTHS;
+    const { top, dateTop } = years.find((entry) => entry.year === year)!;
+    return dateTop - (dateTop - top) * (month - 1 + share) / MONTHS;
   };
   const spans = WORK_PIECES.map(({ from, to }) => ({ top: at(to === 'present' ? [LATEST_YEAR, MONTHS] : to, 1), bottom: at(from, 0) }));
   const base = { kind, years, footY, height: footY + 24, footHalf: shape.footHalf, topHalf: shape.topHalf };

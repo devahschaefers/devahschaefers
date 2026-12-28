@@ -112,8 +112,9 @@ clearing. That is why the camera lands on the trunk it flew to.
 The years are cut into the bark (`work/carving.ts`). They are drawings, not
 type: each digit is a few V-shaped knife cuts with a dark wall towards the
 light and a lit one across from it, made anew every time so that no two are
-alike. A date stands under a notch in each edge of the trunk, where its year
-begins, or, with its notches, below the limb that is in the way there. On a phone the date is cut in two
+alike. A date stands at the foot of its year, below everything done in it, and
+a notch in each edge of the trunk under it is where that year began. `dateRoom`
+in the plan keeps the limbs clear of it. On a phone the date is cut in two
 rows. For screen readers the years are a line of text in `WorkTree.astro`. How
 long a job lasted is told only by the dates on its tag.
 
@@ -133,7 +134,7 @@ right) and `narrow` (a phone: all on the right, in date order).
    Without one it is a parcel.
 5. Look at the page at 2560, 1440 and phone width: tags and objects need
    clear air round them. If a year is too crowded, give it more height
-   (`yearHeights`). In a new year, raise `LATEST_YEAR` and give it a height;
+   (`monthsHeights`). In a new year, raise `LATEST_YEAR` and give it a height;
    the carving can already cut 0 to 6, a 7 needs its cuts in `DIGITS`.
 
 ## The trip
