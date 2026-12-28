@@ -1,21 +1,7 @@
-// SKETCH. What is printed on the trail map: trees and tents, the hills' height
-// lines in the corner, and the compass at the end of the trail.
+// SKETCH. What is printed on the trail map: the hills' height lines in the
+// corner, and the compass at the end of the trail.
 import { Pen, type Point } from '../../ink/pen';
 import { curveThrough } from '../../work/trunk';
-
-
-function fir(pen: Pen, x: number, y: number, high: number) {
-  const half = high * 0.3;
-  pen.line('ink-line', [[x, y], [x, y - high * 0.2]], 0);
-  for (const [from, to, wide] of [[0.16, 0.62, 1], [0.42, 0.84, 0.76], [0.66, 1.04, 0.5]]) pen.shape('leafy', [[x - half * wide, y - high * from], [x, y - high * to], [x + half * wide, y - high * from]], 0.6);
-}
-function tent(pen: Pen, x: number, y: number) {
-  pen.shape('leafy', [[x - 13, y], [x - 2, y - 17], [x + 12, y]], 0.5).shape('dark', [[x - 6, y], [x - 2, y - 17], [x + 3, y]], 0.4).line('ink-line', [[x - 2, y - 17], [x - 1, y - 21]], 0);
-}
-
-/** What grows along the trail, its foot at 0, 0. */
-export const firTree = () => { const pen = new Pen(63); fir(pen, 0, 0, 30); return pen.take(); };
-export const camp = () => { const pen = new Pen(12); tent(pen, 0, 0); return pen.take(); };
 
 /** Height lines round a hilltop beyond the page's corner. */
 export const HILL = { wide: 330, high: 190 };

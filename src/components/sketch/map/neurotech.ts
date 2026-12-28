@@ -131,7 +131,6 @@ function stones(count: number, violet: (i: number) => boolean): Drawing {
 
 export const NEUROTECH: PostDrawings = {
   headings: { 'cleaning-up-the-signal': cleaning, 'the-dataset-problem': eightPeople },
-  headingsPlace: 'title',
   passages: [
     { says: 'relies on invasive, intracranial electrodes', place: 'wrapped', drawing: electrodes },
     { says: 'buried under eye blinks', place: 'wrapped', drawing: blink },
@@ -139,7 +138,7 @@ export const NEUROTECH: PostDrawings = {
     { says: 'Phase is circular', place: 'below', drawing: roundAndRound },
     { says: 'binary heel-strike output', place: 'mark', drawing: sprout(heel, 0) }, { says: '4-class gait-phase prediction', place: 'mark', drawing: sprout(phases, 1) }, { says: 'predicted joint angle', place: 'mark', drawing: sprout(angle, 2, true) },
     { says: 'Train the TCN on heel-strike detection', place: 'mark', drawing: stones(1, () => true) }, { says: 'Freeze the TCN', place: 'mark', drawing: stones(2, (i) => i === 1) }, { says: 'Unfreeze everything', place: 'mark', drawing: stones(3, () => true) },
-    { says: '72.8% mean accuracy', place: { after: '72.8% mean accuracy</strong>' }, drawing: accuracy },
+    { says: '72.8% mean accuracy', place: { after: '72.8% mean accuracy' }, drawing: accuracy },
     { says: 'The main lesson was', place: 'below', drawing: summit },
   ],
 };
