@@ -59,6 +59,10 @@ the signpost (`[data-trail]`, `[data-post]`, `[data-board]`), the book and the
 backpack (`[data-belonging]`). `trip/camera.ts` knows how deep each stands and
 where it is seen from anywhere (`poseAt`, `standing`).
 
+The owl sits on the name when the page is first shown (`docs/forest.md`), so it
+has to come in with the words, not with the wood. It flies off once the intro is
+over; `intro:check` waits for it to land.
+
 ## Tools
 
 All use `dist/`, so `bun run build` first (4 s). They take turns by

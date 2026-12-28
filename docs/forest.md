@@ -34,6 +34,14 @@ px in the viewport, and time is seconds.
 - `owl.ts`, `pecker.ts`, `insects.ts`, `walkers.ts` and `bear.ts` each hold
   one kind of resident. `creatures.ts` makes them and steps them in a fixed
   order.
+- `owl-flight.ts` is the owl's one flight, as a function of time. When the
+  home page is loaded the owl first sits on the name in the greeting
+  (`[data-name-perch]`), and flies to its board on the signpost to draw the eye
+  there. `present/host.ts` decides when it waits and when it goes: once per
+  load of the home page, not with reduced motion, and not when home is reached
+  from another page (the owl is then on its board). A trip that starts sooner
+  puts it on its board at once. When it lands the page hears
+  `forest:owl-landed`, and the board gives under it (`Nav.astro`).
 
 **`paint/`** turns world state into marks.
 

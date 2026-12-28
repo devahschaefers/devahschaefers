@@ -60,6 +60,9 @@ touched by any of this. Added round them:
   page, `WORK_ZOOM` times smaller. It should not be noticed.
 - **The book and the backpack** (`forest/world/belongings.ts`). They are not
   links and have no label. When their board is pointed at, they answer.
+- **The kettle** (`camp/kettle.ts`) boils when it is clicked: it swings, the
+  lid rattles, it steams and boils over into the fire. All of it is short
+  animations that are gone when it is done.
 - **The campfire** (`camp/`). `flicker.ts` moves it on one slow timer. Do not
   turn that into CSS animations, not even stepped ones: while any of them
   runs, Firefox composites the whole page 60 times a second.

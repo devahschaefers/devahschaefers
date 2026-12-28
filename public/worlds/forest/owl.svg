@@ -2,7 +2,7 @@
 <title>Tawny owl. Separate facial disc, blinking eyes and cursor pupils; a wing for flight, its right one, on the shoulder.</title>
 <desc>Original forest ink drawing. Editable SVG rig; upper-left light, charcoal paper, muted ink and violet.</desc>
 <g id="body" data-part="body" data-pivot="0 0" transform="">
-<path d="M-18 -47 Q-23 -37 -19 -18 L-15 -11 L-14 -5 L-10 -7 L-7 -2 L-4 -4 L0 0 L4 -4 L7 -2 L10 -7 L14 -5 L15 -11 Q23 -26 18 -47Z" fill="#201f24" stroke="#9a968e" data-fill="paper" data-stroke="ink" stroke-width="1" opacity="1"/>
+<path d="M-18 -47 Q-23 -37 -19 -18 L-15 -11 L-14 -5 L-10 -7 L-7 -2 L-4 -4 L0 0 L4 -4 L7 -2 L10 -7 L14 -5 L15 -11 Q23 -26 18 -47" fill="#201f24" stroke="#9a968e" data-fill="paper" data-stroke="ink" stroke-width="1" opacity="1"/>
 <path d="M-15 -41 Q-22 -22 -12 -11 L-10 -28 M15 -41 Q22 -22 12 -11 L10 -28 M-17 -29 L-12 -23 M-17 -24 L-12 -18 M17 -29 L12 -23 M17 -24 L12 -18" fill="none" stroke="#9a968e" data-fill="none" data-stroke="ink" stroke-width="0.7" opacity="1"/>
 <path d="M-10 -35q2 5 4 0" fill="none" stroke="#9a968e" data-fill="none" data-stroke="ink" stroke-width="0.7" opacity="1"/>
 <path d="M-2 -35q2 5 4 0" fill="none" stroke="#9a968e" data-fill="none" data-stroke="ink" stroke-width="0.7" opacity="1"/>

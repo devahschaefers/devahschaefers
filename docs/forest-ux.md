@@ -347,5 +347,6 @@ front of the paragraph you are reading.
   would hang more naturally, but rotated text blurs under the site zoom.
 - A hardware-browser profile of the two-canvas scene on a phone; headless
   timings on this host are not evidence either way.
-- The owl's hop has no wings because owl.svg has none; a wing part would
-  let it flap for the longer jumps.
+- (Done, December 2026.) The owl had no wings. It has now, and flies from the
+  name to the signpost; see `world/owl-flight.ts` and `docs/forest.md`. From
+  board to board it still hops.
