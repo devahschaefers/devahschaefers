@@ -118,6 +118,8 @@ async function play(way: 'over' | 'back') {
   const cut = cutLeaf(list, post, size), { strips } = cut, duration = SECONDS[way] * 1000;
   holder = cut.holder;
   document.body.append(holder);
+  // From here on the leaf is where the page was when it was cut.
+  for (const sign of READS_ON) addEventListener(sign, readsOn, { passive: true });
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => bendAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   strips.forEach((strip, i) => playing.push(strip.animate(moments.map(({ hinge, each }) => ({ transform: `rotateY(${(-(i ? each : hinge)).toFixed(5)}rad)` })), { duration, fill: 'both', easing: 'linear' })));
   // Of the list only what is to the left of the leaf's free edge, of the post only what is to the right of it.
@@ -133,7 +135,6 @@ async function play(way: 'over' | 'back') {
   for (const animation of playing) animation.pause();
   await painted();
   if (isOver) return;
-  for (const sign of READS_ON) addEventListener(sign, readsOn, { passive: true });
   const start = Number(document.timeline.currentTime ?? performance.now());
   for (const animation of playing) animation.startTime = start;
   playing[0].finished.then(() => finish?.(), () => {});
