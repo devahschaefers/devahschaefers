@@ -108,15 +108,17 @@ const LONGEST = 1900;
 
   .label { font-size: 1rem; font-weight: 400; line-height: var(--pitch); color: var(--color-text); }
   .semester--future .label { color: var(--color-text-muted); }
-  .course { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; line-height: var(--pitch); }
-  .code { font-size: 0.78rem; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
-  .title { font-size: 0.88rem; color: var(--color-text-secondary); min-width: 0; }
+  .courses { container-type: inline-size; }
+  /* Fit the longest row in the notebook, but let it wrap at phone sizes. */
+  .course { font-size: clamp(calc(13px / var(--zoom)), 2.55cqi, 0.88rem); line-height: var(--pitch); }
+  .code { font-size: 0.9em; font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
+  .title { color: var(--color-text-secondary); }
   .semester--future .code { color: color-mix(in oklch, var(--color-text-muted) 60%, transparent); }
   .semester--future .title { color: color-mix(in oklch, var(--color-text-secondary) 50%, transparent); }
   /* High school: before Berkeley, in italics. */
   .semester--highschool .label { font-style: italic; font-weight: 500; color: white; }
   .semester--highschool :is(.code, .title) { font-style: italic; }
-  .at { font-size: 0.82rem; font-style: italic; color: var(--color-text-muted); text-decoration: none; }
+  .at { white-space: nowrap; font-size: 0.94em; font-style: italic; color: var(--color-text-muted); text-decoration: none; }
   .at:hover { color: var(--color-text-secondary); text-decoration: none; }
   .at:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
 
