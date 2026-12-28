@@ -179,6 +179,11 @@ const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wi
   @media (min-width: 2100px) {
     .place { --drawings: 1.4; --print: 0.92rem; --trunk-in: 104px; --fern-in: 118px; }
   }
+  /* A small window with a margin all the same: the words come first. */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .place { --free-margin: 112px; --drawings: 0.75; --print: 0.8rem; }
+    .print { padding-left: 42px; }
+  }
   /* A phone: the page has all the room there is. */
   @media (max-width: 1023px) {
     .place {
