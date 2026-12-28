@@ -29,6 +29,8 @@ const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wi
   ))}
   </div>
 
+  {/* While a page turns, only what is on one side of the leaf is seen through it (turn.ts). */}
+  <div data-book-opening>
   <div class="book" data-open-book>
     {pieces.map(([name, piece]) => <svg class={`ink piece piece--${name}`} data-drawn viewBox={pieceBox(piece)} style={sizes(piece)} preserveAspectRatio="none" aria-hidden="true" set:html={piece.ink} />)}
     <div class="left-page" data-left-page data-drawn aria-hidden="true"><i class="paper"><i class="worn"></i></i></div>
@@ -39,6 +41,7 @@ const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wi
       <div class="print" data-words><slot /></div>
     </div>
     <div class="ribbon" data-drawn data-ribbon aria-hidden="true"><svg class="ink" viewBox={end.box}><path d={end.d} /></svg></div>
+  </div>
   </div>
 </div>
 

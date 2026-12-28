@@ -123,14 +123,21 @@ async function play(way: 'over' | 'back') {
   const moments = Array.from({ length: STEPS + 1 }, (_, i) => bendAt(way === 'over' ? i / STEPS : 1 - i / STEPS));
   strips.forEach((strip, i) => playing.push(strip.animate(moments.map(({ hinge, each }) => ({ transform: `rotateY(${(-(i ? each : hinge)).toFixed(5)}rad)` })), { duration, fill: 'both', easing: 'linear' })));
   // Of the list only what is to the left of the leaf's free edge, of the post only what is to the right of it.
-  const book = here.querySelector<HTMLElement>('[data-open-book]')!, bookLeft = book.getBoundingClientRect().left / size.zoom, beyond = cut.right - cut.left - cut.wide;
+  const beyond = cut.right - cut.left - cut.wide;
   const edges = moments.map(({ reach, over }) => cut.left + cut.wide * reach + beyond * (1 - smoothstep(0, BEYOND_PAGE, over)));
-  /** `el`, whose left is at `left`, cut off at the leaf's edge. */
-  const wipe = (el: Element, left: number, keepsRight: boolean) => playing.push(el.animate(edges.map((edge) => ({
-    clipPath: keepsRight ? `inset(-100vh -100vw -100vh ${px(edge - left)})` : `inset(-100vh calc(100% - ${px(edge - left)}) -100vh -100vw)`,
-  })), { duration, fill: 'both', easing: 'linear' }));
-  wipe(left, 0, way === 'back');
-  wipe(book, bookLeft, way === 'over');
+  /**
+   * What `opening` shows, cut off at the leaf's edge: the opening, which clips, slides along with the edge, and all that is in it slides back as far.
+   * (Its clip-path moved instead, Firefox would draw both books anew for every frame.)
+   */
+  const wipe = (opening: HTMLElement, keepsRight: boolean) => {
+    const box = opening.getBoundingClientRect(), stays = (keepsRight ? box.left : box.right) / size.zoom;
+    // It is as wide as the window: no further than to the window's side, or it would leave the other one bare.
+    const slide = (el: Element, way: 1 | -1) => playing.push(el.animate(edges.map((edge) => ({ transform: `translateX(${px(way * ((keepsRight ? Math.max(edge, stays) : Math.min(edge, stays)) - stays))})` })), { duration, fill: 'both', easing: 'linear' }));
+    slide(opening, 1);
+    for (const shown of opening.children) slide(shown, -1);
+  };
+  wipe(left, way === 'back');
+  wipe(here.querySelector<HTMLElement>('[data-book-opening]')!, way === 'over');
   // It takes the browser a moment to paint the leaf: the time does not run until it is there.
   for (const animation of playing) animation.pause();
   await painted();
