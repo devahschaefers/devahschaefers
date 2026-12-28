@@ -21,6 +21,8 @@ src/
     work/                 the Work tree: plan, wood, objects, write-up
     book/                 the book: the small one in the clearing, the large
                           one that is read, and its way between them
+    post/                 a post in it: the drawings among its words, and the
+                          margin that shows how far it is read
     trip/                 the trip: camera.ts (what is where), route.ts (the way),
                           planes.ts (what it moves), trip.ts (with the router),
                           underway.ts (the trip now), places.ts and places/
@@ -313,27 +315,28 @@ Full and TLDR are one page; the switch is `WriteUp.astro`'s.
 ## Blogs, the book
 
 The page (`BookPlace.astro`) is the foot of the nearest trunk on the right,
-large and quiet, with the open book in front of it. There are three layouts,
-and they differ in how much of the book there is room for:
-
-- a large window (at least 2128 x 1286 screen px): both pages. The left one has
-  a pressed twig, or beside a post the thing it is about;
-- any other window: the right page, with the left half folded up at the side;
-- a phone: the right page, as long as what is on it. The page scrolls.
-
-Except on a phone nothing moves but the words: the right page is a scroller of
-its own, and `reading.ts` makes it behave as a page does (the wheel and the
-keys work anywhere, Back and Forward find a post where it was left).
+large and quiet, with the open book in front of it. The reader leans in over
+the right page: it has nearly all of the window, and of the left one only a
+strip is seen. The page is as long as what is on it, and it is the page itself
+that scrolls; the wood behind it stands still. On a phone it is the same book
+without the free margin.
 
 | file | what it is |
 | --- | --- |
-| `open-book.ts` | the open book of the page, SVG, in a fixed view |
+| `open-book.ts` | the open book's measures and its drawing, in three pieces: head, middle (as long as the page) and foot |
+| `wear.ts`, `paper.ts` | the worn edges of the paper in numbers; and as pictures, with the light on it, made when the site is built |
+| `Contents.astro` | the list of posts |
 | `large.ts` | the same book on a canvas, in any pose, for the trip |
 | `flight.ts` | the way between the clearing and the page |
 | `turn.ts` | a page turned, for a post opened or put back |
 | `scenery.ts`, `undergrowth.ts`, `pressed.ts` | trunk, ferns and grass; the twig |
 | `plates.ts` | their bitmaps while the camera moves |
 | `trip/places/blogs.ts` | the place as the trip knows it |
+| `components/post/` | what goes on in a post while it is read (below) |
+
+The small boards stand in a row above the book and scroll away with it. What
+drifts in the wood (moths, snow) drifts behind the book on this page, never
+over the words.
 
 **The way there.** The camera goes to the foot of the trunk: the page's trunk
 is lined up with the live one and comes in as that one goes. The book has a
@@ -347,13 +350,30 @@ picture only during a trip. If you change the look of one book, look at the
 other two (`draw.ts` in the clearing, `large.ts` in the air).
 
 **A page turned.** The leaf is made of upright strips, each hinged on the one
-before, with copies of the two pages on its sides. The old page is held in
-front of the new one until the leaf has covered it. A key that scrolls lays the
-page down at once.
+before, with copies of the two pages on its sides: the right one of the list
+and the left one of the post. To the left of its free edge is the list, to the
+right of it the post, whatever their lengths and however far down they are
+read. Both are cut off there by an opening that slides one way while what is in
+it slides the other, so the compositor does it all; a moving `clip-path` made
+Firefox draw both books anew in every frame. Whoever reads on (wheel, touch or
+a key) ends the turn at once.
 
-**A new post** needs nothing here: it is on the list and gets its page from
-its content file. For its drawing on the left page it uses the object of the
-piece of work it belongs to.
+**While a post is read** (`post/reading.ts`):
+
+- The indicator in the free margin (`post/margin/`) shows how far it is read:
+  signals down a net of nerve cells for the EEG post, a pencil line for every
+  other. It is the only thing that goes with the scroll.
+- The drawings among the words (`post/drawings/`) draw themselves in when they
+  come into view, in their own time, and move for as long as any of them can be
+  seen. A drawing beside a heading may only ask for what the reader has read up
+  to that heading.
+- With reduced motion everything is drawn from the start and stands still.
+
+**A new post** needs nothing here: it is on the list and gets its page, with
+the pencil in its margin, from its content file. At its head is the object of
+the piece of work it belongs to. For drawings of its own write a file like
+`post/drawings/neurotech.ts` (which heading or passage each belongs to, and how
+it is drawn) and name it in `post/drawings/index.ts`.
 
 ## Classes
 
@@ -412,7 +432,8 @@ same trips as the links.
 - Open and close a write-up from the middle of the page: the scroll must
   come back.
 - Go to Blogs and back twice: the book leans the first time and lies on its
-  face the second. Open a post, scroll, go Back and Forward.
+  face the second. Open a post, scroll, go Back and Forward, and home from the
+  middle of it.
 - Go to Classes and back, also from half way down a long page.
 - Look at 2560x1540, 1440x900, a low window (1280x720) and a phone. The words
   at home have nothing behind them, and no tag touches another.
