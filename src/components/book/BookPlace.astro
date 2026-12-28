@@ -11,6 +11,8 @@ import { WEAR, lightOnPaper, wornEdges } from './paper';
 import { BELOW, STANDS } from './scenery';
 import sceneryInk from './scenery.css?raw';
 
+interface Props { /** It runs out at the foot of the window however far it is read: its own foot is never seen. */ isEndless?: boolean }
+const { isEndless = false } = Astro.props;
 const hasMargin = Astro.slots.has('margin');
 const pieces = Object.entries(openBook()), end = ribbonEnd();
 const sizes = (piece: (typeof pieces)[number][1]) => { const { left, wide, from, high } = pieceSize(piece); return `--left:${left};--wide-of-page:${wide};--from:${from};--high-of-page:${high}`; };
@@ -20,7 +22,7 @@ const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wi
 const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => `--${name}:${value}`).join(';');
 ---
 
-<div class:list={['place', hasMargin && 'has-margin']} data-book-place style={measures}>
+<div class:list={['place', hasMargin && 'has-margin', isEndless && 'is-endless']} data-book-place style={measures}>
   <style is:inline set:html={sceneryInk}></style>
   <div class="scene" aria-hidden="true">
   {/* Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */}
@@ -66,6 +68,8 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
     /* How far the boards stand out above the page and below it. */
     --board-out: calc(0.046 * var(--page));
     --under-boards: 38px;
+    /* A page with little on it still runs on past the foot of the window, as a long one does: turned over, it is a page of the same book. */
+    --page-long: max(100%, 100lvh / var(--zoom));
     --free-margin: clamp(150px, 0.205 * var(--page), 232px);
     /* The drawings among the words and in the margin (post/). */
     --drawings: 1;
@@ -74,9 +78,10 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
     position: relative;
     flex: 1;
     padding: calc(var(--under-boards) + 0.5 * var(--board-out)) 0 calc(4.6rem + var(--board-out));
-    overflow-x: clip;
+    overflow: clip;
   }
 
+  .is-endless { --page-long: max(100% + 3 * var(--board-out), 100lvh / var(--zoom)); padding-bottom: 0; }
   .scene { position: fixed; inset: 0; overflow: clip; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); }
   .stand { position: absolute; bottom: 0; width: 0; height: 0; }
   .stand--ground { left: 50%; }
@@ -109,17 +114,18 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
   }
   .piece--head { top: calc(var(--from) * var(--page)); }
   /* It reaches into the head and the foot, so that no light comes through between two of them. */
-  .piece--middle { top: calc(0.03 * var(--page)); height: calc(100% - 0.06 * var(--page)); }
-  .piece--foot { top: calc(100% + var(--from) * var(--page)); }
+  .piece--middle { top: calc(0.03 * var(--page)); height: calc(var(--page-long) - 0.06 * var(--page)); }
+  .piece--foot { top: calc(var(--page-long) + var(--from) * var(--page)); }
   .piece :global(.board) { fill: var(--board); }
   .piece :global(.under) { fill: var(--under); stroke-opacity: 0.62; }
 
   .right-page { position: relative; }
-  .left-page { position: absolute; inset: 0 100% 0 -100%; }
+  .left-page { position: absolute; inset: 0 100% auto -100%; height: var(--page-long); }
   .left-page .paper { transform: scaleX(-1); }
 
   /* The paper: worn edges, as pictures (paper.ts), in the size the page has. */
   .paper, .worn { position: absolute; inset: 0; pointer-events: none; }
+  .right-page > .paper { bottom: auto; height: var(--page-long); }
   .paper { background: var(--paper); }
   .worn {
     --corner: calc(var(--wornCorner) * var(--page));
@@ -152,7 +158,7 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
   .ribbon {
     position: absolute;
     top: 0;
-    bottom: 0;
+    height: var(--page-long);
     left: calc(var(--ribbonAcross) * var(--page));
     width: calc(var(--ribbonWide) * var(--page));
     background: var(--ribbon);
@@ -165,9 +171,9 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
   /* ── What is on the page ── */
   .print {
     position: relative;
-    min-height: calc(var(--high) - var(--under-boards) - 7.4rem - 1.5 * var(--board-out));
     padding: 2.3rem clamp(56px, 0.09 * var(--page), 110px) 5rem clamp(64px, 0.088 * var(--page), 100px);
   }
+  .is-endless .print { padding-bottom: 2rem; }
   .has-margin .print { padding-right: calc(var(--free-margin) + 14px); }
   .free-margin { position: absolute; top: 0; bottom: 0; right: 14px; width: calc(var(--free-margin) - 14px); pointer-events: none; }
   .print :global(.drawing .p) { fill: var(--paper); }
@@ -199,6 +205,7 @@ const measures = Object.entries({ ...paper, ...ribbon }).map(([name, value]) => 
     .stand--young, .stand--fern { display: none; }
     .print, .has-margin .print { padding: 2rem 6.5% 4rem 10%; }
     .free-margin { display: none; }
+    .is-endless .print { padding-bottom: 2rem; }
   }
 </style>
 

@@ -358,6 +358,11 @@ it slides the other, so the compositor does it all; a moving `clip-path` made
 Firefox draw both books anew in every frame. Whoever reads on (wheel, touch or
 a key) ends the turn at once.
 
+All pages of a book are of one size, so the book's edges may not jump at a
+turn. The list therefore never shows its foot (`isEndless`): its page runs out
+of the window as a post's does. Where the old page is read some way down, it
+glides as the leaf lifts to where the new one lies (`glideOf()`).
+
 **While a post is read** (`post/reading.ts`):
 
 - The indicator in the free margin (`post/margin/`) shows how far it is read:

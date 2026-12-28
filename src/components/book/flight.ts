@@ -50,7 +50,7 @@ const PAST_WINDOW = 4;
 
 /** How the open book of the page lies on screen; as long as what the window shows of it. */
 function heldOnPage(book: HTMLElement): LargeBook {
-  const rect = book.querySelector('[data-right-page]')!.getBoundingClientRect(), size = rect.width / PAGE_WIDTH, past = PAST_WINDOW * size;
+  const rect = book.querySelector('[data-right-page] > [data-drawn]')!.getBoundingClientRect(), size = rect.width / PAGE_WIDTH, past = PAST_WINDOW * size;
   const top = Math.max(rect.top, -past), foot = Math.min(rect.bottom, window.innerHeight + past);
   return { left: opened(1), right: opened(1), turn: FLAT_ON, at: [rect.left, (top + foot) / 2], size, high: (foot - top) / size, asRead: 1, nearness: 0 };
 }

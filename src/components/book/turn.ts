@@ -12,7 +12,7 @@ import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
 import { clamp, smoothstep } from '../forest/world/math';
 import { dropLeft, leftBehind, setAside } from '../trip/aside';
 import type { Turn } from '../trip/places';
-import { frame, type Frame } from '../trip/planes';
+import { frame, isNailedUp, type Frame } from '../trip/planes';
 import { EYE_AWAY, PAGE_WIDTH } from './open-book';
 
 const STRIPS = 9;
@@ -22,6 +22,10 @@ const STEPS = 30;
 const BENDS = 1.05;
 /** The strips reach under one another by this much, CSS px: no light between two of them. */
 const OVERLAP = 3;
+/** Where the old page is read some way down it glides, in this share of the time and while the leaf is only just lifted, to where it lies as the new one does (glideOf): all pages of a book are of one size. */
+const GLIDES = 0.42;
+/** So far below the page its boards still reach, in page widths. */
+const BELOW_PAGE = 0.12;
 /** With this little of the way left to the right, what is beyond the page goes too. */
 const BEYOND_PAGE = 0.12;
 
@@ -68,14 +72,23 @@ function side(page: HTMLElement, box: DOMRect, isBack: boolean, at: number): HTM
   return slot;
 }
 
+/** How far down the old book goes, screen px, so that its head lies where the new one's does; or, coming back from the end of a post, so that its foot is out of the window, as the list's is. */
+function glideOf(old: HTMLElement, now: HTMLElement, way: 'over' | 'back') {
+  const [from, to] = [old, now].map((book) => book.querySelector('[data-right-page] > [data-drawn]')!.getBoundingClientRect());
+  if (way === 'over' || from.top > 0) return { glide: Math.max(0, to.top - from.top), isToHead: true };
+  return { glide: Math.max(0, window.innerHeight + BELOW_PAGE * from.width - from.bottom), isToHead: false };
+}
+
 /** The leaf, lying on the right-hand page of the list, with the left-hand one of the post on its back; and the ribbon over it: that is in the fold, where the leaf hardly moves. */
-function cutLeaf(list: HTMLElement, post: HTMLElement, { zoom, W, H }: Frame) {
+function cutLeaf(list: HTMLElement, post: HTMLElement, way: 'over' | 'back', glide: number, { zoom, W, H }: Frame) {
   const front = list.querySelector<HTMLElement>('[data-right-page]')!, back = post.querySelector<HTMLElement>('[data-left-page]')!;
   const boxOf = (page: HTMLElement) => { const { left, top, width, height } = page.getBoundingClientRect(); return new DOMRect(left / zoom, top / zoom, width / zoom, height / zoom); };
-  const box = boxOf(front), backBox = boxOf(back), wide = box.width, high = H / zoom, strip = wide / STRIPS;
+  const box = boxOf(front), backBox = boxOf(back), wide = box.width, high = H / zoom + glide, strip = wide / STRIPS;
   const leaf = document.createElement('div');
   leaf.className = 'page-leaf';
-  Object.assign(leaf.style, { left: px(box.left), width: px(wide), height: px(high), perspective: px((EYE_AWAY * wide) / PAGE_WIDTH) });
+  Object.assign(leaf.style, { left: px(box.left), width: px(wide), height: px(high), perspective: px((EYE_AWAY * wide) / PAGE_WIDTH), perspectiveOrigin: `0 ${px(H / zoom / 2)}` });
+  // Cut where the old page will lie; until then it is that much further up.
+  (way === 'over' ? box : backBox).y += glide;
   const strips: HTMLElement[] = [];
   for (let i = 0, holder = leaf; i < STRIPS; i++) {
     const el = document.createElement('div'), own = strip + (i < STRIPS - 1 ? OVERLAP : 0);
@@ -95,7 +108,7 @@ function cutLeaf(list: HTMLElement, post: HTMLElement, { zoom, W, H }: Frame) {
   inPlace.removeAttribute('data-book-place');
   inPlace.style.display = 'contents';
   inPlace.append(leaf, over);
-  return { holder: inPlace, strips, left: box.left, wide, right: W / zoom };
+  return { holder: inPlace, layers: [leaf, over], strips, left: box.left, wide, right: W / zoom };
 }
 
 /** When what is on the page now has been painted. */
@@ -127,7 +140,8 @@ async function play(way: 'over' | 'back') {
   // The new page is painted under the old one first.
   await painted();
   if (isOver) return;
-  const cut = cutLeaf(list, post, size), { strips } = cut, duration = SECONDS[way] * 1000;
+  const { glide: glidePx, isToHead } = glideOf(there, here, way), glide = glidePx / size.zoom;
+  const cut = cutLeaf(list, post, way, glide, size), { strips } = cut, duration = SECONDS[way] * 1000;
   holder = cut.holder;
   document.body.append(holder);
   // From here on the leaf is where the page was when it was cut.
@@ -136,6 +150,12 @@ async function play(way: 'over' | 'back') {
   strips.forEach((strip, i) => playing.push(strip.animate(moments.map(({ hinge, each }) => ({ transform: `rotateY(${(-(i ? each : hinge)).toFixed(5)}rad)` })), { duration, fill: 'both', easing: 'linear' })));
   const fronts = moments.map(frontsSeen);
   strips.forEach((strip, i) => [true, false].forEach((isFront, side) => playing.push(strip.children[side].animate(fronts.map((seen) => ({ opacity: Number(seen[i] === isFront), easing: 'step-end' })), { duration, fill: 'both' }))));
+  /** How far the old page is still above where it goes, at each of the moments. */
+  const stillAbove = moments.map((_, i) => -glide * (1 - smoothstep(0, GLIDES, i / STEPS)));
+  // The boards above the book are the new page's, and come down with it: of the old one's there would be two.
+  const boards = document.querySelector<HTMLElement>('body > [data-trail]'), glidesAlong = [...(way === 'over' ? cut.layers : []), ...(isToHead && boards && isNailedUp(boards) ? [boards] : [])];
+  left.querySelector(':scope > [data-trail]')?.remove();
+  if (glide) for (const layer of glidesAlong) playing.push(layer.animate(stillAbove.map((y) => ({ transform: `translateY(${px(y)})` })), { duration, fill: 'both', easing: 'linear' }));
   // Of the list only what is to the left of the leaf's free edge, of the post only what is to the right of it.
   const beyond = cut.right - cut.left - cut.wide;
   const edges = moments.map(({ reach, over }) => cut.left + cut.wide * reach + beyond * (1 - smoothstep(0, BEYOND_PAGE, over)));
@@ -146,9 +166,9 @@ async function play(way: 'over' | 'back') {
   const wipe = (opening: HTMLElement, keepsRight: boolean) => {
     const box = opening.getBoundingClientRect(), stays = (keepsRight ? box.left : box.right) / size.zoom;
     // It is as wide as the window: no further than to the window's side, or it would leave the other one bare.
-    const slide = (el: Element, way: 1 | -1) => playing.push(el.animate(edges.map((edge) => ({ transform: `translateX(${px(way * ((keepsRight ? Math.max(edge, stays) : Math.min(edge, stays)) - stays))})` })), { duration, fill: 'both', easing: 'linear' }));
+    const slide = (el: Element, way: 1 | -1, downBy: (i: number) => number = () => 0) => playing.push(el.animate(edges.map((edge, i) => ({ transform: `translate(${px(way * ((keepsRight ? Math.max(edge, stays) : Math.min(edge, stays)) - stays))}, ${px(downBy(i))})` })), { duration, fill: 'both', easing: 'linear' }));
     slide(opening, 1);
-    for (const shown of opening.children) slide(shown, -1);
+    for (const shown of opening.children) slide(shown, -1, opening === left ? (i) => glide + stillAbove[i] : undefined);
   };
   wipe(left, way === 'back');
   wipe(here.querySelector<HTMLElement>('[data-book-opening]')!, way === 'over');

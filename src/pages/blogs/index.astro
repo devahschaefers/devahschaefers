@@ -11,7 +11,7 @@ import { TWIG_BOX, pressedTwig } from '../../components/book/pressed';
   current="blogs"
   place="blogs"
 >
-  <BookPlace>
+  <BookPlace isEndless>
     <header>
       <div>
         <h1>Blogs</h1>
@@ -25,12 +25,12 @@ import { TWIG_BOX, pressedTwig } from '../../components/book/pressed';
 </Layout>
 
 <style>
-  header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.4rem; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 0.6rem; }
   h1 { font-size: 2.1rem; font-weight: 600; line-height: 1.2; color: var(--color-pop); }
   p { max-width: 34rem; text-wrap: balance; margin-top: 0.3rem; font-size: 0.86rem; line-height: 1.6; color: var(--color-text-secondary); }
   /* It is pressed on the page: its leaves have the paper's tone. */
   .twig { --color-bg: var(--paper); flex: none; height: calc(8.4rem * var(--drawings)); width: auto; margin-right: 3%; }
-  h2 { margin-bottom: 1.5rem; font-size: 0.95rem; font-weight: 600; color: var(--color-text-secondary); }
+  h2 { margin-bottom: 1.1rem; font-size: 0.95rem; font-weight: 600; color: var(--color-text-secondary); }
   @media (max-width: 1023px) {
     header { gap: 0.8rem; margin-bottom: 1rem; }
     h1 { font-size: 1.6rem; }
