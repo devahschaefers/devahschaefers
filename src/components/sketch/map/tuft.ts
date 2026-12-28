@@ -1,6 +1,6 @@
 // SKETCH. The fork in an arm of a nerve cell. The arm runs plain for a bit, splits in
-// two, each half splits again, and then the tips are drawn together until a single
-// line carries on.
+// two, the wider half splits again, and then the three tips are drawn together until
+// a single line carries on.
 //
 // Units: CSS px in margin coordinates, y down.
 
@@ -31,16 +31,14 @@ const ARM_POINTS = 60;
 
 /** Where along the fork (0 at the first split, 1 at the single line) the tips are furthest apart. */
 const SPREAD_AT: Range = { least: 0.46, most: 0.54 };
-/** How far the four tips are then from the arm's own course, px at scale 1. The wide half lies on the outside of a bend. */
+/** How far the three tips are then from the arm's own course, px at scale 1. The wide half lies on the outside of a bend. */
 const WIDE_TIP: Range = { least: 7.2, most: 9.2 };
-const WIDE_INNER_TIP: Range = { least: 2.4, most: 3.4 };
-const NARROW_TIP: Range = { least: -6.5, most: -5 };
-const NARROW_INNER_TIP: Range = { least: -1.8, most: -0.8 };
-/** Where the wide and the narrow half split again. */
-const WIDE_SPLITS: Range = { least: 0.17, most: 0.23 };
-const NARROW_SPLITS: Range = { least: 0.24, most: 0.31 };
-/** Where each tip is back on the line, in the order of the tips above, so that they come in one by one. */
-const GATHERED = [0.9, 0.78, 1, 0.84] as const;
+const INNER_TIP: Range = { least: 1.2, most: 2.4 };
+const NARROW_TIP: Range = { least: -6, most: -4.6 };
+/** Where the wide half splits again. */
+const SPLITS_AGAIN: Range = { least: 0.18, most: 0.26 };
+/** Where each tip is back on the line, so that they come in one by one. */
+const GATHERED = { wide: 0.9, inner: 0.8, narrow: 1 };
 /** A tip crosses the line a little before it settles on it, as a part of how far out it was. */
 const CROSSES = 0.12;
 
@@ -95,29 +93,22 @@ export function fork(line: readonly Point[], scale: number, seed: number): { tuf
     [lerp(spread, back, 0.72), -tip * CROSSES],
     [back, 0],
   ];
-  /** The two twigs of one half: the outer one from the first split on, and the inner one that leaves it at `splits`. */
-  const half = (tip: number, inner: number, splits: number, [back, innerBack]: readonly number[]): Point[][] => {
-    // The pen runs midway between two points (see curveThrough), so the inner twig starts there.
-    const before = place([splits * 0.75, tip * 0.38]), after = place([splits * 1.25, tip * 0.66]);
-    const split: Point = [(before[0] + after[0]) / 2, (before[1] + after[1]) / 2];
-    return [
-      [place([0, 0]), before, after, ...gather(tip, back).map(place)],
-      [split, place([lerp(splits, spread, 0.5), lerp(tip * 0.52, inner, 0.6)]), ...gather(inner, innerBack).map(place)],
-    ];
-  };
-  const twigs = [
-    ...half(pick(WIDE_TIP), pick(WIDE_INNER_TIP), pick(WIDE_SPLITS), [GATHERED[0], GATHERED[1]]),
-    ...half(pick(NARROW_TIP), pick(NARROW_INNER_TIP), pick(NARROW_SPLITS), [GATHERED[2], GATHERED[3]]),
-  ];
+  const wideTip = pick(WIDE_TIP), innerTip = pick(INNER_TIP), narrowTip = pick(NARROW_TIP), again = pick(SPLITS_AGAIN);
+  // The pen runs midway between two points (see curveThrough), so the inner twig leaves the wide one there.
+  const before = place([again * 0.75, wideTip * 0.38]), after = place([again * 1.25, wideTip * 0.66]);
+  const split: Point = [(before[0] + after[0]) / 2, (before[1] + after[1]) / 2];
+  const wide = [place([0, 0]), before, after, ...gather(wideTip, GATHERED.wide).map(place)];
+  const inner = [split, place([lerp(again, spread, 0.5), lerp(wideTip * 0.52, innerTip, 0.6)]), ...gather(innerTip, GATHERED.inner).map(place)];
+  const narrow = [place([0, 0]), place([spread * 0.3, narrowTip * 0.38]), place([spread * 0.65, narrowTip * 0.8]), ...gather(narrowTip, GATHERED.narrow).map(place)];
 
   const plain = evenly(line, 0, stem, 3), rest = evenly(line, end, long, Math.max(4, Math.round((long - end) / 5)));
-  // The narrow half's outer twig runs the whole way, so a signal takes that one. The others end on the
+  // The narrow twig runs the whole way, so a signal takes that one. The others end on the
   // line before the last tip is in, so the line itself is drawn from where the first of them comes back.
-  const single = evenly(line, lerp(stem, end, GATHERED[1]), end, 6);
-  const ys = [...plain, ...twigs.flat()].map(([, y]) => y);
+  const single = evenly(line, lerp(stem, end, GATHERED.inner), end, 6);
+  const ys = [...plain, ...wide, ...inner, ...narrow].map(([, y]) => y);
   return {
-    tuft: { stem: curveThrough(plain), twigs: [...twigs, single].map((twig) => curveThrough(twig)).join(''), yTop: Math.min(...ys), yFoot: Math.max(...ys) },
-    through: [...plain, ...twigs[2].slice(1)],
+    tuft: { stem: curveThrough(plain), twigs: [wide, inner, narrow, single].map((twig) => curveThrough(twig)).join(''), yTop: Math.min(...ys), yFoot: Math.max(...ys) },
+    through: [...plain, ...narrow.slice(1)],
     rest,
   };
 }

@@ -35,7 +35,7 @@ const GAP_SEEK_RANGE = 38;
 const FIRST_CELL_Y = 62;
 const LAST_CELL_ABOVE_END = 24;
 /** The least way from the last row to the final cell, px. */
-const LAST_STEP_MIN = 136;
+const LAST_STEP_MIN = 150;
 
 /** Room a cell needs on either side of its middle, for its arms, px. */
 const CELL_HALF = 26;
@@ -49,12 +49,19 @@ const RUN_ON = 0.5;
 const RUN_ON_MOST = 70;
 /** How far from a cell's middle a side arm's line runs back into the chain, px, and the most of the chain's line it goes along. */
 const REJOINS = { least: 82, most: 112 };
-const REJOINS_WITHIN = 0.52;
+const REJOINS_WITHIN = { down: 0.52, up: 0.72 };
+/** The fork of a line that comes in from above is wide up to this far from the cell's middle, px at scale 1. An arm that goes up rejoins well above that. */
+const FORK_REACH = 64;
+const ABOVE_FORK = 38;
 /** How strongly a side arm runs out before it turns, px, and the parts of that it makes do with where there is less room. */
 const RUN_OUT = { least: 60, most: 92 };
 const LESS_ROOM = [1, 0.75, 0.5, 0.3] as const;
-/** How often a side arm grows where there is room for one. */
-const ARM_GROWS = 0.72;
+/** The most arms a cell has, with the one its line comes in by and the one it goes out by. */
+const ARMS_MOST = 3;
+/** How often a cell that has fewer grows a side arm, if there is room for one. */
+const ARM_GROWS = 0.7;
+/** How often a row of two cells follows another. There are never three. */
+const PAIR_AGAIN = 0.35;
 /** Room between a side arm and a drawing or an edge, px: along its forked part, and after it. */
 const ARM_CLEAR = { forked: 11, line: 6 };
 /** Room between a side arm and another line, which may be forked too, px. */
@@ -313,8 +320,10 @@ function placeCells({ wide, high, portrait, drawings }: Margin): Cell[][] {
     const room = gap ? gap.right - gap.left : 0;
     if (!gap || room < ROOM_FOR_ONE) { wanted += 42; continue; }
 
-    const above = rows[rows.length - 1];
-    if (room >= ROOM_FOR_TWO && (above.length === 1 || rng() < 0.6)) {
+    const above = rows[rows.length - 1], beforeThat = rows[rows.length - 2];
+    // A cell where two lines have just met has all its arms, so the line does not part there again.
+    const mayPart = beforeThat?.length !== 2 && (above.length === 1 || rng() < PAIR_AGAIN);
+    if (room >= ROOM_FOR_TWO && mayPart) {
       // One a little lower than the other, by turns.
       const lower = lowerSide * (12 + rng() * 8);
       lowerSide *= -1;
@@ -405,21 +414,26 @@ function xAt(line: readonly Point[], y: number): number {
   return lerp(x0, x1, y1 > y0 ? clamp((y - y0) / (y1 - y0), 0, 1) : 1);
 }
 
-/** The side arms that run straight back into the chain, wherever there is room for one. */
+/** The side arms that run straight back into the chain: at most one to a cell, and only where there is room for it. */
 function growBacks(cells: readonly Cell[], links: readonly Link[], drawings: readonly Box[], wide: number): Back[] {
   const backs: Back[] = [];
   for (const cell of cells) {
-    const rng = mulberry32(cell.seed);
-    for (const down of [1, -1]) for (const on of rng() < 0.5 ? [1, -1] : [-1, 1]) {
-      const wanted = rng() < ARM_GROWS, turn = on * lerp(SIDE_ARM_TURN.least, SIDE_ARM_TURN.most, rng()), rejoins = lerp(REJOINS.least, REJOINS.most, rng()), run = lerp(RUN_OUT.least, RUN_OUT.most, rng());
+    const rng = mulberry32(cell.seed), arms = links.filter(({ from, to }) => from === cell || to === cell).length + (cell === cells[0] ? 1 : 0);
+    // The last cell has only the arm its line comes in by, and always gets another.
+    if (arms >= ARMS_MOST || (arms > 1 && rng() > ARM_GROWS)) continue;
+    const [firstDown, firstOn] = [rng() < 0.5 ? 1 : -1, rng() < 0.5 ? 1 : -1];
+    for (const [down, on] of [[firstDown, firstOn], [firstDown, -firstOn], [-firstDown, firstOn], [-firstDown, -firstOn]]) {
+      const turn = on * lerp(SIDE_ARM_TURN.least, SIDE_ARM_TURN.most, rng()), rejoins = Math.max(lerp(REJOINS.least, REJOINS.most, rng()), down > 0 ? 0 : FORK_REACH + ABOVE_FORK), run = lerp(RUN_OUT.least, RUN_OUT.most, rng());
       const own = links.filter((link) => (down > 0 ? link.from : link.to) === cell), angle = down > 0 ? downwards(turn) : upwards(turn);
       // Not where a line to a cell beside the chain already goes out on that side.
       const taken = own.some(({ leaves, arrives }) => Math.cos(down > 0 ? leaves : arrives) * on > Math.sin(CHAIN_ARM_CONE) + 0.1);
       const link = own.find(({ leaves, arrives }) => Math.abs(Math.cos(down > 0 ? leaves : arrives)) <= Math.sin(CHAIN_ARM_CONE) + 0.1);
-      if (!wanted || taken || !link) continue;
+      if (taken || !link) continue;
       // Only what lies at the same heights can be in the way.
       const reach = (line: readonly Point[]) => line.filter(([x, y]) => (y - cell.y) * down > -CELL_ROOM && (y - cell.y) * down < REJOINS.most * 1.2 && Math.hypot(x - cell.x, y - cell.y) > CELL_CLEAR);
-      const others = [...links.filter((other) => other !== link), ...backs].flatMap(({ points }) => reach(points));
+      // A line that comes in from above is forked at the cell, and the arm keeps clear of that fork too.
+      const ownFork = down > 0 ? [] : reach(link.points).filter(([, y]) => cell.y - y < FORK_REACH * cell.scale);
+      const others = [...links.filter((other) => other !== link), ...backs].flatMap(({ points }) => reach(points)).concat(ownFork);
       const points = layBack(cell, link, down, angle, rejoins * cell.scale, run, (shape) => {
         const forked = shape.length * 0.45;
         return shape.every(([x, y], i) => {
@@ -431,7 +445,9 @@ function growBacks(cells: readonly Cell[], links: readonly Link[], drawings: rea
             && (i > shape.length - 6 || !others.some(([ox, oy]) => Math.hypot(ox - x, oy - y) < apart));
         });
       });
-      if (points) backs.push({ cell, angle, points });
+      if (!points) continue;
+      backs.push({ cell, angle, points });
+      break;
     }
   }
   return backs;
@@ -439,7 +455,7 @@ function growBacks(cells: readonly Cell[], links: readonly Link[], drawings: rea
 
 /** The shape of such an arm: out to its side, round, and into the chain in the chain's own direction. */
 function layBack(cell: Cell, { points }: Link, down: number, angle: number, rejoins: number, run: number, clear: (shape: readonly Point[]) => boolean): Point[] | null {
-  const top = points[0][1], foot = points[points.length - 1][1], within = (foot - top) * REJOINS_WITHIN;
+  const top = points[0][1], foot = points[points.length - 1][1], within = (foot - top) * (down > 0 ? REJOINS_WITHIN.down : REJOINS_WITHIN.up);
   const y = down > 0 ? Math.min(cell.y + rejoins, top + within) : Math.max(cell.y - rejoins, foot - within);
   const tip = armTip(cell.x, cell.y, cell.scale, angle), into: Point = [xAt(points, y), y];
   const slope = (xAt(points, y + LINE_STEP) - xAt(points, y - LINE_STEP)) / (2 * LINE_STEP), back = Math.abs(y - tip[1]) * 0.5 * -down;
