@@ -4,6 +4,7 @@
 .post-drawing { --p: 1; --go: 2; }
 .post-drawing .draws { --t: clamp(0, (var(--p) - var(--from)) / var(--long) * 100, 1); stroke-dasharray: 1; stroke-dashoffset: calc(1px - 1px * var(--t)); opacity: calc(var(--t) * 60); }
 .post-drawing .filled { fill: oklch(27% 0.0105 285.6); fill-opacity: calc(var(--t) * 3 - 2); }
+.post-drawing .filled.on-paper { fill: var(--paper); }
 .post-drawing .filled.dark { fill: oklch(22% 0.008 285.6); }
 .post-drawing .filled.violet { fill: oklch(31% 0.036 274); }
 .post-drawing .violet { stroke: var(--color-pop); }

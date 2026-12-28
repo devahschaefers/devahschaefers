@@ -80,12 +80,6 @@ const roundAndRound: Drawing = { wide: 380, high: 72, draw(plate) {
   plate.word('sin', WAVES_FROM + WAVES_LONG + 10, 29, 0.85, 'violet').word('cos', WAVES_FROM + WAVES_LONG + 10, 49, 0.9);
 } };
 
-/** How often it names the right quarter of a stride. */
-const accuracy: Drawing = { wide: 16, high: 16, draw(plate) {
-  const MIDDLE = 8, R = 6, HIT = 0.728, a = HIT * TURN - TURN / 4;
-  plate.line(circle(MIDDLE, MIDDLE, R), [0, 0.3], 'fine').line(`M${MIDDLE} ${MIDDLE - R}A${R} ${R} 0 1 1 ${(MIDDLE + Math.cos(a) * R).toFixed(1)} ${(MIDDLE + Math.sin(a) * R).toFixed(1)}`, [0.3, 1], 'violet thick');
-} };
-
 /** The top, for now, and higher ground behind it. Before it stand eight trees: most did well, two lag, one never came up. */
 const summit: Drawing = { wide: 300, high: 96, draw(plate) {
   const FOOT = 90, TREES = [46, 50, 26, 48, 4, 52, 30, 47], PEAK = 188;
@@ -114,13 +108,13 @@ function sprout(sign: (plate: Plate, x: number, y: number, turn: Turn) => unknow
   } };
 }
 
-/** The stages of training are stones, each laid on the ones before. The first is frozen while the second is laid. */
+/** The stages of training are stones, each laid on the ones before. The new one is violet and has the stage's number; those under it are plain. */
 const STONES = [{ x: 24, half: 22 }, { x: 25, half: 16 }, { x: 23, half: 11 }], STONE_HIGH = 16;
-function stones(count: number, violet: (i: number) => boolean): Drawing {
+function stones(count: number): Drawing {
   const high = count * STONE_HIGH + 4;
   return { wide: 48, high, draw(plate) {
     STONES.slice(0, count).forEach(({ x, half }, i) => {
-      const foot = high - 2 - i * STONE_HIGH, top = foot - STONE_HIGH + 1, last = i === count - 1, start = last ? 0.35 : i * 0.12, cls = violet(i) ? 'violet' : '';
+      const foot = high - 2 - i * STONE_HIGH, top = foot - STONE_HIGH + 1, last = i === count - 1, start = last ? 0.35 : i * 0.12, cls = last ? 'violet' : 'on-paper';
       plate.moving(last ? `translateY(calc(-9px * (1 - ${during([0.6, 0.8])}))) rotate(calc(2deg * ${sway(3.4)}))` : 'none', [x, foot], () => {
         plate.shape(`M${x - half} ${foot - 5}Q${x - half + 1} ${top} ${x - half * 0.3} ${top}Q${x + half * 0.9} ${top - 1} ${x + half} ${foot - 7}Q${x + half - 1} ${foot} ${x} ${foot}Q${x - half} ${foot} ${x - half} ${foot - 5}Z`, [start, start + 0.22], cls);
         if (last) plate.word(String(count), x, foot - 4, start + 0.2, `middle ${cls}`);
@@ -137,8 +131,7 @@ export const NEUROTECH: PostDrawings = {
     { says: 'almost exclusively predicting the', place: 'below', drawing: flatGuess },
     { says: 'Phase is circular', place: 'below', drawing: roundAndRound },
     { says: 'binary heel-strike output', place: 'mark', drawing: sprout(heel, 0) }, { says: '4-class gait-phase prediction', place: 'mark', drawing: sprout(phases, 1) }, { says: 'predicted joint angle', place: 'mark', drawing: sprout(angle, 2, true) },
-    { says: 'Train the TCN on heel-strike detection', place: 'mark', drawing: stones(1, () => true) }, { says: 'Freeze the TCN', place: 'mark', drawing: stones(2, (i) => i === 1) }, { says: 'Unfreeze everything', place: 'mark', drawing: stones(3, () => true) },
-    { says: '72.8% mean accuracy', place: { after: '72.8% mean accuracy' }, drawing: accuracy },
+    { says: 'Train the TCN on heel-strike detection', place: 'mark', drawing: stones(1) }, { says: 'Freeze the TCN', place: 'mark', drawing: stones(2) }, { says: 'Unfreeze everything', place: 'mark', drawing: stones(3) },
     { says: 'The main lesson was', place: 'below', drawing: summit },
   ],
 };
