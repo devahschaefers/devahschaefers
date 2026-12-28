@@ -1,14 +1,9 @@
 ---
-// SKETCH. Which sketch this is, and the others; not part of the design.
-import { PAPERS } from './papers/list';
+// SKETCH. Which sketch of a write-up at Work this is, and the others; not part of the design.
 const { now } = Astro.props as { now: string };
-const all = [['nailed', 'Work 1'], ['scraps', 'Work 2'], ['letter', 'Work 3'], ['closeup', 'Last book'], ...PAPERS.map(({ key, name }, i) => [key, `${i + 1} ${name}`])];
-// Another paper shows the page that is being read now.
-const page = Astro.url.pathname.match(/^\/sketch\/(?:closeup|paper\/[^/]+)\/([^/]+)/)?.[1] ?? '';
-const reading = /^\/sketch\/(closeup|paper)/.test(Astro.url.pathname);
-const to: Record<string, string> = { nailed: '/sketch/nailed/classroom-scraper', scraps: '/sketch/scraps/classroom-scraper', letter: '/sketch/letter/classroom-scraper', closeup: `/sketch/closeup/${reading ? page : 'neurotech-eeg'}`, ...Object.fromEntries(PAPERS.map(({ key }) => [key, `/sketch/paper/${key}/${reading ? page : 'neurotech-eeg'}`])) };
+const PIECE = 'classroom-scraper';
 ---
-<nav class="mark" aria-label="Sketches">{all.filter(([key]) => !reading || key === 'closeup' || PAPERS.some((paper) => paper.key === key)).map(([key, name]) => <a href={to[key]} data-astro-reload class:list={[key === now && 'on']}>{name}</a>)}</nav>
+<nav class="mark" aria-label="Sketches">{['nailed', 'scraps', 'letter'].map((key, i) => <a href={`/sketch/${key}/${PIECE}`} data-astro-reload class:list={[key === now && 'on']}>Work {i + 1}</a>)}</nav>
 <script>
   // The real trips know nothing of these pages: leave them by an ordinary load.
   document.querySelectorAll('[data-trail] a').forEach((a) => a.setAttribute('data-astro-reload', ''));

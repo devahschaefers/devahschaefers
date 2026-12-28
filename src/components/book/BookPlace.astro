@@ -1,66 +1,80 @@
 ---
-// Blogs: the book from the home page, open in front of you at the foot of its
-// trunk. The scene stands still; a page's words are on the right-hand page
-// (slot "page"), and what goes with them on the left one (slot "left"), which
-// is only laid flat where the window has room for both.
+// Blogs: the book from the home page, open at the foot of its trunk, and the
+// reader leaning in over its right-hand page. Of the left one only a strip is
+// in the window. The page is as long as what is written on it, and scrolls;
+// the wood behind it stands still.
 //
-// Where it has not, the left half of the book is folded up out of the way,
-// and on a phone the page is as long as what is written on it.
-import { BOOK_BOX, FOLD, INK_UNITS, bookViewBox, openBook, type Fold } from './open-book';
-import { BEFORE, BEHIND, BELOW } from './scenery';
+// Slots: what is printed on the page, and what is drawn in its free margin
+// ("margin"), which is there only if something is, and never on a phone.
+import { RIBBON, PAGE_WIDTH, openBook, pieceBox, pieceSize, ribbonEnd } from './open-book';
+import { WEAR, lightOnPaper, wornEdges } from './paper';
+import { BELOW, STANDS } from './scenery';
 import sceneryInk from './scenery.css?raw';
 
-const folds = Object.keys(FOLD) as Fold[];
-/** On a phone the page grows with what is written on it: the drawing in three pieces, of which the middle one stretches. From the foot of the pages up, in the book's units. */
-const PIECES = { head: [54, BOOK_BOX.up], middle: [6, 54], foot: [-BOOK_BOX.down, 6] } as const;
-const pieceBox = ([low, high]: readonly [number, number]) => [BOOK_BOX.left, -high, BOOK_BOX.right - BOOK_BOX.left, high - low].map((n) => n * INK_UNITS).join(' ');
-const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide:${BOOK_BOX.right - BOOK_BOX.left};--box-high:${BOOK_BOX.up + BOOK_BOX.down}`;
+const hasMargin = Astro.slots.has('margin');
+const pieces = Object.entries(openBook()), end = ribbonEnd();
+const sizes = (piece: (typeof pieces)[number][1]) => { const { left, wide, from, high } = pieceSize(piece); return `--left:${left};--wide-of-page:${wide};--from:${from};--high-of-page:${high}`; };
+const paper = { ...(await wornEdges()), light: await lightOnPaper(), wornCorner: WEAR.corner / WEAR.wide, wornRun: (WEAR.high - 2 * WEAR.corner) / WEAR.wide };
+const ribbon = { ribbonAcross: RIBBON.across / PAGE_WIDTH, ribbonWide: RIBBON.wide / PAGE_WIDTH, ribbonEnd: (RIBBON.out + RIBBON.notch) / PAGE_WIDTH };
 ---
 
-<div class="place" data-book-place>
+<div class:list={['place', hasMargin && 'has-margin']} data-book-place>
   <style is:inline set:html={sceneryInk}></style>
-  <div class="scene behind" aria-hidden="true">
+  <div class="scene" aria-hidden="true">
   {/* Each drawing hangs on a point of the window's foot, about which a trip moves it (trip/places/blogs.ts). */}
-  {BEHIND.map(({ name, depth, half, up, draw }) => (
+  {STANDS.map(({ name, depth, half, up, draw }) => (
     <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
       <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
     </div>
   ))}
   </div>
 
-  <div class="book" data-open-book style={bookSize}>
-    {folds.map((fold) => <svg class={`ink drawn drawn--${fold}`} data-drawn viewBox={bookViewBox} aria-hidden="true"><g id={`book-${fold}`} class="ink" set:html={openBook(FOLD[fold])} /></svg>)}
-    {Object.entries(PIECES).map(([piece, part]) => <svg class={`ink grown grown--${piece}`} data-drawn viewBox={pieceBox(part)} preserveAspectRatio="none" aria-hidden="true"><use href="#book-up" /></svg>)}
-    <div class="left-page" data-words-too><slot name="left" /></div>
-    <div class="right-page" data-page data-words>
-      <div class="reading" data-reading tabindex="-1"><slot name="page" /></div>
+  <div class="book" data-open-book>
+    {pieces.map(([name, piece]) => <svg class={`ink piece piece--${name}`} data-drawn viewBox={pieceBox(piece)} style={sizes(piece)} preserveAspectRatio="none" aria-hidden="true" set:html={piece.ink} />)}
+    <div class="left-page" data-left-page data-drawn aria-hidden="true"><i class="paper"><i class="worn"></i></i></div>
+    <div class="right-page" data-right-page>
+      <i class="paper" data-drawn aria-hidden="true"><i class="light" data-stays-in-window></i><i class="worn"></i></i>
+      <svg class="ink turned-corner" data-drawn viewBox="0 0 34 34" aria-hidden="true"><path class="next-page" d="M0 0H34V34Z" /><path class="shade" d="M0 0L34 34L4 37Z" /><path class="flap" d="M0 0Q1.5 14 0.6 28Q0.7 31.5 4 31.6Q19 31.5 34 34Z" /></svg>
+      {hasMargin && <div class="free-margin" data-words aria-hidden="true"><slot name="margin" /></div>}
+      <div class="print" data-words><slot /></div>
     </div>
-  </div>
-
-  <div class="scene front" aria-hidden="true">
-  {BEFORE.map(({ name, depth, half, up, draw }) => (
-    <div class={`stand stand--${name}`} data-stand={name} data-depth={depth}>
-      <svg class="book-wood" viewBox={`${-half} ${-up} ${half * 2} ${up + BELOW}`} width={half * 2} height={up + BELOW} style={`left:${-half}px;bottom:${-BELOW}px`} set:html={draw()} />
-    </div>
-  ))}
+    <div class="ribbon" data-drawn data-ribbon aria-hidden="true"><svg class="ink" viewBox={end.box}><path d={end.d} /></svg></div>
   </div>
 </div>
 
-<style>
+<style define:vars={{ ...paper, ...ribbon }}>
   .place {
     --line: calc(1px / var(--zoom));
     --high: calc(100dvh / var(--zoom));
     --wide: calc(100vw / var(--zoom));
     --board: oklch(22.4% 0.008 285.6);
+    --under: oklch(24.5% 0.0095 285.6);
+    /* The paper, and what is drawn on it: its insides have the paper's tone, not the night's. */
+    --paper: oklch(31% 0.0115 285.6);
     --ribbon: oklch(31% 0.036 274);
-    /* Behind the words. */
-    --paper: oklch(26.6% 0.0105 285.6);
     /* muted ink lifted so it clears 4.5:1 on the paper */
-    --color-text-muted: oklch(67.5% 0.0105 78.2);
+    --color-text-muted: oklch(72% 0.0105 78.2);
+    --color-text-secondary: oklch(79% 0.0091 84.6);
+    /* The page is what there is room for; of what is left over, this share is to the left of the fold. */
+    --page: min(var(--wide) - 84px, 1130px);
+    --left-of-fold: max(56px, 0.34 * (var(--wide) - var(--page)));
+    /* How far the boards stand out above the page and below it. */
+    --board-out: calc(0.046 * var(--page));
+    --under-boards: 38px;
+    --free-margin: clamp(150px, 0.205 * var(--page), 232px);
+    /* The drawings among the words and in the margin (post/). */
+    --drawings: 1;
+    --trunk-in: 20px;
+    --fern-in: 60px;
+    position: relative;
+    flex: 1;
+    padding: calc(var(--under-boards) + 0.5 * var(--board-out)) 0 calc(4.6rem + var(--board-out));
+    overflow-x: clip;
   }
-  .scene { color: var(--forest-ink, var(--color-text-muted)); overflow: clip; pointer-events: none; }
+
+  .scene { position: fixed; inset: 0; overflow: clip; pointer-events: none; color: var(--forest-ink, var(--color-text-muted)); }
   .stand { position: absolute; bottom: 0; width: 0; height: 0; }
-  .stand--ground, .stand--grassHere { left: 50%; }
+  .stand--ground { left: 50%; }
   .stand--trunk { right: var(--trunk-in); }
   .stand--young { left: 58px; }
   .stand--fern { left: var(--fern-in); }
@@ -77,117 +91,107 @@ const bookSize = `--box-left:${BOOK_BOX.left};--box-up:${BOOK_BOX.up};--box-wide
   :global(html[data-trip]) .stand.has-plate :global(.plate) { visibility: visible; }
   :global(html[data-trip]) .stand.has-plate > svg { visibility: hidden; }
 
-  .drawn, .grown {
+  /* ── The book ── */
+  .book { position: relative; margin-left: var(--left-of-fold); width: var(--page); }
+  .piece {
     position: absolute;
-    left: calc(var(--box-left) * var(--unit));
-    width: calc(var(--box-wide) * var(--unit));
+    left: calc(var(--left) * var(--page));
+    width: calc(var(--wide-of-page) * var(--page));
+    height: calc(var(--high-of-page) * var(--page));
     max-width: none;
+    overflow: hidden;
     pointer-events: none;
   }
-  .grown { overflow: hidden; }
-  .drawn { top: calc((62 - var(--box-up)) * var(--unit)); height: calc(var(--box-high) * var(--unit)); }
-  :global(.ink .board) { fill: var(--board); }
-  :global(.ink .ink-ribbon) { fill: var(--ribbon); stroke: var(--color-pop); }
+  .piece--head { top: calc(var(--from) * var(--page)); }
+  /* It reaches into the head and the foot, so that no light comes through between two of them. */
+  .piece--middle { top: calc(0.03 * var(--page)); height: calc(100% - 0.06 * var(--page)); }
+  .piece--foot { top: calc(100% + var(--from) * var(--page)); }
+  .piece :global(.board) { fill: var(--board); }
+  .piece :global(.under) { fill: var(--under); stroke-opacity: 0.62; }
 
-  .left-page { position: absolute; top: 0; right: 100%; width: 100%; height: 100%; }
-  .left-page :global(.pressed) { position: absolute; left: 24%; top: 15%; width: 52%; height: 62%; }
+  .right-page { position: relative; }
+  .left-page { position: absolute; inset: 0 100% 0 -100%; }
+  .left-page .paper { transform: scaleX(-1); }
 
-  /* ── A phone: the page is as long as what is on it ── */
+  /* The paper: worn edges, as pictures (paper.ts), in the size the page has. */
+  .paper, .worn { position: absolute; inset: 0; pointer-events: none; }
+  .paper { background: var(--paper); }
+  .worn {
+    --corner: calc(var(--wornCorner) * var(--page));
+    /* A hair under the corners, so that no light comes through between them. */
+    --run: calc(100% - 2 * var(--corner) + 2 * var(--line)) var(--corner);
+    background-image: var(--topLeft), var(--topRight), var(--footLeft), var(--footRight), var(--top), var(--foot);
+    background-position: 0 0, 100% 0, 0 100%, 100% 100%, 50% 0, 50% 100%;
+    background-size: var(--corner) var(--corner), var(--corner) var(--corner), var(--corner) var(--corner), var(--corner) var(--corner), var(--run), var(--run);
+    background-repeat: no-repeat;
+  }
+  /* Its sides, between the corners: a whole number of runs, so that they meet the corners. */
+  .worn::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--corner) - var(--line)) 0;
+    background-image: var(--leftSide), var(--rightSide);
+    background-position: 0 0, 100% 0;
+    background-size: var(--corner) calc(var(--wornRun) * var(--page));
+    background-repeat: no-repeat round;
+  }
+  .worn::after { content: ""; position: absolute; inset: 0; border: var(--line) solid var(--forest-ink, var(--color-text-muted)); border-left: 0; }
+  /* The light is the forest's: it stays in the window, and the page goes by under it. (Scrolled along with the page, Firefox needs 3 ms a frame more for it.) */
+  .light { position: sticky; top: 0; display: block; height: min(100%, 100lvh / var(--zoom)); background: var(--light) 0 0 / 100% 100% no-repeat; }
+
+  .turned-corner { position: absolute; top: 0; right: 0; width: max(22px, 0.036 * var(--page)); height: auto; aspect-ratio: 1; pointer-events: none; }
+  .turned-corner .next-page { fill: var(--under); }
+  .turned-corner .shade { fill: var(--under); stroke: none; }
+  .turned-corner .flap { fill: oklch(36% 0.0125 285.6); }
+
+  .ribbon {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--ribbonAcross) * var(--page));
+    width: calc(var(--ribbonWide) * var(--page));
+    background: var(--ribbon);
+    border-inline: var(--line) solid var(--color-pop);
+    pointer-events: none;
+  }
+  .ribbon svg { position: absolute; top: 100%; left: calc(-1 * var(--line)); width: calc(100% + 2 * var(--line)); height: calc(var(--ribbonEnd) * var(--page)); overflow: visible; }
+  .ribbon path { fill: var(--ribbon); stroke: var(--color-pop); }
+
+  /* ── What is on the page ── */
+  .print {
+    position: relative;
+    min-height: calc(var(--high) - var(--under-boards) - 7.4rem - 1.5 * var(--board-out));
+    padding: 2.3rem clamp(56px, 0.09 * var(--page), 110px) 5rem clamp(64px, 0.088 * var(--page), 100px);
+  }
+  .has-margin .print { padding-right: calc(var(--free-margin) + 14px); }
+  .free-margin { position: absolute; top: 0; bottom: 0; right: 14px; width: calc(var(--free-margin) - 14px); pointer-events: none; }
+  .print :global(.drawing .p) { fill: var(--paper); }
+  .print :global(.drawing .ph) { fill: oklch(23% 0.008 285.6); }
+  .print :global(.work-post) { font-size: var(--print, 0.86rem); line-height: 1.7; }
+  /* Tables are ruled on the page in ink. */
+  .print :global(.work-post :is(table, th, td)) { background: none; border: 0; }
+  .print :global(.work-post tr > *) { border-bottom: var(--line) solid color-mix(in oklab, var(--color-text-muted) 38%, transparent); }
+  .print :global(.work-post thead tr > *) { border-bottom-color: var(--color-text-muted); }
+  .print :global(.work-post code) { background: none; border: 0; padding: 0; }
+
+  @media (min-width: 1700px) { .place { --drawings: 1.2; } }
+  /* Here there is wood on both sides of the page. */
+  @media (min-width: 2100px) {
+    .place { --drawings: 1.4; --print: 0.92rem; --trunk-in: 104px; --fern-in: 118px; }
+  }
+  /* A phone: the page has all the room there is. */
   @media (max-width: 1023px) {
     .place {
-      /* Of the folded half and of the wood beyond the page there is only this much, left and right. */
-      --unit: calc((var(--wide) - 1.15rem - 1rem) / 44);
-      /* Grass under the book. */
-      --ground: 7.5rem;
-      position: relative;
-      margin-top: 1.4rem;
-      flex: 1;
-      padding-bottom: var(--ground);
-      overflow: clip;
-      overflow-clip-margin: 2rem;
-      --trunk-in: 40px;
-      --fern-in: 60px;
+      --page: calc(var(--wide) - 38px);
+      --left-of-fold: 24px;
+      --under-boards: 1.2rem;
     }
-    .scene { position: absolute; inset: auto 0 0; height: 30rem; }
-    .stand--young { display: none; }
-    .book { position: relative; margin: 0 1rem 0 1.15rem; min-height: calc(62 * var(--unit)); }
-    .drawn { visibility: hidden; height: 0; }
-    .grown--head { top: calc((62 - var(--box-up)) * var(--unit)); height: calc((var(--box-up) - 54) * var(--unit)); }
-    .grown--middle { top: calc(8 * var(--unit)); height: calc(100% - 14 * var(--unit)); }
-    .grown--foot { top: calc(100% - 6 * var(--unit)); height: calc((var(--box-high) - var(--box-up) + 6) * var(--unit)); }
-    .left-page { display: none; }
-    .right-page { position: relative; padding: 1.9rem 0.6rem 2.6rem max(1.5rem, 3.6 * var(--unit)); }
-  }
-
-  /* ── A window: the place stands still, and the words move inside the page ── */
-  @media (min-width: 1024px) {
-    .place {
-      /* The left half of the book is folded up out of the way: the right page is what there is room for. */
-      --unit: min(11px, (var(--wide) - 180px) / 44);
-      --head: max(1.9rem, (var(--high) - 62 * var(--unit)) * 0.36);
-      /* In the middle, but clear of the boards at the left and with some of the trunk at the right. */
-      --spine: min(max(235px, (var(--wide) - 44 * var(--unit)) / 2), var(--wide) - 44 * var(--unit) - 60px);
-      --book-over: 1;
-      --trunk-in: 78px;
-      --fern-in: 88px;
-    }
-    .scene { position: fixed; inset: 0; }
-    .grown { display: none; }
-    .drawn--flat, .left-page { display: none; }
-    .book {
-      position: fixed;
-      /* The page runs on below the foot of a low window: no grass over the words then. */
-      z-index: var(--book-over);
-      left: var(--spine);
-      top: var(--head);
-      width: calc(44 * var(--unit));
-      height: calc(62 * var(--unit));
-    }
-    .right-page {
-      --from: calc(1.2 * var(--unit));
-      /* Down to the last of the paper, or to the foot of a low window. */
-      --to: max(1.9 * var(--unit), var(--head) + 62 * var(--unit) - var(--high));
-      position: absolute;
-      inset: 0;
-    }
-    /* The words fade into the paper at its edges. */
-    .reading {
-      position: absolute;
-      inset: var(--from) calc(0.9 * var(--unit)) var(--to) calc(3.4 * var(--unit));
-      padding: calc(4 * var(--unit)) calc(2 * var(--unit)) calc(4.5 * var(--unit)) calc(1.4 * var(--unit));
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(in oklch, var(--color-text-muted) 32%, transparent) transparent;
-    }
-    .reading:focus { outline: none; }
-    .right-page::before, .right-page::after {
-      content: "";
-      position: absolute;
-      z-index: 1;
-      left: calc(3.4 * var(--unit));
-      right: calc(2.6 * var(--unit));
-      height: calc(3.6 * var(--unit));
-      pointer-events: none;
-    }
-    .right-page::before { top: var(--from); background: linear-gradient(var(--paper), transparent); }
-    .right-page::after { bottom: var(--to); background: linear-gradient(transparent, var(--paper)); }
-  }
-
-  /* Both pages, where a line on one of them is still long enough to read well. */
-  @media (min-width: 2128px) and (min-height: 1286px) {
-    .place {
-      --unit: min(var(--high) / 84, var(--wide) / 139);
-      --book-over: auto;
-      --spine: 50%;
-      --trunk-in: 104px;
-      --fern-in: 118px;
-    }
-    .drawn--flat, .left-page { display: block; }
-    .drawn--up { visibility: hidden; }
+    .stand--young, .stand--fern { display: none; }
+    .print, .has-margin .print { padding: 2rem 6.5% 4rem 10%; }
+    .free-margin { display: none; }
   }
 </style>
 
 <script>
-  import './reading';
+  import '../post/reading';
 </script>

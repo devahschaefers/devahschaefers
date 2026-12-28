@@ -1,0 +1,19 @@
+---
+// The free margin of a post: an indicator of how far it is read (indicator.ts).
+import { COMPASS_BOX, compass } from './compass';
+import './margin-ink.css';
+interface Props { /** what it is about */ slug: string }
+const { slug } = Astro.props;
+/** The posts that have an indicator of their own. All others have the pencil. */
+const OWN: Record<string, string> = { 'neurotech-eeg': 'neurons' };
+const indicator = OWN[slug] ?? 'pencil';
+---
+<div class="reading-margin" data-reading-margin><div class="indicator" data-indicator={indicator}></div></div>
+{indicator === 'pencil' && <svg class="ink margin-ink compass" viewBox={COMPASS_BOX} width="60" height="60"><g data-needle set:html={compass()} /></svg>}
+<style>
+  /* Its top is where the portrait at the head of the post ends (../reading.ts). */
+  .reading-margin { position: absolute; top: 300px; left: 0; right: 0; bottom: 48px; }
+  .reading-margin:has(+ .compass) { bottom: calc(24px + 60px * var(--drawings)); }
+  .indicator { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .compass { position: absolute; left: 50%; bottom: 16px; width: calc(60px * var(--drawings)); height: auto; transform: translateX(-50%); }
+</style>

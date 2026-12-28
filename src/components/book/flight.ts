@@ -13,8 +13,8 @@
 import { clamp, smoothstep } from '../forest/world/math';
 import { poseAt, type Camera } from '../trip/camera';
 import { isTravelling } from '../trip/planes';
-import { between, drawLarge, foldedBy, heldAs, HELD, mix, mixHalf, opened, type BookInks, type LargeBook, type Reach } from './large';
-import { FOLD, PAGE_HEIGHT, PAGE_WIDTH } from './open-book';
+import { between, drawLarge, FLAT_ON, heldAs, mix, mixHalf, opened, type BookInks, type LargeBook, type Reach } from './large';
+import { PAGE_HEIGHT, PAGE_WIDTH } from './open-book';
 import { between as posedBetween, leaning, type Pose } from './poses';
 import { BOOK } from './shape';
 import { add, seen, times } from './space';
@@ -45,10 +45,14 @@ const touching = settling(TOUCHES);
 /** How far it has settled when the camera is at `u`, from touching the grass to lying still. The camera comes to rest as the cube of the time left. */
 export const settledAt = (u: number) => (u >= TOUCHES_AT ? null : 1 - (1 - TOUCHES) * Math.cbrt(Math.max(0, u) / TOUCHES_AT));
 
-/** How the open book of the page lies on screen. */
+/** Of a page longer than the window this much more than is seen of it is drawn, above and below, in the book's units: its boards are then out of sight, as they are on the page. */
+const PAST_WINDOW = 4;
+
+/** How the open book of the page lies on screen; as long as what the window shows of it. */
 function heldOnPage(book: HTMLElement): LargeBook {
-  const rect = book.getBoundingClientRect(), size = rect.width / PAGE_WIDTH, isFlat = getComputedStyle(book.querySelector('[data-words-too]')!).display !== 'none';
-  return { left: isFlat ? opened(1) : foldedBy(FOLD.up, FOLD.up), right: opened(1), turn: HELD, at: [rect.left, rect.top + (PAGE_HEIGHT / 2) * size], size, nearness: 1 };
+  const rect = book.querySelector('[data-right-page]')!.getBoundingClientRect(), size = rect.width / PAGE_WIDTH, past = PAST_WINDOW * size;
+  const top = Math.max(rect.top, -past), foot = Math.min(rect.bottom, window.innerHeight + past);
+  return { left: opened(1), right: opened(1), turn: FLAT_ON, at: [rect.left, (top + foot) / 2], size, high: (foot - top) / size, asRead: 1, nearness: 0 };
 }
 
 interface Flight {
@@ -81,7 +85,10 @@ function bookAt(f: Flight, camera: Camera): LargeBook {
     turn: between(small.turn, page.turn, smoothstep(0, 1, picked) * 0.5 + picked * 0.5),
     at: [mix(at[0], page.at[0], picked), mix(at[1], page.at[1], picked) - LIFT * camera.H * Math.sin(Math.PI * picked)],
     size: Math.exp(mix(Math.log(ground.scale * SMALLER * scale), Math.log(page.size), picked)),
-    nearness: picked,
+    high: mix(PAGE_HEIGHT, page.high, opens),
+    asRead: opens,
+    // Up close as it is held, and from straight above once it lies open.
+    nearness: Math.sin(Math.PI * picked),
   };
 }
 
@@ -125,7 +132,7 @@ function frame(now: number) {
 
 function inksOf(book: HTMLElement): BookInks {
   const style = getComputedStyle(book), read = (name: string) => style.getPropertyValue(name).trim();
-  return { ink: read('--forest-ink') || read('--color-text-muted'), night: read('--color-bg'), paper: read('--paper'), board: read('--board'), ribbon: read('--ribbon'), violet: read('--color-pop') };
+  return { ink: read('--forest-ink') || read('--color-text-muted'), night: read('--color-bg'), paper: getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(), under: read('--under'), pageRead: read('--paper'), board: read('--board'), ribbon: read('--ribbon'), violet: read('--color-pop') };
 }
 
 /**

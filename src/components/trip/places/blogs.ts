@@ -21,6 +21,8 @@ const TRUNK_FOOT = 34;
 /** A trunk of the forest is drawn this wide in its own units, foot and top aside; the page's trunk is this wide, CSS px. */
 const TRUNK_WIDE = 54;
 const PAGE_TRUNK_WIDE = 140;
+/** How far in from the right it stands, CSS px, in a window at least so wide, screen px, and in others (BookPlace.astro). */
+const TRUNK_IN = { from: 2100, wide: 104, narrow: 20 } as const;
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 const placeIn = (root: Element) => root.querySelector<HTMLElement>(':scope > main [data-book-place]');
@@ -53,9 +55,8 @@ const styleOf = (place: Element, name: string) => parseFloat(getComputedStyle(pl
 /** Where the page's trunk goes into the ground, screen px. */
 function trunkFoot(page: HTMLElement | null, { W, H, zoom }: ReturnType<typeof frame>): Point {
   const anchor = page?.querySelector('[data-stand="trunk"]')?.getBoundingClientRect();
-  // A phone's page may be longer than the window: its trunk is then out of sight, and the camera goes where it would be.
-  if (anchor && anchor.top <= H + 1) return [anchor.left, anchor.top - TRUNK_FOOT * zoom];
-  const [inFromSide] = page ? [styleOf(page, '--trunk-in')] : [W >= 2128 && H >= 1286 ? 104 : W >= 1024 ? 78 : 40];
+  if (anchor) return [anchor.left, anchor.top - TRUNK_FOOT * zoom];
+  const inFromSide = page ? styleOf(page, '--trunk-in') : W >= TRUNK_IN.from ? TRUNK_IN.wide : TRUNK_IN.narrow;
   return [W - inFromSide * zoom, H - TRUNK_FOOT * zoom];
 }
 
@@ -78,7 +79,7 @@ function planes(root: Element, zoom: number): Omit<Plane, 'place'>[] {
     found.push({ el: stand, strength: name!, transform: closeBy(depth as Depth, [left, top], zoom, name === 'trunk' ? own : 1) });
   }
   for (const el of place.querySelectorAll('[data-drawn]')) found.push({ el, strength: 'openBook', transform: null });
-  for (const el of place.querySelectorAll('[data-words], [data-words-too]')) found.push({ el, strength: 'pageWords', transform: null });
+  for (const el of place.querySelectorAll('[data-words]')) found.push({ el, strength: 'pageWords', transform: null });
   fly(place, { zoom, ground: bookOnGround(), lies: lay, camera: () => cameraNow(blogs), home: document.documentElement.dataset.trip !== blogs.name });
   return found;
 }
@@ -127,8 +128,6 @@ export const blogs: TripPlace = {
     young: (u) => smoothstep(0.32, 0.66, u),
     ground: (u) => smoothstep(0.34, 0.64, u),
     fern: (u) => smoothstep(0.5, 0.85, u),
-    /** the grass before the book, on the page */
-    grassHere: (u) => smoothstep(0.5, 0.85, u),
     /** the page's drawing takes the place of the book that has just come up, and then there are words on it */
     openBook: (u) => smoothstep(0.93, 0.985, u),
     pageWords: (u) => smoothstep(0.93, 1, u),

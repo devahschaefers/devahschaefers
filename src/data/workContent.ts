@@ -49,3 +49,9 @@ export function groupWorkPosts(workPosts: WorkPost[]) {
 
   return { posts, tldrBySlug };
 }
+
+/** The posts of the Blogs page, in its order. */
+export const publishedWorkPosts = (workPosts: WorkPost[]) =>
+  groupWorkPosts(workPosts).posts
+    .filter((post) => post.data.published)
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));

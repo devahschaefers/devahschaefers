@@ -1,0 +1,25 @@
+---
+// A drawing of the post, where it lies (plate.ts, `Place`). The place it is in
+// says how much larger it is drawn there (`--drawings`, BookPlace.astro); the
+// pen stays the same.
+import type { PlacedDrawing } from './index';
+import './post-drawing.css';
+const { svg, wide, high, place } = Astro.props as PlacedDrawing;
+const where = typeof place === 'string' ? place : 'line';
+/** One as high as its passage cannot be scaled, and one in the line goes by the line's own height. */
+const size = high === 'passage' ? { width: wide } : { viewBox: `0 0 ${wide} ${high}`, width: wide, height: high };
+const style = high === 'passage' ? undefined : where === 'line' ? `--shape:${wide / high}` : `--art-wide:${wide}px;--art-high:${high}px`;
+---
+<svg class:list={['post-drawing', where]} data-post-drawing={where} aria-hidden="true" {...size} style={style} set:html={svg} />
+<style>
+  /* It is higher than the title's line, but takes no more room than that. */
+  .title { flex: none; max-width: 100%; margin-block: -9px; }
+  .wrapped { float: right; margin: 4px 0 8px 22px; }
+  .below { max-width: 100%; margin: 1.5rem auto 0.5rem; }
+  :is(.title, .wrapped, .below) { --line: calc(1px / var(--zoom) / var(--drawings, 1)); width: calc(var(--art-wide) * var(--drawings, 1)); height: auto; }
+  .mark { position: absolute; left: 0; top: 0; }
+  .mark:not([viewBox]) { height: 100%; }
+  .line { display: inline; width: calc(1.25em * var(--shape)); height: 1.25em; margin-left: 0.45em; vertical-align: -0.24em; }
+  /* Too narrow for words beside it: it goes below them, in the room its paragraph keeps (Passage.astro). */
+  @media (max-width: 767px), (min-width: 1024px) and (max-width: 1279px) { .wrapped { float: none; position: absolute; inset: auto 0 0; margin: 0 auto; } }
+</style>

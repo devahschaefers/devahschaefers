@@ -1,7 +1,7 @@
 // A twig somebody laid between the pages: a few beech leaves pressed flat.
-// It lies on the left-hand page beside the list of posts.
+// It lies at the head of the list of posts.
 //
-// Units: the book's, INK_UNITS times larger (open-book.ts); the origin is the
+// Units: ten to one of the book's; the origin is the
 // lower end of the twig, which grows upwards.
 
 import { mulberry32 } from '../forest/world/math';

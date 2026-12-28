@@ -49,13 +49,13 @@ export function standing(depth: Depth, at: Point, zoom: number) {
   };
 }
 
-/** The signpost and the corner boards are fixed to the window; the phone's plank is part of the page. */
-const hangsFixed = (trail: Element) => getComputedStyle(trail).position === 'fixed';
+/** The signpost and the corner boards hang in the wood; the phone's plank is part of the page. */
+export const isNailedUp = (trail: Element) => getComputedStyle(trail).position !== 'relative';
 
 /** Where on screen a page read down to `scrolled` begins: at the top, or below the phone's plank. */
 export function pageTop(scrolled: number): number {
   const trail = document.querySelector('body > [data-trail]');
-  const plank = trail && !hangsFixed(trail) ? trail.getBoundingClientRect().bottom + window.scrollY : 0;
+  const plank = trail && !isNailedUp(trail) ? trail.getBoundingClientRect().bottom + window.scrollY : 0;
   return plank - scrolled;
 }
 
@@ -71,7 +71,7 @@ const FOREST: { plane: string; depth: Depth | null; strength: string }[] = [
 
 /** The forest's own. On a phone the owl rides the plank, and stays with it. */
 export function forestPlanes(zoom: number): Plane[] {
-  const trail = document.querySelector('body > [data-trail]'), owlStays = !!trail && !hangsFixed(trail);
+  const trail = document.querySelector('body > [data-trail]'), owlStays = !!trail && !isNailedUp(trail);
   return FOREST.flatMap(({ plane, depth, strength }) => {
     const el = plane === 'owl' && owlStays ? null : document.querySelector(`[data-plane="${plane}"]`);
     return el ? [{ el, strength, transform: depth && standing(depth, [0, 0], zoom), place: null, ...(depth && { depth }) }] : [];
@@ -91,7 +91,7 @@ export function pagePlanes(root: Element, zoom: number): Plane[] {
   }
   const trail = root.querySelector<HTMLElement>(':scope > [data-trail]');
   // The phone's plank is on every page, and stays.
-  if (trail && hangsFixed(trail)) {
+  if (trail && isNailedUp(trail)) {
     const atRest = Number(getComputedStyle(trail).opacity);
     planes.push('corner' in trail.dataset
       ? { el: trail, strength: 'corner', transform: null, place, atRest }

@@ -1,7 +1,0 @@
----
-import CloseContents from '../../../../components/sketch/CloseContents.astro';
-import { PAPERS } from '../../../../components/sketch/papers/list';
-export const getStaticPaths = () => PAPERS.map(({ key }) => ({ params: { paper: key }, props: { paper: key } }));
-const { paper } = Astro.props;
----
-<CloseContents paper={paper} root={`/sketch/paper/${paper}`} />

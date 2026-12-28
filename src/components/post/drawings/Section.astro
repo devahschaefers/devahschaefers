@@ -1,0 +1,16 @@
+---
+// A section's heading, with its drawing if it has one.
+import PostDrawing from './PostDrawing.astro';
+import { drawingAtHeading } from './index';
+interface Props { id?: string; level: 'h2' | 'h3' }
+const { id = '', level: Heading } = Astro.props;
+const drawing = drawingAtHeading(id);
+---
+<div class:list={['section', drawing && 'titled']}><Heading id={id}><slot /></Heading>{drawing && <PostDrawing {...drawing} />}</div>
+<style>
+  .section { position: relative; }
+  .section > :is(h2, h3) { margin-top: 1.65rem; }
+  /* The drawing follows the title, or goes under it where the line is full. */
+  .titled { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 20px; margin-top: 2.1rem; }
+  .titled > :is(h2, h3) { margin-top: 0; }
+</style>

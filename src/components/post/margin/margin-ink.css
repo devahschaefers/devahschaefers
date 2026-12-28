@@ -1,0 +1,30 @@
+/* What is drawn in the free margin of a post: the line and its pencil, and the nerve cells. */
+.margin-ink { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; color: var(--forest-ink, var(--color-text-muted)); }
+.margin-ink .leafy { fill: oklch(27% 0.0105 285.6); }
+.margin-ink .dark { fill: oklch(20% 0.0075 285.6); }
+.margin-ink .violet { stroke: var(--color-pop); fill: oklch(31% 0.036 274); }
+.margin-ink .fine { stroke: oklch(56% 0.013 285.6); }
+
+/* The pencil and its line (pencil-line.ts). */
+.pencil-line { position: absolute; left: 0; top: 0; }
+.pencil-line path { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.4); }
+.pencil { position: absolute; left: 0; top: 0; transform-origin: 0 0; stroke-width: calc(var(--line) * 1.35); color: var(--color-text-secondary); }
+.pencil .tip { fill: var(--color-pop); }
+
+/* The nerve cells (neurons.ts). */
+.synapse-map { position: relative; width: 100%; height: 100%; }
+.synapse-band { position: absolute; left: 0; overflow: visible; contain: layout style; }
+.synapse-band :is(.syn-stub, .syn-axon-dim) { stroke: oklch(50% 0.013 285.6); stroke-width: calc(var(--line) * 1.2); }
+.synapse-band .syn-axon-lit { stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.65); }
+.synapse-band .beside { stroke-width: calc(var(--line) * 1.35); }
+.synapse-band .back { stroke-width: calc(var(--line) * 1.1); }
+.synapse-band .twig { stroke-width: calc(var(--line) * 0.85); }
+.synapse-band .syn-impulse { stroke: oklch(92% 0.035 272); stroke-width: calc(var(--line) * 2.05); stroke-linecap: round; }
+.synapse-band .syn-tip { fill: oklch(92% 0.03 285.6); stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.15); }
+.synapse-band .syn-soma-dim { fill: oklch(26% 0.01 285.6); stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 1.05); }
+.synapse-band .syn-soma-lit { fill: oklch(31% 0.036 274); stroke: var(--color-pop); stroke-width: calc(var(--line) * 1.3); }
+.synapse-band .syn-halo-dim { fill: none; stroke: oklch(56% 0.013 285.6); stroke-width: calc(var(--line) * 0.72); }
+.synapse-band .syn-core-dim { fill: oklch(56% 0.013 285.6); stroke: none; }
+.synapse-band .syn-halo-lit { fill: oklch(36% 0.055 272); stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.8); }
+.synapse-band .syn-core-lit { fill: oklch(92% 0.03 285.6); stroke: none; }
+.synapse-band .syn-ring { fill: none; stroke: var(--color-pop); stroke-width: calc(var(--line) * 0.9); }

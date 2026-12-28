@@ -1,9 +1,0 @@
----
-import ClosePost from '../../../components/sketch/ClosePost.astro';
-import { getWorkPostSlug, groupWorkPosts } from '../../../data/workContent';
-import { getCollection } from 'astro:content';
-export async function getStaticPaths() {
-  return groupWorkPosts(await getCollection('work')).posts.filter((post) => post.data.published).map((post) => ({ params: { post: getWorkPostSlug(post) }, props: { post, slug: getWorkPostSlug(post) } }));
-}
----
-<ClosePost {...Astro.props} root="/sketch/closeup" />

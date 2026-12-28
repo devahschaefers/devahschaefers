@@ -62,9 +62,6 @@ export function groundBehind(): string {
   return group('far', meadow(51, -150, 96, 34, 16)) + group('dim', meadow(52, -88, 126, 58, 26));
 }
 
-/** The grass at the reader's feet, in front of all else. */
-export const groundInFront = () => meadow(53, 34, 132, 104, 16);
-
 /** The large fern at the left, one frond of it still rolled up. */
 export function leftFern(): string {
   const fronds: FrondSpec[] = [
@@ -75,10 +72,9 @@ export function leftFern(): string {
 
 /** The drawings, back to front: how deep in the wood each stands (trip/camera.ts), and the part of its page's box that is inked. Its anchor on the page is in BookPlace.astro. */
 export interface Stand { name: string; depth: Depth; half: number; up: number; draw: () => string }
-export const BEHIND: readonly Stand[] = [
+export const STANDS: readonly Stand[] = [
   { name: 'young', depth: 'camp', half: 70, up: TRUNK_UP, draw: youngTree },
   { name: 'ground', depth: 'clearing', half: GROUND_HALF, up: 230, draw: groundBehind },
   { name: 'trunk', depth: 'clearing', half: TRUNK_HALF, up: TRUNK_UP, draw: nearestTrunk },
   { name: 'fern', depth: 'grass', half: TRUNK_HALF, up: 400, draw: leftFern },
 ];
-export const BEFORE: readonly Stand[] = [{ name: 'grassHere', depth: 'grass', half: GROUND_HALF, up: 160, draw: groundInFront }];

@@ -84,7 +84,7 @@ const faviconVersion = Math.trunc(
       <div class="bag-stand" data-ruler-bag><i></i></div>
     </div>
     <Touches />
-    <Nav current={current} corner={place !== 'clearing'} />
+    <Nav current={current} corner={place !== 'clearing'} inRow={place === 'blogs'} />
     <main id="main" tabindex="-1" data-place={place} data-open-piece={piece} class:list={standing}>
       <slot />
     </main>

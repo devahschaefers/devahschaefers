@@ -3,7 +3,7 @@
 // router has already taken it off the page, and its styles with it. There can
 // be more than one, if they changed their mind on the way.
 
-import { frame } from './planes';
+import { frame, isNailedUp } from './planes';
 
 let left: HTMLElement[] = [];
 let leftStyles: Element[] = [];
@@ -51,7 +51,10 @@ function holdPage(): HTMLElement {
   aside.ariaHidden = 'true';
   const { zoom } = frame();
   const things = ['body > .parked', 'body > main', 'body > [data-trail]'].map((which) => document.querySelector<HTMLElement>(which)).filter((el) => el !== null);
-  const spots = things.map((el) => { const r = el.getBoundingClientRect(), fixed = getComputedStyle(el).position === 'fixed'; return { r, fixed, shown: el.tagName === 'MAIN' || fixed }; });
+  const spots = things.map((el) => { const r = el.getBoundingClientRect(), fixed = getComputedStyle(el).position === 'fixed'; return { r, fixed, shown: el.tagName === 'MAIN' || !('trail' in el.dataset) || isNailedUp(el) }; });
+  // What keeps to the window while the page scrolls does so no more once the page is held.
+  const kept = [...document.querySelectorAll<HTMLElement>('body > main [data-stays-in-window]')].map((el) => ({ el, top: (el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top) / zoom, wide: el.getBoundingClientRect().width / zoom, high: el.getBoundingClientRect().height / zoom }));
+  for (const { el, top, wide, high } of kept) Object.assign(el.style, { position: 'absolute', top: `${top}px`, width: `${wide}px`, height: `${high}px` });
   things.forEach((el, i) => {
     const { r, fixed, shown } = spots[i];
     // The phone's plank is part of every page, and stays.

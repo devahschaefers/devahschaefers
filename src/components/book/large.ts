@@ -13,7 +13,8 @@
 
 import { TO_EYE, type Vec } from './space';
 import { sideOf, type Pose } from './poses';
-import { BOARD_PROUD, BOARD_THICK, EYE_AWAY, LEANS_BACK, LEAVES_DEEP, PAGE_HEIGHT, PAGE_WIDTH, PRESSED, RIBBON, RIBBON_HALF, SHEETS, SPINE_DEEP, SPINE_HALF, surface } from './open-book';
+import { BOARD_PROUD, BOARD_THICK, EYE_AWAY, LEAVES_DEEP, PAGE_WIDTH, RIBBON, SHEETS, SPINE_DEEP, SPINE_HALF, SPREAD, surface } from './open-book';
+import { WORN } from './wear';
 
 type V2 = [number, number];
 export type V3 = Vec;
@@ -40,7 +41,11 @@ export interface LargeBook {
   /** where the middle of the spine is, and how large one unit is, px */
   at: V2;
   size: number;
-  /** 0 as if from infinitely far, 1 as the open page is seen */
+  /** how high its pages are: PAGE_HEIGHT, or as much as is seen of a longer one */
+  high: number;
+  /** how much its pages look as they do on the Blogs page, lighter and worn at their edges: 0 as in the clearing, 1 as there */
+  asRead: number;
+  /** 0 as if from infinitely far, as the open page is seen; 1 from EYE_AWAY */
   nearness: number;
 }
 
@@ -50,8 +55,6 @@ export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const mixHalf = (a: Half, b: Half, t: number): Half => ({ raised: mix(a.raised, b.raised, t), hinge: mix(a.hinge, b.hinge, t), deep: mix(a.deep, b.deep, t), dip: mix(a.dip, b.dip, t) });
 /** A half opened by `open`, 0 shut to 1 flat. */
 export const opened = (open: number) => mixHalf(SHUT, FLAT, open);
-/** The left half as it lies on the page: flat, or folded up by this angle (FOLD in open-book.ts). */
-export const foldedBy = (angle: number, most: number): Half => ({ raised: angle, hinge: 0, deep: LEAVES_DEEP * (1 - (1 - PRESSED) * (angle / most)), dip: 1 });
 
 // ── Turning ────────────────────────────────────────────────────────────────
 
@@ -76,8 +79,8 @@ function matrixOf([x, y, z, w]: Turn) {
     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
   ];
 }
-/** As the open book of the page is held: leaning back a little. */
-export const HELD: Turn = [-Math.sin(LEANS_BACK / 2), 0, 0, Math.cos(LEANS_BACK / 2)];
+/** As the open book of the page lies: flat before the eye. */
+export const FLAT_ON: Turn = [0, 0, 0, 1];
 
 /** What a pose of the clearing's book is, held here: which way it is turned and how far it is open. */
 export function heldAs(pose: Pose): Pick<LargeBook, 'left' | 'right' | 'turn'> {
@@ -87,7 +90,7 @@ export function heldAs(pose: Pose): Pick<LargeBook, 'left' | 'right' | 'turn'> {
 
 // ── Drawing ────────────────────────────────────────────────────────────────
 
-export interface BookInks { ink: string; night: string; paper: string; board: string; ribbon: string; violet: string }
+export interface BookInks { ink: string; night: string; paper: string; under: string; pageRead: string; board: string; ribbon: string; violet: string }
 /** The widths of the pens, in pens. */
 const EDGE = 1, FINE = 0.7, FINE_SHOWS = 0.62;
 /** Points along a curve. */
@@ -95,23 +98,24 @@ const STEPS = 12;
 /** On the boards' outside: the hinge's line, the tooled border and the leaf, as on the book in the clearing. */
 const HINGE_LINE = 4;
 const BORDER = { from: 8, side: 4, in: 4.5 } as const;
-const LEAF_MIDDLE: V2 = [24, PAGE_HEIGHT * 0.52];
+const LEAF_MIDDLE = { along: 24, up: 0.52 } as const;
 /** Where along the spine its two pairs of bands are. */
 const BANDS = [0.16, 0.8];
 const BAND_WIDE = 2.3;
 /** The spine shut: half as wide as the book is thick, and round. */
 const SPINE_ROUND = 2.6;
 const SHUT_HALF = LEAVES_DEEP + BOARD_THICK;
-const FOOT = -BOARD_PROUD, HEAD = PAGE_HEIGHT + BOARD_PROUD, FORE = PAGE_WIDTH + BOARD_PROUD;
 
 /** Where on the drawing the book reaches: left, top, right, bottom, px. */
 export type Reach = [number, number, number, number];
 
 /** Draws the book, `pen` px wide. With `ctx` null it only says how far it reaches. */
 export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook, pen: number, inks: BookInks): Reach {
-  const m = matrixOf(pose.turn), halves = { [-1]: pose.left, 1: pose.right } as Record<Side, Half>, reach: Reach = [Infinity, Infinity, -Infinity, -Infinity];
+  const m = matrixOf(pose.turn), { high } = pose, halves = { [-1]: pose.left, 1: pose.right } as Record<Side, Half>, reach: Reach = [Infinity, Infinity, -Infinity, -Infinity];
+  /** Open, the lower leaves come out from under the top one at its side and foot, and the boards are as much larger: of its foot, and of its free side. */
+  const spreadOf = (side: Side) => SPREAD * halves[side].dip, FOOT = -BOARD_PROUD - SPREAD * Math.min(pose.left.dip, pose.right.dip), HEAD = high + BOARD_PROUD;
   const seen = (x: number, y: number, z: number): V2 => {
-    const up = y - PAGE_HEIGHT / 2, k = pose.size / (1 - (pose.nearness * (m[2][0] * x + m[2][1] * up + m[2][2] * z)) / EYE_AWAY);
+    const up = y - high / 2, k = pose.size / (1 - (pose.nearness * (m[2][0] * x + m[2][1] * up + m[2][2] * z)) / EYE_AWAY);
     const p: V2 = [pose.at[0] + (m[0][0] * x + m[0][1] * up + m[0][2] * z) * k, pose.at[1] - (m[1][0] * x + m[1][1] * up + m[1][2] * z) * k];
     reach[0] = Math.min(reach[0], p[0]); reach[1] = Math.min(reach[1], p[1]); reach[2] = Math.max(reach[2], p[0]); reach[3] = Math.max(reach[3], p[1]);
     return p;
@@ -140,7 +144,7 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
   const run = (from: number, to: number, point: (at: number) => V2) => Array.from({ length: STEPS + 1 }, (_, i) => point(from + ((to - from) * i) / STEPS));
   /** Whether the side of something at `point` that looks along `normal` is turned to the eye (both in the book's axes). */
   const isSeen = ([nx, ny, nz]: V3, [x, y, z]: V3) => {
-    const up = y - PAGE_HEIGHT / 2, look = m.map((row) => row[0] * nx + row[1] * ny + row[2] * nz), at = m.map((row) => row[0] * x + row[1] * up + row[2] * z);
+    const up = y - high / 2, look = m.map((row) => row[0] * nx + row[1] * ny + row[2] * nz), at = m.map((row) => row[0] * x + row[1] * up + row[2] * z);
     return look[2] * EYE_AWAY > pose.nearness * (look[0] * at[0] + look[1] * at[1] + look[2] * at[2]);
   };
   /** A face of one half: which way it looks (along its board, up, off its inside), its middle, and its outline, in that half's own measures. */
@@ -156,7 +160,7 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
   const ALONG: V3 = [1, 0, 0], UP: V3 = [0, 1, 0], DOWN: V3 = [0, -1, 0], IN: V3 = [0, 0, 1], OUT: V3 = [0, 0, -1];
 
   const board = (side: Side) => {
-    const from = mix(0, SPINE_HALF, halves[side].dip), back = -BOARD_THICK, middle = PAGE_WIDTH / 2, half = PAGE_HEIGHT / 2;
+    const from = mix(0, SPINE_HALF, halves[side].dip), FORE = PAGE_WIDTH + BOARD_PROUD + spreadOf(side), back = -BOARD_THICK, middle = PAGE_WIDTH / 2, half = high / 2;
     const slab = (...corners: V3[]) => () => corners.map(([along, up, off]) => on(side, along, up, off));
     // How far it reaches, whatever of it is seen.
     slab([from, HEAD, back], [FORE, HEAD, back], [FORE, FOOT, back], [from, FOOT, back], [FORE, HEAD, 0], [FORE, FOOT, 0])();
@@ -172,10 +176,10 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
 
   /** What is tooled into the outside of a board. */
   const cover = (side: Side) => {
-    const at = ([along, up]: readonly [number, number]) => on(side, along, up, -BOARD_THICK), [cx, cy] = LEAF_MIDDLE;
+    const at = ([along, up]: readonly [number, number]) => on(side, along, up, -BOARD_THICK), cx = LEAF_MIDDLE.along, cy = LEAF_MIDDLE.up * high;
     line([at([HINGE_LINE, FOOT + 0.4]), at([HINGE_LINE, HEAD - 0.4])], false);
-    const left = BORDER.from, right = PAGE_WIDTH - BORDER.side, low = BORDER.in, high = PAGE_HEIGHT - BORDER.in;
-    line([at([left, low]), at([right, low]), at([right, high]), at([left, high])], true, true);
+    const left = BORDER.from, right = PAGE_WIDTH - BORDER.side, low = BORDER.in, top = high - BORDER.in;
+    line([at([left, low]), at([right, low]), at([right, top]), at([left, top])], true, true);
     if (side < 0) return;
     // Only one of the two has the leaf (the right one, open towards the reader): two bows from its stalk to its tip.
     const bow = (way: number) => run(0, 1, (t) => at([cx + way * 5.2 * Math.sin(Math.PI * t ** 0.85), cy + mix(-9, 12, t)]));
@@ -184,16 +188,37 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
   };
 
   const leaves = (side: Side) => {
-    const { deep, dip } = halves[side], wide = PAGE_WIDTH, middle = wide / 2, half = PAGE_HEIGHT / 2, high = surface(wide, deep, dip);
-    const along = (up: number, share: number) => run(0, wide, (a) => on(side, a, up, surface(a, deep, dip) * share));
-    for (const [up, looks] of [[PAGE_HEIGHT, UP], [0, DOWN]] as const) {
-      outside(side, looks, [middle, up, deep / 2], () => [...along(up, 1), on(side, wide, up, 0), on(side, 0, up, 0)], inks.paper, () => { for (let i = 1; i < SHEETS; i++) line(along(up, i / SHEETS).slice(1)); });
+    const { deep, dip } = halves[side], wide = PAGE_WIDTH, middle = wide / 2, half = high / 2, top = surface(wide, deep, dip), spread = spreadOf(side);
+    /** The edge of the leaf that lies at this share of the depth, at the head (1) or the foot (0). */
+    const along = (end: 0 | 1, share: number) => { const out = spread * (1 - share), up = end ? high : -out; return run(0, wide + out, (a) => on(side, a, up, surface(a, deep, dip) * share)); };
+    for (const [end, looks] of [[1, UP], [0, [0, -top, spread]]] as const) {
+      outside(side, looks, [middle, end * high, deep / 2], () => [...along(end, 1), ...along(end, 0).reverse()], inks.under, () => { for (let i = 1; i < SHEETS; i++) line(along(end, i / SHEETS).slice(1)); });
     }
-    outside(side, ALONG, [wide, half, high / 2], () => [on(side, wide, 0, 0), on(side, wide, PAGE_HEIGHT, 0), on(side, wide, PAGE_HEIGHT, high), on(side, wide, 0, high)], inks.paper, () => {
-      // The edges of the leaves, no two as long as the other.
-      for (let i = 1; i < SHEETS; i++) line([on(side, wide, 0.4 + ((i * 7) % 5), (high * i) / SHEETS), on(side, wide, PAGE_HEIGHT - 0.4 - ((i * 3) % 4), (high * i) / SHEETS)]);
+    const fore = (up: number, share: number) => on(side, wide + spread * (1 - share), up - (up ? 0 : spread * (1 - share)), top * share);
+    outside(side, [top, 0, spread], [wide, half, top / 2], () => [fore(0, 0), fore(high, 0), fore(high, 1), fore(0, 1)], inks.under, () => {
+      for (let i = 1; i < SHEETS; i++) line([fore(0, i / SHEETS), fore(high, i / SHEETS)]);
     });
-    outside(side, IN, [middle, half, high], () => [...along(0, 1), ...along(PAGE_HEIGHT, 1).reverse()], inks.paper);
+    outside(side, IN, [middle, half, top], () => [...along(0, 1), ...along(1, 1).reverse()], inks.paper, () => lookAsRead(side));
+  };
+
+  /** The page that lies open, as it is on the Blogs page (wear.ts). */
+  const lookAsRead = (side: Side) => {
+    if (!pose.asRead) return;
+    const { deep, dip } = halves[side], at = (across: number, up: number) => on(side, across, up, surface(across, deep, dip));
+    const frame = (fold: number, edge: number) => [...run(fold, PAGE_WIDTH - edge, (across) => at(across, edge)), ...run(PAGE_WIDTH - edge, fold, (across) => at(across, high - edge))];
+    const page = frame(0, 0);
+    ctx!.globalAlpha = pose.asRead;
+    path(page, true);
+    ctx!.fillStyle = inks.pageRead; ctx!.fill();
+    for (const { tone, fold, edge } of WORN) {
+      path(page, true);
+      // All of the page but what is within: the way round of the inner outline does not matter to an even-odd fill.
+      frame(fold, Math.max(0, edge)).forEach(([x, y], i) => (i ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y)));
+      ctx!.closePath();
+      ctx!.fillStyle = tone; ctx!.fill('evenodd');
+    }
+    ctx!.globalAlpha = 1;
+    line(page, false, true);
   };
 
   const open = Math.min(halves[1].dip, halves[-1].dip);
@@ -205,19 +230,21 @@ export function drawLarge(ctx: CanvasRenderingContext2D | null, pose: LargeBook,
     if (!ctx) return;
     for (const [up, looks] of [[HEAD, UP], [FOOT, DOWN]] as const) if (isSeen(looks, [0, up, 0])) face(run(-1, 1, (t) => spineAt(t, up)), inks.night);
     // Of the round only the part that is turned to the eye, from edge to edge of it; or, open towards the eye, its hollow.
-    const isHollow = isSeen([0, 0, 1], [0, PAGE_HEIGHT / 2, 0]), turned = isHollow ? [-1, 1] : Array.from({ length: STEPS * 2 + 1 }, (_, i) => i / STEPS - 1).filter((t) => { const [x, z] = section(t); return isSeen([t / half, 0, -Math.sqrt(1 - t * t) / deep], [x, PAGE_HEIGHT / 2, z]); });
+    const isHollow = isSeen([0, 0, 1], [0, high / 2, 0]), turned = isHollow ? [-1, 1] : Array.from({ length: STEPS * 2 + 1 }, (_, i) => i / STEPS - 1).filter((t) => { const [x, z] = section(t); return isSeen([t / half, 0, -Math.sqrt(1 - t * t) / deep], [x, high / 2, z]); });
     if (turned.length < 2) return;
     const round = (up: number) => run(turned[0], turned.at(-1)!, (t) => spineAt(t, up));
     face([...round(FOOT), ...round(HEAD).reverse()], isHollow ? inks.board : inks.night);
-    if (!isHollow) for (const band of BANDS) for (const wide of [0, BAND_WIDE]) line(round(PAGE_HEIGHT * band + wide), false);
+    if (!isHollow) for (const band of BANDS) for (const wide of [0, BAND_WIDE]) line(round(high * band + wide), false);
   };
 
   const ribbon = () => {
-    const isOpenToEye = ([-1, 1] as const).every((side) => isSeen(side3(side, IN, false), side3(side, [PAGE_WIDTH / 2, PAGE_HEIGHT / 2, 0], true)));
+    const isOpenToEye = ([-1, 1] as const).every((side) => isSeen(side3(side, IN, false), side3(side, [PAGE_WIDTH / 2, high / 2, 0], true)));
     if (!ctx || open < 0.5 || !isOpenToEye) return;
-    const { deep, dip } = halves[1];
-    const edge = (off: number) => RIBBON.map(([across, up]) => on(1, Math.max(0.05, across + off), up, up > 0 ? surface(across, deep, dip) + 0.12 : 2.2 + up * 0.4));
-    path([...edge(-RIBBON_HALF), ...edge(RIBBON_HALF).reverse()], true);
+    const { deep, dip } = halves[1], { across, wide, out, notch } = RIBBON;
+    /** One of its edges, from the head of the book to its end below the foot. */
+    const edge = (at: number, end: number) => [on(1, at, high, surface(at, deep, dip)), on(1, at, 0, surface(at, deep, dip)), on(1, at, -end, 0)];
+    const ends = [...edge(across, out + notch), on(1, across + wide / 2, -out, 0), ...edge(across + wide, out + notch).reverse()];
+    path(ends, true);
     ctx.globalAlpha = (open - 0.5) * 2;
     ctx.fillStyle = inks.ribbon; ctx.fill(); ctx.strokeStyle = inks.violet; ctx.lineWidth = pen; ctx.stroke();
     ctx.globalAlpha = 1;

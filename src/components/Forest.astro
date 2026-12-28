@@ -96,6 +96,8 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   .forest--front {
     z-index: 20;
   }
+  /* On the page of a book nothing flies over the words: what drifts here drifts behind it. */
+  :global(html:has(main[data-place="blogs"])) .forest--front { z-index: 0; }
 
   .plane,
   .forest-slot,

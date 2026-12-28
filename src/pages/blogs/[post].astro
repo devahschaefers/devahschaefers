@@ -1,24 +1,18 @@
 ---
-// One post, on the right-hand page of the book; the thing it is about is
-// drawn on the page across from it.
+// One post, on the right-hand page of the book.
 import Layout from '../../layouts/Layout.astro';
-import LeafRule from '../../components/LeafRule.astro';
-import BackToTop from '../../components/BackToTop.astro';
-import ProseTable from '../../components/ProseTable.astro';
 import BookPlace from '../../components/book/BookPlace.astro';
+import ReadingMargin from '../../components/post/margin/ReadingMargin.astro';
+import { POST_WORDS } from '../../components/post/words';
 import Thing from '../../components/work/Thing.astro';
-import { getWorkPostSlug, groupWorkPosts } from '../../data/workContent';
+import { getWorkPostSlug, publishedWorkPosts } from '../../data/workContent';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
-  const { posts: workPosts } = groupWorkPosts(await getCollection('work'));
-
-  return workPosts
-    .filter((post) => post.data.published)
-    .map((post) => ({
-      params: { post: getWorkPostSlug(post) },
-      props: { post, slug: getWorkPostSlug(post) },
-    }));
+  return publishedWorkPosts(await getCollection('work')).map((post) => ({
+    params: { post: getWorkPostSlug(post) },
+    props: { post, slug: getWorkPostSlug(post) },
+  }));
 }
 
 const { post, slug } = Astro.props;
@@ -27,39 +21,37 @@ const { Content } = await render(post);
 
 <Layout title={`Devah Schaefers — ${post.data.title}`} description={post.data.blurb} current="blogs" place="blogs">
   <BookPlace>
-    <div slot="left" class="frontispiece"><Thing slug={slug} /></div>
-
-    <article slot="page">
-      <div class="mb-8">
-        <a href="/blogs" class="link-internal mb-2">
-          ← Back to blogs
-        </a>
-
-        <div class="flex flex-col items-start gap-1 mt-4 mb-3">
-          {post.data.context && <div class="text-sm text-text-muted">{post.data.context}</div>}
-          <h1 class="section-heading inline-block max-w-full mb-0!">{post.data.title}</h1>
+    <ReadingMargin slot="margin" slug={slug} />
+    <article>
+      <header>
+        <div class="title">
+          <a href="/blogs" class="link-internal">← Contents</a>
+          <h1>{post.data.title}</h1>
+          {post.data.context && <p>{post.data.context}</p>}
         </div>
-        <LeafRule />
-      </div>
-
-      <div class="work-post work-copy">
-        <Content components={{ table: ProseTable }} />
-      </div>
-
-      <BackToTop />
+        <div class="portrait"><span data-portrait><Thing slug={slug} /></span></div>
+      </header>
+      <div class="work-post"><Content components={POST_WORDS} /></div>
+      <a href="/blogs" class="link-internal back">← Contents</a>
     </article>
   </BookPlace>
 </Layout>
 
 <style>
-  /* The drawing at more than twice the size it has on its limb, in the same pen. */
-  .frontispiece {
-    --larger: 2.3;
-    position: absolute;
-    left: 12%;
-    top: 17%;
-    width: 76%;
-    color: var(--forest-ink, var(--color-text-muted));
+  .link-internal { font-size: 0.76rem; }
+  .back { margin-top: 2.6rem; }
+  header { display: flex; margin-bottom: 1.1rem; }
+  /* The rule is under the words only: the portrait stands in the margin, at the head of what runs down it. */
+  .title { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; padding-bottom: 1rem; border-bottom: var(--line) solid var(--forest-ink, var(--color-text-muted)); }
+  h1 { margin-top: auto; padding-top: 1rem; font-size: 1.45rem; font-weight: 600; line-height: 1.35; color: var(--color-text); }
+  p { font-size: 0.86rem; color: oklch(74% 0.09 270); }
+  .portrait { --size: calc(1.1 * var(--drawings)); flex: none; display: flex; justify-content: center; width: calc(var(--free-margin) - 14px); margin-right: calc(-1 * var(--free-margin)); margin-left: 14px; color: var(--forest-ink, var(--color-text-muted)); }
+  .portrait :global(.drawing) { --line: calc(1px / var(--zoom) / var(--size)); width: calc(124px * var(--size)); height: auto; }
+  @media (max-width: 1023px) {
+    header { align-items: flex-end; gap: 0.6rem; padding-bottom: 0.8rem; border-bottom: var(--line) solid var(--forest-ink, var(--color-text-muted)); }
+    .title { padding: 0; border: 0; }
+    h1 { padding-top: 0.6rem; font-size: 1.15rem; }
+    p { font-size: 0.76rem; }
+    .portrait { --size: 0.66; width: auto; margin: 0; }
   }
-  .frontispiece :global(.drawing) { --line: calc(1px / var(--zoom) / var(--larger)); width: 100%; height: auto; }
 </style>
