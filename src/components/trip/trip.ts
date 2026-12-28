@@ -21,13 +21,15 @@ import { dropLeft, dropLeftOf, leftBehind, setAside } from './aside';
 import { placeAt, placeNamed, PLACES, type Turn, type TripPlace } from './places';
 import { keyframeOf, strengthsOf } from './look';
 import { STRAIGHT } from './manner';
-import { forestPlanes, frame, pagePlanes } from './planes';
+import { forestPlanes, frame, isNailedUp, pagePlanes } from './planes';
 import { aimAt, along, motionAt, planRoute, RESTS, type Bound, type Motion } from './route';
 import { setTrip, timeOnRoute, trip, type Trip } from './underway';
 
 /** The way is written out as this many keyframes a second; the compositor draws the frames between. */
 const KEYFRAMES_PER_SECOND = 40;
 const SECOND = 1000;
+/** Where the page left was read so far down that the phone's plank was gone, the new page's comes in from above, s; it waits until the words under it are as good as gone. */
+const PLANK_COMES = { wait: 0.35, takes: 0.6 } as const;
 
 const root = document.documentElement;
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -148,6 +150,15 @@ function onDeparture(event: TransitionBeforePreparationEvent) {
   if (!setOff(goal, event.navigationType === 'traverse' ? Number(history.state?.scrollY) || 0 : 0) && trip) endTrip();
 }
 
+const plankOf = (page: Document) => { const trail = page.querySelector<HTMLElement>('body > [data-trail]'); return trail && !isNailedUp(trail) ? trail : null; };
+const isScrolledAway = (el: Element) => el.getBoundingClientRect().bottom <= 0;
+function bringInPlank() {
+  const plank = plankOf(document);
+  if (!plank) return;
+  const { bottom } = plank.getBoundingClientRect(), { wait, takes } = PLANK_COMES;
+  plank.animate({ transform: [`translateY(${-bottom / frame().zoom}px)`, 'none'] }, { delay: wait * SECOND, duration: takes * SECOND, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'backwards' });
+}
+
 function onSwap(event: TransitionBeforeSwapEvent) {
   if (turning) { turning.swap(event); return; }
   if (!trip) return;
@@ -155,12 +166,14 @@ function onSwap(event: TransitionBeforeSwapEvent) {
   event.swap = () => {
     // Pages left earlier on this trip stay in the picture with the one just left; but not the one that is gone back to.
     dropLeftOf(at);
+    const plank = plankOf(document), isPlankGone = !!plank && isScrolledAway(plank);
     const hold = setAside(event.newDocument);
     // The new page comes up as the camera nears it, not by its own entrance: not once the camera is there either.
     event.newDocument.documentElement.dataset.trip = at;
     event.newDocument.querySelector<HTMLElement>('body > main')?.setAttribute('data-travelled-to', '');
     swap();
     hold();
+    if (isPlankGone) bringInPlank();
   };
 }
 
