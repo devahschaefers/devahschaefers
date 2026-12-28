@@ -1,7 +1,9 @@
 ---
 // The campfire in the middle of the clearing: warm but small. The drawing is
-// fire.ts; what moves in it, and how, is flicker.ts.
-import { drawFire, SMOKE } from './fire';
+// fire.ts; what moves in it, and how, is flicker.ts. A click on the kettle
+// boils it (kettle.ts).
+import { CURLS, DROP, SMOKE, drawFire } from './fire';
+import { DROPS, PUFFS } from './kettle';
 
 const fire = drawFire();
 /** Where each spark leaves the flames and how far it drifts, in rem. */
@@ -10,20 +12,33 @@ const SPARKS = [
 ];
 ---
 
-<div class="campfire" aria-hidden="true">
+<div class="campfire">
+  <div class="picture" aria-hidden="true">
   <span class="glow glow--far"></span>
   <span class="glow glow--near"></span>
   <svg class="ink part" viewBox={fire.viewBox} set:html={fire.back} />
   {fire.flames.map((frame) => <svg class="ink part flame" viewBox={fire.viewBox} set:html={frame} />)}
-  <svg class="ink part" viewBox={fire.viewBox} set:html={fire.front} />
-  <svg class="ink part steam" viewBox={fire.viewBox} set:html={fire.steam} />
+  <svg class="ink part before-fire" viewBox={fire.viewBox} set:html={fire.legs} />
+  {DROPS.map(() => <svg class="ink drop" viewBox="-6 -6 12 12"><path class="ink-shape" d={DROP} /></svg>)}
+  {/* It hangs from the tripod's head, and swings from there with all that is on it. */}
+  <div class="kettle">
+    <svg class="ink part before-fire" viewBox={fire.viewBox} set:html={fire.kettle} />
+    <svg class="ink part before-fire lid" viewBox={fire.viewBox} set:html={fire.lid} />
+    <svg class="ink part steam" viewBox={fire.viewBox} set:html={fire.steam} />
+  </div>
+  <svg class="ink part before-fire" viewBox={fire.viewBox} set:html={fire.stones} />
+  {PUFFS.map((_, i) => <svg class="ink puff" viewBox="-16 -16 32 32"><path class="ink-line" d={CURLS[i % CURLS.length]} /></svg>)}
   {SPARKS.map(({ from, drift }) => <span class="spark" data-from={from} data-drift={drift}></span>)}
   {SMOKE.map((d) => <svg class="ink wisp" viewBox="-20 -92 40 94"><path class="ink-fine" d={d} /></svg>)}
+  </div>
+  <button type="button" class="kettle-touch" aria-label="Boil the kettle" data-boils></button>
 </div>
 
 <script>
   import { keepBurning } from './flicker';
+  import { boilOnClick } from './kettle';
   keepBurning();
+  boilOnClick();
 </script>
 
 <style>
@@ -34,6 +49,7 @@ const SPARKS = [
     pointer-events: none;
   }
 
+  .picture, .kettle { position: absolute; inset: 0; }
   .part { position: absolute; inset: 0; width: 100%; height: 100%; }
 
   /* Two pools of light: one round the flames, one that only just reaches the
@@ -72,6 +88,17 @@ const SPARKS = [
   }
 
   .steam { opacity: 0.5; }
+
+  /* The top of its chain, down the drawing. */
+  .kettle { transform-origin: 50% 17.5%; transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .lid { transform-origin: 50% 48%; }
+  .puff, .drop { position: absolute; left: 0; top: 0; opacity: 0; }
+  .puff { width: 14.5%; }
+  .drop { width: 4%; }
+  /* As large as the kettle, and a little more for a finger. */
+  .kettle-touch { position: absolute; left: 35%; top: 38%; width: 36%; height: 28%; padding: 0; border: 0; border-radius: 40%; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+  .kettle-touch:focus-visible { outline: 2px solid var(--color-pop); outline-offset: 2px; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .picture:has(+ .kettle-touch:hover) .kettle { transform: rotate(-3deg); } }
 
   /* Smoke finds its way out past the tripod's head. */
   .wisp {

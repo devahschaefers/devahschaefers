@@ -94,7 +94,7 @@ export async function drawLitWood(stage: Stage, fire: Point, unit: number): Prom
 
 const over = ({ zoom }: Stage, { x, y, w, h }: Box) => `left:${x / zoom}px;top:${y / zoom}px;width:${w / zoom}px;height:${h / zoom}px;`;
 /** What stands before the flames: the near legs, the kettle, the near stones. */
-const FRONT = '.campfire .flame ~ .part:not(.flame):not(.steam)';
+const FRONT = '.campfire .before-fire';
 
 /**
  * The flames once more, the page's own, over the lit wood, and before them
@@ -123,10 +123,10 @@ export function layFirelight(stage: Stage, box: Box) {
 
 /** The shape of what stands before the flames, to hide what goes behind it. */
 export async function cutOutFront(box: Box): Promise<HTMLCanvasElement> {
-  const svg = document.querySelector<SVGSVGElement>(FRONT)!, canvas = document.createElement('canvas'), image = new Image();
+  const parts = [...document.querySelectorAll<SVGSVGElement>(FRONT)], canvas = document.createElement('canvas'), image = new Image();
   canvas.width = Math.round(box.w); canvas.height = Math.round(box.h);
-  const shapes = [...svg.querySelectorAll('.ink-shape')].map((shape) => `<path d="${shape.getAttribute('d')}"/>`).join('');
-  image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="${svg.getAttribute('viewBox')}">${shapes}</svg>`)}`;
+  const shapes = parts.flatMap((part) => [...part.querySelectorAll('.ink-shape')]).map((shape) => `<path d="${shape.getAttribute('d')}"/>`).join('');
+  image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="${parts[0].getAttribute('viewBox')}">${shapes}</svg>`)}`;
   await image.decode();
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas;
