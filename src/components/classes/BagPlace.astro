@@ -34,7 +34,8 @@ const SIDE_ABOVE = 460;
 ---
 
 <div class="place bag-stand" data-bag-place>
-  <style is:inline set:html={woodInk + bagInk}></style>
+  <style is:inline set:html={woodInk + bagInk}>  @media (min-width: 2840px) { .book { padding-top: 2.4rem; } }
+</style>
   <div class="scene woods" aria-hidden="true">
     <div class="side" data-bag-part="side"><svg data-shown="1024" viewBox={`0 ${-SIDE_ABOVE} ${SIDE_REACH} ${SIDE_FOOT + SIDE_ABOVE}`} set:html={sideSvg(-1, SIDE_FOOT)} /></div>
     <div class="trunk" data-bag-part="trunk"><svg viewBox={`${-TRUNK_HALF} ${-TRUNK_ABOVE} ${TRUNK_HALF * 2} ${TRUNK_ABOVE + TRUNK_BELOW}`} set:html={trunkSvg()} /></div>
@@ -104,7 +105,7 @@ const SIDE_ABOVE = 460;
     .scene { overflow: clip; }
     .book { width: var(--book-wide); margin-left: var(--book-left); padding: 6rem 0 3rem; }
   }
-  @media (min-width: 1400px) { .book { padding-top: 3.2rem; } }
+  @media (min-width: 1620px) { .book { padding-top: 3.2rem; } }
   @media (min-width: 1550px) { .side :global([data-from="1550"]) { display: inline; } }
   @media (min-width: 1800px) { .side :global([data-from="1800"]) { display: inline; } }
 
@@ -112,8 +113,9 @@ const SIDE_ABOVE = 460;
     /* cut at its foot: the limb's drawing would reach below a low window */
     .place { display: flex; align-items: center; overflow: clip; }
     .scene, .bag { position: absolute; }
-    .book { width: 932px; margin: 0 0 0 calc(50% - 635px); padding: 2.4rem 0 4.2rem; flex: none; }
+    .book { padding: 6rem 0 4.2rem; flex: none; }
     /* LIMB_BOX, from the trunk's middle and the notebook's foot */
-    .limb { display: block; left: calc(499px + 635px - 1240px); bottom: calc(4.2rem - 160px); }
+    .limb { display: block; left: calc(var(--trunk) - var(--book-left) - 1240px); bottom: calc(4.2rem - 160px); }
   }
+  @media (min-width: 2840px) { .book { padding-top: 2.4rem; } }
 </style>
