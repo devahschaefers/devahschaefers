@@ -34,8 +34,6 @@ const SIDE_ABOVE = 460;
 ---
 
 <div class="place bag-stand" data-bag-place>
-  <style is:inline set:html={woodInk + bagInk}>  @media (min-width: 2840px) { .book { padding-top: 2.4rem; } }
-</style>
   <div class="scene woods" aria-hidden="true">
     <div class="side" data-bag-part="side"><svg data-shown="1024" viewBox={`0 ${-SIDE_ABOVE} ${SIDE_REACH} ${SIDE_FOOT + SIDE_ABOVE}`} set:html={sideSvg(-1, SIDE_FOOT)} /></div>
     <div class="trunk" data-bag-part="trunk"><svg viewBox={`${-TRUNK_HALF} ${-TRUNK_ABOVE} ${TRUNK_HALF * 2} ${TRUNK_ABOVE + TRUNK_BELOW}`} set:html={trunkSvg()} /></div>
