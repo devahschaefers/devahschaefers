@@ -118,7 +118,7 @@ const { at = 'clearing' } = Astro.props as { at?: Place };
   }
   .forest :global(.forest-tile) { visibility: hidden; transform-origin: 0 0; }
 
-  .forest-trunks { opacity: var(--forest-lm, 1); }
+  .forest-belongings, [data-forest-trunks] :global(.night-ink) { opacity: var(--forest-lm, 1); }
   .forest svg,
   .forest :global(svg) {
     stroke-linecap: round;

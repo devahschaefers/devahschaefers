@@ -115,6 +115,8 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     max-width: none;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .woods :global(.night-ink) {
     opacity: var(--forest-lm, 1);
   }
   /* Its stand-in (plate.ts) while the camera moves, and while the tree is

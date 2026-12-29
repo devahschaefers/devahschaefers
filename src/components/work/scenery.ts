@@ -12,7 +12,7 @@ import { growBough, type Box, type StillTree } from '../forest/world/wood';
 import type { Trunk } from '../forest/world/flora';
 import { masters } from '../forest/paint/masters';
 import { boughData, leafData } from '../forest/paint/svg/marks';
-import { svgPart, trunkMatrix, type SvgInk } from '../forest/paint/svg/trunks';
+import { svgPart, trunkMatrix, trunkSilhouette, type SvgInk } from '../forest/paint/svg/trunks';
 import { ABOVE_PAGE, trunkHalfAt, type PlannedPiece, type WorkPlan } from './plan';
 import { carvedYears } from './carving';
 import { knot, limbWood, trunkWood } from './trunk';
@@ -133,6 +133,7 @@ export function treeSvg(plan: WorkPlan): string {
   for (let x = -reach + 30; x < reach; x += FRINGE.spacing * (0.7 + rng() * 0.6)) {
     growBough(fringe, rng, x, -16, Math.PI / 2 + (rng() - 0.5) * 1.5, FRINGE.length * (0.6 + rng() * 0.7), FRINGE.width, FRINGE.leafScale, Math.PI / 2, clear);
   }
+  let solid = path('bare', bark.outline);
   let out = `<g class="fringe">${foliage(fringe)}</g>`;
   out += plan.pieces.map((piece, i) => twigs(piece, 500 + i * 7, clear)).join('');
   out += path('wood', bark.outline) + path('shade', bark.hatch) + path('grain', bark.grain);
@@ -140,9 +141,10 @@ export function treeSvg(plan: WorkPlan): string {
   out += carvedYears(plan);
   plan.pieces.forEach(({ limb }, i) => {
     const wood = limbWood(limb, LIMB_GAP, 300 + i);
+    solid += path('bare', wood.outline);
     out += path('wood', wood.outline) + path('shade', wood.hatch) + path('grain', wood.grain);
   });
-  return out;
+  return `${solid}<g class="night-ink">${out}</g>`;
 }
 
 function sideTree(spec: SideTree, side: -1 | 1, seed: number, footY: number): string {
@@ -158,7 +160,7 @@ function sideTree(spec: SideTree, side: -1 | 1, seed: number, footY: number): st
     growBough(tree, rng, x + (topX - x) * (footY - y) / (footY - topY) + way * width * 0.25, y, angle, reach * (0.65 + rng() * 0.7), Math.max(1, width * 0.14), leafScale, UP, []);
   }
   const wide = spec.from ? ` data-from="${spec.from}"` : '';
-  return `<g class="side-tree" opacity="${spec.alpha}"${wide}><g transform="${trunkMatrix(trunk)}">${svgPart(masters.trunks[seed % masters.trunks.length].part('trunk'), INK, '1', MASTER_PEN)}</g>${foliage(tree, !spec.from)}</g>`;
+  return `<g class="side-tree"${wide}><g transform="${trunkMatrix(trunk)}">${trunkSilhouette(seed, INK.paper)}</g><g class="night-ink"><g opacity="${spec.alpha}"><g transform="${trunkMatrix(trunk)}">${svgPart(masters.trunks[seed % masters.trunks.length].part('trunk'), INK, '1', MASTER_PEN)}</g>${foliage(tree, !spec.from)}</g></g></g>`;
 }
 
 /** The trees at one side of the page, furthest first. */

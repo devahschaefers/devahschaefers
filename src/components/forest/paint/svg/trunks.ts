@@ -43,15 +43,17 @@ export function trunkMatrix(trunk: Trunk): string {
   return `matrix(${matrix.map((v) => +v.toFixed(MATRIX_DECIMALS)).join(' ')})`;
 }
 
-/**
- * The trunks as SVG markup in screen px, in the day ink at TRUNK_ALPHA, like
- * the canvas they replaced; the page dims the whole layer with --forest-lm.
- */
+/** Keep the sky out of the trunk even when its ink fades at night. */
+export function trunkSilhouette(index: number, paper: string): string {
+  const outline = masters.trunks[index % masters.trunks.length].part('trunk').find(mark => mark.fill === 'paper')!;
+  return `<path d="${outline.d}" style="fill:${paper};stroke:none"/>`;
+}
+
 export function trunksSvg(trunks: readonly Trunk[], palette: Palette): string {
   const c: SvgInk = { ink: palette.ink, paper: palette.bg, violet: palette.violet };
   let out = '';
   for (let i = 0; i < trunks.length; i++) {
-    out += `<g transform="${trunkMatrix(trunks[i])}">${svgPart(masters.trunks[i % masters.trunks.length].part('trunk'), c, TRUNK_ALPHA)}</g>`;
+    out += `<g transform="${trunkMatrix(trunks[i])}">${trunkSilhouette(i, c.paper)}<g class="night-ink">${svgPart(masters.trunks[i % masters.trunks.length].part('trunk'), c, TRUNK_ALPHA)}</g></g>`;
   }
   return out;
 }
