@@ -6,10 +6,4 @@ context: Open Project @ Berkeley · Lead Developer · Jan 2025 — May 2025
 order: 1
 ---
 
-## TLDR
-
-- Built an LLM-powered RAG chess coach that grounds move explanations in similar historical positions and concept templates.
-
-- Extracted tactical and strategic features from board states, then retrieved relevant context instead of relying on raw model guesses.
-
-- Developed an offline evaluation pipeline over **2M+ positions** to test multiple LLMs with and without generated hints.
+When you’re going over a chess game, knowing which move you missed is only half the story. We wanted our coach to explain what you could’ve spotted on the board. It looks for tactical and strategic patterns, finds similar positions in past games, and gives a language model those examples to help explain the move. We tested several models with and without those hints across more than two million positions and saw a 20% improvement in performance.

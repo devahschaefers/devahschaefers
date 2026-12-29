@@ -7,8 +7,7 @@ order: 1
 ---
 
 LLMs are famously shaky at chess — they'll confidently suggest illegal or losing moves
-because they're pattern-matching language, not reasoning over the board. As lead
-developer I built a RAG system that gives the model the context it's missing, so it can
+because they're pattern-matching language, not reasoning over the board. We built a RAG system that gives the model the context it's missing, so it can
 coach a player through a position instead of guessing.
 
 ## The problem
@@ -19,14 +18,14 @@ The coaching quality suffers accordingly.
 
 ## The RAG approach
 
-Instead of leaning on the model's parametric knowledge, I extracted tactical and
+Instead of leaning on the model's parametric knowledge, we extracted tactical and
 strategic features from each board position and used them to retrieve **similar
 historical positions and concept templates**. Feeding that retrieved context into the
 model grounds its reasoning in real, relevant precedent rather than vibes.
 
 ## Evaluating it honestly
 
-The interesting engineering was in measurement. I developed an offline evaluation
+The interesting engineering was in measurement. We developed an offline evaluation
 pipeline over **2M+ positions** to test multiple LLMs, with and without the generated
 hints, so improvements were attributable rather than anecdotal.
 

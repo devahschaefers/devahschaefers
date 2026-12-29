@@ -6,10 +6,4 @@ context: Project · Jun 2023
 order: 4
 ---
 
-## TLDR
-
-- Collected, scraped, and cleaned **1,000+ text samples** for an interpretable disinformation classifier.
-
-- Built a Logistic Regression model with GloVe embeddings and Bag-of-Words features, then improved it through confusion-matrix-driven iteration.
-
-- Reduced preprocessing and experiment iteration time by about 40% with structured NLP feature pipelines.
+I wanted to understand why a classifier might flag a perfectly ordinary piece of writing as disinformation. I used logistic regression with word counts and GloVe embeddings so I could go back through mistakes and see what tipped the prediction. I collected and cleaned over 1,000 samples, and after several rounds of digging into false positives and missed cases, the model reached 91% accuracy and an F1 score of 0.87.

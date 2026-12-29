@@ -6,10 +6,4 @@ context: Open Project @ Berkeley · Software Engineer · Aug 2024 — Jan 2025
 order: 1
 ---
 
-## TLDR
-
-- Built the data pipeline behind a Berkeley open study-space finder by scraping scattered classroom schedules across 600+ classrooms.
-
-- Ran **10,000+ HTTP requests per collection run** and converted fragmented public schedules into **100K+ structured availability records**.
-
-- Turned raw classroom availability into queryable JSON models students could use in real time.
+If you’ve got an hour between classes at Berkeley, it helps to know whether the empty room you just found has a lecture starting in ten minutes. We built a tool that shows which rooms are free and for how long. Pulling schedules for over 600 classrooms took more than 10,000 web requests per update. Running them concurrently made collection about 100 times faster and gave us over 100,000 availability records to search.

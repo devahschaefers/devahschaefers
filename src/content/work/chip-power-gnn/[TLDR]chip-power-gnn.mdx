@@ -2,16 +2,8 @@
 title: Chip Power Prediction with GNNs
 blurb: Predicting chip power consumption from netlist graphs across ~50–100 designs.
 categories: [ml, data]
-context: Synopsys (Contract) · Aug 2025 — Dec 2025
+context: Synopsys · Aug 2025 — Dec 2025
 order: 2
 ---
 
-## TLDR
-
-- Transformed raw chip netlists into PyTorch Geometric graph representations for power prediction across ~50-100 designs.
-
-- Built graph featurization pipelines with structural features and attention layers, then benchmarked linear regression, random forests, gradient boosting, and GNNs.
-
-- Evaluated models on **MAE, RMSE, and MAPE**, while also benchmarking inference speed and scalability across design complexity.
-
-- Used SHAP analysis to identify which netlist features were driving power estimates.
+We partnered with Synopsys to see how early we could estimate a chip’s power consumption just from the way it was wired. We used PyTorch Geometric to turn the netlists for roughly 50–100 designs into graphs, then compared graph neural networks with simpler models to see how accurate and fast each was as the designs grew. We used SHAP to trace the estimates back to the features that mattered most.

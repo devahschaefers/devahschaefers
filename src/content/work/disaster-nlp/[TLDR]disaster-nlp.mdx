@@ -6,10 +6,4 @@ context: Project · Jan 2025
 order: 3
 ---
 
-## TLDR
-
-- Processed roughly **45K disaster-related tweets** across 14 events to extract location, need, and urgency signals from messy real-time social media.
-
-- Combined RoBERTa, VADER, word-frequency analysis, and geospatial/textual modeling to identify areas of highest need.
-
-- Cut inference time roughly in half with batch processing, making full-dataset iteration practical.
+I wanted to see whether tweets could help relief teams figure out where people needed help and what they were asking for. I mapped roughly 45,000 posts from 14 disasters, combining location clues and word frequencies with sentiment estimates from RoBERTa and VADER. Every change meant running the models over all those posts again, so I switched to processing them in batches. That cut the wait roughly in half.

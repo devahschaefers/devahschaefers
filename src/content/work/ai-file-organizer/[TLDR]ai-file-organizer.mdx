@@ -6,10 +6,4 @@ context: Project · Jun 2025
 order: 3
 ---
 
-## TLDR
-
-- Built a Rust TUI for organizing large, inconsistent directory trees with asynchronous model calls and an interactive review workflow.
-
-- Designed a two-stage **Explorer** / **Organizer** pipeline that uses recursive traversal, semantic summaries, and model-guided planning to propose file groups and moves.
-
-- Added a **virtual staging layer** so every proposed move can be reviewed before anything touches disk.
+I’m happy to let an AI sort my Downloads folder as long as I get to see where everything’s going first. I wrote a terminal app in Rust that works its way through nested folders, asking a language model to summarize what it finds. A second pass uses those summaries to suggest which files belong together. I can review the whole new layout before anything moves on disk.

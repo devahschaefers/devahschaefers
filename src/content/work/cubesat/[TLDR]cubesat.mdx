@@ -6,10 +6,4 @@ context: CubeSat · Software Engineer · Aug 2021 — Sep 2024
 order: 2
 ---
 
-## TLDR
-
-- Engineered the satellite's end-to-end image data stream for lossy laser and RF payload links.
-
-- Implemented encoding and decoding pipelines with compression, error correction, and encryption so chunks could survive interrupted or corrupted transfers.
-
-- Integrated low-level USB/UART drivers on Linux using FTD2XX and Xilinx tooling for custom baud rates and robust streaming.
+The Irvine CubeSat program brings students from six high schools together to build, program, and test small satellites for launch into low Earth orbit. I worked on getting photos from our satellite back to the ground over laser and radio links. I wrote the Python and C code to compress, encrypt, and reconstruct images, added error correction to recover corrupted data, and worked with the Linux drivers that connected our software to the hardware.

@@ -6,10 +6,4 @@ context: NeuroTech @ Berkeley · Jan 2026 — Present
 order: 1
 ---
 
-## TLDR
-
-- Built a non-invasive EEG gait-decoding pipeline for BCI-driven mobility systems, moving from angle-only regression toward multi-task gait understanding.
-
-- Preprocessed noisy EEG with artifact removal, bandpass filtering, per-channel normalization, and overlapping 1-second windows aligned for gait prediction.
-
-- Trained a TCN over 64-channel windows to predict `heel_logit`, `phase_logit`, and `angle_pred`, using cyclic phase features and staged training to strengthen ankle-angle prediction.
+At NeuroTech, we wanted to see how much of someone’s stride we could reconstruct from electrodes on their scalp, with the longer-term goal of helping people control prosthetic limbs. We started by trying to predict ankle angle from one-second windows of 64-channel EEG. Walking has a rhythm, so we trained a temporal convolutional network to pick out heel strikes and track where someone was in each step, too. Heel strikes came through most clearly, though results varied quite a bit across the eight people we tested.
