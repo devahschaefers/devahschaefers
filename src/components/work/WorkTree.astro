@@ -29,7 +29,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
 ---
 
 <div class="timeline trunk-rule" data-work-tree style={stand('height', (kind) => plans[kind].height)}>
-  <h1 class="sr-only">Work</h1>
+  <h1 class="sr-only">Work &amp; Projects</h1>
   <i data-trunk></i>
 
   <div class="layer woods" data-layer="wood" aria-hidden="true">
@@ -57,7 +57,7 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
     {[{ name: 'Work', x: -1 }, { name: 'Projects', x: 1 }].map(({ name, x }) => (
       <span class:list={['hanging', x > 0 && 'only-wide']} style={`--wide-x:${px(x * Math.abs(plans.wide.pieces[0].standX))};--narrow-x:${px(plans.narrow.pieces[0].standX)}`} aria-hidden="true">
         <svg viewBox="0 0 100 30" preserveAspectRatio="none" set:html={board(name, 100, 30)} />
-        <b>{name}</b>
+        <b>{name}{x < 0 && <span class="only-narrow"> &amp; Projects</span>}</b>
       </span>
     ))}
     <p class="sr-only">Newest first, down the trunk: {plans.wide.years.map(({ year }) => year).join(', ')}.</p>
@@ -183,6 +183,11 @@ const stand = (name: string, at: (kind: PlanKind) => number) => kinds.map((kind)
   }
 
   .tag { top: var(--narrow-y); padding: 5px 11px 6px; color: inherit; border-radius: 3px; }
+  /* Leave room for the longest tag without pushing it into the next branch. */
+  @media (max-width: 360px) {
+    .tag { left: calc(50% + 1.85rem); padding-inline: 6px; }
+    .tag .title { font-size: min(0.86rem, 3.9vw); }
+  }
   .tag::before {
     content: "";
     position: absolute;
