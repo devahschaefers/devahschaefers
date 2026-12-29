@@ -426,9 +426,7 @@ function bindOnce() {
   window.visualViewport?.addEventListener('scroll', onViewport);
   watchDpr();
   window.addEventListener('scroll', onScroll, { passive: true });
-  // The page grew or shrank without the window changing (the Full/TLDR
-  // switch, a late image): measure again so the scene knows where the
-  // words are now.
+  // A late image can change the page height without resizing the window.
   if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(document.documentElement);
 }
 
