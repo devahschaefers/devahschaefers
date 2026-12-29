@@ -1,0 +1,24 @@
+---
+interface Props { file: string; alt: string }
+const { file, alt } = Astro.props;
+---
+<figure>
+  <img src={`/kiln/${file}`} alt={alt} loading="lazy" />
+  <figcaption>Sample data</figcaption>
+</figure>
+<style>
+  figure { position: relative; margin: 1.4em 0; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 6px; }
+  figcaption {
+    position: absolute;
+    top: 0.65em;
+    right: 0.65em;
+    padding: 0.15em 0.55em;
+    font: 500 clamp(10px, 0.7rem, 13px)/1.5 system-ui, sans-serif;
+    background: rgb(25 25 32 / 82%);
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: 4px;
+    color: #f3f3fa;
+    pointer-events: none;
+  }
+</style>

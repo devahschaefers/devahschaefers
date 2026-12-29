@@ -1,0 +1,11 @@
+---
+title: Emotion Representations in LLMs
+blurb: Exploring how Gemma represents emotions in stories.
+categories: [ml]
+context: Project · Oct 2026
+order: 0
+---
+
+Can you tell that a language model recognizes fear in a story without the story ever explicitly mentioning it? I set out to replicate part of Anthropic’s [research on emotion concepts in language models](https://transformer-circuits.pub/2026/emotions/index.html) using Gemma 3 4B.
+
+I generated 17,100 stories spanning 171 emotions across six different models and extracted activation vectors representing each emotion at every layer of Gemma. I then tested whether those vectors could identify emotions in unseen stories and whether artificially strengthening them could influence the model’s responses. I put together an interactive report to explore the results.

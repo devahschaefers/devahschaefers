@@ -23,7 +23,7 @@ const written = ([year, month]: Month) => `${MONTHS[month - 1]} ${year}`;
 
 /** What the write-up's date line must say for this span. */
 function spanLine({ kind, from, to }: WorkPiece): string {
-  return kind === 'project' ? written(from) : `${written(from)} — ${to === 'present' ? 'Present' : written(to)}`;
+  return kind === 'project' && to !== 'present' && written(from) === written(to) ? written(from) : `${written(from)} — ${to === 'present' ? 'Present' : written(to)}`;
 }
 
 function checkSpan(piece: WorkPiece, dates: string, where: string) {

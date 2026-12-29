@@ -1,0 +1,26 @@
+---
+title: Kiln — Native Desktop Apps
+blurb: An email client, Spotify player and PDF viewer built with Rust and GPUI.
+categories: [swe]
+context: Project · Aug 2026 — Present
+order: 0
+---
+
+import KilnScreenshot from '../../../components/work/KilnScreenshot.astro';
+
+
+I started out building three desktop apps in Rust with GPUI, the framework behind Zed. I kept finding myself rebuilding the same pieces in each one. I brought them together under [Kiln](https://github.com/devahschaefers/kiln) so they could share UI components, networking and database code, and a way to ship updates.
+
+[Flint](https://github.com/devahschaefers/kiln/tree/main/apps/flint) is an email client for Gmail and iCloud Mail. It keeps a copy of your mail in SQLite so you can search your inbox offline. One of the trickiest parts was getting newsletters to look right. A lot of them still use tables for layout, and a single column that’s a little too wide can throw off the whole email.
+
+<KilnScreenshot file="Flint.png" alt="Flint with sample data" />
+
+[Markify](https://github.com/devahschaefers/kiln/tree/main/apps/markify) is a Spotify client I built around how I listen to music. I usually know which album I want to hear next, so I put my library up front and made it easy to queue an album from the keyboard without interrupting the song that’s playing. It also supports synced lyrics and Spotify Connect.
+
+<KilnScreenshot file="Markify.png" alt="Markify with sample data" />
+
+<KilnScreenshot file="Markify-lyrics.png" alt="Markify showing sample lyrics and playback controls" />
+
+[Folio](https://github.com/devahschaefers/kiln/tree/main/apps/folio) is a PDF viewer. I wanted the first page to open quickly and the next few pages to be ready by the time you scroll to them. Folio uses PDFium to render pages in separate processes and passes the images back to the app through shared memory. Most of the tuning came down to which pages to render ahead of time and when to let go of the ones you’ve passed.
+
+<KilnScreenshot file="Folio.png" alt="Folio with sample data" />

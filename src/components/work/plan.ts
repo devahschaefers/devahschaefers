@@ -74,22 +74,22 @@ interface Shape {
   limbLength: number;
   limbFootWidth: number;
   limbTipWidth: number;
-  /** where work limbs leave the trunk: within the span, by eye, so that neighbours have air */
+  /** where selected limbs leave the trunk: within the span, by eye, so that neighbours have air */
   limbAt: Record<string, number>;
 }
 
 const SHAPES: Record<PlanKind, Shape> = {
   wide: {
-    monthsHeights: { 2026: 230, 2025: 620, 2024: 260, 2023: 220, 2022: 200, 2021: 50 },
+    monthsHeights: { 2026: 760, 2025: 620, 2024: 260, 2023: 220, 2022: 200, 2021: 50 },
     dateRoom: 70, top: 90, ground: 100, footHalf: 64, topHalf: 52, standX: 186,
     limbLength: 268, limbFootWidth: 25, limbTipWidth: 3.6,
-    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 512, 'open-project-platform': 722, 'chess-rag': 890, 'classroom-scraper': 1186, cubesat: 1512 },
+    limbAt: { 'abundant-ai': 408, 'habitual-reward-hacking': 214, kiln: 405, 'neurotech-eeg': 640, 'chip-power-gnn': 1042, 'open-project-platform': 1252, 'chess-rag': 1420, 'classroom-scraper': 1716, cubesat: 2042 },
   },
   narrow: {
-    monthsHeights: { 2026: 360, 2025: 1000, 2024: 345, 2023: 235, 2022: 205, 2021: 40 },
+    monthsHeights: { 2026: 1370, 2025: 1000, 2024: 345, 2023: 235, 2022: 205, 2021: 40 },
     dateRoom: 78, top: 60, ground: 90, footHalf: 25, topHalf: 20, standX: 172,
     limbLength: 268, limbFootWidth: 15, limbTipWidth: 2.8,
-    limbAt: { 'neurotech-eeg': 236, 'chip-power-gnn': 590, 'open-project-platform': 815, 'chess-rag': 1203, 'classroom-scraper': 1690, cubesat: 1876 },
+    limbAt: { 'abundant-ai': 830, 'habitual-reward-hacking': 202, kiln: 608, 'emotion-representations': 402, 'neurotech-eeg': 1090, 'chip-power-gnn': 1600, 'open-project-platform': 1825, 'chess-rag': 2213, 'classroom-scraper': 2700, cubesat: 2886 },
   },
 };
 
@@ -151,11 +151,13 @@ export function planWork(kind: PlanKind): WorkPlan {
   };
   const spans = WORK_PIECES.map(({ from, to }) => ({ top: at(to === 'present' ? [LATEST_YEAR, MONTHS] : to, 1), bottom: at(from, 0) }));
   const base = { kind, years, footY, height: footY + 24, footHalf: shape.footHalf, topHalf: shape.topHalf };
+  // Anchor the random sequence so adding newer entries preserves older branch shapes.
+  const seedOrigin = WORK_PIECES.findIndex(entry => entry.slug === 'neurotech-eeg');
   const pieces = WORK_PIECES.map((piece, i): PlannedPiece => {
     const side = kind === 'wide' && piece.kind === 'work' ? -1 : 1;
-    const { top, bottom } = spans[i], limbY = piece.kind === 'work' ? shape.limbAt[piece.slug] : (top + bottom) / 2;
+    const { top, bottom } = spans[i], limbY = shape.limbAt[piece.slug] ?? (top + bottom) / 2;
     if (limbY < top || limbY > bottom) throw new Error(`work plan (${kind}): ${piece.slug} would grow from the trunk outside its own dates (${top}-${bottom})`);
-    const limb = growLimb(900 + i * 17, side, limbY, shape);
+    const limb = growLimb(900 + (i - seedOrigin) * 17, side, limbY, shape);
     let near = 0;
     limb.points.forEach(([x], k) => { if (Math.abs(Math.abs(x) - shape.standX) < Math.abs(Math.abs(limb.points[near][0]) - shape.standX)) near = k; });
     const half = limbWidthAt(limb, near / LIMB_STEPS) / 2, [, standCentre] = limb.points[near];

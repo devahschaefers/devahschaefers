@@ -11,12 +11,16 @@ export interface WorkPiece {
   slug: string;
   kind: 'work' | 'project';
   from: Month;
-  /** the last month; 'present' while it goes on. A project has one month. */
+  /** the last month; 'present' while it goes on. A single-month project ends when it starts. */
   to: Month | 'present';
 }
 
 /** Newest first. */
 export const WORK_PIECES: readonly WorkPiece[] = [
+  { slug: 'habitual-reward-hacking', kind: 'work', from: [2026, 9], to: [2026, 12] },
+  { slug: 'emotion-representations', kind: 'project', from: [2026, 10], to: [2026, 10] },
+  { slug: 'kiln', kind: 'project', from: [2026, 8], to: 'present' },
+  { slug: 'abundant-ai', kind: 'work', from: [2026, 6], to: 'present' },
   { slug: 'neurotech-eeg', kind: 'work', from: [2026, 1], to: 'present' },
   { slug: 'resume-editing-agent', kind: 'project', from: [2026, 1], to: [2026, 1] },
   { slug: 'chip-power-gnn', kind: 'work', from: [2025, 8], to: [2025, 12] },
